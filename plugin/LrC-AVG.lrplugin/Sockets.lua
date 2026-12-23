@@ -54,6 +54,11 @@ local REBIND_MIN_SECONDS = 60
 
 local function rebindOr(B, side, why)
     local S, now = B.S, LrDate.currentTime()
+    -- The bind itself died: nothing listens, so ask for a fresh one whatever the limit; bindAgain spaces the tries.
+    if S.binding == side then
+        S[side .. "NeedsRebind"] = true
+        return
+    end
     S.rebindAt = S.rebindAt or {}
     if S.rebindAt[side] and now - S.rebindAt[side] < REBIND_MIN_SECONDS then
         S[side .. "NeedsReconnect"] = true
@@ -154,29 +159,53 @@ local function bindSend(B, myGen)
     }
 end
 
+-- The pause before binding again after a bind that died, doubled each time up to the maximum: a port can stay
+-- held for long, and socket work can freeze Lightroom (issue #174) [inference: the figures].
+local BIND_RETRY_SECONDS, BIND_RETRY_MAX_SECONDS = 2, 30
+
 -- Close and bind again. The generation is bumped before close() so a callback fired during
 -- close sees itself as stale [upstream claim: PluginInfoProvider.lua:462-467, 520-526].
 -- The old socket is dropped before binding, so a bind that raises leaves no socket and the
 -- next tick binds again.
-function Sockets.rebindReceive(B)
+-- The flags are cleared before the bind, not after: while another Lightroom or instance still holds the port,
+-- LrSocket.bind can call onClosed before it returns, and clearing afterwards lost that request, so nothing
+-- listened and nothing retried [upstream claim: Automaat commit 76c350f, PR #518, LrC 16.0.1 on macOS; on
+-- Windows [unverified]]. Such a bind is tried again at S.<side>RetryAt (Sockets.due).
+local function bindAgain(B, side, bind)
     local S = B.S
-    S.receiveGen = S.receiveGen + 1
-    if S.receiveSocket then LrTasks.pcall(function() S.receiveSocket:close() end) end
-    S.receiveSocket, S.receiveConnected = nil, false
+    local gen, socket = side .. "Gen", side .. "Socket"
+    S[gen] = S[gen] + 1
+    if S[socket] then LrTasks.pcall(function() S[socket]:close() end) end
+    S[socket], S[side .. "Connected"] = nil, false
     LrTasks.sleep(0.1)
-    S.receiveSocket = bindReceive(B, S.receiveGen)
-    S.receiveNeedsRebind, S.receiveNeedsReconnect = false, false
-    S.boundAt = LrDate.currentTime() -- Bridge.lua OVERLAP_REBIND_SECONDS counts from here
+    S[side .. "NeedsRebind"], S[side .. "NeedsReconnect"] = false, false
+    S.binding = side
+    S[socket] = bind(B, S[gen])
+    S.binding = nil
+    if not S[side .. "NeedsRebind"] then
+        S[side .. "BindTries"], S[side .. "RetryAt"] = 0, nil
+        return
+    end
+    local tries = (S[side .. "BindTries"] or 0) + 1
+    local pause = math.min(BIND_RETRY_SECONDS * 2 ^ (tries - 1), BIND_RETRY_MAX_SECONDS)
+    S[side .. "BindTries"], S[side .. "RetryAt"] = tries, LrDate.currentTime() + pause
+    Log.warn(string.format("bridge: %s socket closed while binding (generation %d, try %d); binding again in %d s",
+        side, B.generation, tries, pause))
+end
+
+-- False while the pause after a bind that died still runs (Bridge.lua tendSockets).
+function Sockets.due(B, side)
+    local at = B.S[side .. "RetryAt"]
+    return at == nil or LrDate.currentTime() >= at
+end
+
+function Sockets.rebindReceive(B)
+    bindAgain(B, "receive", bindReceive)
+    B.S.boundAt = LrDate.currentTime() -- Bridge.lua OVERLAP_REBIND_SECONDS counts from here
 end
 
 function Sockets.rebindSend(B)
-    local S = B.S
-    S.sendGen = S.sendGen + 1
-    if S.sendSocket then LrTasks.pcall(function() S.sendSocket:close() end) end
-    S.sendSocket, S.sendConnected = nil, false
-    LrTasks.sleep(0.1)
-    S.sendSocket = bindSend(B, S.sendGen)
-    S.sendNeedsRebind, S.sendNeedsReconnect = false, false
+    bindAgain(B, "send", bindSend)
 end
 
 return Sockets

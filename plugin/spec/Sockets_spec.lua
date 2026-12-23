@@ -4,19 +4,20 @@
 local helper = require 'spec_helper'
 
 describe("Sockets", function()
-    local Sockets, B, binds, tasks, rebinds, log, now
+    local Sockets, B, binds, tasks, rebinds, log, now, duringBind
 
     local function last(mode)
         for i = #binds, 1, -1 do if binds[i].mode == mode then return binds[i] end end
     end
 
     before_each(function()
-        binds, tasks, rebinds, now = {}, {}, {}, 1000
+        binds, tasks, rebinds, now, duringBind = {}, {}, {}, 1000, nil
         helper.sdk.LrDate = { currentTime = function() return now end }
         helper.sdk.LrSocket = { bind = function(params)
             local socket = { mode = params.mode, port = params.port, cb = params, closed = false }
             function socket.close(self) self.closed = true end
             binds[#binds + 1] = socket
+            if duringBind then duringBind(params) end
             return socket
         end }
         helper.sdk.LrTasks.startAsyncTask = function(fn) tasks[#tasks + 1] = fn end
@@ -149,4 +150,34 @@ describe("Sockets", function()
         assert.is_true(B.S.sendNeedsRebind)
         assert.are.same({ { "send", "failed to open", 4 } }, rebinds)
     end)
+
+    -- Automaat PR #518: the port is still held, so bind reports the loss before it returns.
+    for _, case in ipairs({ { "receive", "rebindReceive" }, { "send", "rebindSend" } }) do
+        local side, rebind = case[1], case[2]
+        for what, lose in pairs({
+            ["a close"] = function(cb) cb.onClosed() end,
+            ["failed to open"] = function(cb) cb.onError(nil, "failed to open") end,
+        }) do
+            it(side .. ": keeps the rebind asked for by " .. what .. " during the bind, each try after a longer pause", function()
+                duringBind = lose
+                local pauses = {}
+                for i = 1, 6 do
+                    Sockets[rebind](B)
+                    assert.is_true(B.S[side .. "NeedsRebind"])
+                    assert.is_false(B.S[side .. "NeedsReconnect"])
+                    assert.is_false(Sockets.due(B, side))
+                    pauses[i] = B.S[side .. "RetryAt"] - now
+                    now = B.S[side .. "RetryAt"]
+                    assert.is_true(Sockets.due(B, side))
+                end
+                assert.are.same({ 2, 4, 8, 16, 30, 30 }, pauses)
+                duringBind = nil
+                Sockets[rebind](B)
+                assert.is_false(B.S[side .. "NeedsRebind"])
+                assert.is_true(Sockets.due(B, side))
+                assert.are.equal(0, B.S[side .. "BindTries"])
+                assert.are.equal(0, #rebinds)
+            end)
+        end
+    end
 end)

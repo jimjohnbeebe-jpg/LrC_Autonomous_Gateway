@@ -215,7 +215,7 @@ local function tendSockets(B)
         end
     end
     if S.receiveNeedsRebind or not S.receiveSocket then
-        safely("receive bind", function() Sockets.rebindReceive(B) end)
+        if Sockets.due(B, "receive") then safely("receive bind", function() Sockets.rebindReceive(B) end) end
     elseif S.receiveNeedsReconnect then
         S.receiveNeedsReconnect = false
         -- If re-arming fails, bind afresh on the next try rather than dropping the retry.
@@ -223,7 +223,7 @@ local function tendSockets(B)
             function() S.receiveNeedsRebind = true end)
     end
     if S.sendNeedsRebind or not S.sendSocket then
-        safely("send bind", function() Sockets.rebindSend(B) end)
+        if Sockets.due(B, "send") then safely("send bind", function() Sockets.rebindSend(B) end) end
     elseif S.sendNeedsReconnect then
         S.sendNeedsReconnect = false
         safely("send re-arm", function() S.sendSocket:reconnect() end,
@@ -278,7 +278,8 @@ local function monitor(B)
     end
 end
 
--- Disable: the running bridge sees a newer generation, leaves its loop and closes both sockets.
+-- Disable (PluginDisable.lua) and Lightroom's quit (PluginShutdown.lua): the running bridge sees a newer
+-- generation, leaves its loop and closes both sockets.
 function Bridge.stop()
     _G.LrCAVG_BridgeStopped = true
     _G.LrCAVG_BridgeGeneration = _G.LrCAVG_BridgeGeneration + 1
@@ -355,7 +356,7 @@ function Bridge.start()
         Log.info("bridge: listening (generation " .. generation .. ")")
         monitor(B)
         -- Returning ends the task, so the cleanup handler closes both sockets.
-        if _PLUGIN.enabled == false or _G.LrCAVG_BridgeStopped then Log.info("bridge: stopped (plugin disabled)")
+        if _PLUGIN.enabled == false or _G.LrCAVG_BridgeStopped then Log.info("bridge: stopped (plugin disabled or Lightroom quitting)")
         else Log.info("bridge: generation " .. generation .. " replaced; loop exiting") end
     end)
 end

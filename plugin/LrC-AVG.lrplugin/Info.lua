@@ -49,6 +49,8 @@ return {
     -- Enable and Disable in Plug-in Manager start and stop the bridge (issue #174).
     LrEnablePlugin = 'PluginEnable.lua',
     LrDisablePlugin = 'PluginDisable.lua',
+    -- Lightroom's quit stops the bridge, so its loop does not bind the ports again meanwhile (PluginShutdown.lua).
+    LrShutdownApp = 'PluginShutdown.lua',
     -- File > Plug-in Extras (PRD FR-1.1; PHASE5_PLAN decision 7 for the HUD's first three; Approve
     -- Pass and Pick A-C from fix/hud-p1 P1-4, so every HUD button has a menu item; Abort last, as on
     -- the HUD).

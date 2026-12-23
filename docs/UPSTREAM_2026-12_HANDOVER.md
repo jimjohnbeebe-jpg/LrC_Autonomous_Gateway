@@ -2,7 +2,7 @@
 document_type: handover
 project: LrC_Autonomous_Gateway
 subject: Automaat v0.32.0 comparison and PR 306 (bridge listener retry, Lightroom quit)
-status: open; PR 306 waits for a Windows test run and Jim's Lightroom check
+status: open; PR 306 waits for a Windows test run and Jim's Lightroom check, PR 307 for a Windows test run and a Deck check
 authored_by: Claude Code (Opus 5.6), cloud session (Linux container), 2026-12-23
 ---
 
@@ -19,6 +19,16 @@ authored_by: Claude Code (Opus 5.6), cloud session (Linux container), 2026-12-23
 5. Update the vault `LrC_AVG_STATE.md` (not reachable from the cloud, so not done), then ask Jim which item of section 4 comes next.
 
 Jim's direction [stated: Jim, 2026-12-23]: tests that cannot run in the Linux VM are run on his Windows PC; no extraordinary work to force compatibility. He was away from home and could not do Lightroom checks.
+
+### Also open: PR 307, the dependency updates
+
+[PR 307](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/pull/307), branch `fix/deps-2026-12`, head `78907eb`: six Dependabot security updates in one PR (`ws` 8.23.4, `cookie`, `cross-spawn`, `vite`, `hono`, `@hono/node-server`) [stated: Jim, 2026-12-23, "Combine 6 & close 295"]. #295 is closed. CI is green and Greptile's one finding is fixed and triaged. It is independent of PR 306.
+
+1. On Windows, on that branch: `npm install`, `npm run build`, `npm test`, `npm test -w hud`. The Rust tests have not been run for it anywhere.
+2. Jim's Deck check: restart Claude Desktop, open the Deck with Lightroom running, start an edit. The Deck should connect and follow it.
+3. Merge when Jim says so, then close #292, #298, #302, #303, #304 and #305 if Dependabot has not. **Do not merge those six themselves**: #304 alone fails `engine/tests/setup-bundle.test.ts:22`, which CI does not run.
+
+Engine tests on Linux: 18 failed, all of them also failing in earlier runs without these updates. Left over: 4 moderate `npm audit` findings in `vitest` and `dependency-cruiser`, no PR yet.
 
 ## 2. What PR 306 does
 

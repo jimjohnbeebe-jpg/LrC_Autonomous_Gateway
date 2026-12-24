@@ -27,6 +27,8 @@
 -- Kit\API Reference\modules\LrPhoto.html]. Upstream writes the same keys [upstream claim:
 -- Automaat/lightroom-mcp@1040453 plugin/LightroomMCP.lrplugin/HandlerMetadata.lua:357-438]. Whether Lightroom
 -- keeps each as written is [unverified] until Jim's catalog:check; the read-back shows it.
+-- Issue #309 group 1: set_iptc also takes rightsUsageTerms, copyrightInfoUrl and creatorUrl; LrPhoto.html lists
+-- them under getFormattedMetadata and setRawMetadata. Whether Lightroom keeps each as written is [unverified].
 -- set_color_label { photo_uuid, label }: setRawMetadata("colorNameForLabel", "red" | ... | "none"), read
 --   back with getRawMetadata [handle: LrPhoto.html, setRawMetadata and getRawMetadata colorNameForLabel],
 --   written and read back as set_flag.
@@ -48,7 +50,7 @@ local Metadata = {}
 -- The text fields; the SDK lists them under getFormattedMetadata, not getRawMetadata [handle: SDK
 -- 15.2 API Reference, modules\LrPhoto.html, the two key lists; S11.md "Pre-run findings"].
 Metadata.TEXT_FIELDS = { "title", "caption", "headline", "creator", "copyright", "location", "city", "stateProvince",
-    "country", "isoCountryCode" }
+    "country", "isoCountryCode", "rightsUsageTerms", "copyrightInfoUrl", "creatorUrl" }
 -- From Lightroom Classic 13.2 (plugin 1.5.0).
 Metadata.ACCESSIBILITY = { "altTextAccessibility", "extDescrAccessibility" }
 Metadata.LABELS = { red = true, yellow = true, green = true, blue = true, purple = true, none = true }
@@ -96,6 +98,8 @@ end
 local function labelOf(catalog, photo)
     return readIn(catalog, function() return Photos.labelName(photo:getRawMetadata("colorNameForLabel")) end)
 end
+
+Metadata.textOf = textOf -- MetadataPresets.lua's fallback read
 
 function Metadata.setFlag(payload)
     local flag = payload.flag

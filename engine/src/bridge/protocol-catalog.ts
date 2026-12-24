@@ -21,6 +21,10 @@ export type CatalogPayloads = {
   list_folders: { offset: number; limit: number };
   /** A keyword path; new_name one level. */
   rename_keyword: { path: string; new_name: string };
+  /** Issue #309 (KeywordEdit.lua). */
+  keyword_synonyms: { path: string };
+  /** `expect`: the list `synonyms` was computed from; refused (synonyms_changed) when it differs now. */
+  set_keyword_synonyms: { path: string; expect: string[]; synonyms: string[] };
   /** With photos: the uuids of the photos holding a keyword of the subtree too. */
   keyword_subtree: { path: string; photos: boolean };
   /** Row 9 (PluginMetadata.lua): fields of PLUGIN_FIELDS, each a string; "" clears it. */
@@ -63,6 +67,14 @@ export const CATALOG_RESULTS = {
     after_error: z.string().optional(),
     photo_count: z.number(),
     write_error: z.string().optional(),
+  }),
+  keyword_synonyms: z.object({ path: z.string(), synonyms: z.array(z.string()) }),
+  set_keyword_synonyms: z.object({
+    path: z.string(),
+    before: z.array(z.string()),
+    after: z.array(z.string()).optional(),
+    write_error: z.string().optional(),
+    after_error: z.string().optional(),
   }),
   keyword_subtree: z.object({ paths: z.array(z.string()), uuids: z.array(z.string()).optional(), photo_count: z.number().optional() }),
   set_plugin_metadata: z.object({

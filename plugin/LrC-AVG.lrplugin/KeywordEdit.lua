@@ -20,6 +20,17 @@
 -- the case, so upstream renames through a temporary name, committed first [upstream claim:
 -- HandlerKeywords.lua:166-182]; this does the same. Reads run outside any gate, as KeywordTree.lua says why.
 
+-- keyword_synonyms { path }: the keyword's path and getSynonyms() (issue #309 group 1; upstream's
+--   set_keyword_synonyms [upstream claim: Automaat/lightroom-mcp@c1cda03
+--   plugin/LightroomMCP.lrplugin/HandlerKeywords.lua:270-385], written here, not copied).
+-- set_keyword_synonyms { path, expect, synonyms }: replaces the list with setAttributes({ synonyms }), which leaves
+--   the name and includeOnExport as they are ("If any field is nil, does not change the value of that field") and
+--   returns false on refusal [handle: modules\LrKeyword.html, getSynonyms, setAttributes]. `expect` is the list the
+--   engine computed `synonyms` from: a list that differs now is refused (synonyms_changed). Lists compare as sets,
+--   case aside [upstream claim: Lightroom may store them in its own order]; nothing is written when `synonyms` is
+--   already held. KeywordTree's cached paths hold no synonyms, so it is not dropped. Whether {} clears the list in
+--   Lightroom is [unverified]; `after` shows it.
+
 local LrApplication = import 'LrApplication'
 local LrTasks = import 'LrTasks'
 
@@ -143,6 +154,59 @@ function KeywordEdit.subtree(payload)
     local okPhotos, uuids, count = LrTasks.pcall(photosOf, catalog, keywords)
     if not okPhotos then return fail("read_failed", "photos: " .. tostring(uuids), true) end
     return { paths = paths, uuids = uuids, photo_count = count }
+end
+
+local function sameNames(a, b)
+    if #a ~= #b then return false end
+    local count = {}
+    for _, s in ipairs(a) do
+        local k = KeywordTree.fold(s)
+        count[k] = (count[k] or 0) + 1
+    end
+    for _, s in ipairs(b) do
+        local k = KeywordTree.fold(s)
+        if (count[k] or 0) == 0 then return false end
+        count[k] = count[k] - 1
+    end
+    return true
+end
+
+-- A copy of the keyword's synonyms, or nil plus the error.
+local function synonymsOf(keyword)
+    local ok, list = LrTasks.pcall(function()
+        local out = {}
+        for i, s in ipairs(keyword:getSynonyms() or {}) do out[i] = s end
+        return out
+    end)
+    if not ok then return nil, tostring(list) end
+    return list
+end
+
+function KeywordEdit.synonyms(payload)
+    local keyword, err = keywordAt(LrApplication.activeCatalog(), payload.path)
+    if not keyword then return nil, err end
+    local list, why = synonymsOf(keyword)
+    if not list then return fail("read_failed", "synonyms: " .. why, true) end
+    return { path = KeywordTree.pathOf(keyword), synonyms = list }
+end
+
+function KeywordEdit.setSynonyms(payload)
+    if type(payload.synonyms) ~= "table" or type(payload.expect) ~= "table" then return fail("bad_request", "synonyms and expect must be lists") end
+    local catalog = LrApplication.activeCatalog()
+    local keyword, err = keywordAt(catalog, payload.path)
+    if not keyword then return nil, err end
+    local before, why = synonymsOf(keyword)
+    if not before then return fail("read_failed", "synonyms: " .. why, true) end
+    local path = KeywordTree.pathOf(keyword)
+    if not sameNames(before, payload.expect) then
+        return fail("synonyms_changed", "the synonyms of " .. path .. " changed since they were read; nothing was written", true)
+    end
+    if sameNames(before, payload.synonyms) then return { path = path, before = before, after = before } end
+    local ok, writeErr = LrTasks.pcall(Gate.run, catalog, "AVG set keyword synonyms", function()
+        if not keyword:setAttributes({ synonyms = payload.synonyms }) then error("Lightroom refused the synonyms", 0) end
+    end)
+    local after, afterErr = synonymsOf(keyword)
+    return { path = path, before = before, after = after, write_error = (not ok) and tostring(writeErr) or nil, after_error = afterErr }
 end
 
 return KeywordEdit

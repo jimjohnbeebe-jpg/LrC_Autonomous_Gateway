@@ -7,6 +7,7 @@ import { COLOR_LABELS, FLAGS, MAX_TEXT, NO_STACK_WRITE, TEXT_FIELDS, type FlagNa
 import { WRITE_RULES, uuids } from "./defs-catalog.js";
 import type { ToolDef } from "./defs-shared.js";
 import { setColorLabel } from "./tools-metadata.js";
+import { applyMetadataPreset } from "./tools-metadata-presets.js";
 
 const flagArgs = z.object({
   uuids,
@@ -27,6 +28,9 @@ const TEXT_WHAT: Record<TextField, string> = {
   iso_country_code: "IPTC ISO country code (2 or 3 letters)",
   alt_text: "accessibility alt text (Lightroom Classic 13.2 or later)",
   extended_description: "accessibility extended description (Lightroom Classic 13.2 or later)",
+  rights_usage_terms: "rights usage terms",
+  copyright_info_url: "copyright info URL",
+  creator_website: "IPTC creator website",
 };
 const iptcArgs = z
   .object({ uuids, ...Object.fromEntries(TEXT_FIELDS.map((f) => [f, text(TEXT_WHAT[f])])) } as { uuids: typeof uuids } & Record<TextField, ReturnType<typeof text>>)
@@ -40,7 +44,26 @@ const metadataArgs = z.object({
 });
 const labelArgs = z.object({ uuids, label: z.enum(COLOR_LABELS).describe('the colour label; "none" removes it') });
 
+const presetArgs = z
+  .object({
+    uuids,
+    preset_id: z.string().min(1).optional().describe('the preset\'s id from lr_list_presets with kind "metadata" (preferred)'),
+    preset_name: z.string().min(1).optional().describe("or its name; refused with the candidates when it is ambiguous"),
+  })
+  .refine((a) => (a.preset_id === undefined) !== (a.preset_name === undefined), "give preset_id or preset_name, one of them");
+
 export const METADATA_DEFS: ToolDef[] = [
+  {
+    name: "lr_apply_metadata_preset",
+    title: "Apply a metadata preset to photos",
+    description:
+      'Apply one Lightroom metadata preset (lr_list_presets with kind "metadata") to photos named by uuid. It can overwrite any metadata ' +
+      "field. Each photo's `before` and `after` list only the fields that changed; a photo where nothing readable changed is in `failed` " +
+      `(NOTHING_CHANGED). ${WRITE_RULES}`,
+    schema: presetArgs,
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    run: (tools, args) => tools.call(applyMetadataPreset, args as z.infer<typeof presetArgs>),
+  },
   {
     name: "lr_set_flag",
     title: "Set pick flags",
@@ -61,9 +84,9 @@ export const METADATA_DEFS: ToolDef[] = [
     name: "lr_set_iptc",
     title: "Set IPTC text, location and alt text",
     description:
-      "Set text metadata of photos named by uuid: title, caption, headline, creator, copyright, the IPTC location (sublocation, city, " +
-      "state, country, iso_country_code; GPS is lr_set_gps) and the accessibility alt_text and extended_description (Lightroom Classic 13.2 " +
-      "or later, else FEATURE_UNAVAILABLE). A field left out is not touched, \"\" empties it. `before` and `after` give each photo's text " +
+      "Set text metadata of photos named by uuid: title, caption, headline, creator, creator_website, copyright, rights_usage_terms, " +
+      "copyright_info_url, the IPTC location (sublocation, city, state, country, iso_country_code; GPS is lr_set_gps) and the accessibility " +
+      "alt_text and extended_description (Lightroom Classic 13.2 or later, else FEATURE_UNAVAILABLE). A field left out is not touched, \"\" empties it. `before` and `after` give each photo's text " +
       `fields. ${WRITE_RULES}`,
     schema: iptcArgs,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },

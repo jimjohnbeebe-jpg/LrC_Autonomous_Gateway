@@ -117,6 +117,10 @@ export type CommandPayloads = {
   set_flag: { photo_uuid: string; flag: -1 | 0 | 1 };
   /** Plugin 0.22.0: at least one field; "" empties it. Plugin 1.5.0: any key of Metadata.lua TEXT_FIELDS and ACCESSIBILITY (library\metadata.ts TEXT_KEYS). */
   set_iptc: { photo_uuid: string } & { [key: string]: string };
+  /** Issue #309 (MetadataPresets.lua). */
+  list_metadata_presets: Record<string, never>;
+  /** preset_id: only one the listing holds. */
+  apply_metadata_preset: { photo_uuid: string; preset_id: string };
   /** Plugin 0.22.0: one photo's title, caption, headline, flag, keywords, gps and stack. */
   get_metadata: { photo_uuid: string };
   /** set_path: the collection sets, top level first; [] for the top level. */

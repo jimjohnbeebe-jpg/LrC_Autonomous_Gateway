@@ -3,7 +3,7 @@
 // lr_remove_keyword_subtree (tools-keywords.ts), lr_export_metadata (tools-export-metadata.ts).
 
 import { z } from "zod";
-import { MAX_KEYWORD_LENGTH, MAX_PAGE, MAX_PHOTOS, keywordKey } from "../library/index.js";
+import { MAX_KEYWORD_LENGTH, MAX_KEYWORD_PATH_LENGTH, MAX_PAGE, MAX_PHOTOS, keywordKey } from "../library/index.js";
 import { COLLECTION_NAMES, FILTERS, WRITE_RULES, collectionName, datesInOrder, keyword, limit, offset, uuids } from "./defs-catalog.js";
 import { META_WRITE, createArgs } from "./defs-files.js";
 import type { ToolDef } from "./defs-shared.js";
@@ -33,15 +33,15 @@ const subtreeArgs = z
     confirm: z.boolean().optional().describe("true when the user agreed to a catalog_wide removal"),
   })
   .refine((a) => !(a.catalog_wide === true && a.uuids !== undefined), "give uuids or catalog_wide, not both");
-const names = z
-  .array(z.string().trim().min(1).max(MAX_KEYWORD_LENGTH))
-  .max(500)
+const synonymList = (max: number) => z.array(z.string().trim().min(1).max(max)).max(500);
+const names = synonymList(MAX_KEYWORD_LENGTH)
   .refine((l) => new Set(l.map(keywordKey)).size === l.length, "synonyms must differ, case aside")
   .optional();
 const synonymArgs = z
   .object({
     path: keyword.describe("the keyword: a plain name (top level) or a path"),
-    synonyms: names.describe("the whole new list; [] clears it"),
+    // Looser than add and remove: the undo sends back the list as Lightroom held it, long or repeated names included.
+    synonyms: synonymList(MAX_KEYWORD_PATH_LENGTH).optional().describe("the whole new list; [] clears it"),
     add: names.describe("synonyms to add to the list"),
     remove: names.describe("synonyms to take off it"),
   })

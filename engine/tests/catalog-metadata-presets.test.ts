@@ -96,5 +96,8 @@ describe("lr_set_keyword_synonyms", () => {
     expect(s.safeParse({ path: "a" }).success).toBe(false);
     expect(s.safeParse({ path: "a", synonyms: [], add: ["b"] }).success).toBe(false);
     expect(s.safeParse({ path: "a", add: ["B"], remove: ["b"] }).success).toBe(false);
+    // the undo's whole list may hold what add would refuse
+    expect(s.safeParse({ path: "a", synonyms: ["x".repeat(120), "A", "a"] }).success).toBe(true);
+    expect(s.safeParse({ path: "a", add: ["x".repeat(120)] }).success).toBe(false);
   });
 });

@@ -9,7 +9,7 @@ describe("MetadataPresets", function()
         lr = { applied = {}, fields = { title = "A", keywordTags = "x", model = { "n" } }, keywords = {}, raises = false }
         local photo = {
             getFormattedMetadata = function()
-                if lr.raises then error("no") end
+                if lr.raises or (lr.raisesAfter and #lr.applied > 0) then error("no") end
                 local copy = {}
                 for k, v in pairs(lr.fields) do copy[k] = v end
                 return copy
@@ -47,6 +47,13 @@ describe("MetadataPresets", function()
         assert.is_nil(r.partial)
         assert.are.same({ { field = "keywords", before = {}, after = { "Birds" } },
             { field = "rightsUsageTerms", before = "", after = "ask" } }, r.changes)
+    end)
+
+    it("calls the read-back failed when only the second all-fields read raises", function()
+        lr.raisesAfter = true
+        local r = MetadataPresets.apply({ photo_uuid = "U1", preset_id = "P1" })
+        assert.is_truthy(r.after_error)
+        for _, c in ipairs(r.changes) do assert.are.equal("", c.after) end
     end)
 
     it("falls back to the text fields when the all-fields read raises", function()

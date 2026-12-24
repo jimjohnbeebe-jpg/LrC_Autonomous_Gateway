@@ -125,7 +125,9 @@ function MetadataPresets.apply(payload)
     end)
     if busy then return nil, busy end
     KeywordTree.forget() -- a preset can add keywords
-    local after, afterErr = snapshot(catalog, photo, partial)
+    local after, afterErr, afterPartial = snapshot(catalog, photo, partial)
+    -- A read-back that fell back on its own cannot be compared: every other field would read as emptied.
+    if after and afterPartial and not partial then after, afterErr = nil, "the all-fields read failed after the write" end
     -- With no read-back, `changes` carries every value held before (after = ""), so none is lost.
     return { uuid = d.uuid, filename = d.filename, changes = changes(before, after or {}), partial = partial or nil,
         write_error = (not ok) and tostring(writeErr) or nil, after_error = (not after) and tostring(afterErr) or nil }

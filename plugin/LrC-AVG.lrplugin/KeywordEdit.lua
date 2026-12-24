@@ -198,13 +198,21 @@ function KeywordEdit.setSynonyms(payload)
     local before, why = synonymsOf(keyword)
     if not before then return fail("read_failed", "synonyms: " .. why, true) end
     local path = KeywordTree.pathOf(keyword)
-    if not sameNames(before, payload.expect) then
+    local function changed()
         return fail("synonyms_changed", "the synonyms of " .. path .. " changed since they were read; nothing was written", true)
     end
+    if not sameNames(before, payload.expect) then return changed() end
     if sameNames(before, payload.synonyms) then return { path = path, before = before, after = before } end
+    local stale = false
     local ok, writeErr = LrTasks.pcall(Gate.run, catalog, "AVG set keyword synonyms", function()
+        -- Compared again here: the gate can be waited for (Gate.WAIT_SECONDS), and the list can change then.
+        local now, nowErr = synonymsOf(keyword)
+        if not now then error("synonyms: " .. nowErr, 0) end
+        stale = not sameNames(now, payload.expect)
+        if stale then return end
         if not keyword:setAttributes({ synonyms = payload.synonyms }) then error("Lightroom refused the synonyms", 0) end
     end)
+    if stale then return changed() end
     local after, afterErr = synonymsOf(keyword)
     return { path = path, before = before, after = after, write_error = (not ok) and tostring(writeErr) or nil, after_error = afterErr }
 end

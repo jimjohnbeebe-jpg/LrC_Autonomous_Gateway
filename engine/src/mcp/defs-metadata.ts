@@ -59,7 +59,10 @@ export const METADATA_DEFS: ToolDef[] = [
     description:
       'Apply one Lightroom metadata preset (lr_list_presets with kind "metadata") to photos named by uuid. It can overwrite any metadata ' +
       "field. Each photo's `before` and `after` list only the fields that changed; a photo where nothing readable changed is in `failed` " +
-      `(NOTHING_CHANGED). ${WRITE_RULES}`,
+      "(NOTHING_CHANGED). Tell the user which photos will change before calling. No History step or snapshot covers this: only lr_set_iptc's " +
+      "fields, keywords, rating, colour label and GPS can be put back with a tool, anything else with Edit > Undo in Lightroom. A photo that " +
+      "fails is listed in `failed` and the others are still written; if Lightroom stops answering, the call stops and names the photo that may " +
+      "still have been written (`maybe_written`). Not while a session is open.",
     schema: presetArgs,
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     run: (tools, args) => tools.call(applyMetadataPreset, args as z.infer<typeof presetArgs>),

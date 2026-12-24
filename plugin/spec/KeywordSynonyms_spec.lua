@@ -16,7 +16,7 @@ describe("KeywordEdit.setSynonyms", function()
         }
         import("LrApplication").activeCatalog = function() return {} end
         KeywordEdit = helper.load('KeywordEdit', {
-            Gate = { run = function(_, _, f) f() end },
+            Gate = { run = function(_, _, f) if lr.meanwhile then lr.synonyms = lr.meanwhile end; f() end },
             KeywordTree = { fold = string.lower, split = function(p) return { p } end, find = function() return keyword end,
                 pathOf = function() return "Heron" end, join = table.concat },
         })
@@ -26,6 +26,14 @@ describe("KeywordEdit.setSynonyms", function()
 
     it("refuses a list that changed since it was read", function()
         local r, err = set({ "Ardea" }, {})
+        assert.is_nil(r)
+        assert.are.equal("synonyms_changed", err.code)
+        assert.are.equal(0, lr.writes)
+    end)
+
+    it("refuses a list that changed while the write gate was waited for", function()
+        lr.meanwhile = { "Ardea", "Reiher", "UserAdded" }
+        local r, err = set({ "Ardea", "Reiher" }, { "Heron" })
         assert.is_nil(r)
         assert.are.equal("synonyms_changed", err.code)
         assert.are.equal(0, lr.writes)

@@ -157,7 +157,7 @@ and start Claude Desktop again. `--tools full` goes back. Running the setup agai
 
 ## LrC-AVG and Automaat/lightroom-mcp
 
-LrC-AVG began as a fork of [Automaat/lightroom-mcp](https://github.com/Automaat/lightroom-mcp) and is meant to complement it, not replace it. Of the 110 tools upstream has at commit `c1cda03` (v0.32.0), 68 have an `lr_*` equivalent here, 43 are planned or only partly there, and 4 (its local AI tools, which need Python) are not planned. On top of that, LrC-AVG adds the measured, guarded edit loop, the looks, the HUD and the provenance logs. The tool-by-tool map, and how to run both servers side by side (they use different plug-in ids and ports), are in [`docs/PARITY.md`](docs/PARITY.md) (section "Using both servers"). How we follow upstream's changes: [`docs/UPSTREAM_SYNC.md`](docs/UPSTREAM_SYNC.md). Code taken from upstream is credited in each half's `THIRD_PARTY_NOTICES.md`.
+LrC-AVG began as a fork of [Automaat/lightroom-mcp](https://github.com/Automaat/lightroom-mcp) and is meant to complement it, not replace it. Of the 110 tools upstream has at commit `c1cda03` (v0.32.0), 68 have an `lr_*` equivalent here, 38 are planned or only partly there, and 4 (its local AI tools, which need Python) are not planned. On top of that, LrC-AVG adds the measured, guarded edit loop, the looks, the HUD and the provenance logs. The tool-by-tool map, and how to run both servers side by side (they use different plug-in ids and ports), are in [`docs/PARITY.md`](docs/PARITY.md) (section "Using both servers"). How we follow upstream's changes: [`docs/UPSTREAM_SYNC.md`](docs/UPSTREAM_SYNC.md). Code taken from upstream is credited in each half's `THIRD_PARTY_NOTICES.md`.
 
 ## Your first session
 

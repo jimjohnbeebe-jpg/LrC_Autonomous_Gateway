@@ -96,7 +96,8 @@ const undoHint = (name: string): string =>
 type Send = (uuid: string, before: SdkSettings, snapshotName: string) => Promise<Answer>;
 const DRIVES = { plugin: DEVELOP_PLUGIN, why: "it drives the Develop module photo by photo" };
 
-async function developTool(ctx: ToolContext, tool: string, args: unknown, uuids: string[], prefix: string, budget: Budget, send: Send, need = DRIVES): Promise<ToolOutput> {
+/** What every tool here runs in (idle check, snapshot name, per-photo result); tools-upright.ts too. */
+export async function developTool(ctx: ToolContext, tool: string, args: unknown, uuids: string[], prefix: string, budget: Budget, send: Send, need = DRIVES): Promise<ToolOutput> {
   return run(ctx, tool, args, async () => {
     const sessions = sessionTools(ctx);
     await ctx.deps.ensureBridge();
@@ -109,7 +110,7 @@ async function developTool(ctx: ToolContext, tool: string, args: unknown, uuids:
   });
 }
 
-const realBudget = (): Budget => ({ now: () => performance.now(), ms: CALL_BUDGET_MS });
+export const realBudget = (): Budget => ({ now: () => performance.now(), ms: CALL_BUDGET_MS });
 const timeout = { timeoutMs: WRITE_TIMEOUT_MS };
 
 export function applyAuto(ctx: ToolContext, args: ApplyAutoArgs, budget: Budget = realBudget()): Promise<ToolOutput> {

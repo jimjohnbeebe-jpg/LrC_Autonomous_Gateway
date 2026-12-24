@@ -46,6 +46,8 @@ export const DEVELOP_RESULTS = {
   // Decisions D1-D3 of epic #207 (DevelopTools.lua setSettings, undoLastStep; Remove.lua).
   set_develop_settings: z.object({ ...developAnswer, status: z.enum(["set", "skipped", "failed"]) }),
   undo_last_step: z.object({ undone: z.boolean(), can_undo: z.boolean() }),
+  // Issue #309 (Upright.lua). wrote: the photo may have changed; computed: Lightroom gave a fresh Guided matrix; attempts: how often Guided was chosen.
+  set_upright_guides: z.object({ ...developAnswer, status: z.enum(["set", "skipped", "failed"]), wrote: z.boolean().default(false), computed: z.boolean().default(false), attempts: z.number().optional() }),
   remove_photos: z.object({
     status: z.enum(["removed", "failed"]),
     reason: z.string().optional(),

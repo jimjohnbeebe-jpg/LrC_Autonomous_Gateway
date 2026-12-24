@@ -170,6 +170,8 @@ export type CommandPayloads = {
   set_develop_settings: { photo_uuid: string; settings: Record<string, unknown>; history_name: string; snapshot_name: string };
   /** Decision D2 (DevelopTools.lua): LrUndo.undo() once, when LrUndo.canUndo(); with photo_uuid, while that photo is active in Develop. */
   undo_last_step: { confirm: true; photo_uuid?: string };
+  /** Issue #309 (Upright.lua): `settings`, then `mode` through LrDevelopController, then the wait for a fresh `transform` (params\upright.ts uprightWrite). */
+  set_upright_guides: { photo_uuid: string; settings: Record<string, string | number>; mode: { param: string; value: number }; transform: string; history_name: string; snapshot_name: string };
   /** Decision D3 (Remove.lua): LrSelection.removeFromCatalog on exactly these photos (LrC 14.3+). */
   remove_photos: { photo_uuids: string[]; confirm: true };
   /** Issue #215 (Presets.lua): every preset Lightroom lists, and this plugin's checkpoints. */

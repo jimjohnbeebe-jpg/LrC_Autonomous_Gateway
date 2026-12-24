@@ -7,9 +7,11 @@
 // lightroom-mcp 1040453, server\src\tool-contracts.ts].
 
 import { z } from "zod";
-import { TIMED, type ToolDef } from "./defs-shared.js";
+import { UPRIGHT_LIMITS } from "../params/index.js";
+import { FRAME, TIMED, type ToolDef } from "./defs-shared.js";
 import { deleteEmptyMasks, setDevelopSettings, undoLastStep } from "./tools-develop.js";
 import { removePhotos } from "./tools-remove.js";
+import { setUprightGuides } from "./tools-upright.js";
 
 const distinct = (list: readonly unknown[]): boolean => new Set(list).size === list.length;
 const uuids = (max: number) =>
@@ -52,6 +54,20 @@ const removeArgs = z.object({ uuids: uuids(100), confirm: z.literal(true).descri
 const copiesArgs = z.object({
   uuids: uuids(25),
   copy_name: z.string().trim().min(1).max(200).optional().describe("the name of each new copy (Lightroom's Copy Name); omitted, Lightroom names it"),
+});
+
+const unit = z.number().min(0).max(1);
+const guidesArgs = z.object({
+  uuid,
+  guides: z
+    .array(
+      z
+        .object({ x1: unit, y1: unit, x2: unit, y2: unit })
+        .refine((g) => Math.hypot(g.x2 - g.x1, g.y2 - g.y1) >= UPRIGHT_LIMITS.length, `a guide must be at least ${UPRIGHT_LIMITS.length} long: draw it along a longer stretch of the edge`),
+    )
+    .min(UPRIGHT_LIMITS.min)
+    .max(UPRIGHT_LIMITS.max)
+    .describe(`${UPRIGHT_LIMITS.min}-${UPRIGHT_LIMITS.max} lines, each from (x1, y1) to (x2, y2) in ${FRAME}, along an edge that should be exactly vertical or horizontal; long lines, far apart, work best`),
 });
 
 const PER_PHOTO =
@@ -178,6 +194,23 @@ export const DEVELOP_DEFS: ToolDef[] = [
     schema: sdkSettingsArgs,
     annotations: WRITE,
     run: (tools, args) => tools.call(setDevelopSettings, args as z.infer<typeof sdkSettingsArgs>),
+  },
+  // What Guided does to the sliders, and the lens profile's shift, are upstream's findings [upstream claim: Automaat/lightroom-mcp@c1cda03,
+  // tool-contracts.ts set_upright_guides]; turning it off: PerspectiveUpright is a pinned number (tests\upright-guides.test.ts).
+  {
+    name: "lr_set_upright_guides",
+    title: "Set Guided Upright guides",
+    description:
+      "Straighten converging or tilted lines with Lightroom's Guided Upright (Transform panel) on one photo named by uuid, from 2-4 guides read off its " +
+      "preview (lr_get_preview): two verticals fix leaning buildings, two horizontals a wall seen at an angle. NOT YET TRIED IN LIGHTROOM [unverified]: the " +
+      "key names of the second to fourth guide are not confirmed, so look at a new preview afterwards. Read the guides from a preview with Transform off: " +
+      "with it on, that preview is already warped and the result carries `warnings`. The new guides replace any the photo has, and Lightroom may set the " +
+      "Vertical, Horizontal and Rotate sliders to 0. `status`: set; unchanged (it already has these guides); not_taken when Lightroom did not take a setting " +
+      "or compute the correction (`not_taken` names it), and the photo was then put back from the snapshot (`reason` says if that failed); or failed. To turn it " +
+      `off: lr_set_develop_settings with {"PerspectiveUpright": 0}. ${PER_PHOTO}`,
+    schema: guidesArgs,
+    annotations: WRITE,
+    run: (tools, args) => tools.call(setUprightGuides, args as z.infer<typeof guidesArgs>),
   },
   {
     name: "lr_undo_last_step",

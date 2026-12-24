@@ -116,6 +116,13 @@ describe("lr_edit_collection", () => {
     hold(smart(saved({ rating: 5 })));
     const out = await tools.call(editCollection, { collection_id: 502, rules: { flag: "pick", rating: 4 } });
     expect(out.json).toMatchObject({ before: { rules: { rating: 5 } }, after: { rules: { rating: 4, flag: "pick" } }, undo: expect.stringContaining("the `rules` in `before`") });
+    expect(sent("edit_collection")).toMatchObject([{ expect_rules: saved({ rating: 5 }) }]); // the plugin refuses when they changed since
+  });
+
+  it("calls more keywords than a call takes not editable, since the undo could not send them", () => {
+    const words = (n: number) => saved({ keywords: Array.from({ length: n }, (_, i) => `k${i}`) });
+    expect(filtersOf(words(50))?.keywords).toHaveLength(50);
+    expect(filtersOf(words(51))).toBeNull();
   });
 
   it("refuses rules on a regular collection, over rules it could not put back, and none", async () => {

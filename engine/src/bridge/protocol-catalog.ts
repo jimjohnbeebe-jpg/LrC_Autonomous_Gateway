@@ -24,8 +24,8 @@ export type CatalogPayloads = {
   delete_collection: { collection_id: number };
   /** Issue #309: the collection, with a smart one's rules. */
   get_collection: { collection_id: number };
-  /** Issue #309 (CollectionTree.lua): at least one of new_name (one level), parent_path (an existing set's path, "" for the top level) and criteria. */
-  edit_collection: { collection_id: number; new_name?: string; parent_path?: string; criteria?: SearchCriterion[] };
+  /** Issue #309 (CollectionTree.lua): at least one of new_name (one level), parent_path (an existing set's path, "" for the top level) and criteria. expect_rules, with criteria: the search_description get_collection gave, refused with collection_changed when it is no longer that. */
+  edit_collection: { collection_id: number; new_name?: string; parent_path?: string; criteria?: SearchCriterion[]; expect_rules?: unknown };
   /** Issue #309 (CollectionTree.lua): the set at that path and, with delete_contents, everything in it. */
   delete_collection_set: { path: string; delete_contents: boolean };
   /** limit 1-500. */

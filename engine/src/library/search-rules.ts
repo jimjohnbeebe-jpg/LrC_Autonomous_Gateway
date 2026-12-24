@@ -11,6 +11,7 @@
 
 import type { SearchCriterion } from "../bridge/index.js";
 import { FILE_TYPES, LABEL_VALUES, PICK, isCalendarDay, searchCriteria, shiftDay, type FileType, type LabelName, type SearchFilters } from "./search.js";
+import { MAX_KEYWORDS } from "./write.js";
 
 type Raw = Record<string, unknown>;
 const NUMBERS = new Set(["rating", "pick", "labelColor", "isoSpeedRating", "focalLength"]);
@@ -97,5 +98,6 @@ export function filtersOf(description: unknown): SearchFilters | null {
   const keywords = all.flatMap((f) => f.keywords ?? []);
   if (keywords.length > 0) filters.keywords = keywords;
   if (filters.start_date && filters.end_date && filters.start_date > filters.end_date) return null;
+  if (keywords.length > MAX_KEYWORDS) return null; // the tools would refuse them again, so an undo could not send them back
   return all.length > 0 && rulesMatch(description, searchCriteria(filters)) ? filters : null;
 }

@@ -4,7 +4,8 @@
 -- THIRD_PARTY_NOTICES.md). Each handler runs in its own task (Dispatch.lua) and returns a result table, or nil
 -- plus an error table.
 --
--- edit_collection { collection_id, new_name, parent_path, criteria }: at least one of the last three. parent_path is
+-- edit_collection { collection_id, new_name, parent_path, criteria, expect_rules }: at least one of the middle three.
+--   expect_rules goes with criteria: the rules the engine read and checked, refused when they changed. parent_path is
 --   the path of an existing set, "" for the top level. One write gate checks that the collection is still as `before`
 --   says (collection_changed) and the destination, and writes; `before` and `after` are CollectionEdit.describe,
 --   `after` read once the gate is closed. Whether the rules may be replaced
@@ -153,6 +154,10 @@ function CollectionTree.edit(payload)
     if not collection then return nil, unknown end
     local before, unread = CollectionEdit.describe(catalog, collection)
     if not before then return nil, unread end
+    -- The gate below compares with `before`, so rules that changed since the engine's check must be refused here.
+    if criteria and not same(before.search_description, payload.expect_rules) then
+        return nil, problem("collection_changed", before.name .. " has other rules than when they were checked, so nothing was written: call again", true)
+    end
     local refusal
     local ok, status, busy = LrTasks.pcall(Gate.write, catalog, "AVG edit collection", function()
         if changed(collection, before, criteria ~= nil) then

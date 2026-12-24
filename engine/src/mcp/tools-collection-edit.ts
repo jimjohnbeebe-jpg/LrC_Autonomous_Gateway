@@ -80,7 +80,7 @@ export async function editCollection(ctx: ToolContext, given: EditCollectionArgs
       const change = {
         ...(args.new_name !== undefined ? { new_name: args.new_name } : {}),
         ...(args.move_to !== undefined ? { parent_path: args.move_to } : {}),
-        ...(criteria !== null ? { criteria } : {}),
+        ...(criteria !== null ? { criteria, expect_rules: now.search_description } : {}),
       };
       const r = await answered(
         ctx.deps.client.request("edit_collection", { collection_id: now.local_id, ...change }, { timeoutMs: WRITE_TIMEOUT_MS }),
@@ -96,7 +96,7 @@ export async function editCollection(ctx: ToolContext, given: EditCollectionArgs
       if (missed.length > 0) {
         throw new ToolError("EDIT_NOT_TAKEN", `Lightroom did not take the new ${missed.join(" and ")}: \`after\` is what it read back.${raised}`, false, { not_taken: missed, before, after, undo });
       }
-      return { json: { id: now.local_id, before, after, undo, ...(raised ? { warning: raised.trim() } : {}) }, log: { id: now.local_id, changed: Object.keys(change) } };
+      return { json: { id: now.local_id, before, after, undo, ...(raised ? { warning: raised.trim() } : {}) }, log: { id: now.local_id, changed: Object.keys(change).filter((k) => k !== "expect_rules") } };
     });
   });
 }

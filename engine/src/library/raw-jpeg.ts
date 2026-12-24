@@ -58,7 +58,7 @@ export async function listForImport(source: string, recursive: boolean, separate
     if (raw === undefined) return { files: listed, jpegsOf: new Map() };
     throw new ToolError(
       "PAIRED_JPEG",
-      `${source} has a raw file of the same name: ${raw}. Nothing was imported. Import the raw instead: Lightroom keeps the JPEG as its sidecar. To add the JPEG as a photo of its own, set separate_jpegs to true.`,
+      `${source} has a raw file of the same name: ${raw}. Nothing was imported. Import the raw instead: the JPEG beside it is left out of the import, and copied along with copy_to. To add the JPEG as a photo of its own, set separate_jpegs to true.`,
       false,
     );
   }

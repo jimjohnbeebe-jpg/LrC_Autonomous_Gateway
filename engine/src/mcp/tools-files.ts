@@ -179,6 +179,22 @@ async function importTarget(file: string, source: string, copyTo: string | null,
   }
 }
 
+const jpegsBeside = (jpegsOf: ImportListing["jpegsOf"], raw: string) => (jpegsOf.has(raw) ? { sidecar_jpegs: jpegsOf.get(raw) } : {});
+
+/** The error of a call that stopped (eachInBudget), its failures naming their JPEGs as importTail does. */
+function stoppedImport(err: unknown, jpegsOf: ImportListing["jpegsOf"]): unknown {
+  const details = err instanceof ToolError ? (err.details as { failed?: readonly Failure[] } | undefined) : undefined;
+  if (!(err instanceof ToolError) || !details?.failed) return err;
+  return new ToolError(err.code, err.message, err.recoverable, { ...details, failed: details.failed.map((f) => ({ ...f, ...jpegsBeside(jpegsOf, f.item) })) });
+}
+
+/** The raw's capture date, else that of a JPEG of the same shot: the engine reads none from a CR3 or RAF. */
+const pairDate = (read: DateOf, jpegsOf: ImportListing["jpegsOf"]): DateOf => async (file) => {
+  let date = await read(file);
+  for (const jpeg of jpegsOf.get(file) ?? []) date ??= await read(jpeg);
+  return date;
+};
+
 /**
  * The failures as the import lists them, and `resume_after` with `not_yet` when the time ran out. A raw that failed
  * names the JPEGs left out with it (`sidecar_jpegs`, issue #283), as those were not imported either.
@@ -186,7 +202,7 @@ async function importTarget(file: string, source: string, copyTo: string | null,
 function importTail(files: readonly string[], jpegsOf: ImportListing["jpegsOf"], failed: readonly Failure[], left: readonly string[]) {
   const next = `Time is up for this call: call again with resume_after = this resume_after and the same other arguments (${left.length} files left).`;
   return {
-    failed: failed.map((f) => ({ file: f.item, code: f.code, message: f.message, ...(jpegsOf.has(f.item) ? { sidecar_jpegs: jpegsOf.get(f.item) } : {}) })),
+    failed: failed.map((f) => ({ file: f.item, code: f.code, message: f.message, ...jpegsBeside(jpegsOf, f.item) })),
     ...(left.length > 0 ? { not_yet: left.length, resume_after: files[files.length - left.length - 1], next } : {}),
   };
 }
@@ -266,7 +282,7 @@ export async function importPhotos(ctx: ToolContext, args: ImportPhotosArgs, bud
     }
     const { files: listed, jpegsOf } = listing;
     const files = args.resume_after !== undefined ? afterCursor(listed, args.resume_after) : listed;
-    const dateOf = datesOnce();
+    const dateOf = pairDate(datesOnce(), jpegsOf);
     const r: Run = { files, source, copyTo, templates, dateOf, joins: args.stack_gap_seconds !== undefined ? joinsPrevious(files, args.stack_gap_seconds, dateOf) : null };
     // Of the whole source, as `found` is, whatever resume_after.
     const skippedJpegs = [...jpegsOf.values()].flat().length;
@@ -283,7 +299,7 @@ export async function importPhotos(ctx: ToolContext, args: ImportPhotosArgs, bud
     if (r.joins !== null) needPlugin(ctx, "lr_import_photos", IMPORT_STACK_PLUGIN, "stack_gap_seconds stacks photos as they are imported");
     return sessions.whenIdle("lr_import_photos", async () => {
       // source: the file found under `source`; path: the file the catalog holds (the copy, with copy_to) (issue #139).
-      type Imported = { uuid: string; filename: string | null; path: string; source: string; capture_time: string | null; stack?: unknown };
+      type Imported = { uuid: string; filename: string | null; path: string; source: string; capture_time: string | null; stack?: unknown; sidecar_jpegs_differ?: string[] };
       const imported: Imported[] = [];
       const already: Imported[] = [];
       const stacks = stacker(r.joins);
@@ -291,17 +307,18 @@ export async function importPhotos(ctx: ToolContext, args: ImportPhotosArgs, bud
       const { failed, left } = await eachInBudget(files, budget, done, async (file, i) => {
         const stackWith = await stacks.before(i);
         const target = (await importTarget(file, source, copyTo, templates, dateOf)).path;
+        let differ: string[] = [];
         if (copyTo !== null) {
           try {
-            await copyForImport(file, target, jpegsOf.get(file));
+            ({ differ } = await copyForImport(file, target, jpegsOf.get(file)));
           } catch (err) {
             throw new ToolError("COPY_FAILED", (err as Error).message, false);
           }
         }
         const a = await ctx.deps.client.request("import_photo", { path: target, ...(stackWith !== undefined ? { stack_with: stackWith } : {}) }, { timeoutMs: IMPORT_PHOTO_TIMEOUT_MS });
         const stack = stacks.after(file, a, stackWith);
-        (a.status === "imported" ? imported : already).push({ uuid: a.uuid, filename: a.filename ?? null, path: target, source: file, capture_time: a.capture_time ?? null, ...(stack ? { stack } : {}) });
-      }, start, mayStop(r));
+        (a.status === "imported" ? imported : already).push({ uuid: a.uuid, filename: a.filename ?? null, path: target, source: file, capture_time: a.capture_time ?? null, ...(stack ? { stack } : {}), ...(differ.length > 0 ? { sidecar_jpegs_differ: differ } : {}) });
+      }, start, mayStop(r)).catch((err: unknown) => { throw stoppedImport(err, jpegsOf); });
       const stacked = r.joins !== null ? { not_stacked: stacks.notStacked } : {};
       const json = { ...head, imported, already_in_catalog: already, ...stacked, ...importTail(files, jpegsOf, failed, left) };
       return { json, log: { found: listed.length, ...skipped, imported: imported.length, already: already.length, failed: failed.length, not_yet: left.length, not_stacked: stacks.notStacked.length } };

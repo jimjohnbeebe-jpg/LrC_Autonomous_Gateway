@@ -241,28 +241,38 @@ async function digest(file: string): Promise<string> {
  * (contents compared since CodeRabbit, PR #73). Throws on a different file there.
  */
 async function copyOnce(from: string, to: string): Promise<"copied" | "already"> {
+  const r = await copyMissing(from, to);
+  if (r === "differs") throw new Error(`a different file already has this name: ${to}`);
+  return r;
+}
+
+/** copyOnce, but a different file at `to` is left there and answered as "differs". */
+async function copyMissing(from: string, to: string): Promise<"copied" | "already" | "differs"> {
   try {
     await fs.copyFile(from, to, constants.COPYFILE_EXCL);
     return "copied";
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
     const [a, b] = await Promise.all([fs.stat(from), fs.stat(to)]);
-    if (a.size === b.size && (await digest(from)) === (await digest(to))) return "already";
-    throw new Error(`a different file already has this name: ${to}`);
+    return a.size === b.size && (await digest(from)) === (await digest(to)) ? "already" : "differs";
   }
 }
 
 /**
  * Copy `file` to `to` (capture-date.ts importDestination), with its XMP sidecar, which takes the
- * copy's name and keeps its own extension; returns the copy's path. `jpegs`, the JPEGs left out of the import as this
- * raw's sidecars (raw-jpeg.ts), are copied the same way on every call, so that they are there before Lightroom adds
- * the raw and an interrupted import makes up for a missing one; a different file already there throws.
+ * copy's name and keeps its own extension; returns the copy's path. `jpegs`, the JPEGs left out of the import beside
+ * this raw (raw-jpeg.ts), are copied before a new raw, so that a different file at a JPEG's place throws with neither
+ * copied. Beside an earlier copy of the raw a missing one is made up for, and a different one is left as it is and
+ * named in `differ`: it may have been edited since, and the raw is still to be found in the catalog.
  */
-export async function copyForImport(file: string, to: string, jpegs: readonly string[] = []): Promise<{ path: string; copied: boolean }> {
+export async function copyForImport(file: string, to: string, jpegs: readonly string[] = []): Promise<{ path: string; copied: boolean; differ: string[] }> {
   await fs.mkdir(path.dirname(to), { recursive: true });
-  const done = await copyOnce(file, to);
   const beside = (f: string) => to.slice(0, to.length - path.extname(to).length) + path.extname(f);
-  for (const jpeg of jpegs) await copyOnce(jpeg, beside(jpeg));
+  const isNew = !(await exists(to));
+  if (isNew) for (const jpeg of jpegs) await copyOnce(jpeg, beside(jpeg));
+  const done = await copyOnce(file, to);
+  const differ: string[] = [];
+  if (!isNew) for (const jpeg of jpegs) if ((await copyMissing(jpeg, beside(jpeg))) === "differs") differ.push(beside(jpeg));
   const xmp = await sidecar(file);
   if (xmp) {
     const xmpTo = beside(xmp);
@@ -272,5 +282,5 @@ export async function copyForImport(file: string, to: string, jpegs: readonly st
     // call copied the raw but not its sidecar, is copied now (issue #75).
     else await fs.copyFile(xmp, xmpTo, constants.COPYFILE_EXCL).catch((err: NodeJS.ErrnoException) => { if (err.code !== "EEXIST") throw err; });
   }
-  return { path: to, copied: done === "copied" };
+  return { path: to, copied: done === "copied", differ };
 }

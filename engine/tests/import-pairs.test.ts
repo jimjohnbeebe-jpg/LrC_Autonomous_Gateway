@@ -5,12 +5,12 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { HelloResult } from "../src/bridge/index.js";
+import { BridgeError, type HelloResult } from "../src/bridge/index.js";
 import { IntentLibrary } from "../src/intents/index.js";
 import { FILE_DEFS } from "../src/mcp/defs-files.js";
 import { Tools } from "../src/mcp/index.js";
 import { PreviewService } from "../src/preview/index.js";
-import { tiff } from "./helpers/exif.js";
+import { jpeg, tiff } from "./helpers/exif.js";
 import { client, fails, logDir, map, plugin, tmp, useSessionHarness, userDir } from "./helpers/session-harness.js";
 
 useSessionHarness();
@@ -140,6 +140,50 @@ describe("lr_import_photos RAW+JPEG pairs with copy_to (issue #283)", () => {
     expect(out.json["failed"]).toEqual([expect.objectContaining({ file: path.join(source, "P1.NEF"), code: "COPY_FAILED", sidecar_jpegs: [path.join(source, "P1.JPG")] })]);
     expect(names()).toEqual(["P2.NEF", "Q3.NEF", "alone.jpg"]);
     expect(readFileSync(path.join(copyTo, "P1.JPG"), "utf8")).toBe("another shot");
+  });
+});
+
+describe("lr_import_photos RAW+JPEG pairs, a second run and a stopped one (issue #283)", () => {
+  it("still finds the raw when the JPEG's copy was changed since, and leaves that copy alone", async () => {
+    const source = card();
+    const copyTo = path.join(tmp, "Photos");
+    await tools.importPhotos({ source, copy_to: copyTo }, all);
+    writeFileSync(path.join(copyTo, "P1.JPG"), "edited since");
+    plugin.received.length = 0;
+    const out = await tools.importPhotos({ source, copy_to: copyTo }, all);
+    expect(out.json["failed"]).toEqual([]);
+    expect(names()).toContain("P1.NEF");
+    const photos = [...(out.json["imported"] as object[]), ...(out.json["already_in_catalog"] as object[])];
+    expect(photos).toContainEqual(expect.objectContaining({ source: path.join(source, "P1.NEF"), sidecar_jpegs_differ: [path.join(copyTo, "P1.JPG")] }));
+    expect(readFileSync(path.join(copyTo, "P1.JPG"), "utf8")).toBe("edited since");
+  });
+
+  it("copies neither when another JPEG has the name, so a second run fails the same way", async () => {
+    const source = card();
+    const copyTo = folder("Photos", { "P1.JPG": "another shot" });
+    for (let i = 0; i < 2; i++) {
+      const out = await tools.importPhotos({ source, copy_to: copyTo }, all);
+      expect(out.json["failed"]).toEqual([expect.objectContaining({ code: "COPY_FAILED" })]);
+      expect(existsSync(path.join(copyTo, "P1.NEF"))).toBe(false);
+    }
+  });
+
+  it("dates a raw the engine cannot read by its JPEG", async () => {
+    const source = folder("Canon", { "C.CR3": "no tiff header", "C.JPG": jpeg(tiff(true, "2026:09:06 11:12:07")) });
+    const out = await tools.importPhotos({ source, copy_to: path.join(tmp, "Photos"), name_template: "{yyyy}-{name}" }, all);
+    expect(out.json["failed"]).toEqual([]);
+    expect(names()).toEqual(["2026-C.CR3"]);
+    expect(existsSync(path.join(tmp, "Photos", "2026-C.JPG"))).toBe(true);
+  });
+
+  it("names a failed raw's JPEG when Lightroom stops answering later", async () => {
+    const source = card();
+    const copyTo = folder("Photos", { "P1.JPG": "another shot" });
+    const real = client.request.bind(client);
+    vi.spyOn(client, "request").mockImplementation(((...a: Parameters<typeof client.request>) =>
+      a[0] === "import_photo" ? Promise.reject(new BridgeError("timeout", "import_photo: no response", true, "import_photo")) : real(...a)) as typeof client.request);
+    const err = await fails(tools.importPhotos({ source, copy_to: copyTo }, all));
+    expect(err.details).toMatchObject({ failed: [{ item: path.join(source, "P1.NEF"), sidecar_jpegs: [path.join(source, "P1.JPG")] }] });
   });
 });
 

@@ -152,6 +152,7 @@ describe("lr_delete_collection of a set", () => {
   const gone = {
     path: "Trips",
     sets: ["Trips", "Trips / 2026"],
+    by_hand: [] as string[],
     collections: [
       { local_id: 7, name: "Rome", set_path: "Trips / 2026", smart: false, photo_count: 1, member_uuids: ["U1"], members_truncated: false },
       { local_id: 8, name: "Best", set_path: "Trips", smart: true, photo_count: 3, search_description: saved({ rating: 5 }) },
@@ -164,6 +165,18 @@ describe("lr_delete_collection of a set", () => {
     const out = await tools.call(deleteCollection, { collection_set: "Trips", delete_contents: true, confirm: true });
     expect(sent("delete_collection_set")).toEqual([{ path: "Trips", delete_contents: true }]);
     expect(out.json).toMatchObject({ deleted: true, before: { set: "Trips", sets: gone.sets, collections: [{ id: 7, member_uuids: ["U1"] }, { id: 8, rules: { rating: 5 } }] } });
+  });
+
+  it("names in undo the sets the tools cannot make again", async () => {
+    const undo = async (more: Record<string, unknown>) => {
+      plugin.handlers.set("delete_collection_set", () => ok({ ...gone, remaining: { collections: [], sets: [] }, ...more }));
+      return (await tools.call(deleteCollection, { collection_set: "Trips", delete_contents: true, confirm: true })).json["undo"];
+    };
+    expect(await undo({})).not.toContain("ask the user");
+    const some = await undo({ by_hand: ["Trips / Italy / Rome"] });
+    expect(some).toContain('make these sets in Lightroom, which no tool can (no collection in them, or a "/" in their own name): "Trips / Italy / Rome".');
+    expect(some).toContain("lr_edit_collection with move_to");
+    expect(await undo({ by_hand: ["Trips"], collections: [] })).not.toContain("lr_create_collection");
   });
 
   it("passes the plugin's refusal of a set that is not empty on", async () => {

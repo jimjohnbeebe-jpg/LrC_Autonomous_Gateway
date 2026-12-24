@@ -5,12 +5,14 @@
 -- plus an error table.
 --
 -- edit_collection { collection_id, new_name, parent_path, criteria }: at least one of the last three. parent_path is
---   the path of an existing set, "" for the top level. One write gate checks the destination and writes; `before`
---   and `after` are CollectionEdit.describe, `after` read once the gate is closed. Whether the rules may be replaced
+--   the path of an existing set, "" for the top level. One write gate checks that the collection is still as `before`
+--   says (collection_changed) and the destination, and writes; `before` and `after` are CollectionEdit.describe,
+--   `after` read once the gate is closed. Whether the rules may be replaced
 --   is the engine's check (engine\src\library\search-rules.ts).
 -- delete_collection_set { path, delete_contents }: what is in the set is deleted explicitly, collections first, then
---   sets, deepest first, then the set. `collections` is CollectionEdit.before of each, `sets` the paths, `remaining`
---   what the read-back still finds.
+--   sets, deepest first, then the set. Members and rules are compared again in the gate that deletes (set_changed).
+--   `collections` is CollectionEdit.before of each, `sets` the paths, `remaining` what the read-back still finds,
+--   `by_hand` the sets create_collection cannot make again: they hold no collection, or have a "/" in their own name.
 --
 -- A set is named by the path list_collections shows ("Set / Subset"). A set whose own name holds a "/" can read like a
 -- nested one, so a path that fits more than one set is refused (ambiguous_set). Sets are told apart by path, not by
@@ -45,6 +47,13 @@ end
 -- A path as it is compared: case aside, and spaces around "/" and at the ends aside.
 local function key(path)
     return (KeywordTree.fold(path):gsub("%s*/%s*", "/"):gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+local function same(a, b)
+    if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+    for k, v in pairs(a) do if not same(v, b[k]) then return false end end
+    for k in pairs(b) do if a[k] == nil then return false end end
+    return true
 end
 
 local function published(object)
@@ -83,6 +92,14 @@ local function taken(owner, name, id)
         if collection.localIdentifier ~= id and KeywordTree.fold(collection:getName()) == want then return true end
     end
     return false
+end
+
+-- True when the collection no longer has the name, place or (when they are to be replaced) rules `before` gives. The
+-- gate can wait for Gate.WAIT_SECONDS after `before` was read. Runs inside the write gate, where upstream reads the
+-- rules too [upstream claim: Automaat/lightroom-mcp@c1cda03 HandlerCollections.lua:300-306].
+local function changed(collection, before, rulesToo)
+    return collection:getName() ~= before.name or Transfer.setPathOf(collection) ~= before.set_path
+        or (rulesToo and not same(CollectionEdit.rules(collection), before.search_description))
 end
 
 -- Renames and moves the collection, inside the write gate; returns the refusal, nothing written, or nil. A name or
@@ -138,6 +155,10 @@ function CollectionTree.edit(payload)
     if not before then return nil, unread end
     local refusal
     local ok, status, busy = LrTasks.pcall(Gate.write, catalog, "AVG edit collection", function()
+        if changed(collection, before, criteria ~= nil) then
+            refusal = problem("collection_changed", before.name .. " changed while it was read, so nothing was written: call again", true)
+            return
+        end
         refusal = place(catalog, collection, before, name, parentPath)
         if not refusal and criteria then collection:setSearchDescription(CollectionEdit.searchDesc(criteria)) end
     end)
@@ -151,11 +172,13 @@ function CollectionTree.edit(payload)
         after_error = (not okAfter) and tostring(raised) or (afterErr and afterErr.message) or nil }
 end
 
--- What is in `set`: `collections`, `sets` deepest first with their `paths`, `published` when one is a published one, and
--- `listed`, one line per item, to tell whether two readings are the same. Runs inside the caller's gate.
+-- What is in `set`: `collections`, `sets` deepest first with their `paths`, `published` when one is a published one,
+-- `byHand` (the file header's by_hand, `set` included) and `listed`, one line per item, to tell whether two readings
+-- are the same. Runs inside the caller's gate.
 local function contentsOf(set, path, out)
-    out = out or { collections = {}, sets = {}, paths = {}, listed = {}, published = false }
+    out = out or { collections = {}, sets = {}, paths = {}, listed = {}, byHand = {}, published = false }
     out.published = out.published or published(set)
+    local first = #out.collections
     for _, collection in ipairs(set:getChildCollections() or {}) do
         out.published = out.published or published(collection)
         out.collections[#out.collections + 1] = collection
@@ -168,41 +191,66 @@ local function contentsOf(set, path, out)
         out.paths[#out.paths + 1] = childPath
         out.listed[#out.listed + 1] = "set " .. childPath
     end
+    if #out.collections == first or set:getName():find("/", 1, true) then out.byHand[#out.byHand + 1] = path end
     return out
 end
 
-local function sameContents(a, b)
-    table.sort(a.listed)
-    table.sort(b.listed)
-    return table.concat(a.listed, "\n") == table.concat(b.listed, "\n")
+-- What a collection holds, to compare: a smart one's rules, or a regular one's photo ids as one text. A smart one's
+-- getPhotos is a search, so it is not called: this also runs in the write gate. That a regular one's getPhotos works
+-- there is [unverified]; in a read gate it does [handle: LR_SDK_NOTES "Timing", every collection listed in one gate].
+local function holds(collection)
+    if collection:isSmartCollection() then return CollectionEdit.rules(collection) end
+    local ids = {}
+    for i, photo in ipairs(collection:getPhotos() or {}) do ids[i] = photo.localIdentifier end
+    table.sort(ids)
+    return table.concat(ids, " ")
 end
 
--- Which of the planned collections (by id) and sets (by path) are still in the catalog.
-local function remaining(catalog, collections, paths)
-    local left, planned = { collections = {}, sets = {} }, {}
+-- `held`: holds() of each of `before`'s collections, by id.
+local function sameContents(now, before, held)
+    table.sort(now.listed)
+    table.sort(before.listed)
+    if not same(now.listed, before.listed) then return false end
+    for _, collection in ipairs(now.collections) do
+        if not same(holds(collection), held[collection.localIdentifier]) then return false end
+    end
+    return true
+end
+
+-- Which of the planned collections (by id) are still in the catalog, and which sets at and under `path`. Not every set
+-- that reads as a planned path: one elsewhere may, with a "/" in its own name.
+local function remaining(catalog, collections, path)
+    local left = { collections = {}, sets = {} }
     for _, c in ipairs(collections) do
         if catalog:getCollectionByLocalIdentifier(c.local_id) then left.collections[#left.collections + 1] = c.local_id end
     end
-    for _, path in ipairs(paths) do planned[path] = true end
     catalog:withReadAccessDo(function()
-        eachSet(catalog, nil, function(_, path)
-            if planned[path] then left.sets[#left.sets + 1] = path end
-        end)
+        local set, shown = findSet(catalog, path)
+        if set then
+            left.sets = contentsOf(set, shown).paths
+            table.insert(left.sets, 1, shown)
+        elseif shown.code ~= "unknown_set" then
+            error(shown.message, 0)
+        end
     end)
     return left
 end
 
--- CollectionEdit.before of every collection, at most MAX_MEMBERS uuids in all; or nil plus the error.
+-- CollectionEdit.before of every collection, at most MAX_MEMBERS uuids in all, and holds() of each by id, read first so
+-- that a change during or after `before` shows in the gate; or nil plus the error.
 local function beforeAll(catalog, collections)
-    local all, room = {}, CollectionEdit.MAX_MEMBERS
+    local all, held, room = {}, {}, CollectionEdit.MAX_MEMBERS
     for i, collection in ipairs(collections) do
         if i > 1 then LrTasks.yield() end -- PRD NFR-1
+        local ok, now = LrTasks.pcall(holds, collection)
+        if not ok then return nil, problem("read_failed", "not deleted: a collection in the set could not be read: " .. tostring(now), true) end
+        held[collection.localIdentifier] = now
         local d, err = CollectionEdit.before(catalog, collection, room)
         if not d then return nil, err end
         room = room - #(d.member_uuids or {})
         all[i] = d
     end
-    return all
+    return all, held
 end
 
 function CollectionTree.deleteSet(payload)
@@ -220,14 +268,14 @@ function CollectionTree.deleteSet(payload)
         return nil, problem("set_not_empty", shown .. " holds " .. #contents.collections .. " collections and " .. #contents.sets ..
             " collection sets, inner sets counted too: delete_contents: true deletes them with it")
     end
-    local collections, unread = beforeAll(catalog, contents.collections)
-    if not collections then return nil, unread end
+    local collections, held = beforeAll(catalog, contents.collections)
+    if not collections then return nil, held end
     local refusal
     local ok, status, busy = LrTasks.pcall(Gate.write, catalog, "AVG delete collection set", function()
         -- Read again inside the gate that deletes, so that what goes is what `collections` and `sets` say.
         local now, nowShown = findSet(catalog, path)
         local inside = now and contentsOf(now, nowShown)
-        if not inside or inside.published or not sameContents(inside, contents) then
+        if not inside or inside.published or not sameContents(inside, contents, held) then
             refusal = problem("set_changed", shown .. " changed while it was read, so nothing was deleted: call again", true)
             return
         end
@@ -239,8 +287,8 @@ function CollectionTree.deleteSet(payload)
     if refusal then return nil, refusal end
     local paths = { shown }
     for _, p in ipairs(contents.paths) do paths[#paths + 1] = p end
-    local okLeft, left = LrTasks.pcall(remaining, catalog, collections, paths)
-    return { path = shown, sets = paths, collections = collections, remaining = okLeft and left or nil,
+    local okLeft, left = LrTasks.pcall(remaining, catalog, collections, shown)
+    return { path = shown, sets = paths, by_hand = contents.byHand, collections = collections, remaining = okLeft and left or nil,
         write_error = (not ok) and tostring(status) or nil, after_error = (not okLeft) and tostring(left) or nil }
 end
 

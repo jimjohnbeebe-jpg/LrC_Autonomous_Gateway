@@ -137,6 +137,15 @@ function deletedBefore(b: CommandResult<"delete_collection">["before"]) {
 const REMAKE_SMART = "lr_create_smart_collection with the same name and set and the filters in its `rules` (one with only a `search_description` has rules the tools cannot make: remake it in Lightroom)";
 const REMAKE = `lr_create_collection with the same name and set, then lr_add_to_collection with its \`member_uuids\`, at most ${MAX_COLLECTION_PHOTOS} a call`;
 
+/** How to make a deleted set and its collections again; the sets in `by_hand` hold no collection or have a "/" in their own name. */
+function undoSet(r: CommandResult<"delete_collection_set">): string {
+  const byHand = `First ask the user to make these sets in Lightroom, which no tool can (no collection in them, or a "/" in their own name): ${r.by_hand.map((s) => JSON.stringify(s)).join(", ")}.`;
+  const each = `To make the collections again, for each entry of \`before.collections\`: ${REMAKE}; a smart one: ${REMAKE_SMART}. A missing set is created with the first collection in it.`;
+  const slash = 'A collection whose set has a "/" in a set\'s own name: make it with no set, then lr_edit_collection with move_to its set.';
+  const some = r.collections.length > 0;
+  return [...(r.by_hand.length > 0 ? [byHand] : []), ...(some ? [each] : []), ...(some && r.by_hand.length > 0 ? [slash] : [])].join(" ");
+}
+
 /** Issue #309: a collection set, with what is in it when delete_contents says so (plugin CollectionTree.lua). */
 async function deleteSet(ctx: ToolContext, path: string, contents: boolean): Promise<ToolOutput> {
   const r = await answered(
@@ -144,7 +153,7 @@ async function deleteSet(ctx: ToolContext, path: string, contents: boolean): Pro
     "Lightroom may still delete the collection set: lr_list_collections shows what is left.",
   );
   const before = { set: r.path, sets: r.sets, collections: r.collections.map(deletedBefore) };
-  const undo = `To make them again, for each entry of \`before.collections\`: ${REMAKE}; a smart one: ${REMAKE_SMART}. A missing set is created with the first collection in it.`;
+  const undo = undoSet(r);
   const left = r.remaining;
   if (left === undefined || left.collections.length + left.sets.length > 0) {
     const why = r.write_error !== undefined ? ` Lightroom raised: ${r.write_error}.` : "";

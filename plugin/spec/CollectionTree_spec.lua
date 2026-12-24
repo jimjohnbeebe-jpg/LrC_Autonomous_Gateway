@@ -40,7 +40,7 @@ describe("CollectionTree", function()
         local c = node(name, parent, "collections", opts.kind or "LrCollection")
         c.localIdentifier, c.rules, byId[id] = id, opts.rules, c
         c.photos = {}
-        for i = 1, opts.photos or 0 do c.photos[i] = { uuid = name .. i } end
+        for i = 1, opts.photos or 0 do c.photos[i] = { uuid = name .. i, localIdentifier = id * 100 + i } end
         c.isSmartCollection = function() return c.rules ~= nil end
         c.getSearchDescription = function() return c.rules end
         c.getPhotos = function() return c.photos end
@@ -137,6 +137,20 @@ describe("CollectionTree", function()
             assert.are.same({ combine = "intersect", ["1"] = rule }, r.after.search_description)
         end)
 
+        it("writes nothing when the collection changed before the gate opened", function()
+            local function rules(combine) return { combine = combine, { criteria = "rating", operation = "==", value = 5 } } end
+            local best = newCollection(1, "Best", nil, { rules = rules("intersect") })
+            local criteria = { { criteria = "rating", operation = "==", value = 4 } }
+            gate.first = function() best.rules = rules("union") end
+            local r, err = Tree.edit({ collection_id = 1, criteria = criteria, new_name = "Four" })
+            assert.are.equal("collection_changed", code(r, err))
+            assert.is_true(err.recoverable)
+            assert.are.same({ "Best", rules("union") }, { best.name, best.rules })
+            gate.first = function() best.name = "Hawks" end
+            assert.are.equal("collection_changed", code(Tree.edit({ collection_id = 1, new_name = "Owls" })))
+            assert.are.equal("Hawks", best.name)
+        end)
+
         it("gives a refused name as write_error with the read-back, and a busy gate as its error", function()
             local birds = newCollection(1, "Birds", nil)
             birds.refuses = true
@@ -199,6 +213,29 @@ describe("CollectionTree", function()
             Edit.MAX_MEMBERS, gate.calls = 1, 0
             assert.are.equal("too_large", code(Tree.deleteSet({ path = "Trips", delete_contents = true })))
             assert.are.equal(0, gate.calls)
+        end)
+
+        it("deletes nothing when a photo or a rule changed before the gate opened", function()
+            gate.first = function() rome.photos[2] = { uuid = "late", localIdentifier = 999 } end
+            assert.are.equal("set_changed", code(Tree.deleteSet({ path = "Trips", delete_contents = true })))
+            gate.first = function() byId[2].rules = { combine = "union", { criteria = "rating", operation = "==", value = 5 } } end
+            assert.are.equal("set_changed", code(Tree.deleteSet({ path = "Trips", delete_contents = true })))
+            assert.are.equal(rome, inner.collections[1])
+        end)
+
+        it("does not take a set elsewhere that reads as an inner one for what is left", function()
+            newSet("Trips / 2026", nil)
+            local r = Tree.deleteSet({ path = "Trips", delete_contents = true })
+            assert.are.same({ collections = {}, sets = {} }, r.remaining)
+            assert.are.equal(1, #catalog.sets)
+        end)
+
+        it("names the sets that making the collections again does not make again", function()
+            assert.are.same({}, Tree.deleteSet({ path = "Trips", delete_contents = true }).by_hand)
+            local art = newSet("Art", nil)
+            newSet("Empty", art)
+            newCollection(6, "Oslo", newSet("Norway/Oslo", art))
+            assert.are.same({ "Art / Empty", "Art / Norway/Oslo" }, Tree.deleteSet({ path = "Art", delete_contents = true }).by_hand)
         end)
 
         it("counts the members of all its collections against one limit", function()

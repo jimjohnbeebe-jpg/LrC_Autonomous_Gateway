@@ -86,6 +86,11 @@ local function plain(v, depth)
     return out
 end
 
+-- A smart collection's rules as plain data; raises for a collection that is not smart.
+function CollectionEdit.rules(collection)
+    return plain(collection:getSearchDescription(), 0)
+end
+
 -- The uuids of `photos`, at most `room`; `truncated` when there were more.
 local function uuidsOf(catalog, photos, room)
     local slice = {}
@@ -116,11 +121,11 @@ end
 function CollectionEdit.describe(catalog, collection)
     local d = Transfer.describeCollection(catalog, collection)
     if d.smart then -- isSmartCollection() (Transfer.describeCollection), not type()
-        local ok, desc = LrTasks.pcall(function() return collection:getSearchDescription() end)
+        local ok, desc = LrTasks.pcall(CollectionEdit.rules, collection)
         if not ok or type(desc) ~= "table" then
             return fail("read_failed", "the rules of the smart collection " .. tostring(d.name) .. " could not be read: " .. tostring(desc), true)
         end
-        d.search_description = plain(desc, 0)
+        d.search_description = desc
     end
     return d
 end

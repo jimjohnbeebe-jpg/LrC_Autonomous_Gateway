@@ -56,10 +56,11 @@ export const CATALOG_RESULTS = {
   delete_collection: z.object({ before, deleted: z.boolean() }),
   get_collection: described,
   edit_collection: z.object({ before: described, after: described.optional(), write_error: z.string().optional(), after_error: z.string().optional() }),
-  // `sets`: the paths of the set and the sets in it; `remaining`: what the read-back still found, absent when it failed (after_error).
+  // `sets`: the paths of the set and the sets in it; `by_hand`: those create_collection cannot make again; `remaining`: what the read-back still found, absent when it failed (after_error).
   delete_collection_set: z.object({
     path: z.string(),
     sets: z.array(z.string()),
+    by_hand: z.array(z.string()),
     collections: z.array(before),
     remaining: z.object({ collections: z.array(z.number()), sets: z.array(z.string()) }).optional(),
     write_error: z.string().optional(),

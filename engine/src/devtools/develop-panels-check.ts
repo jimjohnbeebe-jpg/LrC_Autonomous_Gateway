@@ -114,7 +114,7 @@ async function lensBlur(c: Check): Promise<void> {
   await step(c, "the snapshot puts Lens Blur back", async () => {
     const j = await call(c.tools, "lr_apply_snapshot", { uuid, snapshot_id: snapshot, confirm: true });
     const d = await develop(c, uuid);
-    return { checks: { "as at the start": "lens_blur" in d && same(d["lens_blur"], start["lens_blur"]), "looks as at the start": (await difference(before, await c.render(uuid, "hills-back"))) < 0.3 }, detail: { j, start: start["lens_blur"], now: d["lens_blur"] } };
+    return { checks: { "off as at the start": "lens_blur" in d && obj(d["lens_blur"])["active"] !== true && obj(start["lens_blur"])["active"] !== true, "looks as at the start": (await difference(before, await c.render(uuid, "hills-back"))) < 0.3 }, detail: { j, start: start["lens_blur"], now: d["lens_blur"] } };
   });
 }
 

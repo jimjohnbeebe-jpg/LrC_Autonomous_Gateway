@@ -19,11 +19,11 @@ const editArgs = z
     collection_id: z.number().int().min(0).optional().describe("the collection's id from lr_list_collections"),
     collection: collectionName.optional().describe(`or the collection by ${COLLECTION_NAMES}`),
     new_name: z.string().trim().min(1).max(255).refine((s) => !s.includes("/"), 'new_name is one name, without "/"; move_to moves the collection').optional().describe("its new name (one level)"),
-    move_to: z.string().trim().max(1000).optional().describe('the existing collection set to move it into, by its path ("Set / Subset"); "" moves it to the top level; leave out to leave it where it is'),
+    move_to: z.string().trim().max(1000).optional().describe('the existing collection set to move it into, by its path ("Set / Subset"); "/" moves it to the top level; leave out to leave it where it is'),
     rules: z.strictObject(FILTERS).refine(datesInOrder, "start_date must be on or before end_date").optional().describe("smart collections only: the filters that replace all its rules (all must match; at least one)"),
   })
   .refine((a) => (a.collection_id === undefined) !== (a.collection === undefined), "give collection_id or collection, one of them")
-  .refine((a) => a.new_name !== undefined || a.move_to !== undefined || a.rules !== undefined, "give new_name, move_to or rules");
+  .refine((a) => a.new_name !== undefined || Boolean(a.move_to) || a.rules !== undefined, "give new_name, move_to or rules");
 const deleteArgs = z
   .object({
     collection_id: z.number().int().min(0).optional().describe("the collection's id from lr_list_collections"),

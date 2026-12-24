@@ -59,15 +59,17 @@ function notTaken(args: EditCollectionArgs, criteria: ReturnType<typeof searchCr
 function undoLine(args: EditCollectionArgs, before: Described): string {
   const back = [
     ...(args.new_name !== undefined && !before.name.includes("/") ? [`new_name ${JSON.stringify(before.name)}`] : []),
-    ...(args.move_to !== undefined ? [`move_to ${JSON.stringify(before.set_path ?? "")}`] : []),
+    ...(args.move_to !== undefined ? [`move_to ${JSON.stringify(before.set_path ?? "/")}`] : []),
     ...(args.rules !== undefined ? ["the `rules` in `before`"] : []),
   ];
   const slash = args.new_name !== undefined && before.name.includes("/") ? ` Its old name ${JSON.stringify(before.name)} has a "/": only Lightroom can give it back.` : "";
   return `${back.length > 0 ? `To put it back, call lr_edit_collection with collection_id ${before.local_id}, ${back.join(", ")}.` : ""}${slash}`.trim();
 }
 
-export async function editCollection(ctx: ToolContext, args: EditCollectionArgs): Promise<ToolOutput> {
-  return run(ctx, "lr_edit_collection", args, async () => {
+export async function editCollection(ctx: ToolContext, given: EditCollectionArgs): Promise<ToolOutput> {
+  // "/" is the top level, which the plugin takes as ""; an empty move_to is one a client filled in (issue #155), so it moves nothing.
+  const args = { ...given, move_to: given.move_to === "/" ? "" : given.move_to || undefined };
+  return run(ctx, "lr_edit_collection", given, async () => {
     const criteria = args.rules !== undefined ? searchCriteria(args.rules) : null;
     if (criteria?.length === 0) throw new ToolError("BAD_ARGUMENTS", "Give at least one filter in rules.", false);
     const sessions = sessionTools(ctx);

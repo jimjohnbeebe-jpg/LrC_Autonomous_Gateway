@@ -100,8 +100,16 @@ describe("lr_edit_collection", () => {
       id: 501,
       before: { name: "Birds", set: null },
       after: { name: "Owls", set: "Best/2026" },
-      undo: 'To put it back, call lr_edit_collection with collection_id 501, new_name "Birds", move_to "".',
+      undo: 'To put it back, call lr_edit_collection with collection_id 501, new_name "Birds", move_to "/".',
     });
+  });
+
+  it("takes / as the top level, and an empty move_to a client filled in as none", async () => {
+    hold(regular());
+    await tools.call(editCollection, { collection_id: 501, new_name: "Owls", move_to: "" });
+    await fails(tools.call(editCollection, { collection_id: 501, move_to: "/", new_name: "Owls", rules: { rating: 4 } }));
+    expect(sent("edit_collection")).toEqual([{ collection_id: 501, new_name: "Owls" }]);
+    expect(takes("lr_edit_collection", { collection_id: 501, move_to: "" })).toBe(false);
   });
 
   it("replaces a smart collection's rules, before and after as filters", async () => {
@@ -124,7 +132,7 @@ describe("lr_edit_collection", () => {
 
   it("fails naming what Lightroom did not take, with before and after", async () => {
     hold(smart(saved({ rating: 5 })), ["set", "rules"]);
-    const e = await fails(tools.call(editCollection, { collection_id: 502, new_name: "Four", move_to: "", rules: { rating: 4 } }));
+    const e = await fails(tools.call(editCollection, { collection_id: 502, new_name: "Four", move_to: "/", rules: { rating: 4 } }));
     expect(e.code).toBe("EDIT_NOT_TAKEN");
     expect(e.details).toMatchObject({ not_taken: ["set", "rules"], before: { name: "Five stars" }, after: { name: "Four", set: "Best / 2026", rules: { rating: 5 } } });
   });
@@ -144,7 +152,7 @@ describe("lr_edit_collection", () => {
   it("checks its arguments", () => {
     const id = { collection_id: 1 };
     for (const a of [id, { new_name: "x" }, { ...id, collection: "y", new_name: "x" }, { ...id, new_name: "a/b" }, { ...id, new_name: " " }, { ...id, rules: { stars: 3 } }]) expect(takes("lr_edit_collection", a), JSON.stringify(a)).toBe(false);
-    for (const a of [{ ...id, move_to: "" }, { collection: "y", rules: { rating: 3 } }]) expect(takes("lr_edit_collection", a), JSON.stringify(a)).toBe(true);
+    for (const a of [{ ...id, move_to: "/" }, { collection: "y", rules: { rating: 3 } }]) expect(takes("lr_edit_collection", a), JSON.stringify(a)).toBe(true);
   });
 });
 

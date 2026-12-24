@@ -1,10 +1,18 @@
 // `npm run develop-panels:check`'s pure parts (GitHub issue #309 group 2); the Lightroom run is docs\reports\phase11\DEVELOP-309.md.
 
+import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
 import sharp from "sharp";
 import { expect, it } from "vitest";
 import { LINES, brightness, chart, detail, difference, inCrop, leans } from "../src/devtools/develop-panels-chart.js";
 import { runSteps, type Check } from "../src/devtools/develop-panels-check.js";
-import type { Tools } from "../src/mcp/index.js";
+import { IntentLibrary } from "../src/intents/index.js";
+import { Tools } from "../src/mcp/index.js";
+import { PreviewService } from "../src/preview/index.js";
+import { installDevelop } from "./helpers/develop-sim.js";
+import { client, logDir, lr, map, plugin, tmp, useSessionHarness, userDir } from "./helpers/session-harness.js";
+
+useSessionHarness();
 
 it("measures how far each of the chart's lines leans, in a crop too, and finds none where there is none", async () => {
   const jpeg = await chart();
@@ -48,4 +56,22 @@ it("passes no step when every tool fails, and still ends", async () => {
   await runSteps(c);
   expect(c.steps.length).toBeGreaterThanOrEqual(18);
   expect(c.steps.filter((s) => s.ok)).toEqual([]);
+}, 60_000);
+
+// Greptile on PR #319: the mask steps named a slider `exposure`, which the schemas let through and the tools refuse.
+it("sends no argument or name the tools refuse, against the simulated Lightroom", async () => {
+  installDevelop(plugin, lr);
+  await client.request("create_virtual_copies", { target_uuid: lr.uuid, names: ["AVG a", "AVG b", "AVG c"] });
+  const [hills, chartUuid, chartCopy] = [...lr.copies.keys()] as [string, string, string];
+  const outDir = path.join(tmp, "check");
+  mkdirSync(outDir, { recursive: true });
+  const c: Check = {
+    tools: new Tools({ client, map, previews: new PreviewService(client, { previewDir: path.join(tmp, "previews") }), intents: new IntentLibrary({ map, userDir }), sessionLogDir: logDir, engineVersion: "test", ensureBridge: () => client.waitConnected(2000).then(() => undefined) }),
+    photos: { hills, rocks: lr.uuid, chart: chartUuid, chartCopy, rocksName: "a.NEF" },
+    outDir, render: () => chart(), select: () => Promise.resolve(), say: () => undefined, ask: () => Promise.resolve("y"), steps: [], answers: [],
+  };
+  await runSteps(c);
+  if (process.env["DUMP"]) writeFileSync(process.env["DUMP"], JSON.stringify(c.steps, null, 1));
+  const said = JSON.stringify(c.steps);
+  expect(said).not.toMatch(/UNKNOWN_PARAMETER|OUT_OF_RANGE|UNKNOWN_SDK_KEY|invalid_value|too_big|too_small|unrecognized_keys/);
 }, 60_000);

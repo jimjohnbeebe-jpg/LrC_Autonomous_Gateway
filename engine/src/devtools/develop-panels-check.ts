@@ -191,7 +191,7 @@ async function upright(c: Check): Promise<void> {
     const cropped = await leans(await c.render(chartCopy, "chart-crop"));
     const j = await guides(chartCopy, ALL, area);
     const now = await leans(await c.render(chartCopy, "chart-crop-4-guides"));
-    return { checks: { cropped: same(statuses(crop), ["set"]), set: same(statuses(j), ["set"]), "all four lines straight": straight(now, ALL) }, detail: { cropped, now, j, crop_after: stored(await develop(c, chartCopy), "Crop") } };
+    return { checks: { cropped: same(statuses(crop), ["set"]), set: same(statuses(j), ["set"]), "all four lines straight": straight(now, ALL) }, detail: { crop, cropped, now, j, crop_after: stored(await develop(c, chartCopy), "Crop") } };
   });
 }
 
@@ -200,7 +200,7 @@ const SKY: Area = [0.02, 0.02, 0.98, 0.1];
 async function aiMasks(c: Check): Promise<void> {
   const { hills, rocks } = c.photos;
   const both = [hills, rocks];
-  const batch = (uuids: string[], kind: string) => call(c.tools, "lr_create_mask_batch", { uuids, kind, sliders: { exposure: -2 } });
+  const batch = (uuids: string[], kind: string) => call(c.tools, "lr_create_mask_batch", { uuids, kind, sliders: { "local.exposure": -2 } });
   await step(c, "lr_create_mask_batch, Sky on two photos", async () => {
     const before = await Promise.all(both.map((u) => c.render(u, "sky-before").then((r) => brightness(r, SKY))));
     const j = await batch(both, "sky");
@@ -232,7 +232,7 @@ async function maskPart(c: Check): Promise<void> {
     let id: unknown;
     await step(c, "lr_edit_mask hides one part, and shows it again", async () => {
       const plain = await at("part-start");
-      const made = await pass("lr_create_mask", { kind: "radial", geometry: { left: 0.2, top: 0.3, right: 0.8, bottom: 0.9, feather: 10 }, sliders: { exposure: -3 } });
+      const made = await pass("lr_create_mask", { kind: "radial", geometry: { left: 0.2, top: 0.3, right: 0.8, bottom: 0.9, feather: 10 }, sliders: { "local.exposure": -3 } });
       id = obj(made["mask"])["id"];
       const cut = await pass("lr_edit_mask", { mask_id: id, combine: { mode: "subtract", kind: "radial", geometry: { left: 0.35, top: 0.45, right: 0.65, bottom: 0.75, feather: 10 } } });
       const hole = await at("part-hole");

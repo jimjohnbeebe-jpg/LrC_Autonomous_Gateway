@@ -2,7 +2,7 @@
 // Lightroom (helpers\lightroom-sim-files.ts), which holds no sidecars: what Lightroom does with the JPEG is not
 // tested here. The raws are TIFF headers built in helpers\exif.ts, as fixtures are never committed (rule 04).
 
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BridgeError, type HelloResult } from "../src/bridge/index.js";
@@ -166,6 +166,14 @@ describe("lr_import_photos RAW+JPEG pairs, a second run and a stopped one (issue
       expect(out.json["failed"]).toEqual([expect.objectContaining({ code: "COPY_FAILED" })]);
       expect(existsSync(path.join(copyTo, "P1.NEF"))).toBe(false);
     }
+  });
+
+  it("copies no JPEG of a raw that has two when the second one's name is taken", async () => {
+    const source = folder("Two", { "P.NEF": "raw", "P.JPG": "one", "P.jpeg": "two" });
+    const copyTo = folder("Photos", { "P.jpeg": "another shot" });
+    const out = await tools.importPhotos({ source, copy_to: copyTo }, all);
+    expect(out.json["failed"]).toEqual([expect.objectContaining({ code: "COPY_FAILED" })]);
+    expect(readdirSync(copyTo)).toEqual(["P.jpeg"]);
   });
 
   it("dates a raw the engine cannot read by its JPEG", async () => {

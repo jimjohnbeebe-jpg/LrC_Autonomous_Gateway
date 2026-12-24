@@ -242,9 +242,11 @@ async function digest(file: string): Promise<string> {
  */
 async function copyOnce(from: string, to: string): Promise<"copied" | "already"> {
   const r = await copyMissing(from, to);
-  if (r === "differs") throw new Error(`a different file already has this name: ${to}`);
+  if (r === "differs") throw nameTaken(to);
   return r;
 }
+
+const nameTaken = (to: string): Error => new Error(`a different file already has this name: ${to}`);
 
 /** copyOnce, but a different file at `to` is left there and answered as "differs". */
 async function copyMissing(from: string, to: string): Promise<"copied" | "already" | "differs"> {
@@ -253,9 +255,13 @@ async function copyMissing(from: string, to: string): Promise<"copied" | "alread
     return "copied";
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
-    const [a, b] = await Promise.all([fs.stat(from), fs.stat(to)]);
-    return a.size === b.size && (await digest(from)) === (await digest(to)) ? "already" : "differs";
+    return (await sameContents(from, to)) ? "already" : "differs";
   }
+}
+
+async function sameContents(x: string, y: string): Promise<boolean> {
+  const [a, b] = await Promise.all([fs.stat(x), fs.stat(y)]);
+  return a.size === b.size && (await digest(x)) === (await digest(y));
 }
 
 /**
@@ -269,7 +275,11 @@ export async function copyForImport(file: string, to: string, jpegs: readonly st
   await fs.mkdir(path.dirname(to), { recursive: true });
   const beside = (f: string) => to.slice(0, to.length - path.extname(to).length) + path.extname(f);
   const isNew = !(await exists(to));
-  if (isNew) for (const jpeg of jpegs) await copyOnce(jpeg, beside(jpeg));
+  if (isNew) {
+    // All of them checked before any is copied: a raw may have both a .JPG and a .jpeg (Greptile, PR #311).
+    for (const jpeg of jpegs) if ((await exists(beside(jpeg))) && !(await sameContents(jpeg, beside(jpeg)))) throw nameTaken(beside(jpeg));
+    for (const jpeg of jpegs) await copyOnce(jpeg, beside(jpeg));
+  }
   const done = await copyOnce(file, to);
   const differ: string[] = [];
   if (!isNew) for (const jpeg of jpegs) if ((await copyMissing(jpeg, beside(jpeg))) === "differs") differ.push(beside(jpeg));

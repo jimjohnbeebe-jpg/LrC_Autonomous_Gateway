@@ -93,6 +93,8 @@ export class SimLibrary {
     switch (`${String(c["criteria"])} ${String(c["operation"])}`) {
       case "filename any":
         return p.filename.includes(String(v));
+      case "filename all":
+        return String(v).split(" ").every((word) => p.filename.includes(word));
       case "rating ==":
         return p.rating === v;
       case "keywords all":

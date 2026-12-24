@@ -12,7 +12,10 @@ describe("Rotate.photo", function()
             if lr.slept == lr.late then lr.orientation = "BC" end
         end
         local photo = {
-            getRawMetadata = function(_, key) return key == "fileFormat" and lr.format or key == "orientation" and lr.orientation or nil end,
+            getRawMetadata = function(_, key)
+                if key == "orientation" and lr.rawRaises then error("unknown key", 0) end
+                return key == "fileFormat" and lr.format or key == "orientation" and lr.orientation or nil
+            end,
             getDevelopSettings = function() return { orientation = lr.settings } end,
             rotateRight = function() lr.turned = lr.turned + 1; if lr.turn then lr.turn() end end,
             rotateLeft = function() error("wrong way") end,
@@ -59,6 +62,15 @@ describe("Rotate.photo", function()
         local r = right()
         assert.are.equal("CD", r.before)
         assert.are.equal("DA", r.after)
+    end)
+
+    it("reads the develop settings' orientation when the metadata read raises", function()
+        lr.rawRaises, lr.settings = true, "AB"
+        lr.turn = function() lr.settings = "BC" end
+        local r = right()
+        assert.are.equal("AB", r.before)
+        assert.are.equal("BC", r.after)
+        assert.are.equal(1, lr.turned)
     end)
 
     it("turns no video, no photo of an unknown orientation and none whose AI mask computes", function()

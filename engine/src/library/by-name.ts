@@ -1,9 +1,10 @@
 // lr_search_photos' file_names (GitHub issue #309; upstream's resolve_photo_ids [upstream claim: Automaat/lightroom-mcp@
 // c1cda03 plugin/LightroomMCP.lrplugin/HandlerFolders.lua:85-160]): exact file names to photos in one search. findPhotos'
-// "filename" is a plain string criterion: "any" is "contains", and "==" is "only valid for items that can have an exact
-// match", which filename is not marked as [handle: D:\Developer\LightRoom Classic Dev Kit\API Reference\modules\
-// LrCatalog.html findPhotos]. So Lightroom is asked for the photos whose name contains any of the names, and the exact
-// match, case aside, is made here on the file names it returns. That "any" ignores case too is [unverified].
+// "filename" is a plain string criterion: "any" is "contains", "all" is "contains all", and "==" is "only valid for items
+// that can have an exact match", which filename is not marked as [handle: D:\Developer\LightRoom Classic Dev Kit\API Reference\modules\
+// LrCatalog.html findPhotos]. So Lightroom is asked, per name, for the photos whose name contains all of it ("any" would
+// take one word of a name with spaces as enough [inference]), and the exact match, case aside, is made here on the file
+// names it returns. That "all" finds the exact name and ignores case is [unverified].
 
 import type { CriteriaUnion } from "../bridge/index.js";
 import { ToolError } from "../mcp/errors.js";
@@ -17,7 +18,7 @@ export const MAX_NAME_MATCHES = 10_000;
 /** Case and Unicode form aside: macOS keeps names decomposed [upstream claim: HandlerFolders.lua:78-83]. */
 export const nameKey = (name: string): string => name.normalize("NFC").toLowerCase();
 
-export const nameCriteria = (names: readonly string[]): CriteriaUnion => ({ combine: "union", entries: names.map((value) => ({ criteria: "filename", operation: "any", value })) });
+export const nameCriteria = (names: readonly string[]): CriteriaUnion => ({ combine: "union", entries: names.map((value) => ({ criteria: "filename", operation: "all", value })) });
 
 type Named = { uuid?: string | undefined; filename?: string | undefined; is_virtual_copy?: boolean | undefined };
 type ReadPage<P> = (offset: number, limit: number) => Promise<{ count: number; photos: P[] }>;

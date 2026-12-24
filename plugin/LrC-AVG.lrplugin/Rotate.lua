@@ -11,7 +11,7 @@
 --   * `turns` is the engine's table for this direction, { [before] = after } (engine\src\library\rotation.ts); a photo
 --     whose orientation is not in it is not turned.
 -- The orientation is getRawMetadata("orientation") [upstream claim: HandlerRotation.lua:23], which the SDK page does
--- not list; when it gives none, the develop settings' `orientation`, which it does list [handle: LrPhoto.html
+-- not list; when it raises or gives none, the develop settings' `orientation`, which it does list [handle: LrPhoto.html
 -- getDevelopSettings; "AB" in docs\reports\phase0\S5\s5_20260907-_OZ80093.NEF.json:214].
 
 local LrApplication = import 'LrApplication'
@@ -33,14 +33,13 @@ end
 -- The orientation code ("AB", "BC", ...), or nil plus the error.
 local function orientationOf(catalog, photo)
     local ok, value
+    local function got() return ok and type(value) == "string" and value ~= "" end
     catalog:withReadAccessDo(function()
-        ok, value = LrTasks.pcall(function()
-            local raw = photo:getRawMetadata("orientation")
-            if type(raw) == "string" and raw ~= "" then return raw end
-            return (photo:getDevelopSettings() or {}).orientation
-        end)
+        ok, value = LrTasks.pcall(photo.getRawMetadata, photo, "orientation")
+        if got() then return end
+        ok, value = LrTasks.pcall(function() return (photo:getDevelopSettings() or {}).orientation end)
     end)
-    if ok and type(value) == "string" and value ~= "" then return value end
+    if got() then return value end
     return nil, ok and "Lightroom gave no orientation" or tostring(value)
 end
 

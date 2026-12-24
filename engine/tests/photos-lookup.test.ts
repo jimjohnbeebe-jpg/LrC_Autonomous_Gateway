@@ -57,6 +57,15 @@ describe("lr_rotate_photos", () => {
     });
   });
 
+  it("starts no more turns when the time is up, counted from the call, and says which photos were not turned", async () => {
+    plugin.handlers.set("rotate_photo", (p) => ok({ uuid: p["photo_uuid"], before: "AB", after: "BC" }));
+    let t = 0;
+    const slow = (ctx: ToolContext, args: Parameters<typeof rotatePhotos>[1]) => rotatePhotos(ctx, args, { now: () => (t += 20), ms: 30 });
+    const out = await tools.call(slow, { uuids: ["A", "B", "C"], direction: "right" });
+    expect(sent("rotate_photo").map((p) => p["photo_uuid"])).toEqual(["A", "B"]);
+    expect(out.json).toMatchObject({ changed: 2, photos: [{ uuid: "A" }, { uuid: "B" }], not_yet: ["C"], next: expect.stringContaining("uuids = not_yet only") });
+  });
+
   it("stops at an unanswered turn, sends it once, and says the photo may be turned already", async () => {
     unanswered("rotate_photo");
     const e = await fails(tools.call(rotatePhotos, { uuids: ["A", "B"], direction: "left" }));
@@ -148,7 +157,7 @@ describe("lr_search_photos file_names", () => {
     lr.library.photos.push({ uuid: "LONGER", local_id: 10, filename: "x20260908-_OZ80100.NEF", rating: 0, keywords: [], day: "2026-09-07", gps: null });
     const out = await tools.searchPhotos({ file_names: ["20260908-_OZ80100.NEF", "20260907-_OZ80099.NEF", "gone.NEF"] });
     expect(sent("search_photos")).toHaveLength(1);
-    expect(sent("search_photos")[0]).toMatchObject({ criteria: [{ combine: "union", entries: [{ criteria: "filename", operation: "any", value: "20260908-_OZ80100.NEF" }, {}, {}] }], offset: 0, limit: 500 });
+    expect(sent("search_photos")[0]).toMatchObject({ criteria: [{ combine: "union", entries: [{ criteria: "filename", operation: "all", value: "20260908-_OZ80100.NEF" }, {}, {}] }], offset: 0, limit: 500 });
     expect(out.json["by_name"]).toEqual({ resolved: { "20260908-_OZ80100.NEF": "SIM-LIB-3" }, ambiguous: { "20260907-_OZ80099.NEF": ["SIM-LIB-2", "TWIN"] }, missing: ["gone.NEF"] });
     expect(out.json).toMatchObject({ count: 3, has_more: false });
     const inFolder = await tools.searchPhotos({ file_names: ["20260907-_OZ80099.NEF"], folder: "D:\\Other", rating: 0 });

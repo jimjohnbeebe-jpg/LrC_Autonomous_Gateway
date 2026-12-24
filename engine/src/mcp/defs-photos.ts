@@ -20,7 +20,9 @@ export const PHOTO_DEFS: ToolDef[] = [
     title: "Turn photos a quarter",
     description:
       "Turn photos named by uuid a quarter to the left or right. The turn is relative: each call turns them once more, so never repeat a call to make sure; " +
-      "after an error or no answer look at the photo first (lr_get_preview). `before` and `after` are Lightroom's orientation codes (AB as shot, then BC, CD, DA " +
+      "after an error or no answer look at the photo first (lr_get_preview). After about 30 seconds it starts no more photos: those in `not_yet` were not " +
+      "turned, so call again with only them. Only a `pending` answer (still busy at 50 seconds) is collected by repeating the identical call: do that before " +
+      "any other turn. `before` and `after` are Lightroom's orientation codes (AB as shot, then BC, CD, DA " +
       "to the right; BA, AD, DC, CB when flipped). Undo: one call in the opposite direction. A video or a photo whose orientation cannot be read is listed in " +
       "`failed`, not turned. What a turn does to an existing crop or masks is [unverified]: look at such a photo afterwards. Tell the user which photos will " +
       "turn before calling. Not while a session is open.",

@@ -22,7 +22,14 @@ function maybeTurned(err: unknown): unknown {
   return new ToolError(err.code, `${err.message} ${look}`, false, err.details);
 }
 
-export function rotatePhotos(ctx: ToolContext, args: RotateArgs): Promise<ToolOutput> {
+const realBudget = (): Budget => ({ now: () => performance.now(), ms: CALL_BUDGET_MS });
+
+/**
+ * The time counts from the call, waiting for another tool included: a run that outlives the call's deadline
+ * (deadline.ts) would go on turning photos the caller cannot see, and a second call would turn them again.
+ */
+export function rotatePhotos(ctx: ToolContext, args: RotateArgs, budget: Budget = realBudget()): Promise<ToolOutput> {
+  const start = budget.now();
   return run(ctx, "lr_rotate_photos", args, async () => {
     const turns = TURNS[args.direction];
     const sessions = sessionTools(ctx);
@@ -38,11 +45,14 @@ export function rotatePhotos(ctx: ToolContext, args: RotateArgs): Promise<ToolOu
         (r) => (r.after === turns[r.before] ? null : `Lightroom read back orientation ${r.after}, not ${String(turns[r.before])} (it was ${r.before}). Look at the photo before turning it again.`),
         "orientation",
         "ROTATION_NOT_TAKEN",
+        () => budget.now() - start > budget.ms,
       ).catch((err: unknown) => {
         throw maybeTurned(err);
       });
       const back = args.direction === "left" ? "right" : "left";
-      return written(out, { direction: args.direction, undo: `To turn photos back, call lr_rotate_photos once with direction "${back}" and the uuids in \`photos\`.` });
+      const left = out.not_yet ?? [];
+      const next = `Time is up for this call: the ${left.length} photos in not_yet were not turned. Call again with uuids = not_yet only, and the same direction.`;
+      return written(out, { direction: args.direction, ...(left.length > 0 ? { not_yet: left, next } : {}), undo: `To turn photos back, call lr_rotate_photos once with direction "${back}" and the uuids in \`photos\`.` });
     });
   });
 }
@@ -68,8 +78,6 @@ function smartPreviewProblem(r: SmartPreview, action: "build" | "remove"): { cod
   const said = r.write_error !== undefined ? `raised an error: ${r.write_error}` : `answered "${r.result ?? "nothing"}"${r.detail !== undefined ? ` (${r.detail})` : ""}`;
   return { code: action === "build" ? "NOT_BUILT" : "NOT_REMOVED", message: `Lightroom ${said}, and the Smart Preview reads back ${r.after ?? "unknown"}.` };
 }
-
-const realBudget = (): Budget => ({ now: () => performance.now(), ms: CALL_BUDGET_MS });
 
 export function smartPreviews(ctx: ToolContext, args: SmartPreviewArgs, budget: Budget = realBudget()): Promise<ToolOutput> {
   return run(ctx, "lr_smart_previews", args, async () => {

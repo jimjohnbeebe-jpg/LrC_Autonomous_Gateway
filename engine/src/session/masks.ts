@@ -126,10 +126,12 @@ const TOOL = { create: "lr_create_mask", edit: "lr_edit_mask", delete: "lr_delet
  * masks back unchanged twice beside a new radial [handle: docs\reports\phase8.5\mask-carry\
  * mask_carry_2026-10-11T22-37-39-161Z.json `diff_lines`, commit 4cd95aa]. A create checks nothing else; a
  * delete of such a mask writes none of its fields [inference] and is allowed [stated: Jim, 2026-10-11, "Allow"].
+ * Hiding or showing one part (issue #309) leaves the form as it is, so the form is not asked of it.
  */
 function refuseUncaptured(s: Session, entries: readonly Correction[], op: MaskOp): void {
   if (op.op !== "edit") return;
-  const odd = uncaptured(entries.filter((e) => summarize(e).id === op.mask_id));
+  const partVisibility = op.part !== undefined && op.active !== undefined && [op.name, op.sliders, op.copy, op.point_colors, op.curves].every((f) => f === undefined);
+  const odd = uncaptured(entries.filter((e) => summarize(e).id === op.mask_id), !partVisibility);
   if (!odd) return;
   throw new ToolError(
     "MASKS_UNCAPTURED_KIND",

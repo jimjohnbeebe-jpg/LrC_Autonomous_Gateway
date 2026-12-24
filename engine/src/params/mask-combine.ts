@@ -165,8 +165,9 @@ export function aiPart(parts: readonly Component[]): Component | null {
  * only: others are carried unchanged, as Add, Subtract, Intersect, Brush and Color read back twice beside a
  * new radial [handle: the mask-carry run above, `diff_lines`, issue #121]. A brush inside an AI mask, a Depth
  * Range: [unverified] (mask-carry.md "Consequences").
+ * `checkForms` false: an edit that only hides or shows a part, which any form takes.
  */
-export function uncaptured(entries: readonly Correction[]): { name: string; why: string } | null {
+export function uncaptured(entries: readonly Correction[], checkForms = true): { name: string; why: string } | null {
   for (const e of entries) {
     const parts = components(e);
     const name = typeof e[C.name] === "string" ? (e[C.name] as string) : String(e[C.id]);
@@ -175,7 +176,7 @@ export function uncaptured(entries: readonly Correction[]): { name: string; why:
     if (first[M.blend] !== undefined && first[M.blend] !== 0) return { name, why: `its MaskBlendMode is ${String(first[M.blend])}` };
     const why = parts.map(untrusted).find((w) => w !== null);
     if (why) return { name, why };
-    if (parts.length > 1 && !listed(formOf(parts))) return { name, why: `its ${parts.length} components ("${formOf(parts)}") are not a form verified in Lightroom` };
+    if (checkForms && parts.length > 1 && !listed(formOf(parts))) return { name, why: `its ${parts.length} components ("${formOf(parts)}") are not a form verified in Lightroom` };
   }
   return null;
 }

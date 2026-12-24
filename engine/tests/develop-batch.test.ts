@@ -2,7 +2,8 @@
 // against the simulated Lightroom, whose AI masks compute, find nothing, fail or never finish (lightroom-sim-masks.ts).
 
 import path from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { BridgeError } from "../src/bridge/index.js";
 import { IntentLibrary } from "../src/intents/index.js";
 import { DEVELOP_BATCH_DEFS } from "../src/mcp/defs-develop-batch.js";
 import { Tools, toToolError, type ToolError } from "../src/mcp/index.js";
@@ -119,6 +120,61 @@ describe("lr_create_mask_batch", () => {
     expect(sent()).toContain("apply_snapshot");
     expect(sent()).not.toContain("update_ai_settings");
     expect(masks()).toEqual([OTHER]);
+  });
+
+  const refusal = { ok: false as const, error: { code: "busy", message: "the write gate is busy", recoverable: true } };
+
+  it("says the mask may still be there when the put-back is refused or does not put it back", async () => {
+    const real = plugin.handlers.get("apply_settings")!;
+    plugin.handlers.set("apply_settings", async (p, id) => {
+      const reply = await real(p, id);
+      if (reply !== "silent" && reply.ok) (reply.payload as { read_back: Record<string, unknown> }).read_back[MASK_TABLE_KEY] = [OTHER];
+      return reply;
+    });
+    for (const route of [() => refusal, () => ({ ok: true as const, payload: { read_back: {} } })]) {
+      plugin.handlers.set("apply_snapshot", route);
+      const out = await batch({ uuids: [lr.uuid, B] }, 5000);
+      expect(photos(out)).toMatchObject([{ status: "failed", snapshot: { id: expect.any(String) }, mask: { id: expect.any(String) }, reason: expect.stringContaining("may still be on it") }]);
+      expect(out.json["not_yet"]).toEqual([B]);
+    }
+  });
+
+  it("reports failed, not nothing_found, when taking the mask out again is refused", async () => {
+    lr.masks.tableRoute = "absent";
+    const real = plugin.handlers.get("apply_settings")!;
+    plugin.handlers.set("apply_settings", (p, id) => (p["put_back"] ? refusal : real(p, id)));
+    const out = await batch({ uuids: [lr.uuid, B] }, 5000);
+    expect(photos(out)).toMatchObject([{ status: "failed", mask: { id: expect.any(String) }, reason: expect.stringContaining("may still be on the photo") }]);
+    expect(out.json["not_yet"]).toEqual([B]);
+  });
+
+  it("answers failed, not pending, when the update was never sent", async () => {
+    const real = client.request.bind(client);
+    const spy = vi.spyOn(client, "request").mockImplementation(((name: Parameters<typeof real>[0], ...rest: [never, never]) =>
+      name === "update_ai_settings" ? Promise.reject(new BridgeError("not_connected", "bridge is closed", true, name)) : real(name, ...rest)) as typeof client.request);
+    const out = await batch({ uuids: [lr.uuid, B] }, 5000);
+    spy.mockRestore();
+    expect(photos(out)).toMatchObject([{ status: "failed", snapshot: { id: expect.any(String) }, reason: expect.stringContaining("never asked to compute it") }]);
+    expect(out.json["not_yet"]).toEqual([B]);
+  });
+
+  it("names the snapshot when the write gets no answer", async () => {
+    const real = client.request.bind(client);
+    const spy = vi.spyOn(client, "request").mockImplementation(((name: Parameters<typeof real>[0], ...rest: [never, never]) =>
+      name === "apply_settings" ? Promise.reject(new BridgeError("timeout", "no answer in time", true, name)) : real(name, ...rest)) as typeof client.request);
+    const error = await fails(batch({}, 5000));
+    spy.mockRestore();
+    expect(error.message).toMatch(/may still write .*snapshot "AVG pre-mask-batch/);
+  });
+
+  it("keeps a mask added after the photo was first read", async () => {
+    const real = plugin.handlers.get("create_snapshot")!;
+    plugin.handlers.set("create_snapshot", (p, id) => {
+      lr.settings[MASK_TABLE_KEY] = [structuredClone(OTHER), structuredClone(captureTable[0] as Correction)];
+      return real(p, id);
+    });
+    expect(photos(await batch({}, 5000))[0]?.status).toBe("created");
+    expect(masks()).toHaveLength(3);
   });
 
   it("refuses an offline original before its snapshot, an unknown slider before anything, and kinds that need a point", async () => {

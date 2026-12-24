@@ -57,7 +57,7 @@ export const DEVELOP_BATCH_DEFS: ToolDef[] = [
       "Add one AI mask (the same kind, name and local sliders) to each photo named by uuid, computed by Lightroom for each. For one photo you are editing " +
       "use lr_create_mask in a session, which renders and measures; this tool shows no picture, so look at the results (lr_get_contact_sheet). " +
       "Agree the kind and values with the user first, best tried on one photo. Each photo's `status`: created (`mask`); nothing_found (Lightroom found none of it: the mask " +
-      "was taken out again); not_taken (put back from the snapshot); failed (`reason`); or pending: Lightroom has not finished the mask when time " +
+      "was taken out again); not_taken (put back from the snapshot); failed (`reason`, which says if the mask may still be on the photo; then no further photo is started); or pending: Lightroom has not finished the mask when time " +
       "was up. Nothing more is written to a pending photo, no further photo is started, and other tools' writes to it are refused until Lightroom is done: tell " +
       "the user, and do not send that photo again. Each run adds a mask, so send a photo once. The photo's other masks stay. Each " +
       "photo has a `snapshot` from just before, which puts it back; `undo` says how. Not while a session is open, and a photo a stopped session left " +

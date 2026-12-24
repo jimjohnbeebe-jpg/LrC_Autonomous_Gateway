@@ -4,7 +4,7 @@
 // caller's. A leaf file on purpose: arch-check fails any new import cycle.
 
 import { randomUUID } from "node:crypto";
-import type { BridgeClient } from "../bridge/index.js";
+import { BridgeError, type BridgeClient } from "../bridge/index.js";
 import { toToolError } from "../mcp/errors.js";
 import { aiError, aiWatch, computed } from "../params/index.js";
 import { look, probe, type JobRef } from "./ai-reads.js";
@@ -13,14 +13,18 @@ import { ABANDONED, decide, judge, type Update, type Watch } from "./ai-verdict.
 
 const sleep = (t: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, t));
 
+/** The command never left the engine (client.ts `not_connected`), so Lightroom was not asked to compute anything. */
+export type Unsent = { kind: "unsent"; why: string };
+
 /** update_ai_settings; null once it is under way (or may be: no answer in time), else what ended it. */
-async function send(client: BridgeClient, job: JobRef, token: string, T: AiTimings): Promise<Update | null> {
+async function send(client: BridgeClient, job: JobRef, token: string, T: AiTimings): Promise<Update | Unsent | null> {
   try {
     const res = await client.request("update_ai_settings", { photo_uuid: job.t.uuid, request_id: token, watch: aiWatch([job.id]) }, { timeoutMs: T.replyMs });
     if (res.state === "abandoned") return { kind: "dialog", why: ABANDONED, dialog_ms: 0 };
     return res.state === "failed" ? { kind: "failed", why: "Lightroom reported the update failed", fallback: false } : null;
   } catch (err) {
     const e = toToolError(err);
+    if (err instanceof BridgeError && err.code === "not_connected") return { kind: "unsent", why: e.message };
     if (e.code === "BRIDGE_TIMEOUT") return null; // a dialog may hold the answer too: watch the table
     if (e.code === "BRIDGE_DISCONNECTED") throw err;
     return { kind: "failed", why: e.message, fallback: false };
@@ -28,11 +32,12 @@ async function send(client: BridgeClient, job: JobRef, token: string, T: AiTimin
 }
 
 /**
- * Ask Lightroom to compute the entry `job.id` and wait at most `waitMs` for its answer. Never throws: with the
- * connection gone the update may be under way, which is "stuck", as is no result in time. After "stuck" the caller
+ * Ask Lightroom to compute the entry `job.id` and wait at most `waitMs` for its answer. Never throws: a connection
+ * lost after the command was sent leaves the update possibly under way, which is "stuck", as is no result in time;
+ * one lost before it was sent is "unsent". After "stuck" the caller
  * writes nothing to the photo (D16); after every other verdict nothing computes on it.
  */
-export async function computeWithin(client: BridgeClient, job: JobRef, waitMs: number, timings: Partial<AiTimings> = {}): Promise<Update> {
+export async function computeWithin(client: BridgeClient, job: JobRef, waitMs: number, timings: Partial<AiTimings> = {}): Promise<Update | Unsent> {
   const T = { ...AI_TIMINGS, ...timings, computeMs: Infinity }; // the caller's time is checked here, not by decide
   const token = randomUUID();
   const t0 = performance.now();

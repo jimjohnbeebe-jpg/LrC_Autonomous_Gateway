@@ -15,6 +15,7 @@
 -- API Reference\modules\LrDevelopController.html, setValue and transformPanel]. All of it is [unverified] in Lightroom here.
 
 local LrDevelopController = import 'LrDevelopController'
+local LrDate = import 'LrDate'
 local LrTasks = import 'LrTasks'
 
 local Develop = require 'Develop'
@@ -27,6 +28,11 @@ local Upright = {}
 -- The wait after each choice of Guided, and whether the guides are written again before it [upstream claim: HandlerUpright.lua].
 local ATTEMPTS = { { seconds = 6 }, { seconds = 7 }, { seconds = 7, rewrite = true } }
 
+-- From the command's start: nothing is written or chosen after it, so the answer, with the snapshot, is back before the
+-- engine's 90 s request timeout (engine\src\sync\target.ts WRITE_TIMEOUT_MS), which would leave a late edit unjudged
+-- (Greptile on PR #318). One busy catalog gate alone may wait Gate.WAIT_SECONDS, 60.
+local LIMIT_SECONDS = 70
+
 local function bad(message)
     return nil, { code = "bad_request", message = message, recoverable = false }
 end
@@ -37,6 +43,8 @@ function Upright.setGuides(payload)
     if type(mode) ~= "table" or type(mode.param) ~= "string" or type(mode.value) ~= "number" then return bad("mode must be { param, value }") end
     if type(transform) ~= "string" then return bad("transform must name a setting") end
     if type(historyName) ~= "string" or historyName:sub(1, 4) ~= "AVG " then return bad("history_name must start with 'AVG ' (PRD FR-4.4)") end
+    local started = LrDate.currentTime()
+    local function left() return started + LIMIT_SECONDS - LrDate.currentTime() end
     return DevelopTools.run("set_upright_guides", payload, function(catalog, photo, uuid, snapshotName)
         local snap, failed = DevelopTools.snapshot(uuid, snapshotName)
         if not snap then failed.wrote, failed.computed = false, false; return failed end
@@ -45,6 +53,7 @@ function Upright.setGuides(payload)
 
         -- nil, or why nothing more may be done; LrDevelopController acts on whichever photo is active.
         local function moved()
+            if left() <= 0 then return "Lightroom was too busy: the time for this command ran out" end
             return DevelopTools.moved(catalog, photo) and "another photo became active in Develop" or nil
         end
         local cleared = false
@@ -54,7 +63,7 @@ function Upright.setGuides(payload)
             local gated, busy = Gate.write(catalog, historyName, function()
                 answer.wrote = true
                 photo:applyDevelopSettings(settings, historyName)
-            end)
+            end, math.min(left(), Gate.WAIT_SECONDS))
             if not gated then return tostring(busy and busy.message) end
             local value = Develop.readSettings(catalog, photo)[transform]
             cleared = value == nil or value == ""
@@ -73,10 +82,10 @@ function Upright.setGuides(payload)
                 if why then return why end
                 LrDevelopController.setValue(mode.param, mode.value)
                 answer.attempts = i
-                local done = DevelopSession.waitFor(function() return moved() ~= nil or computed() end, try.seconds)
+                local done = DevelopSession.waitFor(function() return moved() ~= nil or computed() end, math.min(try.seconds, left()))
+                if done and computed() and not DevelopTools.moved(catalog, photo) then answer.computed = true; return nil end
                 why = moved()
                 if why then return why end
-                if done then answer.computed = true; return nil end
             end
         end
 

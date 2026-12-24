@@ -34,7 +34,12 @@ describe("Upright", function()
         }
         helper.load('DevelopSession', { Log = helper.log(), Develop = Develop, Catalog = {}, Folders = {} })
         package.loaded.DevelopSession.withPhoto = function(_, _, _, fn) return fn() end
-        local Gate = { write = function(_, _, fn) if lr.busy then return nil, { message = "busy" } end; fn(); return "executed" end }
+        local Gate = { WAIT_SECONDS = 60, write = function(_, _, fn, seconds)
+            if lr.busy or (lr.slow or 0) > seconds then return nil, { message = "busy" } end
+            lr.now = lr.now + (lr.slow or 0)
+            fn()
+            return "executed"
+        end }
         helper.load('DevelopTools', { Photos = { missing = function() end }, Gate = Gate })
         Upright = helper.load('Upright')
     end)
@@ -74,6 +79,19 @@ describe("Upright", function()
         assert.is_true(set().computed)
         lr.keepsMatrix = true
         assert.is_false(set().computed)
+    end)
+
+    it("writes and chooses nothing after its time, so the answer is back before the engine stops waiting", function()
+        lr.slow, lr.needs = 60, 99
+        local r = set()
+        assert.are.same({ "failed", true, "S1" }, { r.status, r.wrote, r.snapshot.id })
+        assert.is_truthy(r.reason:find("time for this command ran out", 1, true))
+        assert.are.equal(1, lr.writes)
+        assert.is_true(lr.now < 75)
+        lr.writes, lr.chosen, lr.slow, lr.now = 0, 0, 0, 0
+        package.loaded.DevelopTools.snapshot = function() lr.now = 71; return { id = "S1" } end
+        r = set()
+        assert.are.same({ "failed", false, 0, 0 }, { r.status, r.wrote, lr.writes, lr.chosen })
     end)
 
     it("answers failed with the snapshot, and whether it wrote, when the gate is busy, a call raises or the photo moves", function()

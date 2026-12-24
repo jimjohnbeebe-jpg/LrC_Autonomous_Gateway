@@ -67,6 +67,8 @@ export function depthFields(r: readonly number[] | undefined): Record<string, un
 /**
  * Whether the depth range of correction `id`, as read back, lacks LuminanceDepthSampleInfo: Lightroom fills
  * it only on a photo with a depth map, and the mask then selects nothing [upstream claim: Automaat PR #334].
+ * Lightroom 16.0 fills it on every photo, so this is never true there [upstream claim: Automaat PR #495]; the pass
+ * then carries a warning (bridge\lightroom.ts maskVersionWarnings, issue #297).
  */
 export function depthMapMissing(entries: readonly Correction[], id: string): boolean {
   const part = entries.find((e) => e[C.id] === id)?.[C.masks] as Component[] | undefined;

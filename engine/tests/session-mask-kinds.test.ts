@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { MASK_TABLE_KEY, type Correction } from "../src/params/index.js";
-import { ID, SHORT, clean, fails, lr, manager, useSessionHarness } from "./helpers/session-harness.js";
+import { ID, SHORT, clean, client, fails, lr, manager, plugin, readLog, useSessionHarness } from "./helpers/session-harness.js";
 
 useSessionHarness();
 
@@ -48,5 +48,47 @@ describe("new mask kinds in a session", () => {
     expect(lr.history.slice(-2)).toEqual([`AVG ${SHORT} pass 1/4 mask create`, `AVG ${SHORT} pass 1/4 mask depth revert`]);
     const next = await create({ kind: "brush", geometry: { strokes: [{ points: [{ x: 0.2, y: 0.2 }, { x: 0.4, y: 0.2 }] }] } });
     expect(next.json["pass"]).toBe("1/4");
+  });
+
+  /** Lightroom `version` filling the depth sample whether or not the photo has a depth map, as 16.0 does [upstream claim: Automaat PR #495]. */
+  const fillsDepthSample = async (version: string): Promise<void> => {
+    client.stop(); // a new hello carries the version
+    lr.lrcVersion = version;
+    client.start();
+    await client.waitConnected(2000);
+    const apply = plugin.handlers.get("apply_settings")!;
+    plugin.handlers.set("apply_settings", (p, id) => {
+      const table = (p["settings"] as Record<string, unknown>)[MASK_TABLE_KEY] as Correction[] | undefined;
+      for (const e of table ?? []) if (holder(e)?.["DepthRange"] !== undefined) holder(e)["LuminanceDepthSampleInfo"] = "0 0.458420 0.143024";
+      return apply(p, id);
+    });
+  };
+
+  it("on Lightroom 16.0 keeps a depth range but warns that the depth map cannot be checked, in the result and the log (issue #297)", async () => {
+    await fillsDepthSample("16.0");
+    clean();
+    await begin();
+    const out = await create({ kind: "depth_range", geometry: { depth_range: [0, 0.1, 0.3, 0.5] } });
+    const warning = expect.stringMatching(/16\.0 LrC-AVG cannot tell whether this photo has a depth map.*selects nothing/);
+    expect(out.json).toMatchObject({ pass: "1/4", warnings: [warning] });
+    expect(masks()).toHaveLength(1);
+    expect(readLog().passes.at(-1)).toMatchObject({ warnings: [warning] });
+  });
+
+  it("on Lightroom 15.6 a depth range with a depth sample has no warning", async () => {
+    await fillsDepthSample("15.6");
+    clean();
+    await begin();
+    expect((await create({ kind: "depth_range", geometry: { depth_range: [0, 0.1, 0.3, 0.5] } })).json["warnings"] ?? []).toEqual([]);
+  });
+
+  it.each([
+    { kind: "luminance", geometry: { lum_range: [0, 0.1, 0.3, 0.5] } },
+    { kind: "color_range", point: { x: 0.5, y: 0.75 }, geometry: { sample: { l: 0.5, a: 0.8, b: 0.7 } } },
+  ])("on Lightroom 16.0 a $kind mask carries the general version warning only", async (args) => {
+    await fillsDepthSample("16.0");
+    clean();
+    await begin();
+    expect((await create(args)).json["warnings"]).toEqual(["Masks were checked in Lightroom Classic 15.6 only, and this is 16.0: look at the mask in Lightroom."]);
   });
 });

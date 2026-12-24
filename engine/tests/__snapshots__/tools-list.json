@@ -942,7 +942,7 @@
               }
             },
             "depth_range": {
-              "description": "depth_range: as lum_range, in distances, 0 the nearest; only on photos with a depth map (DEPTH_MAP_MISSING otherwise)",
+              "description": "depth_range: as lum_range, in distances, 0 the nearest; only on photos with a depth map (DEPTH_MAP_MISSING otherwise). That check works on Lightroom 15.6 only: from 16.0 a warning comes instead, and without a depth map the mask selects nothing",
               "minItems": 4,
               "maxItems": 4,
               "type": "array",
@@ -1263,7 +1263,7 @@
               }
             },
             "depth_range": {
-              "description": "depth_range: as lum_range, in distances, 0 the nearest; only on photos with a depth map (DEPTH_MAP_MISSING otherwise)",
+              "description": "depth_range: as lum_range, in distances, 0 the nearest; only on photos with a depth map (DEPTH_MAP_MISSING otherwise). That check works on Lightroom 15.6 only: from 16.0 a warning comes instead, and without a depth map the mask selects nothing",
               "minItems": 4,
               "maxItems": 4,
               "type": "array",
@@ -1524,7 +1524,7 @@
                   }
                 },
                 "depth_range": {
-                  "description": "depth_range: as lum_range, in distances, 0 the nearest; only on photos with a depth map (DEPTH_MAP_MISSING otherwise)",
+                  "description": "depth_range: as lum_range, in distances, 0 the nearest; only on photos with a depth map (DEPTH_MAP_MISSING otherwise). That check works on Lightroom 15.6 only: from 16.0 a warning comes instead, and without a depth map the mask selects nothing",
                   "minItems": 4,
                   "maxItems": 4,
                   "type": "array",

@@ -20,6 +20,7 @@ From upstream commits after the snapshot (plugin 0.10.0, GitHub issue #60), rewr
 | `PluginShutdown.lua` | `PluginShutdown.lua` at `070695c` (PR #483) | Stopping the server from `LrShutdownApp` and calling `doneFunction` at once. |
 | `Presets.lua` | `HandlerDevelop.lua` at `1040453` (preset handlers from `92b0b55`, the AI-mask note from `efce08f`) | Listing `developPresetFolders` and `getDevelopPresetsForPlugin` presets, a plain copy of `getSetting()`, `applyDevelopPreset` with `_PLUGIN` for a checkpoint and without `updateAISettings`, `addDevelopPresetForPlugin` refused over an existing name. |
 | `Preview.lua` (`thumbnailPreview`, issue #216) | `HandlerPreview.lua` at `1040453` | `requestJpegThumbnail` held until its first callback, polled with `LrTasks.sleep`, within a 20 s wait. |
+| No file here: `import_photo` is given the paths the engine chose (GitHub issue #283) | `HandlerImport.lua` at `b7c2ad1` (PR #464) and `c01bb3c` (PR #467) | Taking a RAW+JPEG pair as one photo at import, done in the engine: `engine\src\library\raw-jpeg.ts`. |
 
 From upstream commit `05b7a39` (PR #288; GitHub issue #190, plugin 1.1.0), rewritten, not copied:
 
@@ -70,6 +71,8 @@ From upstream commits up to `c1cda03` (v0.32.0; GitHub issue #286 and the Decemb
 | `DevelopTools.lua` (`currentVersion`) | `ProcessVersionLabel.lua` at `e508895` (PR #563) | The process version read from a label that is not English, and asked for in English. |
 
 The engine's derived files are listed in `engine\THIRD_PARTY_NOTICES.md`.
+
+The engine's derived files are listed in `engine\THIRD_PARTY_NOTICES.md`, among them the depth range version rule of `GuardedMaskWrite.lua` at `3f4bc5f` (#495; GitHub issue #297), which has no file in this plugin.
 
 ## Automaat/lightroom-mcp licence
 

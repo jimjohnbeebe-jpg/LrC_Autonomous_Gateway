@@ -12,6 +12,7 @@ local LrTasks = import 'LrTasks'
 
 local Catalog = require 'Catalog'
 local CollectionEdit = require 'CollectionEdit'
+local CollectionTree = require 'CollectionTree'
 local Copies = require 'Copies'
 local Denoise = require 'Denoise'
 local Develop = require 'Develop'
@@ -91,6 +92,9 @@ function Dispatch.handlers(hello)
         set_color_label = Metadata.setColorLabel,
         create_smart_collection = CollectionEdit.createSmart,
         delete_collection = CollectionEdit.delete,
+        get_collection = CollectionEdit.get,
+        edit_collection = CollectionTree.edit,
+        delete_collection_set = CollectionTree.deleteSet,
         list_folders = Folders.list,
         rename_keyword = KeywordEdit.rename,
         keyword_subtree = KeywordEdit.subtree,

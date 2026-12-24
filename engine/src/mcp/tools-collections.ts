@@ -5,7 +5,8 @@
 // 70-72 refuses a second one for that reason]. Both write the catalog, so they run between sessions, in
 // the session queue, as lr_set_rating does (tools-catalog.ts).
 
-import { CATALOG_READ_TIMEOUT_MS, MAX_COLLECTION_PHOTOS, searchCriteria, type SearchFilters } from "../library/index.js";
+import { MAX_COLLECTION_PHOTOS, filtersOf, searchCriteria, type SearchFilters } from "../library/index.js";
+import type { CommandResult } from "../bridge/index.js";
 import { UNANSWERED, WRITE_TIMEOUT_MS, mayHaveLanded } from "../sync/target.js";
 import { SET_SEPARATOR, findCollection } from "./collection-find.js";
 import { ToolError, toToolError } from "./errors.js";
@@ -55,6 +56,17 @@ function outcome(asked: readonly string[], r: { before_in: string[]; after_in?: 
   };
 }
 
+/** A write's answer; when none came though Lightroom may still carry the write out, the error says so, with `look`: how to see. */
+export async function answered<T>(write: Promise<T>, look: string): Promise<T> {
+  try {
+    return await write;
+  } catch (err) {
+    const e = toToolError(err);
+    if (!UNANSWERED.has(e.code) || !mayHaveLanded(err)) throw err;
+    throw new ToolError(e.code, `${e.message} ${look}`, e.recoverable, { maybe_written: true });
+  }
+}
+
 export async function addToCollection(ctx: ToolContext, args: AddToCollectionArgs): Promise<ToolOutput> {
   return run(ctx, "lr_add_to_collection", args, async () => {
     const remove = args.remove === true;
@@ -63,14 +75,10 @@ export async function addToCollection(ctx: ToolContext, args: AddToCollectionArg
     await ctx.deps.ensureBridge();
     needPlugin(ctx, "lr_add_to_collection", TRANSFER_PLUGIN, "it changes collections");
     return sessions.whenIdle("lr_add_to_collection", async () => {
-      let r;
-      try {
-        r = await ctx.deps.client.request("collection_photos", { collection_id: args.collection_id, uuids: args.uuids, remove }, { timeoutMs: WRITE_TIMEOUT_MS });
-      } catch (err) {
-        const e = toToolError(err);
-        if (!UNANSWERED.has(e.code) || !mayHaveLanded(err)) throw err;
-        throw new ToolError(e.code, `${e.message} Lightroom may still change the collection: list it again (lr_search_photos with collection_id) to see.`, e.recoverable, { maybe_written: true });
-      }
+      const r = await answered(
+        ctx.deps.client.request("collection_photos", { collection_id: args.collection_id, uuids: args.uuids, remove }, { timeoutMs: WRITE_TIMEOUT_MS }),
+        "Lightroom may still change the collection: list it again (lr_search_photos with collection_id) to see.",
+      );
       const o = outcome(args.uuids, r, remove);
       const doubt = [
         ...(r.write_error !== undefined ? [`Lightroom raised an error while writing: ${r.write_error}.`] : []),
@@ -92,7 +100,9 @@ export async function addToCollection(ctx: ToolContext, args: AddToCollectionArg
 // --- Issue #218 row 7 (plugin 1.5.0, CollectionEdit.lua): collections by name, smart collections, delete.
 
 export type CreateSmartArgs = SearchFilters & { name: string; set?: string | undefined };
-export type DeleteCollectionArgs = { collection_id?: number | undefined; collection?: string | undefined; confirm: boolean };
+export type DeleteCollectionArgs = { collection_id?: number | undefined; collection?: string | undefined; collection_set?: string | undefined; delete_contents?: boolean | undefined; confirm: boolean };
+/** Reading every collection of a set comes before the write, and the gate alone may take 60 s [inference: the figure]. */
+const SET_TIMEOUT_MS = 180000;
 
 export async function createSmartCollection(ctx: ToolContext, args: CreateSmartArgs): Promise<ToolOutput> {
   return run(ctx, "lr_create_smart_collection", args, async () => {
@@ -109,8 +119,9 @@ export async function createSmartCollection(ctx: ToolContext, args: CreateSmartA
   });
 }
 
-/** The deleted collection as lr_list_collections lists one, plus what makes it again. */
-function deletedBefore(b: { local_id: number; name: string; set_path?: string | undefined; smart: boolean; photo_count: number; member_uuids?: string[] | undefined; members_truncated?: boolean | undefined; search_description?: unknown }) {
+/** The deleted collection as lr_list_collections lists one, plus what makes it again: `rules` when filters say all of a smart one's description. */
+function deletedBefore(b: CommandResult<"delete_collection">["before"]) {
+  const filters = b.search_description !== undefined ? filtersOf(b.search_description) : null;
   return {
     id: b.local_id,
     name: b.name,
@@ -118,21 +129,49 @@ function deletedBefore(b: { local_id: number; name: string; set_path?: string | 
     smart: b.smart,
     photo_count: b.photo_count,
     ...(b.member_uuids !== undefined ? { member_uuids: b.member_uuids, members_truncated: b.members_truncated === true } : {}),
+    ...(filters !== null ? { rules: filters } : {}),
     ...(b.search_description !== undefined ? { search_description: b.search_description } : {}),
   };
 }
 
+const REMAKE_SMART = "lr_create_smart_collection with the same name and set and the filters in its `rules` (one with only a `search_description` has rules the tools cannot make: remake it in Lightroom)";
+const REMAKE = `lr_create_collection with the same name and set, then lr_add_to_collection with its \`member_uuids\`, at most ${MAX_COLLECTION_PHOTOS} a call`;
+
+/** Issue #309: a collection set, with what is in it when delete_contents says so (plugin CollectionTree.lua). */
+async function deleteSet(ctx: ToolContext, path: string, contents: boolean): Promise<ToolOutput> {
+  const r = await answered(
+    ctx.deps.client.request("delete_collection_set", { path, delete_contents: contents }, { timeoutMs: SET_TIMEOUT_MS }),
+    "Lightroom may still delete the collection set: lr_list_collections shows what is left.",
+  );
+  const before = { set: r.path, sets: r.sets, collections: r.collections.map(deletedBefore) };
+  const undo = `To make them again, for each entry of \`before.collections\`: ${REMAKE}; a smart one: ${REMAKE_SMART}. A missing set is created with the first collection in it.`;
+  const left = r.remaining;
+  if (left === undefined || left.collections.length + left.sets.length > 0) {
+    const why = r.write_error !== undefined ? ` Lightroom raised: ${r.write_error}.` : "";
+    const all = left !== undefined && left.collections.length === r.collections.length && left.sets.length === r.sets.length;
+    const state = all
+      ? "the set and everything in it are still there"
+      : left === undefined
+        ? `what is left could not be read back (${r.after_error ?? "no answer"}): lr_list_collections shows it`
+        : `${left.collections.length} of its ${r.collections.length} collections and ${left.sets.length} of ${r.sets.length} sets, itself included, are still there (\`remaining\`); the rest is gone`;
+    throw new ToolError("SET_NOT_DELETED", `"${r.path}" was not deleted as asked: ${state}.${why} The photos stay in the catalog.`, false, { before, remaining: left ?? null, undo });
+  }
+  return { json: { deleted: true, before, photos_note: "The photos stay in the catalog.", undo }, log: { set: r.path, collections: r.collections.length, sets: r.sets.length } };
+}
+
 export async function deleteCollection(ctx: ToolContext, args: DeleteCollectionArgs): Promise<ToolOutput> {
   return run(ctx, "lr_delete_collection", args, async () => {
-    if (args.confirm !== true) throw new ToolError("CONFIRM_REQUIRED", "lr_delete_collection deletes a collection: ask the user, then call again with confirm: true.", false);
+    if (args.confirm !== true) throw new ToolError("CONFIRM_REQUIRED", "lr_delete_collection deletes a collection or a collection set: ask the user, then call again with confirm: true.", false);
     const sessions = sessionTools(ctx);
     await ctx.deps.ensureBridge();
     return sessions.whenIdle("lr_delete_collection", async () => {
+      if (args.collection_set !== undefined) return deleteSet(ctx, args.collection_set, args.delete_contents === true);
       const id = args.collection_id ?? (await findCollection(ctx.deps.client, args.collection ?? "")).local_id;
-      const r = await ctx.deps.client.request("delete_collection", { collection_id: id }, { timeoutMs: WRITE_TIMEOUT_MS });
-      const undo = r.before.smart
-        ? "To make it again, call lr_create_smart_collection with the same name and the rules in `before.search_description`."
-        : "To make it again, call lr_create_collection with the same name and set, then lr_add_to_collection with `before.member_uuids`.";
+      const r = await answered(
+        ctx.deps.client.request("delete_collection", { collection_id: id }, { timeoutMs: WRITE_TIMEOUT_MS }),
+        "Lightroom may still delete the collection: lr_list_collections shows whether it is there.",
+      );
+      const undo = `To make it again from \`before\`, call ${r.before.smart ? REMAKE_SMART : REMAKE}.`;
       return { json: { deleted: r.deleted, before: deletedBefore(r.before), photos_note: "The photos stay in the catalog.", undo }, log: { id, deleted: r.deleted } };
     });
   });

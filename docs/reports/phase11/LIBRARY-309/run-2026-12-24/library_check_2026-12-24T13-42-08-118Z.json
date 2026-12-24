@@ -1,0 +1,842 @@
+{
+  "check": "library-check",
+  "started": "2026-12-24T13-42-08-118Z",
+  "node": "v24.11.1",
+  "engine_version": "1.10.0",
+  "plugin_version": "1.10.0",
+  "lrc_version": "16.1",
+  "steps": [
+    {
+      "step": "lr_get_catalog_info",
+      "ok": true,
+      "ms": 120,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "catalog": {
+            "path": "D:\\LrC-AVG-Checks-16\\LrC-AVG-Checks-16.lrcat",
+            "name": "LrC-AVG-Checks-16"
+          },
+          "platform": "windows",
+          "lightroom_version": "16.1",
+          "plugin_version": "1.10.0",
+          "engine_version": "1.10.0",
+          "notices": [
+            "Lightroom Classic 16.1 is newer than 15.6, the newest tested. A feature that is unavailable will say so."
+          ],
+          "features": [
+            {
+              "feature": "Accessibility text",
+              "tools": "lr_set_iptc alt_text and extended_description",
+              "available": true
+            },
+            {
+              "feature": "Mask Point Color",
+              "tools": "lr_edit_mask point_colors",
+              "available": true
+            },
+            {
+              "feature": "Computing an AI mask",
+              "tools": "lr_create_mask and lr_edit_mask, AI kinds",
+              "available": true
+            },
+            {
+              "feature": "Deleting empty masks",
+              "tools": "lr_delete_empty_masks",
+              "available": true
+            },
+            {
+              "feature": "Removing photos from the catalog",
+              "tools": "lr_remove_photos",
+              "available": true
+            },
+            {
+              "feature": "AI Denoise",
+              "tools": "lr_apply_denoise",
+              "available": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "step": "lr_search_photos by exact names",
+      "ok": true,
+      "ms": 277,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "by": {
+            "resolved": {
+              "AVG12-24T13-42-08-1.NEF": "21D8E017-955A-44AF-9574-F5447CC3BE3F",
+              "avg12-24t13-42-08-2.jpg": "CFCC217D-041F-46B4-BA45-052356C8A542"
+            },
+            "ambiguous": {},
+            "missing": [
+              "AVG no such file.NEF"
+            ]
+          },
+          "withCopies": {
+            "resolved": {},
+            "ambiguous": {
+              "AVG12-24T13-42-08-1.NEF": [
+                "21D8E017-955A-44AF-9574-F5447CC3BE3F",
+                "01E1F07E-BA87-4B22-991E-99A850CD6745"
+              ]
+            },
+            "missing": []
+          },
+          "hundred_ms": 256
+        }
+      }
+    },
+    {
+      "step": "lr_get_metadata with expect_catalog",
+      "ok": true,
+      "ms": 8,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "last_edit_time": "2001-01-01T00:00:00.000Z",
+          "catalog": {
+            "path": "D:\\LrC-AVG-Checks-16\\LrC-AVG-Checks-16.lrcat",
+            "name": "LrC-AVG-Checks-16"
+          },
+          "wrong": {
+            "code": "WRONG_CATALOG",
+            "message": "the catalog open in Lightroom is D:\\LrC-AVG-Checks-16\\LrC-AVG-Checks-16.lrcat, not C:\\AVG\\other.lrcat"
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_set_iptc rights and website",
+      "ok": true,
+      "ms": 28,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "written": {
+            "rights_usage_terms": "AVG check terms",
+            "copyright_info_url": "https://example.com/avg",
+            "creator_website": "https://example.com/me"
+          },
+          "undo": "To put a photo back, call lr_set_iptc on it with the `before` value of each field written.",
+          "changed": 1,
+          "photos": [
+            {
+              "uuid": "21D8E017-955A-44AF-9574-F5447CC3BE3F",
+              "filename": "AVG12-24T13-42-08-1.NEF",
+              "before": {
+                "title": "",
+                "caption": "",
+                "headline": "",
+                "creator": "",
+                "copyright": "ALL RIGHTS RESERVED",
+                "sublocation": "",
+                "city": "",
+                "state": "",
+                "country": "",
+                "iso_country_code": "",
+                "rights_usage_terms": "",
+                "copyright_info_url": "",
+                "creator_website": "",
+                "alt_text": "",
+                "extended_description": ""
+              },
+              "after": {
+                "title": "",
+                "caption": "",
+                "headline": "",
+                "creator": "",
+                "copyright": "ALL RIGHTS RESERVED",
+                "sublocation": "",
+                "city": "",
+                "state": "",
+                "country": "",
+                "iso_country_code": "",
+                "rights_usage_terms": "AVG check terms",
+                "copyright_info_url": "https://example.com/avg",
+                "creator_website": "https://example.com/me",
+                "alt_text": "",
+                "extended_description": ""
+              },
+              "changed": true
+            }
+          ],
+          "failed": []
+        }
+      }
+    },
+    {
+      "step": "lr_list_presets metadata and lr_apply_metadata_preset",
+      "ok": true,
+      "ms": 35,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "listed": {
+            "kind": "metadata",
+            "total": 1,
+            "offset": 0,
+            "count": 1,
+            "presets": [
+              {
+                "name": "AVG check",
+                "id": "562331EF-1EEB-467D-8B8D-B8CFC5D980DA"
+              }
+            ]
+          },
+          "unconfirmed": {
+            "code": "CONFIRM_REQUIRED",
+            "message": "A metadata preset can overwrite any metadata field: ask the user, then call again with confirm: true."
+          },
+          "j": {
+            "preset": {
+              "name": "AVG check",
+              "id": "562331EF-1EEB-467D-8B8D-B8CFC5D980DA"
+            },
+            "undo": "`before` and `after` list only what changed. Put back with lr_set_iptc (its fields), lr_set_keywords, lr_set_rating, lr_set_color_label or lr_set_gps; anything else with Edit > Undo in Lightroom.",
+            "changed": 1,
+            "photos": [
+              {
+                "uuid": "CFCC217D-041F-46B4-BA45-052356C8A542",
+                "filename": "AVG12-24T13-42-08-2.JPG",
+                "before": {
+                  "copyright": "ALL RIGHTS RESERVED"
+                },
+                "after": {
+                  "copyright": "AVG check"
+                },
+                "changed": true
+              }
+            ],
+            "failed": []
+          },
+          "again": {
+            "preset": {
+              "name": "AVG check",
+              "id": "562331EF-1EEB-467D-8B8D-B8CFC5D980DA"
+            },
+            "undo": "`before` and `after` list only what changed. Put back with lr_set_iptc (its fields), lr_set_keywords, lr_set_rating, lr_set_color_label or lr_set_gps; anything else with Edit > Undo in Lightroom.",
+            "changed": 0,
+            "photos": [],
+            "failed": [
+              {
+                "uuid": "CFCC217D-041F-46B4-BA45-052356C8A542",
+                "code": "NOTHING_CHANGED",
+                "message": "Nothing readable changed: the photo already held the preset's values, or Lightroom ignored the preset.",
+                "before": {},
+                "after": {}
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_set_keyword_synonyms",
+      "ok": true,
+      "ms": 41,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "set": {
+            "path": "AVG library check 12-24T13-42-08",
+            "changed": true,
+            "before": [],
+            "after": [
+              "Alpha",
+              "Beta"
+            ],
+            "undo": "To put them back, call lr_set_keyword_synonyms with path \"AVG library check 12-24T13-42-08\" and synonyms []."
+          },
+          "changed": {
+            "path": "AVG library check 12-24T13-42-08",
+            "changed": true,
+            "before": [
+              "Alpha",
+              "Beta"
+            ],
+            "after": [
+              "Beta",
+              "Gamma"
+            ],
+            "undo": "To put them back, call lr_set_keyword_synonyms with path \"AVG library check 12-24T13-42-08\" and synonyms [\"Alpha\",\"Beta\"]."
+          },
+          "cleared": {
+            "path": "AVG library check 12-24T13-42-08",
+            "changed": true,
+            "before": [
+              "Beta",
+              "Gamma"
+            ],
+            "after": [],
+            "undo": "To put them back, call lr_set_keyword_synonyms with path \"AVG library check 12-24T13-42-08\" and synonyms [\"Beta\",\"Gamma\"]."
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_edit_collection rename, move, and both",
+      "ok": true,
+      "ms": 83,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "renamed": {
+            "id": 1181,
+            "before": {
+              "name": "Birds",
+              "set": "AVG library check A 12-24T13-42-08 / Inner"
+            },
+            "after": {
+              "name": "Owls",
+              "set": "AVG library check A 12-24T13-42-08 / Inner"
+            },
+            "undo": "To put it back, call lr_edit_collection with collection_id 1181, new_name \"Birds\"."
+          },
+          "caseOnly": {
+            "id": 1181,
+            "before": {
+              "name": "Owls",
+              "set": "AVG library check A 12-24T13-42-08 / Inner"
+            },
+            "after": {
+              "name": "owls",
+              "set": "AVG library check A 12-24T13-42-08 / Inner"
+            },
+            "undo": "To put it back, call lr_edit_collection with collection_id 1181, new_name \"Owls\"."
+          },
+          "moved": {
+            "id": 1181,
+            "before": {
+              "name": "owls",
+              "set": "AVG library check A 12-24T13-42-08 / Inner"
+            },
+            "after": {
+              "name": "owls",
+              "set": "AVG library check B 12-24T13-42-08"
+            },
+            "undo": "To put it back, call lr_edit_collection with collection_id 1181, move_to \"AVG library check A 12-24T13-42-08 / Inner\"."
+          },
+          "top": {
+            "id": 1181,
+            "before": {
+              "name": "owls",
+              "set": "AVG library check B 12-24T13-42-08"
+            },
+            "after": {
+              "name": "AVG library check top 12-24T13-42-08",
+              "set": null
+            },
+            "undo": "To put it back, call lr_edit_collection with collection_id 1181, new_name \"owls\", move_to \"AVG library check B 12-24T13-42-08\"."
+          },
+          "taken": {
+            "code": "ALREADY_EXISTS",
+            "message": "a collection or collection set named OTHER is already there: give another name or place"
+          },
+          "back": {
+            "id": 1181,
+            "before": {
+              "name": "AVG library check top 12-24T13-42-08",
+              "set": null
+            },
+            "after": {
+              "name": "Birds",
+              "set": "AVG library check A 12-24T13-42-08 / Inner"
+            },
+            "undo": "To put it back, call lr_edit_collection with collection_id 1181, new_name \"AVG library check top 12-24T13-42-08\", move_to \"/\"."
+          }
+        }
+      }
+    },
+    {
+      "step": "smart collection rules read, replaced and put back",
+      "ok": true,
+      "ms": 95,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "before": {
+            "id": 1191,
+            "name": "Smart",
+            "set": "AVG library check A 12-24T13-42-08",
+            "smart": true,
+            "photo_count": 0,
+            "editable": true,
+            "rules": {
+              "filename": "AVG",
+              "rating": 3,
+              "keywords": [
+                "AVG none"
+              ],
+              "start_date": "2026-01-01",
+              "end_date": "2026-12-31",
+              "iso": 400,
+              "flag": "pick",
+              "color_label": "red",
+              "edited": true,
+              "file_type": "RAW"
+            }
+          },
+          "changed": {
+            "id": 1191,
+            "before": {
+              "name": "Smart",
+              "set": "AVG library check A 12-24T13-42-08",
+              "photo_count": 0,
+              "editable": true,
+              "rules": {
+                "filename": "AVG",
+                "rating": 3,
+                "keywords": [
+                  "AVG none"
+                ],
+                "start_date": "2026-01-01",
+                "end_date": "2026-12-31",
+                "iso": 400,
+                "flag": "pick",
+                "color_label": "red",
+                "edited": true,
+                "file_type": "RAW"
+              }
+            },
+            "after": {
+              "name": "Smart",
+              "set": "AVG library check A 12-24T13-42-08",
+              "photo_count": 0,
+              "editable": true,
+              "rules": {
+                "rating": 4
+              }
+            },
+            "undo": "To put it back, call lr_edit_collection with collection_id 1191, the `rules` in `before`."
+          },
+          "now": {
+            "id": 1191,
+            "name": "Smart",
+            "set": "AVG library check A 12-24T13-42-08",
+            "smart": true,
+            "photo_count": 0,
+            "editable": true,
+            "rules": {
+              "rating": 4
+            }
+          },
+          "back": {
+            "id": 1191,
+            "before": {
+              "name": "Smart",
+              "set": "AVG library check A 12-24T13-42-08",
+              "photo_count": 0,
+              "editable": true,
+              "rules": {
+                "rating": 4
+              }
+            },
+            "after": {
+              "name": "Smart",
+              "set": "AVG library check A 12-24T13-42-08",
+              "photo_count": 0,
+              "editable": true,
+              "rules": {
+                "filename": "AVG",
+                "rating": 3,
+                "keywords": [
+                  "AVG none"
+                ],
+                "start_date": "2026-01-01",
+                "end_date": "2026-12-31",
+                "iso": 400,
+                "flag": "pick",
+                "color_label": "red",
+                "edited": true,
+                "file_type": "RAW"
+              }
+            },
+            "undo": "To put it back, call lr_edit_collection with collection_id 1191, the `rules` in `before`."
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_delete_collection on two sets",
+      "ok": true,
+      "ms": 83,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "full": {
+            "code": "SET_NOT_EMPTY",
+            "message": "AVG library check A 12-24T13-42-08 holds 2 collections and 1 collection sets, inner sets counted too: delete_contents: true deletes them with it"
+          },
+          "gone": {
+            "deleted": true,
+            "before": {
+              "set": "AVG library check A 12-24T13-42-08",
+              "sets": [
+                "AVG library check A 12-24T13-42-08",
+                "AVG library check A 12-24T13-42-08 / Inner"
+              ],
+              "collections": [
+                {
+                  "id": 1191,
+                  "name": "Smart",
+                  "set": "AVG library check A 12-24T13-42-08",
+                  "smart": true,
+                  "photo_count": 0,
+                  "rules": {
+                    "filename": "AVG",
+                    "rating": 3,
+                    "keywords": [
+                      "AVG none"
+                    ],
+                    "start_date": "2026-01-01",
+                    "end_date": "2026-12-31",
+                    "iso": 400,
+                    "flag": "pick",
+                    "color_label": "red",
+                    "edited": true,
+                    "file_type": "RAW"
+                  },
+                  "search_description": {
+                    "1": {
+                      "operation": "any",
+                      "criteria": "filename",
+                      "value": "AVG"
+                    },
+                    "2": {
+                      "operation": "==",
+                      "criteria": "rating",
+                      "value": 3
+                    },
+                    "3": {
+                      "operation": "all",
+                      "criteria": "keywords",
+                      "value": "AVG none"
+                    },
+                    "4": {
+                      "operation": "in",
+                      "value2": "2026-12-31",
+                      "criteria": "captureTime",
+                      "value": "2026-01-01"
+                    },
+                    "5": {
+                      "operation": "==",
+                      "criteria": "isoSpeedRating",
+                      "value": 400
+                    },
+                    "6": {
+                      "operation": "==",
+                      "criteria": "pick",
+                      "value": 1
+                    },
+                    "7": {
+                      "operation": "==",
+                      "criteria": "labelColor",
+                      "value": 1
+                    },
+                    "8": {
+                      "operation": "isTrue",
+                      "criteria": "hasAdjustments",
+                      "value": true
+                    },
+                    "9": {
+                      "operation": "==",
+                      "criteria": "fileFormat",
+                      "value": "RAW"
+                    },
+                    "combine": "intersect"
+                  }
+                },
+                {
+                  "id": 1181,
+                  "name": "Birds",
+                  "set": "AVG library check A 12-24T13-42-08 / Inner",
+                  "smart": false,
+                  "photo_count": 2,
+                  "member_uuids": [
+                    "21D8E017-955A-44AF-9574-F5447CC3BE3F",
+                    "01E1F07E-BA87-4B22-991E-99A850CD6745"
+                  ],
+                  "members_truncated": false
+                }
+              ]
+            },
+            "photos_note": "The photos stay in the catalog.",
+            "undo": "To make the collections again, for each entry of `before.collections`: lr_create_collection with the same name and set, then lr_add_to_collection with its `member_uuids`, at most 500 a call; a smart one: lr_create_smart_collection with the same name and set and the filters in its `rules` (one with only a `search_description` has rules the tools cannot make: remake it in Lightroom). A missing set is created with the first collection in it."
+          },
+          "other": {
+            "deleted": true,
+            "before": {
+              "set": "AVG library check B 12-24T13-42-08",
+              "sets": [
+                "AVG library check B 12-24T13-42-08"
+              ],
+              "collections": [
+                {
+                  "id": 1185,
+                  "name": "Other",
+                  "set": "AVG library check B 12-24T13-42-08",
+                  "smart": false,
+                  "photo_count": 0,
+                  "member_uuids": [],
+                  "members_truncated": false
+                }
+              ]
+            },
+            "photos_note": "The photos stay in the catalog.",
+            "undo": "To make the collections again, for each entry of `before.collections`: lr_create_collection with the same name and set, then lr_add_to_collection with its `member_uuids`, at most 500 a call; a smart one: lr_create_smart_collection with the same name and set and the filters in its `rules` (one with only a `search_description` has rules the tools cannot make: remake it in Lightroom). A missing set is created with the first collection in it."
+          },
+          "left": []
+        }
+      }
+    },
+    {
+      "step": "lr_smart_previews build",
+      "ok": true,
+      "ms": 1586,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "before": {
+            "action": "status",
+            "photos": [
+              {
+                "uuid": "21D8E017-955A-44AF-9574-F5447CC3BE3F",
+                "filename": "AVG12-24T13-42-08-1.NEF",
+                "smart_preview": "absent",
+                "original": "online"
+              }
+            ],
+            "failed": []
+          },
+          "j": {
+            "action": "build",
+            "photos": [
+              {
+                "uuid": "21D8E017-955A-44AF-9574-F5447CC3BE3F",
+                "filename": "AVG12-24T13-42-08-1.NEF",
+                "original": "online",
+                "before": "absent",
+                "after": "present",
+                "changed": true
+              }
+            ],
+            "failed": []
+          },
+          "copy": "present"
+        }
+      }
+    },
+    {
+      "step": "lr_smart_previews with the original away",
+      "ok": true,
+      "ms": 12,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "seen": {
+            "action": "status",
+            "photos": [
+              {
+                "uuid": "21D8E017-955A-44AF-9574-F5447CC3BE3F",
+                "filename": "AVG12-24T13-42-08-1.NEF",
+                "smart_preview": "present",
+                "original": "offline"
+              }
+            ],
+            "failed": []
+          },
+          "removed": {
+            "action": "remove",
+            "photos": [],
+            "failed": [
+              {
+                "uuid": "21D8E017-955A-44AF-9574-F5447CC3BE3F",
+                "filename": "AVG12-24T13-42-08-1.NEF",
+                "original": "offline",
+                "before": "present",
+                "after": "present",
+                "code": "ORIGINAL_OFFLINE",
+                "message": "The original file is not on disk: a Smart Preview cannot be built without it, and an existing one is then the only copy Lightroom can edit. Nothing was done."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_smart_previews remove",
+      "ok": true,
+      "ms": 206,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "unconfirmed": {
+            "code": "CONFIRM_REQUIRED",
+            "message": "Removing Smart Previews takes away editing while the originals are offline: ask the user, then call again with confirm: true."
+          },
+          "j": {
+            "action": "remove",
+            "photos": [
+              {
+                "uuid": "21D8E017-955A-44AF-9574-F5447CC3BE3F",
+                "filename": "AVG12-24T13-42-08-1.NEF",
+                "original": "online",
+                "before": "present",
+                "after": "absent",
+                "changed": true
+              }
+            ],
+            "failed": []
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_rotate_photos right, the raw and the JPEG",
+      "ok": true,
+      "ms": 73,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "start": {
+            "one": "AB",
+            "copy": "AB",
+            "two": "AB"
+          },
+          "j": {
+            "direction": "right",
+            "undo": "To turn photos back, call lr_rotate_photos once with direction \"left\" and the uuids in `photos`.",
+            "changed": 2,
+            "photos": [
+              {
+                "uuid": "21D8E017-955A-44AF-9574-F5447CC3BE3F",
+                "filename": "AVG12-24T13-42-08-1.NEF",
+                "before": "AB",
+                "after": "BC",
+                "changed": true
+              },
+              {
+                "uuid": "CFCC217D-041F-46B4-BA45-052356C8A542",
+                "filename": "AVG12-24T13-42-08-2.JPG",
+                "before": "AB",
+                "after": "BC",
+                "changed": true
+              }
+            ],
+            "failed": []
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_rotate_photos left, back again",
+      "ok": true,
+      "ms": 81,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "j": {
+            "direction": "left",
+            "undo": "To turn photos back, call lr_rotate_photos once with direction \"right\" and the uuids in `photos`.",
+            "changed": 2,
+            "photos": [
+              {
+                "uuid": "21D8E017-955A-44AF-9574-F5447CC3BE3F",
+                "filename": "AVG12-24T13-42-08-1.NEF",
+                "before": "BC",
+                "after": "AB",
+                "changed": true
+              },
+              {
+                "uuid": "CFCC217D-041F-46B4-BA45-052356C8A542",
+                "filename": "AVG12-24T13-42-08-2.JPG",
+                "before": "BC",
+                "after": "AB",
+                "changed": true
+              }
+            ],
+            "failed": []
+          },
+          "now": {
+            "one": "AB",
+            "copy": "AB",
+            "two": "AB"
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_delete_snapshot, quicker on 16.1",
+      "ok": true,
+      "ms": 2567,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "made": {
+            "uuid": "21D8E017-955A-44AF-9574-F5447CC3BE3F",
+            "snapshot": {
+              "id": "C275A716-C384-4B6F-A79C-1D7E0F34C27C",
+              "name": "AVG check 12-24T13-42-08"
+            },
+            "undo": "lr_delete_snapshot with snapshot_id \"C275A716-C384-4B6F-A79C-1D7E0F34C27C\" removes it."
+          },
+          "j": {
+            "uuid": "21D8E017-955A-44AF-9574-F5447CC3BE3F",
+            "deleted": {
+              "id": "C275A716-C384-4B6F-A79C-1D7E0F34C27C",
+              "name": "AVG check 12-24T13-42-08",
+              "id_global": "0B18CE54-E220-4A5E-AA81-2F4FAC46FD06"
+            },
+            "note": "A deleted snapshot cannot be brought back by a tool."
+          },
+          "delete_ms": 963
+        }
+      }
+    }
+  ],
+  "answers": [
+    "y",
+    "y",
+    "y"
+  ],
+  "put_back": {
+    "ok": true,
+    "answer": {
+      "status": "removed",
+      "source": "folders",
+      "removed": [
+        "21D8E017-955A-44AF-9574-F5447CC3BE3F",
+        "CFCC217D-041F-46B4-BA45-052356C8A542",
+        "01E1F07E-BA87-4B22-991E-99A850CD6745"
+      ],
+      "not_removed": [],
+      "missing": [],
+      "note": "Removed from the catalog only: the files stay on disk, and lr_import_photos imports them again, but what only the catalog held (Develop settings, keywords, collections and other metadata not saved to the files) does not come back."
+    }
+  },
+  "lines": [
+    "YES lr_get_catalog_info",
+    "YES lr_search_photos by exact names",
+    "YES lr_get_metadata with expect_catalog",
+    "YES lr_set_iptc rights and website",
+    "YES lr_list_presets metadata and lr_apply_metadata_preset",
+    "YES lr_set_keyword_synonyms",
+    "YES lr_edit_collection rename, move, and both",
+    "YES smart collection rules read, replaced and put back",
+    "YES lr_delete_collection on two sets",
+    "YES lr_smart_previews build",
+    "YES lr_smart_previews with the original away",
+    "YES lr_smart_previews remove",
+    "YES lr_rotate_photos right, the raw and the JPEG",
+    "YES lr_rotate_photos left, back again",
+    "YES lr_delete_snapshot, quicker on 16.1",
+    "YES Jim's answer 1: y",
+    "YES Jim's answer 2: y",
+    "YES Jim's answer 3: y"
+  ],
+  "headline": "WORKED"
+}

@@ -68,6 +68,8 @@ export type Failed = { uuid: string; code: string; message: string; before?: unk
 export type WriteResult<T> = {
   photos: Array<{ uuid: string; filename: string | null; before: T; after: T; changed: boolean }>;
   failed: Failed[];
+  /** Photos not started because `stop` said the time is up. */
+  not_yet?: string[];
 };
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
@@ -75,6 +77,7 @@ const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.str
 /**
  * Send `write` for each photo in turn. `problem` names what the read-back shows Lightroom did not
  * take (code `notTaken`), or null. `what` names the value in messages ("rating", "keywords").
+ * `stop`, asked before every photo but the first, ends the call with the rest in `not_yet`.
  */
 export async function writeEach<T>(
   uuids: readonly string[],
@@ -82,9 +85,11 @@ export async function writeEach<T>(
   problem: (r: ReadBack<T>) => string | null,
   what: string,
   notTaken: string,
+  stop: () => boolean = () => false,
 ): Promise<WriteResult<T>> {
   const out: WriteResult<T> = { photos: [], failed: [] };
   for (const [i, uuid] of uuids.entries()) {
+    if (i > 0 && stop()) return { ...out, not_yet: uuids.slice(i) };
     let r: PhotoWrite<T>;
     try {
       r = await write(uuid);

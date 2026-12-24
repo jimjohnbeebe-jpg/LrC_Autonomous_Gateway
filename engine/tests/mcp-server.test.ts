@@ -148,6 +148,10 @@ describe("mcp server", () => {
       "lr_set_keyword_synonyms",
       // Issues #111, #112.
       "lr_get_contact_sheet",
+      // Issue #309 group 1.
+      "lr_get_catalog_info",
+      "lr_rotate_photos",
+      "lr_smart_previews",
     ].sort());
     const sync = tools.find((t) => t.name === "lr_sync_series");
     expect(sync?.inputSchema.required).toEqual(["source", "targets", "adaptive_exposure"]);

@@ -2569,7 +2569,7 @@
   {
     "name": "lr_search_photos",
     "title": "Search the catalog",
-    "description": "Search the Lightroom catalog for photos: by part of the file name, keywords (all of them), an exact star rating, capture dates (YYYY-MM-DD, inclusive), a collection (regular or smart: its members) and a folder (its full path; UNKNOWN_FOLDER when the catalog has none there), camera and lens (exact indexed names), ISO, focal length, flag, colour label, edited or not, and file type; the filters combine (all must match) through Lightroom's own search. With no filter it searches every photo and says so. Paged: `count` is how many matched, `photos` at most `limit` of them from `offset`, `has_more` whether more follow. Each photo: uuid (what lr_set_rating, lr_set_keywords, lr_set_gps and lr_sync_series take), filename, rating (0 = none), capture_time, virtual_copy, copy_name, gps ({latitude, longitude}, null for none) and path (the file); `notice` when the plugin is too old for gps and path. Changes nothing.",
+    "description": "Search the Lightroom catalog for photos: by part of the file name, keywords (all of them), an exact star rating, capture dates (YYYY-MM-DD, inclusive), a collection (regular or smart: its members) and a folder (its full path; UNKNOWN_FOLDER when the catalog has none there), camera and lens (exact indexed names), ISO, focal length, flag, colour label, edited or not, and file type; the filters combine (all must match) through Lightroom's own search. file_names turns a list of exact file names into uuids in one call: `by_name` gives resolved ({name: uuid}), ambiguous ({name: [uuids]}, several photos of that name) and missing, among the photos the other filters leave. With no filter it searches every photo and says so. Paged: `count` is how many matched, `photos` at most `limit` of them from `offset`, `has_more` whether more follow. Each photo: uuid (what lr_set_rating, lr_set_keywords, lr_set_gps and lr_sync_series take), filename, rating (0 = none), capture_time, virtual_copy, copy_name, gps ({latitude, longitude}, null for none) and path (the file); `notice` when the plugin is too old for gps and path. Changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2664,6 +2664,21 @@
             "AVIF",
             "JXL"
           ]
+        },
+        "file_names": {
+          "description": "1-100 exact file names with their extension (\"_OZ80093.NEF\"), case aside; the answer adds `by_name`. Not with filename or offset",
+          "minItems": 1,
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          }
+        },
+        "include_virtual_copies": {
+          "description": "with file_names: virtual copies count in by_name too (default false)",
+          "type": "boolean"
         },
         "collection_id": {
           "description": "only photos in this collection (its id from lr_list_collections)",
@@ -3175,7 +3190,7 @@
   {
     "name": "lr_get_metadata",
     "title": "Read photos' metadata",
-    "description": "Read the catalog metadata of photos named by uuid: the text fields lr_set_iptc writes (\"\" for none; alt_text and extended_description from Lightroom Classic 13.2), flag (pick, reject or none), label (the colour label, none for none), rating, capture_time, path, copy_name and virtual_copy, keywords (as paths, the form lr_set_keywords takes), gps ({latitude, longitude}, null for none) and stack (null outside one, else position (1 = top), count, collapsed and top_uuid). Read these before a write so the user sees what will change. A photo Lightroom could not find is listed in `failed`; a part it could not read is left out and named in `errors`. With raw: true, also every Develop setting (`develop`). Lightroom's plugin SDK cannot stack photos that are already in the catalog, so no tool makes or breaks a stack: use Photo > Stacking in Lightroom. Changes nothing.",
+    "description": "Read the catalog metadata of photos named by uuid: the text fields lr_set_iptc writes (\"\" for none; alt_text and extended_description from Lightroom Classic 13.2), flag (pick, reject or none), label (the colour label, none for none), rating, capture_time, last_edit_time (UTC, null for none), path, copy_name and virtual_copy, keywords (as paths, the form lr_set_keywords takes), gps ({latitude, longitude}, null for none) and stack (null outside one, else position (1 = top), count, collapsed and top_uuid); and once, `catalog` (the open catalog's path and name). Read these before a write so the user sees what will change. A photo Lightroom could not find is listed in `failed`; a part it could not read is left out and named in `errors`. With raw: true, also every Develop setting (`develop`). Lightroom's plugin SDK cannot stack photos that are already in the catalog, so no tool makes or breaks a stack: use Photo > Stacking in Lightroom. Changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3192,6 +3207,11 @@
         "raw": {
           "description": "true: also each photo's Develop settings, `develop`: by setting name (`settings`, as lr_step takes them) and as Lightroom reports them (`sdk`, its own key names); default false",
           "type": "boolean"
+        },
+        "expect_catalog": {
+          "description": "the `catalog.path` of an earlier answer: refused with WRONG_CATALOG when another catalog is open (uuids saved from one catalog may not be this one's)",
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": [
@@ -4448,6 +4468,100 @@
       "required": [
         "uuids"
       ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_rotate_photos",
+    "title": "Turn photos a quarter",
+    "description": "Turn photos named by uuid a quarter to the left or right. The turn is relative: each call turns them once more, so never repeat a call to make sure; after an error or no answer look at the photo first (lr_get_preview). After about 30 seconds it starts no more photos: those in `not_yet` were not turned, so call again with only them. Only a `pending` answer (still busy at 50 seconds) is collected by repeating the identical call: do that before any other turn. `before` and `after` are Lightroom's orientation codes (AB as shot, then BC, CD, DA to the right; BA, AD, DC, CB when flipped). Undo: one call in the opposite direction. A video or a photo whose orientation cannot be read is listed in `failed`, not turned. What a turn does to an existing crop or masks is [unverified]: look at such a photo afterwards. Tell the user which photos will turn before calling. Not while a session is open.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuids": {
+          "minItems": 1,
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "the photos' uuids, 1-100 (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)"
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "left",
+            "right"
+          ],
+          "description": "a quarter turn left (counterclockwise) or right (clockwise), from how the photo stands now"
+        }
+      },
+      "required": [
+        "uuids",
+        "direction"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_smart_previews",
+    "title": "Smart Previews: status, build, remove",
+    "description": "Smart Previews are small copies Lightroom can edit while the original file is offline. For photos named by uuid: status gives smart_preview (present, absent, unknown, unsupported_video) and original (online, offline, unknown); build makes the missing ones; remove deletes them (the originals stay) and needs confirm: true: ask the user first. build and remove give `before` and `after` as read back, and list in `failed` a photo whose original is not on disk: the Smart Preview would be its only editable copy. Virtual copies share their original's Smart Preview. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`. build and remove not while a session is open.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuids": {
+          "minItems": 1,
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "the photos' uuids, 1-100 (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)"
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "status",
+            "build",
+            "remove"
+          ],
+          "description": "status reads only; build makes the missing ones; remove deletes them"
+        },
+        "confirm": {
+          "description": "remove: must be true, the user agreed to it",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "uuids",
+        "action"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_get_catalog_info",
+    "title": "The open catalog and this Lightroom",
+    "description": "Which catalog is open (path, name), the platform, the Lightroom Classic, plugin and engine versions with any `notices`, and `features`: those that need a newer Lightroom Classic, each with the tools it is for, available or not, and the reason when not. Needs no photo selected and works at any time. Changes nothing.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
     },
     "annotations": {
       "readOnlyHint": true,

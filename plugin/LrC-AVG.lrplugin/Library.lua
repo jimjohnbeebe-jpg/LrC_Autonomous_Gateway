@@ -12,7 +12,10 @@
 --   matched; `photos` describes those from offset + 1, at most `limit`. Plugin 0.22.0: `folder` (a
 --   full path) and `include_subfolders` keep only that folder's photos (folderPhotos). Plugin 1.5.0 (issue
 --   #218): the engine's criteria also name camera, lens, ISO, flag, label, edits and file type; this side
---   passes every entry to findPhotos as it came.
+--   passes every entry to findPhotos as it came. An entry may also be { combine = "union", entries = { ... } }, any of
+--   its entries (issue #309, lr_search_photos' file_names): the SDK's descriptor "can contain nested combine entries"
+--   [handle: API Reference\modules\LrCatalog.html findPhotos]; Lightroom took 100 of them [handle:
+--   docs\reports\phase11\LIBRARY-309.md, run of 2026-12-24, LrC 16.1].
 -- list_collections {}: every collection, top level and inside collection sets, with the set path.
 -- list_keywords { query, offset, limit }: the keyword tree's paths, paged as search_photos.
 -- set_rating { photo_uuid, rating }, set_keywords { photo_uuid, add, remove } and set_gps
@@ -85,18 +88,36 @@ local function intersect(photos, within)
     return out
 end
 
-local function validCriteria(criteria)
-    if type(criteria) ~= "table" then return false end
-    for _, c in ipairs(criteria) do
-        if type(c) ~= "table" or type(c.criteria) ~= "string" or type(c.operation) ~= "string" then return false end
+local function isCriterion(c)
+    return type(c) == "table" and type(c.criteria) == "string" and type(c.operation) == "string"
+end
+
+-- The search descriptor of the engine's criteria, all of them to match, or nil when one is not valid.
+local function searchDescriptor(criteria)
+    if type(criteria) ~= "table" then return nil end
+    local desc = { combine = "intersect" }
+    for i, c in ipairs(criteria) do
+        desc[i] = c
+        if type(c) == "table" and c.combine ~= nil then
+            if c.combine ~= "union" or type(c.entries) ~= "table" or #c.entries == 0 then return nil end
+            local any = { combine = "union" }
+            for j, entry in ipairs(c.entries) do
+                if not isCriterion(entry) then return nil end
+                any[j] = entry
+            end
+            desc[i] = any
+        elseif not isCriterion(c) then
+            return nil
+        end
     end
-    return true
+    return desc
 end
 
 function Library.searchPhotos(payload)
     local criteria = payload.criteria or {}
     local offset, limit, collectionId = payload.offset or 0, payload.limit or 100, payload.collection_id
-    if not validCriteria(criteria) then return fail("bad_request", "criteria must be a list of { criteria, operation, value }") end
+    local desc = searchDescriptor(criteria)
+    if not desc then return fail("bad_request", "criteria must be a list of { criteria, operation, value }, or { combine = union, entries } of them") end
     if not wholeNumber(offset, 0) or not wholeNumber(limit, 1, Library.MAX_PAGE) then
         return fail("bad_request", "offset must be a whole number from 0, limit from 1 to " .. Library.MAX_PAGE)
     end
@@ -105,11 +126,7 @@ function Library.searchPhotos(payload)
     if folder ~= nil and (type(folder) ~= "string" or folder == "") then return fail("bad_request", "folder must be a non-empty path") end
     local catalog = LrApplication.activeCatalog()
     local matches
-    if #criteria > 0 then
-        local desc = { combine = "intersect" }
-        for i, c in ipairs(criteria) do desc[i] = c end
-        matches = catalog:findPhotos { searchDesc = desc } or {}
-    end
+    if #criteria > 0 then matches = catalog:findPhotos { searchDesc = desc } or {} end
     if collectionId ~= nil then
         local inCollection, err = collectionPhotos(catalog, collectionId)
         if not inCollection then return nil, err end

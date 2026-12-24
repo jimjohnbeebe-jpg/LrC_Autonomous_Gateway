@@ -41,6 +41,7 @@ const metadataArgs = z.object({
     .boolean()
     .optional()
     .describe("true: also each photo's Develop settings, `develop`: by setting name (`settings`, as lr_step takes them) and as Lightroom reports them (`sdk`, its own key names); default false"),
+  expect_catalog: z.string().min(1).optional().describe("the `catalog.path` of an earlier answer: refused with WRONG_CATALOG when another catalog is open (uuids saved from one catalog may not be this one's)"),
 });
 const labelArgs = z.object({ uuids, label: z.enum(COLOR_LABELS).describe('the colour label; "none" removes it') });
 
@@ -102,8 +103,8 @@ export const METADATA_DEFS: ToolDef[] = [
     description:
       "Read the catalog metadata of photos named by uuid: the text fields lr_set_iptc writes (\"\" for none; alt_text and " +
       "extended_description from Lightroom Classic 13.2), flag (pick, reject or none), label (the colour label, none for none), rating, " +
-      "capture_time, path, copy_name and virtual_copy, keywords (as paths, the form lr_set_keywords takes), gps ({latitude, longitude}, " +
-      "null for none) and stack (null outside one, else position (1 = top), count, collapsed and top_uuid). Read these before a write so " +
+      "capture_time, last_edit_time (UTC, null for none), path, copy_name and virtual_copy, keywords (as paths, the form lr_set_keywords takes), gps ({latitude, longitude}, " +
+      "null for none) and stack (null outside one, else position (1 = top), count, collapsed and top_uuid); and once, `catalog` (the open catalog's path and name). Read these before a write so " +
       "the user sees what will change. A photo Lightroom could not find is listed in `failed`; a part it could not read is left out and " +
       `named in \`errors\`. With raw: true, also every Develop setting (\`develop\`). ${NO_STACK_WRITE} Changes nothing.`,
     schema: metadataArgs,

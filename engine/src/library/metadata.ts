@@ -3,6 +3,8 @@
 // lr_set_iptc and lr_get_metadata, and lr_search_photos' folder. What Lightroom took in spike S11 is
 // in docs\reports\phase8.5\S11.md "Consequences".
 
+import { win32 } from "node:path";
+
 /** The plugin with set_flag, set_iptc, get_metadata and search_photos' folder. */
 export const METADATA_PLUGIN = "0.22.0";
 
@@ -89,6 +91,21 @@ export type ColorLabel = (typeof COLOR_LABELS)[number];
  */
 export const NO_STACK_WRITE =
   "Lightroom's plugin SDK cannot stack photos that are already in the catalog, so no tool makes or breaks a stack: use Photo > Stacking in Lightroom.";
+
+/** The open catalog as the tools name it; `path` is what lr_get_metadata's expect_catalog takes (issue #309). */
+export const catalogRef = (file: string): { path: string; name: string } => ({ path: file, name: win32.basename(file, ".lrcat") });
+
+/** Seconds from 1970-01-01 to 2001-01-01 GMT, where lastEditTime counts from [handle: LrPhoto.html above, getRawMetadata lastEditTime]. */
+const LR_EPOCH_SECONDS = Date.UTC(2001, 0, 1) / 1000;
+
+/**
+ * A photo's lastEditTime as an ISO 8601 UTC string, or null for none. 0 is none too: a photo just imported and never
+ * edited reads 0 [handle: docs\reports\phase11\LIBRARY-309.md, run of 2026-12-24, LrC 16.1, "2001-01-01T00:00:00.000Z"].
+ */
+export function lastEditTime(seconds: number | undefined): string | null {
+  const at = new Date(((seconds || NaN) + LR_EPOCH_SECONDS) * 1000);
+  return Number.isNaN(at.getTime()) ? null : at.toISOString();
+}
 
 /**
  * A folder path with Windows separators and none trailing, a drive root kept as "D:\". Whether

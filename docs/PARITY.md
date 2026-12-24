@@ -3,7 +3,7 @@
 LrC-AVG started as a fork of [Automaat/lightroom-mcp](https://github.com/Automaat/lightroom-mcp) (MIT, Marcin Skalski) and is meant as a **complement** to it: the same reach into the Lightroom Classic catalog under `lr_*` names, plus a guarded, measured edit loop that upstream does not have (epic #207, decision D7: keep the `lr_*` names, offer no upstream aliases, and publish this table [stated: Jim, 2026-10-28, "Go with recommendations" on D6 and D7]).
 
 - Upstream compared: `Automaat/lightroom-mcp@c1cda03` (v0.32.0, 2026-12-22), **110 tools** [handle: `docs/parity/upstream-tools-c1cda03.txt`, extracted from upstream `server/src/tool-contracts.ts`].
-- LrC-AVG: engine 1.10.0 with issue #309 group 1, **70 tools** [handle: `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/mcp-v1-client.test.ts` pins the count].
+- LrC-AVG: engine 1.10.0 with issue #309 group 1, **73 tools** [handle: `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/mcp-v1-client.test.ts` pins the count].
 - **Profiles** (decision D6, issue #165): every `lr_*` tool on this page is in the `full` profile, the default. The `edit` profile (`LRC_AVG_TOOLS=edit`) has only the edit loop: `lr_help`, `lr_get_active_photo_context`, `lr_get_preview`, `lr_list_intents`, `lr_save_intent`, `lr_begin_session`, `lr_step`, `lr_set_regions`, `lr_approve_pass`, `lr_select_variant`, `lr_end_session`, `lr_crop` and the four mask tools. A row below whose LrC-AVG tool is not in that list needs `full` [handle: `EDIT_TOOLS` in `engine/src/mcp/profiles.ts`; README "Tool profiles"].
 - Kept current by `engine/tests/parity-map.test.ts`: it fails when a pinned upstream name has no row below, when a row names an `lr_` tool the server does not register, or when a registered tool is not named anywhere on this page. How to renew the pin: [`UPSTREAM_SYNC.md`](UPSTREAM_SYNC.md).
 
@@ -37,10 +37,10 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `get_selected_photos` | `lr_get_selected_photos` | have | |
 | `summarize_develop_settings` | none | planned #309 | No aggregate over rated photos |
 | `get_photo_metadata` | `lr_get_metadata`, `lr_get_active_photo_context` | ours+ | Settings by canonical name; `raw: true` adds Lightroom's own SDK keys (#214) |
-| `resolve_photo_uuids` | `lr_get_metadata` | planned #309 | Our tools take uuids directly; no catalog identity check or revision token |
-| `build_smart_previews` | none | planned #309 | We only report whether a photo has one |
-| `remove_smart_previews` | none | planned #309 | We only report whether a photo has one |
-| `rotate_photos` | none | planned #309 | Orientation is read, never written |
+| `resolve_photo_uuids` | `lr_get_metadata` | have | `expect_catalog` refuses another catalog; `last_edit_time` per photo in place of a revision token (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
+| `build_smart_previews` | `lr_smart_previews` | have | `action: "build"` (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
+| `remove_smart_previews` | `lr_smart_previews` | have | `action: "remove"`, `confirm: true`; refused when the original is offline (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
+| `rotate_photos` | `lr_rotate_photos` | have | A quarter turn left or right, the orientation read before and after (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
 | `get_photo_preview` | `lr_get_preview` | ours+ | Exact export with metrics and region crops; `quality: "fast"` for Lightroom's cached preview (#216) |
 | `get_photo_previews` | `lr_get_contact_sheet`, `lr_get_preview` | planned #309 | A grid of up to 16; separate images are one call each; no save to a folder |
 | `get_culling_board` | `lr_get_contact_sheet` | planned #309 | Numbered grid with metrics, up to 16 (upstream 20); no suggested-keeper marks |
@@ -54,11 +54,11 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `set_ai_metadata` | `lr_set_ai_metadata` | have | |
 | `get_ai_metadata` | `lr_get_ai_metadata` | ours+ | Also the `avg_edit` stamp an accepted session writes (#218 row 9) |
 | `audit_catalog` | none | planned #309 | No catalog audit |
-| `get_catalog_info` | `lr_get_active_photo_context` | planned #309 | Versions and notices, with a photo selected; no catalog path, platform or capability list |
+| `get_catalog_info` | `lr_get_catalog_info` | have | Path, name, platform, versions, and which release-dependent features work here (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
 | `get_operation_status` | none | planned #309 | A slow call answers `pending` and the same call returns the result; no operation id or status query |
 | `list_folders` | `lr_list_folders` | have | |
 | `get_folder_photos` | `lr_search_photos` | have | `folder` with `include_subfolders` |
-| `resolve_photo_ids` | `lr_search_photos` | planned #309 | One name per call, a 'contains' match |
+| `resolve_photo_ids` | `lr_search_photos` | have | `file_names`, up to 100 exact names: resolved, ambiguous, missing (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
 | `list_collections` | `lr_list_collections` | have | |
 | `get_publish_status` | none | planned #309 | No publish services |
 | `preview_favorites` | `lr_search_photos` | planned #309 | One name per search; no list or CSV parsing or manifest matching |
@@ -138,7 +138,7 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `edit_mask_point_colors` | `lr_edit_mask` | have | `point_colors` add, update, delete or clear, through `LrDevelopController` on the photo open in Develop (#217; the mask-table route did not show in Lightroom); in Lightroom [unverified] until `docs/reports/phase11/MASK-CONTROLLER.md` |
 | `combine_mask` | `lr_edit_mask` | have | `combine` add, subtract, intersect, in the forms checked in Lightroom |
 
-Count: 62 `have`, 10 `ours+`, 34 `planned` (all #309), 4 `not planned` [handle: `engine/tests/parity-map.test.ts` pins these counts].
+Count: 68 `have`, 10 `ours+`, 28 `planned` (all #309), 4 `not planned` [handle: `engine/tests/parity-map.test.ts` pins these counts].
 
 ## LrC-AVG tools with no upstream counterpart
 

@@ -12,7 +12,9 @@ import {
   METADATA_PLUGIN,
   TEXT_FIELDS,
   TEXT_KEYS,
+  catalogRef,
   flagName,
+  lastEditTime,
   textFromWire,
   textNotTaken,
   textToWire,
@@ -23,7 +25,7 @@ import {
 } from "../library/index.js";
 import { UNANSWERED, WRITE_TIMEOUT_MS } from "../sync/target.js";
 
-import { toToolError } from "./errors.js";
+import { ToolError, toToolError } from "./errors.js";
 import { written } from "./tools-catalog.js";
 import { needPlugin, run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
@@ -44,7 +46,7 @@ async function developOf(ctx: ToolContext, uuid: string): Promise<Record<string,
     return { settings: null, settings_error: toToolError(err).body(), sdk };
   }
 }
-export type GetMetadataArgs = { uuids: string[]; raw?: boolean | undefined };
+export type GetMetadataArgs = { uuids: string[]; raw?: boolean | undefined; expect_catalog?: string | undefined };
 export type SetColorLabelArgs = { uuids: string[]; label: ColorLabel };
 
 export async function setFlag(ctx: ToolContext, args: SetFlagArgs): Promise<ToolOutput> {
@@ -117,39 +119,51 @@ function byToolNames(r: Record<string, unknown>): Record<string, unknown> {
   return { ...Object.fromEntries(Object.entries(r).filter(([k]) => !wire.has(k))), ...textFromWire(r) };
 }
 
-export type MetadataRead = { photos: Array<Record<string, unknown>>; failed: Array<{ uuid: string; code: string; message: string }>; not_read: string[] };
+/** `catalog`: the path of the catalog the photos were read from; undefined when no photo was read or the plugin is older than issue #309. */
+export type MetadataRead = { photos: Array<Record<string, unknown>>; failed: Array<{ uuid: string; code: string; message: string }>; not_read: string[]; catalog?: string | undefined };
 
-/** get_metadata for each photo in turn, until `deadline` (ms since the epoch; the photos left are `not_read`); raw adds `develop` (developOf). */
-export async function readMetadata(ctx: ToolContext, uuids: readonly string[], deadline = Infinity, raw = false): Promise<MetadataRead> {
+/**
+ * get_metadata for each photo in turn, until `deadline` (ms since the epoch; the photos left are `not_read`); raw adds
+ * `develop` (developOf). With `expect`, the plugin refuses each read when another catalog is open, which stops the call.
+ */
+export async function readMetadata(ctx: ToolContext, uuids: readonly string[], deadline = Infinity, raw = false, expect?: string): Promise<MetadataRead> {
+  let catalog: string | undefined;
   const photos: MetadataRead["photos"] = [];
   const failed: MetadataRead["failed"] = [];
   for (const [i, uuid] of uuids.entries()) {
-    if (i > 0 && Date.now() >= deadline) return { photos, failed, not_read: uuids.slice(i) };
+    if (i > 0 && Date.now() >= deadline) return { photos, failed, not_read: uuids.slice(i), catalog };
     try {
-      const { gps, stack, flag, ...r } = await ctx.deps.client.request("get_metadata", { photo_uuid: uuid });
+      const { gps, stack, flag, last_edit, catalog_path, ...r } = await ctx.deps.client.request("get_metadata", { photo_uuid: uuid, ...(expect !== undefined ? { expect_catalog: expect } : {}) });
+      catalog = catalog_path;
       photos.push({
         ...byToolNames(r),
         filename: r.filename ?? null,
         ...(flag !== undefined ? { flag: flagName(flag) } : {}),
         ...(gps !== undefined ? { gps: gps === false ? null : gps } : {}),
         ...(stack !== undefined ? { stack: stack === false ? null : stack } : {}),
+        ...(catalog_path !== undefined ? { last_edit_time: lastEditTime(last_edit) } : {}),
         ...(raw ? { develop: await developOf(ctx, uuid) } : {}),
       });
     } catch (err) {
       const error = toToolError(err);
-      if (UNANSWERED.has(error.code)) throw error;
+      if (UNANSWERED.has(error.code) || error.code === "WRONG_CATALOG") throw error;
       failed.push({ uuid, code: error.code, message: error.message });
     }
   }
-  return { photos, failed, not_read: [] };
+  return { photos, failed, not_read: [], catalog };
 }
 
 export async function getMetadata(ctx: ToolContext, args: GetMetadataArgs): Promise<ToolOutput> {
   return run(ctx, "lr_get_metadata", args, async () => {
     await ctx.deps.ensureBridge();
     needPlugin(ctx, "lr_get_metadata", METADATA_PLUGIN, "it reads title, caption, headline, flags and stacks");
-    const { photos, failed } = await readMetadata(ctx, args.uuids, Infinity, args.raw === true);
+    const { photos, failed, catalog } = await readMetadata(ctx, args.uuids, Infinity, args.raw === true, args.expect_catalog);
+    // An older plugin names no catalog in its answers and ignores expect_catalog: its hello names the one open at the start.
+    const open = catalog ?? ctx.deps.client.hello()?.catalog_path;
+    if (args.expect_catalog !== undefined && open?.toLowerCase() !== args.expect_catalog.toLowerCase()) {
+      throw new ToolError("WRONG_CATALOG", `The catalog open in Lightroom is ${open ?? "unknown"}, not ${args.expect_catalog}.`, false);
+    }
     // failed_uuids: so npm run shoot:check can tell which photos a chat read before writing them (Greptile, PR #268).
-    return { json: { photos, failed }, log: { returned: photos.length, failed: failed.length, failed_uuids: failed.map((f) => f.uuid) } };
+    return { json: { catalog: open !== undefined ? catalogRef(open) : null, photos, failed }, log: { returned: photos.length, failed: failed.length, failed_uuids: failed.map((f) => f.uuid) } };
   });
 }

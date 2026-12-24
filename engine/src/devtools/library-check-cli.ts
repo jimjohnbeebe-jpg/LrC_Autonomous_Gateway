@@ -1,0 +1,117 @@
+// `npm run library:check` (GitHub issue #309 group 1): the new collection, metadata, photo and lookup tools in Lightroom,
+// in one run (the steps are in library-check.ts). Run from the repo root with Lightroom open on a catalog that `npm run
+// catalog:throwaway` marked (or pass -- --i-know), the plugin of this build loaded, and Claude Desktop quit (this takes
+// the engine's instance lock). It imports two copies of fixtures (a NEF and a JPEG) from a folder of its own under
+// %TEMP%\LrC-AVG\library-check\, makes one virtual copy, runs the steps, asks two y/n (three when the metadata preset
+// has to be made first), removes its photos from the catalog and deletes the folder. Its keyword stays: no SDK call
+// deletes one [handle: plugin\LrC-AVG.lrplugin\KeywordEdit.lua header]. Results: library_check_<time>.json there.
+
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { BridgeClient } from "../bridge/index.js";
+import { IntentLibrary } from "../intents/index.js";
+import { acquireInstanceLock, BridgeGate, devOverrides, ENGINE_VERSION, Tools } from "../mcp/index.js";
+import { SESSION_SILENCE_MS } from "../mcp/bridge-gate.js";
+import { loadDefaultParamMap } from "../params/index.js";
+import { PreviewService } from "../preview/index.js";
+import { call, runSteps, verdict, type Check, type Photos } from "./library-check.js";
+import { ask } from "./mask-carry-probe.js";
+import { describeError } from "./phase1-check.js";
+import { redactHome } from "./phase2-check.js";
+import { requireThrowaway } from "./throwaway.js";
+
+const OUT_DIR = path.join(os.tmpdir(), "LrC-AVG", "library-check");
+const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+const run = stamp.slice(5, 19);
+const SOURCES = ["20260906-_OZ80005.NEF", "20260907-_OZ80093.jpg"].map((f) => path.join(process.cwd(), "fixtures", f));
+
+/** The check's photos: `uuids` grows as they are made, so the put-back knows them if this stops half way. */
+async function makePhotos(tools: Tools, dir: string, uuids: string[]): Promise<Photos> {
+  if (SOURCES.some((f) => !existsSync(f))) throw new Error("run this from D:\\Developer\\LrC_Autonomous_Gateway, which has the fixtures folder. Nothing was written.");
+  mkdirSync(dir, { recursive: true });
+  const names: [string, string] = [`AVG${run}-1.NEF`, `AVG${run}-2.JPG`];
+  const files = names.map((n) => path.join(dir, n)) as [string, string];
+  for (const [i, f] of files.entries()) copyFileSync(SOURCES[i] as string, f);
+  const j = await call(tools, "lr_import_photos", { source: dir });
+  const imported = (j["imported"] as Array<{ uuid: string; path: string }> | undefined) ?? [];
+  uuids.push(...imported.map((p) => p.uuid));
+  const [one, two] = names.map((n) => imported.find((p) => path.basename(p.path) === n)?.uuid);
+  if (!one || !two) throw new Error(`the import did not bring both photos in: ${JSON.stringify(j)}`);
+  const copies = await call(tools, "lr_create_virtual_copies", { uuids: [one], copy_name: "AVG library check" });
+  const copy = (copies["photos"] as Array<{ copy_uuid: string | null }> | undefined)?.[0]?.copy_uuid;
+  if (!copy) throw new Error(`no virtual copy was made: ${JSON.stringify(copies)}`);
+  uuids.push(copy);
+  return { one, two, copy, names, files };
+}
+
+/** The photos out of the catalog, then their folder deleted; the files stay while a photo may still need them. */
+async function putBack(tools: Tools, dir: string, uuids: string[]): Promise<{ ok: boolean; answer: unknown }> {
+  if (uuids.length === 0) {
+    const found = existsSync(dir) ? await call(tools, "lr_search_photos", { filename: `AVG${run}` }) : { count: 0 };
+    if (found["count"] !== 0) return { ok: false, answer: found };
+    rmSync(dir, { recursive: true, force: true });
+    return { ok: true, answer: null };
+  }
+  const answer = await call(tools, "lr_remove_photos", { uuids, confirm: true });
+  if (answer["status"] !== "removed") return { ok: false, answer };
+  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+  return { ok: !existsSync(dir), answer };
+}
+
+async function main(say: (l: string) => void): Promise<number> {
+  const dev = devOverrides();
+  const map = loadDefaultParamMap();
+  const client = new BridgeClient({ engineVersion: ENGINE_VERSION, log: (m) => console.error(`  (${m})`), silenceAllowanceMs: () => SESSION_SILENCE_MS, ...dev.bridge });
+  const gate = new BridgeGate(client, () => acquireInstanceLock(dev.lockPort));
+  const tools = new Tools({ client, map, previews: new PreviewService(client), intents: new IntentLibrary({ map }), sessionLogDir: mkdtempSync(path.join(os.tmpdir(), "lrc-avg-library-check-")), engineVersion: ENGINE_VERSION, ensureBridge: (waitMs) => gate.ready(waitMs), hud: false });
+  mkdirSync(OUT_DIR, { recursive: true });
+  const dir = path.join(OUT_DIR, `photos-${stamp}`);
+  const r: Record<string, unknown> = { check: "library-check", started: stamp, node: process.version, engine_version: ENGINE_VERSION };
+  const uuids: string[] = [];
+  const steps: Check["steps"] = [];
+  const answers: string[] = [];
+  let back = { ok: false, answer: null as unknown };
+  let connected = false;
+  try {
+    await gate.ready();
+    requireThrowaway(client);
+    connected = true;
+    const hello = client.hello();
+    Object.assign(r, { plugin_version: hello?.plugin_version, lrc_version: hello?.lrc_version });
+    const info = await call(tools, "lr_get_catalog_info", {});
+    if (info["code"] !== undefined) throw new Error("Lightroom runs an older LrC-AVG plugin: File > Plug-in Manager, LrC-AVG, Reload Plug-in, then run this again. Nothing was written.");
+    say("Importing two photos: do not click in Lightroom until a question comes.");
+    const photos = await makePhotos(tools, dir, uuids);
+    await runSteps({ tools, photos, run, catalogPath: hello?.catalog_path ?? "", say, ask, steps, answers });
+  } catch (err) {
+    r["errors"] = [describeError(err)];
+    say(`Stopped: ${describeError(err)}`);
+  } finally {
+    if (connected) {
+      say("Removing the check's photos. If Lightroom asks whether to remove them, click Remove.");
+      back = await putBack(tools, dir, uuids).catch((err: unknown) => ({ ok: false, answer: describeError(err) }));
+    }
+    await gate.release();
+  }
+  const v = verdict(steps, answers, back.ok);
+  const worked = v.worked && r["errors"] === undefined;
+  Object.assign(r, { steps, answers, put_back: back, lines: v.lines, headline: worked ? "WORKED" : "FAILED" });
+  const file = path.join(OUT_DIR, `library_check_${stamp}.json`);
+  writeFileSync(file, redactHome(JSON.stringify(r, null, 2), os.homedir()) + "\n");
+  say("");
+  for (const line of v.lines) say(`  ${line}`);
+  say("");
+  say(`Library check: ${worked ? "WORKED" : "FAILED"}`);
+  say(`put back: ${back.ok || !connected ? "YES" : "NO"}`);
+  if (connected && !back.ok) say(`  Photos whose names start with AVG${run} may still be in the catalog: select them in the Library grid, Photo > Remove Photos..., Remove from Lightroom.`);
+  say(`Results saved automatically: ${redactHome(file, os.homedir())}`);
+  say('Nothing to copy. Tell Claude Code "done".');
+  return worked ? 0 : 1;
+}
+
+// exitCode, not process.exit(): exiting at once can cut off the last lines of output on Windows
+// [inference from a Phase 1 dry run on 2026-09-26; phase1-check-cli.ts].
+main((line) => console.log(line)).then((code) => {
+  process.exitCode = code;
+});

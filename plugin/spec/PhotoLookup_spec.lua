@@ -1,0 +1,83 @@
+-- Issue #309: search_photos' nested union, get_metadata's catalog guard and get_catalog_info.
+local helper = require 'spec_helper'
+
+describe("Library.searchPhotos with a union", function()
+    local Library, seen
+
+    before_each(function()
+        seen = nil
+        import("LrApplication").activeCatalog = function()
+            return { findPhotos = function(_, args) seen = args.searchDesc; return {} end }
+        end
+        Library = helper.load('Library', { Photos = { describePage = function() return {} end }, KeywordTree = {}, Gate = {} })
+    end)
+
+    it("hands findPhotos the union as one entry of the intersection", function()
+        local rating, a = { criteria = "rating", operation = "==", value = 3 }, { criteria = "filename", operation = "any", value = "a.NEF" }
+        assert.are.equal(0, Library.searchPhotos({ criteria = { rating, { combine = "union", entries = { a } } } }).count)
+        assert.are.same({ combine = "intersect", rating, { combine = "union", a } }, seen)
+    end)
+
+    it("refuses another combine, an empty union and an entry that is no criterion", function()
+        for _, bad in ipairs({ { combine = "exclude", entries = { {} } }, { combine = "union", entries = {} }, { combine = "union" },
+            { combine = "union", entries = { { value = 1 } } } }) do
+            local r, err = Library.searchPhotos({ criteria = { bad } })
+            assert.is_nil(r)
+            assert.are.equal("bad_request", err.code)
+        end
+        assert.is_nil(seen)
+    end)
+end)
+
+describe("Metadata.getMetadata and the catalog", function()
+    local Metadata, looked
+
+    before_each(function()
+        looked = 0
+        local photo = {}
+        import("LrApplication").activeCatalog = function()
+            return {
+                getPath = function() return "D:\\Cat\\Main.lrcat" end,
+                batchGetRawMetadata = function() return { [photo] = { path = "D:\\a.NEF", lastEditTime = 12.5 } } end,
+                batchGetFormattedMetadata = function() return {} end,
+            }
+        end
+        Metadata = helper.load('Metadata', {
+            Photos = { find = function() looked = looked + 1; return photo, { uuid = "U1" } end, labelName = function() return "none" end, position = function() return nil end },
+            KeywordTree = { listed = function() return { paths = {} } end, fold = string.lower },
+            Needs = { release = function() return nil end }, Gate = {}, Log = helper.log(),
+        })
+    end)
+
+    it("gives the last edit and the catalog's path", function()
+        local r = Metadata.getMetadata({ photo_uuid = "U1", expect_catalog = "d:\\cat\\main.lrcat" })
+        assert.are.equal(12.5, r.last_edit)
+        assert.are.equal("D:\\Cat\\Main.lrcat", r.catalog_path)
+    end)
+
+    it("refuses another catalog before it looks for the photo", function()
+        local r, err = Metadata.getMetadata({ photo_uuid = "U1", expect_catalog = "D:\\Other.lrcat" })
+        assert.is_nil(r)
+        assert.are.equal("wrong_catalog", err.code)
+        assert.are.equal(0, looked)
+    end)
+end)
+
+describe("CatalogInfo.get", function()
+    it("gives the path and says which later features this Lightroom lacks", function()
+        import("LrApplication").activeCatalog = function() return { getPath = function() return "D:\\Main.lrcat" end, deleteAllEmptyMasks = function() end } end
+        import("LrApplication").versionTable = function() return { major = 14, minor = 0 } end
+        import("LrApplication").versionString = function() return "14.0" end
+        helper.load('Needs')
+        local info = helper.load('CatalogInfo').get()
+        assert.are.equal("D:\\Main.lrcat", info.path)
+        assert.are.equal(6, #info.features)
+        local by = {}
+        for _, f in ipairs(info.features) do by[f.feature] = f end
+        assert.is_true(by["Deleting empty masks"].available)
+        assert.is_nil(by["Deleting empty masks"].reason)
+        assert.is_true(by["Computing an AI mask"].available)
+        assert.is_false(by["AI Denoise"].available)
+        assert.truthy(by["AI Denoise"].reason:find("needs Lightroom Classic 14.5 or later", 1, true))
+    end)
+end)

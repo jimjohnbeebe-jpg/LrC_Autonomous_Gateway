@@ -7,6 +7,7 @@ import {
   DEFAULT_PAGE,
   FILE_TYPES,
   LABEL_VALUES,
+  MAX_FILE_NAMES,
   MAX_KEYWORDS,
   MAX_KEYWORD_LENGTH,
   MAX_KEYWORD_PATH_LENGTH,
@@ -15,6 +16,7 @@ import {
   isCalendarDay,
   keywordKey,
   keywordLevels,
+  nameKey,
   type LabelName,
 } from "../library/index.js";
 import type { ToolDef } from "./defs-shared.js";
@@ -75,6 +77,14 @@ export const datesInOrder = (a: { start_date?: string | undefined; end_date?: st
 const searchArgs = z
   .object({
     ...FILTERS,
+    file_names: z
+      .array(z.string().trim().min(1).max(255))
+      .min(1)
+      .max(MAX_FILE_NAMES)
+      .refine((list) => distinct(list.map(nameKey)), "file_names must differ, case aside")
+      .optional()
+      .describe(`1-${MAX_FILE_NAMES} exact file names with their extension ("_OZ80093.NEF"), case aside; the answer adds \`by_name\`. Not with filename or offset`),
+    include_virtual_copies: z.boolean().optional().describe("with file_names: virtual copies count in by_name too (default false)"),
     collection_id: z.number().int().min(0).optional().describe("only photos in this collection (its id from lr_list_collections)"),
     collection: collectionName.optional().describe(`only photos in the collection of this name or path (${COLLECTION_NAMES}); not with collection_id`),
     folder: z.string().trim().min(1).optional().describe("only photos in the catalog folder at this full path, as a listing's `path` shows its folder (D:\\Photos\\2026\\2026-09-07)"),
@@ -83,6 +93,8 @@ const searchArgs = z
     offset,
   })
   .refine(datesInOrder, "start_date must be on or before end_date")
+  .refine((a) => a.file_names === undefined || (a.filename === undefined && a.offset === undefined), "file_names cannot be combined with filename or offset")
+  .refine((a) => a.include_virtual_copies === undefined || a.file_names !== undefined, "include_virtual_copies needs file_names")
   .refine((a) => a.include_subfolders === undefined || a.folder !== undefined, "include_subfolders needs a folder")
   .refine((a) => a.collection === undefined || a.collection_id === undefined, "give collection or collection_id, not both");
 
@@ -142,7 +154,8 @@ export const CATALOG_DEFS: ToolDef[] = [
       "Search the Lightroom catalog for photos: by part of the file name, keywords (all of them), an exact star rating, capture dates " +
       "(YYYY-MM-DD, inclusive), a collection (regular or smart: its members) and a folder (its full path; UNKNOWN_FOLDER when the catalog has none there), " +
       "camera and lens (exact indexed names), ISO, focal length, flag, colour label, edited or not, and file type; the filters combine (all must match) " +
-      "through Lightroom's own search. With no filter it searches every photo and says so. " +
+      "through Lightroom's own search. file_names turns a list of exact file names into uuids in one call: `by_name` gives resolved ({name: uuid}), " +
+      "ambiguous ({name: [uuids]}, several photos of that name) and missing, among the photos the other filters leave. With no filter it searches every photo and says so. " +
       `Paged: \`count\` is how many matched, \`photos\` at most \`limit\` of them from \`offset\`, \`has_more\` whether more follow. ${LISTED} Changes nothing.`,
     schema: searchArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },

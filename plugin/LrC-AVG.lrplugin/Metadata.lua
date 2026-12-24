@@ -36,6 +36,9 @@
 -- get_metadata adds every text field, the label, rating, capture_time, path, copy_name and virtual_copy.
 -- Issue #212: get_metadata reads them with one batch call per kind (partsBatched), the part-by-part reads
 -- kept as its fallback; the set_* commands still read one value in a read gate.
+-- Issue #309: get_metadata adds last_edit, getRawMetadata("lastEditTime"), "seconds since midnight GMT January 1, 2001"
+-- [handle: LrPhoto.html getRawMetadata], and catalog_path; with `expect_catalog`, another catalog open is refused with
+-- wrong_catalog before the photo is looked up.
 
 local LrApplication = import 'LrApplication'
 local LrTasks = import 'LrTasks'
@@ -203,6 +206,7 @@ local function partsOneByOne(catalog, photo)
         if value ~= nil then parts[name] = value else errors[#errors + 1] = label .. ": " .. tostring(err) end
     end
     parts.path = readIn(catalog, function() return photo:getRawMetadata("path") end)
+    parts.last_edit = readIn(catalog, function() return photo:getRawMetadata("lastEditTime") end)
     take("text", "title, caption, headline", textOf(catalog, photo))
     take("flag", "pickStatus", flagOf(catalog, photo))
     take("label", "colorNameForLabel", labelOf(catalog, photo))
@@ -224,14 +228,14 @@ local STACK_KEYS = { "isInStackInFolder", "topOfStackInFolderContainingPhoto", "
 local function partsBatched(catalog, photo)
     local formattedKeys = { unpack(Metadata.TEXT_FIELDS) }
     if accessible() then for _, key in ipairs(Metadata.ACCESSIBILITY) do formattedKeys[#formattedKeys + 1] = key end end
-    local rawKeys = { "path", "pickStatus", "colorNameForLabel", "keywords", "gps", unpack(STACK_KEYS) }
+    local rawKeys = { "path", "lastEditTime", "pickStatus", "colorNameForLabel", "keywords", "gps", unpack(STACK_KEYS) }
     local ok, raw, formatted = LrTasks.pcall(function()
         return (catalog:batchGetRawMetadata({ photo }, rawKeys) or {})[photo] or {},
             (catalog:batchGetFormattedMetadata({ photo }, formattedKeys) or {})[photo] or {}
     end)
     if not ok then return nil, tostring(raw) end
     if raw.path == nil then return nil, "no batch row with a path" end
-    local parts, errors = { path = raw.path, text = {}, flag = raw.pickStatus or 0, label = Photos.labelName(raw.colorNameForLabel),
+    local parts, errors = { path = raw.path, last_edit = raw.lastEditTime, text = {}, flag = raw.pickStatus or 0, label = Photos.labelName(raw.colorNameForLabel),
         gps = Photos.position(raw.gps) or false, stack = false }, {}
     for _, key in ipairs(formattedKeys) do parts.text[key] = formatted[key] or "" end
     local keywords, keywordsErr = KeywordTree.listed(raw.keywords)
@@ -249,6 +253,12 @@ end
 -- A part that fails is left out and named in `errors`, and the rest is still returned.
 function Metadata.getMetadata(payload)
     local catalog = LrApplication.activeCatalog()
+    local okPath, catalogPath = LrTasks.pcall(function() return catalog:getPath() end)
+    if not okPath or type(catalogPath) ~= "string" then catalogPath = nil end
+    local expected = payload.expect_catalog
+    if expected ~= nil and (catalogPath == nil or KeywordTree.fold(tostring(expected)) ~= KeywordTree.fold(catalogPath)) then
+        return fail("wrong_catalog", "the catalog open in Lightroom is " .. (catalogPath or "unknown") .. ", not " .. tostring(expected))
+    end
     local photo, d = Photos.find(catalog, payload.photo_uuid)
     if not photo then return nil, d end
     local out = { uuid = d.uuid, filename = d.filename, rating = d.rating or 0, capture_time = d.capture_time,
@@ -258,7 +268,7 @@ function Metadata.getMetadata(payload)
         Log.warn("get_metadata: the batch read failed, reading part by part: " .. tostring(errors))
         parts, errors = partsOneByOne(catalog, photo)
     end
-    out.path = parts.path
+    out.path, out.last_edit, out.catalog_path = parts.path, parts.last_edit, catalogPath
     for key, v in pairs(parts.text or {}) do out[key] = v end
     out.flag, out.label, out.keywords, out.gps, out.stack = parts.flag, parts.label, parts.keywords, parts.gps, parts.stack
     if #errors > 0 then out.errors = errors end

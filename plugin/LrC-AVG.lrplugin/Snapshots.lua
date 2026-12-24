@@ -8,8 +8,9 @@
 --     names its parameter "ID of the snapshot" only [handle: API Reference\modules\LrPhoto.html deleteDevelopSnapshot].
 --     snapshotID deleted 10 of 10 on LrC 15.6 and 0 of 10 on 16.1, raising nothing [handle: docs\reports\phase11\
 --     DEVELOP-PARITY.md, runs 2 and 3]; upstream passes id_global, with the photo active in Develop [upstream claim:
---     HandlerSnapshots.lua delete]. So three ways are tried in turn until the snapshot is gone: id_global, snapshotID,
---     then upstream's, the one 16.1 takes [handle: the same report, run 4].
+--     HandlerSnapshots.lua delete], and that is the one way 16.1 takes: id_global without Develop did nothing there
+--     [handle: the same report, run 4]. So upstream's way is first and snapshotID the only fallback, for a Lightroom
+--     that does not take the first or a snapshot with no id_global; whether 15.6 takes the first is [unverified].
 --   apply_snapshot { ..., restore_view = true }: Develop.applySnapshot on the photo made active in Develop, then the
 --     module, the sources and the selection put back (DevelopSession.withPhoto); without restore_view it is
 --     Develop.applySnapshot as the session uses it (Lightroom stays in Develop).
@@ -25,8 +26,8 @@ local Photos = require 'Photos'
 
 local Snapshots = {}
 
--- Upstream waits 5 s for the deletion to show [upstream claim: HandlerSnapshots.lua delete]; 2 s before the next way [inference].
-local DELETE_SECONDS, NEXT_SECONDS = 5, 2
+-- Upstream waits 5 s for the deletion to show [upstream claim: HandlerSnapshots.lua delete].
+local DELETE_SECONDS = 5
 
 local function fail(code, message, recoverable)
     return nil, { code = code, message = message, recoverable = recoverable == true }
@@ -63,22 +64,22 @@ function Snapshots.delete(payload)
     local snap = has(catalog, photo, id)
     if not snap then return fail("unknown_snapshot", "the photo has no snapshot with id " .. id) end
     local busy
-    local function try(way, key, seconds)
-        if not key or busy then return false end
+    local function try(way, key)
         local ok, gated, err = LrTasks.pcall(Gate.write, catalog, "AVG delete snapshot", function() photo:deleteDevelopSnapshot(key) end)
         if ok and not gated then busy = err; return false end
-        local gone = DevelopSession.waitFor(function() return not has(catalog, photo, id) end, ok and seconds or 0)
+        local gone = DevelopSession.waitFor(function() return not has(catalog, photo, id) end, ok and DELETE_SECONDS or 0)
         Log.info(string.format("delete_snapshot: by %s: %s", way, gone and "gone" or (ok and "still listed" or tostring(gated))))
         return gone
     end
-    local gone = try("id_global", snap.id_global, NEXT_SECONDS) or try("snapshotID", id, NEXT_SECONDS)
-    if not gone and not busy then
+    local gone = false
+    if snap.id_global then
         local result, locked = DevelopSession.withPhoto("delete_snapshot", catalog, photo, function()
-            return { gone = try("id_global in Develop", snap.id_global, DELETE_SECONDS) }
+            return { gone = try("id_global in Develop", snap.id_global) }
         end)
         if not result then return nil, locked end
-        gone = result.gone
+        gone = result.gone == true -- nil when Lightroom did not open the photo in Develop
     end
+    if not gone and not busy then gone = try("snapshotID", id) end
     if busy then return nil, busy end
     if not gone then return fail("delete_failed", "Lightroom still lists snapshot " .. id .. " after deleting it", true) end
     return { uuid = found.uuid, snapshot_id = id }

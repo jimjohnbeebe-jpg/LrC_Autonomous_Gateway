@@ -21,7 +21,7 @@ describe("lua: every plugin file", () => {
       "Bridge.lua", "Catalog.lua", "CollectionEdit.lua", "Copies.lua", "Denoise.lua", "Develop.lua", "DevelopSession.lua", "DevelopTools.lua", "Dispatch.lua", "Endpoint.lua", "Events.lua", "Folders.lua",
       "Gate.lua", "Hud.lua", "HudClick.lua", "HudSelection.lua", "HudState.lua", "HudText.lua", "HudView.lua", "Info.lua", "Json.lua", "KeywordEdit.lua", "KeywordTree.lua", "Library.lua",
       "Log.lua", "MaskClean.lua", "MaskControl.lua", "MaskProbe.lua", "MaskSwatches.lua", "Masks.lua", "MenuAbort.lua", "MenuAccept.lua", "MenuApprove.lua", "MenuHud.lua", "MenuPickA.lua", "MenuPickB.lua", "MenuPickC.lua", "MenuStatus.lua", "Metadata.lua",
-      "MetadataDefinition.lua", "Needs.lua", "Pending.lua", "Photos.lua", "PluginDisable.lua", "PluginEnable.lua", "PluginInfoProvider.lua", "PluginInit.lua", "PluginMetadata.lua", "Prefs.lua", "Presets.lua", "Preview.lua",
+      "MetadataDefinition.lua", "Needs.lua", "Pending.lua", "Photos.lua", "PluginDisable.lua", "PluginEnable.lua", "PluginInfoProvider.lua", "PluginInit.lua", "PluginMetadata.lua", "PluginShutdown.lua", "Prefs.lua", "Presets.lua", "Preview.lua",
       "Remove.lua", "Snapshots.lua", "Sockets.lua", "Stall.lua", "Transfer.lua",
     ]);
   });
@@ -170,7 +170,11 @@ describe("lua: LrC-AVG.lrplugin", () => {
     expect(read("PluginEnable.lua")).toMatch(/pcall\(Bridge\.start\)/);
     expect(read("PluginDisable.lua")).toMatch(/pcall\(Bridge\.stop\)/);
     expect(read("Bridge.lua")).toMatch(/while B\.current\(\) and _PLUGIN\.enabled ~= false do\s+Stall\.tick\(D\)[\s\S]*Stall\.timed\(D, function\(\) tendSockets\(B\) end\)/);
-    expect(read("Sockets.lua")).toMatch(/S\.receiveSocket = bindReceive\(B, S\.receiveGen\)[\s\S]{0,120}S\.boundAt = LrDate\.currentTime\(\)/);
+    expect(read("Sockets.lua")).toMatch(/bindAgain\(B, "", bindReceive\)\s+B\.S\.boundAt = LrDate\.currentTime\(\)/);
+    // Automaat PR #518: a bind that died is bound again after a pause (plugin/spec/Sockets_spec.lua runs it).
+    for (const side of ["receive", "send"]) expect(readFileSync(path.join(avgPlugin, "Bridge.lua"), "utf8")).toContain(`if Sockets.due(B, "${side}") then safely("${side} bind"`);
+    // Automaat PR #483: Lightroom's quit stops the bridge (plugin/spec/PluginShutdown_spec.lua runs it).
+    expect(readFileSync(path.join(avgPlugin, "Info.lua"), "utf8")).toMatch(/LrShutdownApp = 'PluginShutdown\.lua',/);
   });
 
   it("passes a History name to every applyDevelopSettings call (rule 03-lightroom)", () => {

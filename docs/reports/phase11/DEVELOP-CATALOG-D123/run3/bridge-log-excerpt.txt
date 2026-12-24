@@ -1,0 +1,52 @@
+2026-12-23 19:58:17.752 WARN  stall-diag: stall 30228 ms after idle
+2026-12-23 19:58:27.279 INFO  bridge: receive: closed
+2026-12-23 19:58:27.279 INFO  stall-diag: rebind receive (closed, generation 1)
+2026-12-23 19:58:57.821 INFO  bridge: receive: engine connected
+2026-12-23 19:58:58.336 INFO  bridge: send: engine connected
+2026-12-23 19:58:58.337 INFO  bridge: hello 763c864c-c9ef-4c71-9a56-b43d113f2721
+2026-12-23 19:58:58.340 INFO  bridge: get_selection 25006d34-95e7-4ad7-a0a1-6bf8df86cc70
+2026-12-23 19:58:58.344 INFO  bridge: get_settings 4f01463a-0ad5-4594-ba88-e8b593d354e6
+2026-12-23 19:58:58.352 INFO  bridge: copy_photo 4db99d24-7a38-44ea-b8c0-4d1a6a7e86c9
+2026-12-23 19:58:58.576 INFO  copy_photo: 4C1ADCA6-1BC5-442D-B5AE-4B2CCD7BCE67 copied ()
+2026-12-23 19:58:58.591 INFO  bridge: copy_photo 7938249a-d172-44ed-9fa9-752f8b8eeac8
+2026-12-23 19:58:58.814 INFO  copy_photo: 4C1ADCA6-1BC5-442D-B5AE-4B2CCD7BCE67 copied ()
+2026-12-23 19:58:58.829 INFO  bridge: copy_photo 4e00448b-1499-4fd2-bbb2-533e399eb046
+2026-12-23 19:58:59.084 INFO  copy_photo: 4C1ADCA6-1BC5-442D-B5AE-4B2CCD7BCE67 copied ()
+2026-12-23 19:58:59.096 INFO  bridge: get_settings f0dc0fd7-c888-4053-b7d9-7de15f11adbd
+2026-12-23 19:58:59.116 INFO  bridge: get_settings 92e7d817-9717-4991-a28d-a4b78d0bb132
+2026-12-23 19:58:59.140 INFO  bridge: get_settings 2d72bd90-eef5-4d21-816b-929c4d8f293a
+2026-12-23 19:58:59.147 INFO  bridge: get_settings 89955e18-e0c3-4915-a19a-b858696c444d
+2026-12-23 19:58:59.210 INFO  bridge: set_develop_settings 9f19a9c4-778e-496d-8894-2a2312bfd60a
+2026-12-23 19:58:59.346 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 19:59:00.664 WARN  stall-diag: stall 1390 ms after idle
+2026-12-23 19:59:02.589 INFO  set_develop_settings: 69FE6152-2318-4639-92EE-C7F8864227A7 set ()
+2026-12-23 19:59:02.594 INFO  bridge: get_settings a61e089f-7dc7-46f8-8cbc-ca5635e47ecc
+2026-12-23 19:59:02.902 WARN  stall-diag: stall 1301 ms after idle
+2026-12-23 19:59:02.920 INFO  bridge: get_settings 4871c964-a0ad-494f-a935-d06bf63b8496
+2026-12-23 19:59:02.967 INFO  bridge: apply_snapshot 4e2142dc-0cc6-4979-8c2b-a9bfc86a53a8
+2026-12-23 19:59:03.192 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 19:59:04.755 INFO  bridge: get_settings e86dd17a-20f8-49bc-a91f-362d94980a93
+2026-12-23 19:59:04.856 INFO  bridge: get_settings f41596bc-7914-4cc9-b28e-9226904335e1
+2026-12-23 19:59:05.129 WARN  stall-diag: stall 2028 ms after idle
+2026-12-23 19:59:05.151 INFO  bridge: get_settings 576f34ba-33ba-4c6a-8c2d-1c9a92340b21
+2026-12-23 19:59:05.339 INFO  bridge: get_settings 5e8c186a-0cbe-41ca-b41a-7bb5b051230e
+2026-12-23 19:59:05.349 INFO  bridge: set_develop_settings 613ff896-8674-4bce-881c-e6769454cb8a
+2026-12-23 19:59:05.633 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 19:59:07.456 INFO  set_develop_settings: 69FE6152-2318-4639-92EE-C7F8864227A7 set ()
+2026-12-23 19:59:07.460 INFO  bridge: apply_snapshot 77f8c1e1-cd51-402d-87e9-b35fcbf3d919
+2026-12-23 19:59:07.745 WARN  stall-diag: stall 1025 ms after idle
+2026-12-23 19:59:07.870 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 19:59:09.652 INFO  bridge: get_settings 1d366e2b-5ffb-49b5-8ef8-8f973e1eb97f
+2026-12-23 19:59:09.753 INFO  bridge: remove_photos 43baabb7-0bef-426d-9d9e-6ca0503c87c7
+2026-12-23 19:59:09.775 WARN  stall-diag: stall 1829 ms after idle
+2026-12-23 19:59:15.513 INFO  remove_photos: removed in folders, 3 removed, 0 not, 1 missing ()
+2026-12-23 19:59:15.944 INFO  bridge: get_settings 4d6c77b0-fc8f-45eb-bbd5-ef019c24faa7
+2026-12-23 19:59:15.958 WARN  bridge: get_settings failed: unknown_photo no photo in the catalog has uuid 69FE6152-2318-4639-92EE-C7F8864227A7
+2026-12-23 19:59:15.980 INFO  bridge: get_settings 57545c23-09e1-4fec-8b80-7278bae6a5ad
+2026-12-23 19:59:16.024 WARN  bridge: get_settings failed: unknown_photo no photo in the catalog has uuid 4F12C5E7-AA75-45A9-A804-6F766D95A371
+2026-12-23 19:59:16.240 INFO  bridge: get_settings a6c723de-0c14-4cc6-ac4f-5c9ab3a07378
+2026-12-23 19:59:16.247 WARN  bridge: get_settings failed: unknown_photo no photo in the catalog has uuid 9003B852-00D6-4107-93F0-2C07393E78E6
+2026-12-23 19:59:16.249 INFO  bridge: get_selection d4353d28-ee91-4b7c-b070-cf492fa08213
+2026-12-23 19:59:16.608 INFO  bridge: get_settings faac20c2-67f9-48f4-8e7e-6ff4ad5a5ea2
+2026-12-23 19:59:49.140 WARN  stall-diag: stall 1339 ms after idle
+2026-12-23 19:59:56.160 WARN  stall-diag: stall 5758 ms after idle

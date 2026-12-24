@@ -51,6 +51,17 @@ describe("DevelopTools", function()
         assert.is_true(lr.now < 6)
     end)
 
+    it("apply_auto waits past 8 s for a change that is still landing, and not for a photo with nothing to change", function()
+        LDC.setAutoWhiteBalance = function() end
+        LDC.setAutoTone = function() lr.after, lr.due = { Exposure2012 = 2 }, lr.now + 7.5 end
+        local ask = { photo_uuid = "U1", snapshot_name = "AVG pre-auto 1", tone = true }
+        assert.are.equal("applied", DevelopTools.applyAuto(ask).status)
+        LDC.setAutoTone = function() end
+        lr.now = 0
+        assert.are.equal("unchanged", DevelopTools.applyAuto(ask).status)
+        assert.is_true(lr.now < 9)
+    end)
+
     it("reset answers failed when the call raises or another photo is active", function()
         LDC.resetAllDevelopAdjustments = function() error("no", 0) end
         assert.are.equal("failed", reset().status)

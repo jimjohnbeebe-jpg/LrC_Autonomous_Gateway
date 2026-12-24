@@ -36,6 +36,9 @@ local SETTLE_SECONDS = 0.5
 local AUTO_MIN_SECONDS, AUTO_STABLE_SECONDS, AUTO_SETTLE_SECONDS, VERSION_SECONDS = 2, 1, 8, 5
 -- Reset: settled the same way with no minimum, within 5 s [inference: the figure; upstream polls 3 s, 9a658e6].
 local RESET_SETTLE_SECONDS = 5
+-- Settings that did change get this long to hold still: on LrC 16.1 an Auto Tone had changed eight of them and was
+-- answered "failed" at 8 s [handle: docs\reports\phase11\DEVELOP-PARITY\run3\, photo 4C1ADCA6; 20 s is inference].
+local CHANGED_SECONDS = 20
 
 local function fail(code, message, recoverable)
     return nil, { code = code, message = message, recoverable = recoverable == true }
@@ -86,8 +89,8 @@ local function run(name, payload, body)
     return result
 end
 
--- One Auto or Reset call (`what`), then the settings read until they settle, at least `least` and at most `most`
--- seconds. Returns "applied" | "unchanged" | "failed", reason; and true when they changed but did not hold in time.
+-- One Auto or Reset call (`what`), then the settings read until they settle: at least `least` seconds, at most `most`
+-- when nothing changes and CHANGED_SECONDS once something has. Returns "applied" | "unchanged" | "failed", reason; and true when they changed but did not hold in time.
 local function callAndSettle(catalog, photo, what, call, least, most)
     if moved(catalog, photo) then return "failed", "another photo became active in Develop before " .. what .. " ran; nothing was changed" end
     local before = Develop.readSettings(catalog, photo)
@@ -100,11 +103,12 @@ local function callAndSettle(catalog, photo, what, call, least, most)
         if catalog:getTargetPhoto() ~= photo then return true end
         local now, t = Develop.readSettings(catalog, photo), LrDate.currentTime()
         if not same(now, last) then last, stableSince = now, t end
-        return t - t0 >= least and t - stableSince >= AUTO_STABLE_SECONDS and not same(before, last)
-    end, most)
+        if same(before, last) then return t - t0 >= most end
+        return t - t0 >= least and t - stableSince >= AUTO_STABLE_SECONDS
+    end, CHANGED_SECONDS)
     if catalog:getTargetPhoto() ~= photo then return "failed", "another photo became active while " .. what .. " ran" end
     if same(before, last) then return "unchanged" end
-    if not settled then return "failed", "the settings did not settle within " .. most .. " s; check this photo before trying again", true end
+    if not settled then return "failed", "the settings did not settle within " .. CHANGED_SECONDS .. " s; check this photo before trying again", true end
     return "applied"
 end
 

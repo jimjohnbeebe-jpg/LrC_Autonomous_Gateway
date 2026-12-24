@@ -28,6 +28,8 @@ local DevelopSession = {}
 -- Upstream's waits [upstream claim: DevelopSession.lua SELECT_TIMEOUT_SECONDS, QUICK_SELECT_SECONDS (4a32e33),
 -- POLL_SECONDS]: 3 s in the current source, then 10 s in each source switched to.
 local SELECT_SECONDS, QUICK_SECONDS, POLL_SECONDS = 10, 3, 0.1
+-- The put-back of a selection after a source switch: again each second until it held 0.5 s, 5 s at most [inference: the figures].
+local HOLD_SECONDS, AGAIN_SECONDS, RESTORE_SECONDS = 0.5, 1, 5
 
 function DevelopSession.waitFor(done, seconds)
     local t0 = LrDate.currentTime()
@@ -45,10 +47,38 @@ function DevelopSession.captureView(catalog)
     return { module = LrApplicationView.getCurrentModuleName(), sources = okSources and sources or nil, active = active, selection = active and catalog:getTargetPhotos() or nil }
 end
 
+local function isSelected(catalog, active, selection)
+    local now = catalog:getTargetPhoto()
+    if not now or now.localIdentifier ~= active.localIdentifier then return false end
+    local selected, want = catalog:getTargetPhotos() or {}, {}
+    if #selected ~= #selection then return false end
+    for _, p in ipairs(selection) do want[p.localIdentifier] = true end
+    for _, p in ipairs(selected) do if not want[p.localIdentifier] then return false end end
+    return true
+end
+
+-- After a source switch one selection does not always hold: after a removal in the photos' own folder the read-back
+-- 0.7 s later was another photo [handle: docs\reports\phase11\DEVELOP-CATALOG-D123\run3\, LrC 16.1].
+local function selectAgain(catalog, active, selection, switchedSource)
+    local t0 = LrDate.currentTime()
+    repeat
+        LrTasks.pcall(function() catalog:setSelectedPhotos(active, selection) end)
+        if not switchedSource then return end
+        local since
+        local held = DevelopSession.waitFor(function()
+            if not isSelected(catalog, active, selection) then since = nil; return false end
+            since = since or LrDate.currentTime()
+            return LrDate.currentTime() - since >= HOLD_SECONDS
+        end, AGAIN_SECONDS)
+        if held then return end
+    until LrDate.currentTime() - t0 >= RESTORE_SECONDS
+    Log.info("restore: the selection from before did not hold")
+end
+
 function DevelopSession.restoreView(catalog, view, switchedSource)
     if switchedSource and view.sources then LrTasks.pcall(function() catalog:setActiveSources(view.sources) end) end
     if view.active then
-        LrTasks.pcall(function() catalog:setSelectedPhotos(view.active, view.selection or { view.active }) end)
+        selectAgain(catalog, view.active, view.selection or { view.active }, switchedSource)
     else
         LrTasks.pcall(LrSelection.selectNone)
     end

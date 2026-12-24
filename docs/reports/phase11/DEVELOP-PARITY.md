@@ -120,6 +120,17 @@ YES Jim's answers 1-3: y, y, y
 - **Put back at the first comparison:** both photos compared equal (`put_back`: `changed: {}` for each), so run 1's NO did not repeat. Why run 1's first photo differed stays unknown: its differences were not kept, and this run had none to keep.
 - **Nothing left behind** but the "AVG develop-check copy" virtual copy, which Jim removed (answer 3).
 
+### Run 3, 2026-12-23, LrC 16.1: FAILED (snapshots not deleted; Auto Tone answered "failed" on one photo)
+
+Recorded by Claude Code from the results file; Jim ran it on two photos of the normal catalog and said "Done with lightroom checks" [stated: Jim, 2026-12-23]. Plugin and engine: PRs #310 to #313 together, 1.10.0 [handle: `docs\reports\phase11\DEVELOP-PARITY\run3\develop_check_2026-12-24T03-55-13-773Z.json`; the times below: `bridge-log-excerpt.txt` beside it].
+
+- **`lr_reset`: reset on both photos**, checked against the settings before and after. Process version 5 and 6, the snapshots taken, the virtual copy and the raw read: as expected.
+- **Put back: YES**, both photos equal to the start at the first comparison; the selection as it was; Jim's answers y, y, y.
+- **`lr_delete_snapshot`: 0 of 10.** Lightroom still listed each one 5 s after `deleteDevelopSnapshot(snapshotID)`, which raised nothing. The same call deleted 10 of 10 in run 2 on 15.6. The ten "AVG ..." snapshots of 2026-12-23 are left on the two photos.
+- **Auto on the second photo: "failed"**, "the settings did not settle within 8 s", although eight settings had changed. Auto White Balance was then not tried on it.
+- **Fixes in PR #310, not yet seen in Lightroom [unverified]:** the snapshot is deleted by `id_global` first, as upstream does; Auto has 20 s to settle once something has changed.
+
+
 ## Numbers
 
 | Field | Value |

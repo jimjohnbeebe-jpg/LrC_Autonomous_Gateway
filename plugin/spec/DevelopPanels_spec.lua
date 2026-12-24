@@ -1,0 +1,142 @@
+-- LensBlur.lua, PointColors.lua and Spots.lua (GitHub issue #309) on a stand-in for LrDevelopController: the order of
+-- the writes, the waits, the refusals before a write and the tool put back. The clock moves only by sleep.
+local helper = require 'spec_helper'
+
+describe("Develop panel commands", function()
+    local LDC, lr
+
+    before_each(function()
+        lr = { now = 0, values = {}, sets = {}, snapshots = 0, photo = {}, tool = "loupe", spot = nil, stored = 0, spots = {
+            { SpotType = "heal", Opacity = 0.8, Seed = 1 }, { SpotType = "clone", Opacity = 1, Seed = 2 } } }
+        lr.active = lr.photo
+        import("LrDate").currentTime = function() return lr.now end
+        import("LrTasks").sleep = function(s) lr.now = lr.now + s end
+        import("LrApplication").versionString = function() return "15.6" end
+        LDC = import("LrDevelopController")
+        LDC.stopTracking = function() end
+        LDC.getValue = function(p) return lr.values[p] end
+        LDC.setValue = function(p, v)
+            lr.sets[#lr.sets + 1] = p .. "=" .. tostring(v)
+            if lr.ignore ~= p then lr.values[p], lr.stored = v, lr.stored + 1 end
+        end
+        LDC.getSelectedLensBlurBokeh = function() return lr.bokeh or "Circle" end
+        LDC.setLensBlurBokeh = function(b) lr.sets[#lr.sets + 1] = b; lr.bokeh, lr.stored = b, lr.stored + 1 end
+        LDC.getSelectedTool = function() return lr.tool end
+        LDC.selectTool = function(t) lr.tool = t end
+        LDC.goToRemove = function() lr.tool = "dust" end
+        LDC.getAllSpots = function() return lr.spots end
+        LDC.getSelectedSpotIndex = function() return lr.spot end
+        LDC.setSelectedSpotIndex = function(i) lr.spot = i; return true end
+        LDC.getSelectedSpotParams = function() return lr.spots[lr.spot] end
+        LDC.setSelectedSpotParams = function(p) assert(lr.tool == "dust"); lr.spots[lr.spot], lr.stored = p, lr.stored + 1 end
+        LDC.deleteSelectedSpot = function() assert(lr.tool == "dust"); table.remove(lr.spots, lr.spot); lr.stored = lr.stored + 1 end
+        for _, name in ipairs({ "getSelectedPointColorSwatchIndex", "selectPointColorSwatch", "addPointColorSwatch", "updateSelectedPointColorSwatch", "deletePointColorSwatch" }) do
+            LDC[name] = function(...) lr.sets[#lr.sets + 1] = name .. ":" .. tostring((select(select("#", ...), ...))); return true end
+        end
+        local catalog = { getTargetPhoto = function() return lr.active end }
+        local find = function() return catalog, lr.photo, "U1" end
+        local Develop = { target = find, writeTarget = find, readSettings = function() return { n = lr.stored } end,
+            createSnapshot = function() lr.snapshots = lr.snapshots + 1; return { snapshot_id = "S1" } end }
+        helper.load('DevelopSession', { Log = helper.log(), Develop = Develop, Catalog = {}, Folders = {} })
+        package.loaded.DevelopSession.withPhoto = function(_, _, _, fn) return fn() end
+        helper.load('MaskSwatches')
+        helper.load('DevelopTools', { Photos = { missing = function() end }, Gate = {} })
+    end)
+
+    local function blur(extra)
+        local p = { photo_uuid = "U1", snapshot_name = "AVG pre-lens-blur 1", writes = { { param = "On", value = true }, { param = "Amount", value = 30 } } }
+        for k, v in pairs(extra or {}) do p[k] = v end
+        return helper.load('LensBlur').set(p)
+    end
+
+    it("sets Lens Blur on first, then the values and the bokeh, off last, and names the bokeh around it", function()
+        local r = blur({ bokeh = "Ring", off = { param = "On", value = false } })
+        assert.are.equal("applied", r.status)
+        assert.are.same({ "On=true", "Amount=30", "Ring", "On=false" }, lr.sets)
+        assert.are.equal("Circle", r.bokeh_before)
+        assert.are.equal("Ring", r.bokeh)
+    end)
+
+    it("fails when a value does not read back, waiting within its time, with the snapshot named", function()
+        lr.ignore = "Amount"
+        local r = blur()
+        assert.are.equal("failed", r.status)
+        assert.is_truthy(r.reason:find("Amount", 1, true))
+        assert.are.equal("S1", r.snapshot.id)
+        assert.is_true(lr.now > 15 and lr.now < 30)
+    end)
+
+    it("writes nothing more once another photo is active", function()
+        LDC.setValue = function(p) lr.sets[#lr.sets + 1] = p; lr.active = {} end
+        assert.are.equal("failed", blur().status)
+        assert.are.same({ "On" }, lr.sets)
+    end)
+
+    it("changes the photo's own swatches with isForMasking false, and none when Develop shows another count", function()
+        local ask = { photo_uuid = "U1", snapshot_name = "AVG pre-point-color 1", swatches = { param = "PointColors", action = "delete", index = 1, max = 8, count = 1 } }
+        local PointColors = helper.load('PointColors')
+        local r = PointColors.edit(ask)
+        assert.are.equal("skipped", r.status)
+        assert.are.equal(0, lr.snapshots)
+        lr.values.PointColors = { { SrcHue = 1 } }
+        LDC.deletePointColorSwatch = function(all, at, masking) lr.args = { all, at, masking }; lr.values.PointColors = {}; lr.stored = 1; return true end
+        assert.are.equal("applied", PointColors.edit(ask).status)
+        assert.are.same({ false, 1, false }, lr.args)
+    end)
+
+    it("keeps isForMasking true for a mask", function()
+        LDC.deletePointColorSwatch = function(_, _, masking) lr.masking = masking; lr.values.local_PointColors = {}; return true end
+        package.loaded.MaskSwatches.edit({ param = "local_PointColors", action = "clear" }, { {} }, function() end)
+        assert.is_true(lr.masking)
+    end)
+
+    local function spot(extra)
+        local p = { photo_uuid = "U1", snapshot_name = "AVG pre-spot 1", index = 1, expect = { SpotType = "heal", Opacity = 0.8, Seed = 1 } }
+        for k, v in pairs(extra or {}) do p[k] = v end
+        return helper.load('Spots').edit(p)
+    end
+
+    it("lists the spots without opening the Remove tool", function()
+        assert.are.equal(2, #helper.load('Spots').list({ photo_uuid = "U1" }).spots)
+        assert.are.equal("loupe", lr.tool)
+    end)
+
+    it("changes only the named fields of the spot, then puts the tool back", function()
+        local r = spot({ set = { Opacity = 0.5 } })
+        assert.are.equal("applied", r.status)
+        assert.are.same({ SpotType = "heal", Opacity = 0.5, Seed = 1 }, r.spots[1])
+        assert.are.equal("loupe", lr.tool)
+    end)
+
+    it("deletes the spot, and with Remove open selects the spot from before again", function()
+        lr.tool, lr.spot = "dust", 1
+        local r = spot({ index = 2, expect = { SpotType = "clone", Seed = 2 } })
+        assert.are.equal("applied", r.status)
+        assert.are.equal(1, #r.spots)
+        assert.are.equal("dust", lr.tool)
+        assert.are.equal(1, lr.spot)
+    end)
+
+    it("writes nothing for a spot that is not the one listed", function()
+        local r = spot({ expect = { SpotType = "heal", Opacity = 0.8, Seed = 9 } })
+        assert.are.equal("skipped", r.status)
+        assert.are.equal(0, lr.snapshots)
+        assert.are.equal(2, #lr.spots)
+    end)
+
+    it("puts the tool back after an error too", function()
+        LDC.deleteSelectedSpot = function() error("no", 0) end
+        assert.are.equal("failed", spot().status)
+        assert.are.equal("loupe", lr.tool)
+    end)
+
+    it("needs the release that has the calls", function()
+        LDC.setLensBlurBokeh, LDC.deleteSelectedSpot, LDC.addPointColorSwatch = nil, nil, nil
+        local _, e = blur()
+        assert.are.equal("feature_unavailable", e.code)
+        _, e = spot()
+        assert.are.equal("feature_unavailable", e.code)
+        _, e = helper.load('PointColors').edit({ swatches = { param = "PointColors" } })
+        assert.are.equal("feature_unavailable", e.code)
+    end)
+end)

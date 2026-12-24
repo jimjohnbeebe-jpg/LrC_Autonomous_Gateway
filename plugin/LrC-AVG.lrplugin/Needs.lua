@@ -13,6 +13,8 @@
 --   getEnhancePanelState,
 --   changeDenoiseAmount              14.5  Denoise.apply [handle: API Reference\modules\LrDevelopController.html:730, 1131]
 --   LrSelection.removeFromCatalog    14.3  Remove.photos [handle: API Reference\modules\LrSelection.html:641-643]
+--   setLensBlurBokeh                 13.3  LensBlur.set; the swatch calls 13.2 PointColors.edit; the spot calls 14.1
+--                                    Spots.lua [handle: API Reference\modules\LrDevelopController.html, each "First supported"]
 --   setEnhance                       none documented: not in the 15.2 reference at all [handle: grep -ri setEnhance
 --                                    "API Reference" finds nothing]; it worked on LrC 15.6 [handle: LR_SDK_NOTES
 --                                    "Recorded in Phase 9"], so its first release is [unverified] and the 14.5 above

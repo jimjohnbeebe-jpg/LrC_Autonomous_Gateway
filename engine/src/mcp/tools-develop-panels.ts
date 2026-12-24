@@ -1,0 +1,112 @@
+// GitHub issue #309 (upstream v0.32.0 parity): lr_set_lens_blur, lr_edit_point_colors and lr_spots; the plugin's LensBlur.lua,
+// PointColors.lua and Spots.lua. Upstream's names, for users of both: set_lens_blur, edit_point_colors, list_spots,
+// update_spot, delete_spot [upstream claim: Automaat/lightroom-mcp c1cda03, server\src\tool-contracts.ts]. As the other
+// Develop tools (tools-develop.ts developTool): between sessions, photo by photo, a snapshot first. The plugin makes the
+// controller calls and reports; whether the stored settings now hold what was asked is judged here (params\
+// develop-panels.ts), and a photo that does not hold it is put back from its snapshot. A plugin older than these commands
+// answers unknown_command, which reaches Claude as FEATURE_UNAVAILABLE (errors.ts).
+
+import {
+  GLOBAL_POINT_COLORS_KEY, LENS_BLUR_KEY, OPACITY_SPOT_TYPE, SPOTS_KEY, bokehMoved, differingSettings, globalPointColorsOf, globalSwatchRequest, lensBlurMissing, lensBlurOf,
+  lensBlurWrites, pointColorsTook, spotOpacity, spotsOf, spotsTook, type LensBlurRequest, type PointColorsOp, type SdkSettings,
+} from "../params/index.js";
+import { ToolError, toToolError } from "./errors.js";
+import type { Budget } from "./tools-files.js";
+import { developTool, realBudget, timeout, type Answer } from "./tools-develop.js";
+import { run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
+
+export type SetLensBlurArgs = { uuids: string[] } & LensBlurRequest;
+export type EditPointColorsArgs = { uuids: string[] } & PointColorsOp;
+export type SpotsArgs = { uuid: string; action: "list" | "set_opacity" | "delete"; index?: number | undefined; opacity?: number | undefined; confirm?: true | undefined };
+
+type Judged = Pick<Answer, "uuid" | "status" | "reason" | "snapshot" | "read_back" | "ms"> & Record<string, unknown>;
+
+/**
+ * `r` as it is when the stored settings hold the change (`missing` null); else, once a snapshot was taken, the photo put
+ * back from it: `put_back` says whether `key` then reads as before.
+ */
+async function putBackUnless(ctx: ToolContext, before: SdkSettings, key: string, r: Judged, missing: string | null): Promise<Judged> {
+  if (r.status === "skipped" || !r.snapshot || (r.status !== "failed" && missing === null)) return r;
+  const reason = r.status === "failed" ? (r.reason ?? "Lightroom did not make the change") : `Lightroom did not store ${missing}`;
+  const status = r.status === "failed" ? "failed" : "not_taken";
+  try {
+    const { read_back } = await ctx.deps.client.request("apply_snapshot", { photo_uuid: r.uuid, snapshot_id: r.snapshot.id, restore_view: true }, timeout);
+    const put_back = !differingSettings({ [key]: before[key] ?? [] }, { [key]: read_back[key] ?? [] }).includes(key);
+    return { ...r, status, put_back, read_back, reason: `${reason}; the photo was put back from the snapshot${put_back ? "" : ", but this part does not read as before: look at the photo"}` };
+  } catch (err) {
+    return { ...r, status, put_back: false, reason: `${reason}; putting the photo back failed (${toToolError(err).message}): lr_apply_snapshot with id ${r.snapshot.id} puts it back` };
+  }
+}
+
+/** Refuses a process version the map does not read, before anything is sent, as lr_set_develop_settings does. */
+const supported = (ctx: ToolContext, before: SdkSettings): void => void ctx.deps.map.fromSdk(before);
+const asItWas = (uuid: string, before: SdkSettings): Judged => ({ uuid, status: "unchanged", read_back: before, ms: 0 });
+
+export function setLensBlur(ctx: ToolContext, args: SetLensBlurArgs, budget: Budget = realBudget()): Promise<ToolOutput> {
+  const { uuids, ...ask } = args;
+  return developTool(ctx, "lr_set_lens_blur", args, uuids, "pre-lens-blur", budget, async (uuid, before, name) => {
+    supported(ctx, before);
+    const shown = (after: SdkSettings) => ({ lens_blur: { before: lensBlurOf(before), after: lensBlurOf(after) } });
+    // The stored settings do not name the bokeh style, so a call with one always goes to Lightroom.
+    if (ask.bokeh === undefined && lensBlurMissing(before, ask).length === 0) return { ...asItWas(uuid, before), ...shown(before) };
+    const r = await ctx.deps.client.request("set_lens_blur", { photo_uuid: uuid, snapshot_name: name, ...lensBlurWrites(ask) }, timeout);
+    const missing = lensBlurMissing(r.read_back, ask);
+    if (ask.bokeh !== undefined && (r.bokeh !== ask.bokeh || (r.bokeh_before !== ask.bokeh && !bokehMoved(before, r.read_back)))) missing.push("bokeh");
+    const out = await putBackUnless(ctx, before, LENS_BLUR_KEY, r, missing.length > 0 ? missing.join(", ") : null);
+    return { ...out, ...shown(out.read_back) };
+  });
+}
+
+export function editPointColors(ctx: ToolContext, args: EditPointColorsArgs, budget: Budget = realBudget()): Promise<ToolOutput> {
+  const { uuids, ...op } = args;
+  return developTool(ctx, "lr_edit_point_colors", args, uuids, "pre-point-color", budget, async (uuid, before, name) => {
+    supported(ctx, before);
+    const had = globalPointColorsOf(before);
+    const swatches = globalSwatchRequest(op, had);
+    const shown = (after: SdkSettings) => ({ point_colors: { before: had, after: globalPointColorsOf(after) } });
+    if (op.action !== "add" && pointColorsTook(had, had, op)) return { ...asItWas(uuid, before), ...shown(before) };
+    const r = await ctx.deps.client.request("edit_point_colors", { photo_uuid: uuid, snapshot_name: name, swatches }, timeout);
+    const took = pointColorsTook(had, globalPointColorsOf(r.read_back), op);
+    const out = await putBackUnless(ctx, before, GLOBAL_POINT_COLORS_KEY, r, took ? null : `the Point Color ${op.action} as asked`);
+    return { ...out, ...shown(out.read_back) };
+  });
+}
+
+const refused = (message: string): ToolError => new ToolError("INVALID_ARGUMENTS", `${message} Nothing was changed.`, false);
+
+export function spots(ctx: ToolContext, args: SpotsArgs): Promise<ToolOutput> {
+  const { uuid, action, index, opacity } = args;
+  if (action === "list") {
+    return run(ctx, "lr_spots", args, async () => {
+      const sessions = sessionTools(ctx);
+      await ctx.deps.ensureBridge();
+      return sessions.whenIdle("lr_spots", async () => {
+        const r = await ctx.deps.client.request("list_spots", { photo_uuid: uuid }, timeout);
+        return { json: { uuid: r.uuid, count: r.spots.length, spots: spotsOf(r.spots) }, log: { count: r.spots.length } };
+      });
+    });
+  }
+  return developTool(ctx, "lr_spots", args, [uuid], action === "delete" ? "pre-spot-delete" : "pre-spot-opacity", realBudget(), async (_uuid, before, name) => {
+    supported(ctx, before);
+    if (index === undefined) throw refused(`${action} needs index, from action "list".`);
+    if (action === "delete" && args.confirm !== true) throw refused("delete needs confirm: true, after the user agreed to remove this spot.");
+    if (action === "set_opacity" && opacity === undefined) throw refused("set_opacity needs opacity, 0-1.");
+    const listed = (await ctx.deps.client.request("list_spots", { photo_uuid: uuid }, timeout)).spots;
+    const [expect, spot] = [listed[index - 1], spotsOf(listed)[index - 1]];
+    if (!expect || !spot) throw refused(`The photo has ${listed.length} spots; there is no spot ${index}.`);
+    const wanted = action === "delete" ? undefined : (opacity as number);
+    if (wanted !== undefined && (spot.type !== OPACITY_SPOT_TYPE || spot.opacity === null)) {
+      throw refused(`Spot ${index} is of type ${spot.type ?? "unknown"}; the opacity is set only on spots of type "${OPACITY_SPOT_TYPE}".`);
+    }
+    if (wanted !== undefined && spotsTook(listed, listed, index, wanted)) return { ...asItWas(uuid, before), spots: spotsOf(listed) };
+    const r = await ctx.deps.client.request("edit_spot", { photo_uuid: uuid, snapshot_name: name, index, expect, ...(wanted !== undefined ? { set: spotOpacity(wanted) } : {}) }, timeout);
+    const { spots: after, ...answer } = r;
+    // The stored list too: the controller can show a change that does not last (params\develop-panels.ts header). Its
+    // order against the controller's is not known, so an opacity counts at any place in it.
+    const stored = spotsOf(r.read_back[SPOTS_KEY]);
+    const kept = wanted === undefined ? stored.length === spotsOf(before[SPOTS_KEY]).length - 1 : stored.some((s) => s.opacity !== null && Math.abs(s.opacity - wanted) <= 0.001);
+    const took = after !== undefined && spotsTook(listed, after, index, wanted) && kept;
+    const out = await putBackUnless(ctx, before, SPOTS_KEY, answer, took ? null : `the ${action === "delete" ? "deletion" : "opacity"} of spot ${index} and only that`);
+    return { ...out, spots: spotsOf(out.read_back[SPOTS_KEY]) };
+  });
+}

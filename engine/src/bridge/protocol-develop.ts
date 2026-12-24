@@ -18,6 +18,10 @@ const developAnswer = {
   ms: z.number(),
 };
 
+const panelStatus = z.enum(["applied", "unchanged", "skipped", "failed"]);
+/** Lua's empty table may arrive as {}. */
+const spots = z.preprocess((v) => (typeof v === "object" && v !== null && !Array.isArray(v) && Object.keys(v).length === 0 ? [] : v), z.array(sdkSettingsSchema));
+
 export const DEVELOP_RESULTS = {
   apply_auto: z.object({
     ...developAnswer,
@@ -45,6 +49,13 @@ export const DEVELOP_RESULTS = {
   delete_snapshot: z.object({ uuid: z.string(), snapshot_id: z.string() }),
   // Decisions D1-D3 of epic #207 (DevelopTools.lua setSettings, undoLastStep; Remove.lua).
   set_develop_settings: z.object({ ...developAnswer, status: z.enum(["set", "skipped", "failed"]) }),
+  // Issue #309 (LensBlur.lua, PointColors.lua, Spots.lua): "applied" says the stored settings changed; mcp\tools-develop-panels.ts judges them.
+  set_lens_blur: z.object({ ...developAnswer, status: panelStatus, bokeh_before: z.string().optional(), bokeh: z.string().optional() }),
+  edit_point_colors: z.object({ ...developAnswer, status: panelStatus }),
+  /** LrDevelopController.getAllSpots() as Lightroom gives it. */
+  list_spots: z.object({ uuid: z.string(), spots }),
+  /** spots: the list after the change, when it was read. */
+  edit_spot: z.object({ ...developAnswer, status: panelStatus, spots: spots.optional() }),
   undo_last_step: z.object({ undone: z.boolean(), can_undo: z.boolean() }),
   remove_photos: z.object({
     status: z.enum(["removed", "failed"]),

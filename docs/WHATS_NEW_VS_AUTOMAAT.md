@@ -92,7 +92,7 @@ Each session writes a log of what was changed and why, and each accepted session
 
 ## What the original does that LrC-AVG does not (yet)
 
-*Updated 2026-12-23; the full list is [`PARITY.md`](PARITY.md).*
+*Updated 2026-12-24; the full list is [`PARITY.md`](PARITY.md).*
 
 | Original feature | In LrC-AVG |
 |---|---|
@@ -101,7 +101,8 @@ Each session writes a log of what was changed and why, and each accepted session
 | One-click Claude Desktop `.mcpb` installer and standalone binaries | A Windows setup with its own Node.js (release v1.1.0); `npm run package` also builds a `.mcpb`, not yet installed in Claude Desktop `[unverified]`; no standalone binaries |
 | One AI mask on many photos | Planned (issue #309) |
 | Rights usage terms, copyright info URL and creator website | Planned (issue #309) |
-| Lens Blur, Remove spots, global Point Color, Guided Upright, rotate | Planned (issue #309) |
+| Lens Blur, Remove spots, global Point Color | `lr_set_lens_blur`, `lr_spots`, `lr_edit_point_colors` (issue #309), not yet tried in Lightroom `[unverified]` |
+| Guided Upright | Planned (issue #309) |
 | Smart Previews, metadata and export presets, publish status, catalog audit, duplicate groups, renaming and moving collections | Planned, or only partly there (issue #309) |
 | Local AI keyword suggestions and visual search (needs Python) | Not planned |
 
@@ -127,8 +128,8 @@ Paths are in this repository. "Original" means the copy under `vendor/automaat/`
 | Original (at `a160e7a`) has 18 tools; none returns images; no snapshots or virtual copies; apply/copy/set develop writes have no History name | `docs/AUTOMAAT_SURVEY.md` sections 4.5–4.6, 5, 7 |
 | Original runs on Mac and Windows with several AI apps, `.mcpb` bundle and binaries | `vendor/automaat/README.md` (top and "Install (other AI tools)"), `vendor/automaat/mcpb/manifest.json` |
 | Original copies its plugin into Lightroom's Modules folder on start | `docs/AUTOMAAT_SURVEY.md` section 5 "Auto-install side effect" |
-| Original at `c1cda03` has 110 tools, 39 listed by default; 78 have an LrC-AVG equivalent; the gaps | `docs/parity/upstream-tools-c1cda03.txt`; `docs/PARITY.md` (68 have, 10 ours+, 28 planned, 4 not planned), kept by `engine/tests/parity-map.test.ts`; upstream `server/src/toolsets.ts` [upstream claim] |
-| LrC-AVG exposes 73 tools (issue #309 group 1) | `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/parity-map.test.ts` checks that `docs/PARITY.md` names each |
+| Original at `c1cda03` has 110 tools, 39 listed by default; 85 have an LrC-AVG equivalent; the gaps | `docs/parity/upstream-tools-c1cda03.txt`; `docs/PARITY.md` (75 have, 10 ours+, 21 planned, 4 not planned), kept by `engine/tests/parity-map.test.ts`; upstream `server/src/toolsets.ts` [upstream claim] |
+| LrC-AVG exposes 76 tools (issue #309 groups 1 and 2) | `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/parity-map.test.ts` checks that `docs/PARITY.md` names each |
 | Tone curves since Phase 10 | `engine/src/params/canonical.ts:21` (`CurveParam`); `docs/reports/phase10/S14.md` "Verdict" |
 | Release v1.1.0, 2026-10-24 | `gh release list`, 2026-10-27: "LrC-AVG v1.1.0, Latest, 2026-10-24T23:09:47Z" |
 | Claude Code tested with LrC-AVG | `docs/CLIENTS.md:30`, `docs/reports/phase8.5/clients.md` |

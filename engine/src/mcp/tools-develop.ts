@@ -61,7 +61,7 @@ export const leftOpenReason = (sessionId: string): string =>
   `session ${sessionId} was left open on this photo by an engine that stopped; end it with lr_end_session first (lr_get_active_photo_context lists it)`;
 
 /** `compare`: SDK keys `changed` names as well (settingChanges `sdkKeys`). */
-type Answer = { uuid: string; status: string; reason?: string | undefined; snapshot?: { id: string; name: string } | undefined; read_back: SdkSettings; ms: number; compare?: string[] | undefined } & Record<string, unknown>;
+export type Answer = { uuid: string; status: string; reason?: string | undefined; snapshot?: { id: string; name: string } | undefined; read_back: SdkSettings; ms: number; compare?: string[] | undefined } & Record<string, unknown>;
 type Outcome = Record<string, unknown> & { uuid: string; status: string };
 
 /** Each photo in the budget: refused when a session was left open on it, else its settings read, `send`, and what changed. */
@@ -93,10 +93,10 @@ async function eachPhoto(ctx: ToolContext, uuids: string[], budget: Budget, send
 const undoHint = (name: string): string =>
   `Each photo changed has the snapshot "${name}" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step.`;
 
-type Send = (uuid: string, before: SdkSettings, snapshotName: string) => Promise<Answer>;
+export type Send = (uuid: string, before: SdkSettings, snapshotName: string) => Promise<Answer>;
 const DRIVES = { plugin: DEVELOP_PLUGIN, why: "it drives the Develop module photo by photo" };
 
-async function developTool(ctx: ToolContext, tool: string, args: unknown, uuids: string[], prefix: string, budget: Budget, send: Send, need = DRIVES): Promise<ToolOutput> {
+export async function developTool(ctx: ToolContext, tool: string, args: unknown, uuids: string[], prefix: string, budget: Budget, send: Send, need = DRIVES): Promise<ToolOutput> {
   return run(ctx, tool, args, async () => {
     const sessions = sessionTools(ctx);
     await ctx.deps.ensureBridge();
@@ -109,8 +109,8 @@ async function developTool(ctx: ToolContext, tool: string, args: unknown, uuids:
   });
 }
 
-const realBudget = (): Budget => ({ now: () => performance.now(), ms: CALL_BUDGET_MS });
-const timeout = { timeoutMs: WRITE_TIMEOUT_MS };
+export const realBudget = (): Budget => ({ now: () => performance.now(), ms: CALL_BUDGET_MS });
+export const timeout = { timeoutMs: WRITE_TIMEOUT_MS };
 
 export function applyAuto(ctx: ToolContext, args: ApplyAutoArgs, budget: Budget = realBudget()): Promise<ToolOutput> {
   const [tone, wb] = [args.tone === true, args.white_balance === true];

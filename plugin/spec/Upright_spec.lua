@@ -26,7 +26,11 @@ describe("Upright", function()
         local Develop = {
             writeTarget = function() return catalog, lr.photo, "U1" end,
             readSettings = function() local t = {}; for k, v in pairs(lr.settings) do t[k] = v end; return t end,
-            createSnapshot = function() return { snapshot_id = "S1" } end,
+            createSnapshot = function()
+                lr.before = { lr.writes, lr.chosen }
+                if lr.noSnapshot then return nil, { message = "no room" } end
+                return { snapshot_id = "S1" }
+            end,
         }
         helper.load('DevelopSession', { Log = helper.log(), Develop = Develop, Catalog = {}, Folders = {} })
         package.loaded.DevelopSession.withPhoto = function(_, _, _, fn) return fn() end
@@ -45,6 +49,14 @@ describe("Upright", function()
         assert.are.same({ "set", true, true, 1 }, { r.status, r.wrote, r.computed, r.attempts })
         assert.are.same({ Mode = 5, Guide = "a", Matrix = "new" }, r.read_back)
         assert.are.same({ 1, "AVG upright guides 1" }, { lr.writes, lr.history })
+    end)
+
+    it("takes the snapshot before anything is written, and writes nothing without one", function()
+        set()
+        assert.are.same({ 0, 0 }, lr.before)
+        lr.noSnapshot, lr.writes, lr.chosen = true, 0, 0
+        local r = set()
+        assert.are.same({ "failed", false, 0, 0 }, { r.status, r.wrote, lr.writes, lr.chosen })
     end)
 
     it("chooses Guided again, and writes the guides again before the last try", function()

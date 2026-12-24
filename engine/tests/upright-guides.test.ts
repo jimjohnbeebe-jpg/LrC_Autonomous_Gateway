@@ -13,6 +13,7 @@ import { luaize } from "./helpers/lightroom-sim.js";
 import { client, logDir, lr, map, plugin, tmp, useSessionHarness, userDir } from "./helpers/session-harness.js";
 
 const MATRIX = "0.961976737,0.042046645,-0.001873528,-0.072829902,0.963118074,0.055879616,-0.000019589,0.002169443,1.000000000";
+const IDENTITY_MATRIX = "1.000000000,0.000000000,0.000000000,0.000000000,1.000000000,0.000000000,0.000000000,0.000000000,1.000000000"; // as in the live dump
 const GUIDES: UprightGuide[] = [{ x1: 0.1, y1: 0.2, x2: 0.1, y2: 0.8 }, { x1: 0.9, y1: 0.25, x2: 0.85, y2: 0.75 }];
 const segment = (sdk: SdkSettings, size: { width: number; height: number } | null = null, g = GUIDES[0]!): number[] =>
   String(uprightWrite(cropFrame(sdk, size), [g, g]).settings["UprightFourSegments_0"]).split(",").map(Number);
@@ -61,6 +62,10 @@ describe("params: uprightWrite", () => {
     expect(uprightNotTaken(w, { ...taken, UprightFourSegments_1: undefined })).toEqual(["UprightFourSegments_1"]);
     expect(uprightNotTaken(w, {})).toEqual(["PerspectiveUpright", "UprightFourSegmentsCount", "UprightFourSegments_0", "UprightFourSegments_1", "UprightTransform_5"]);
     expect(transformOn({ PerspectiveUpright: 1, PerspectiveScale: 100, PerspectiveRotate: -1.1 })).toEqual(["PerspectiveUpright", "PerspectiveRotate"]);
+  });
+
+  it("refuses a frame it cannot map in words about guides, not masks", () => {
+    expect(() => uprightWrite(cropFrame({ orientation: "ZZ" }, null), GUIDES)).toThrow(/guides cannot be placed.*orientation is "ZZ"/);
   });
 
   it("leaves the three candidate names out of the pinned dumps, and turning Upright off is taken by lr_set_develop_settings", () => {
@@ -117,6 +122,25 @@ describe("lr_set_upright_guides", () => {
     expect(sent("get_context")).toEqual([{ photo_uuid: lr.uuid }]);
   });
 
+  it("warns when the correction is none, and writes the same guides again instead of unchanged", async () => {
+    fault = { settings: { UprightTransform_5: IDENTITY_MATRIX } };
+    for (const n of [1, 2]) {
+      const p = await go();
+      expect(p).toMatchObject({ status: "set", warnings: [expect.stringMatching(/correction.*is none/)] });
+      expect(sent("set_upright_guides")).toHaveLength(n);
+    }
+  });
+
+  it("names a crop Lightroom moved, after a write and after a put-back that left it", async () => {
+    fault = { settings: { CropLeft: 0.05 } };
+    expect(await go()).toMatchObject({ status: "set", changed: { CropLeft: { after: 0.05 } } });
+    delete lr.settings["CropLeft"];
+    lr.settings["UprightFourSegments_0"] = "";
+    fault = { settings: { CropLeft: 0.05, UprightFourSegments_1: "" } };
+    plugin.handlers.set("apply_snapshot", () => ({ ok: true, payload: { uuid: lr.uuid, read_back: luaize(lr.settingsOf(lr.uuid)) } }));
+    expect(await go()).toMatchObject({ status: "not_taken", changed: { CropLeft: { after: 0.05 } } });
+  });
+
   it("warns when Transform was on, since the preview was warped", async () => {
     lr.settings["PerspectiveVertical"] = 20;
     expect((await go())["warnings"]).toEqual([expect.stringMatching(/PerspectiveVertical.*already warped/)]);
@@ -151,7 +175,7 @@ describe("lr_set_upright_guides", () => {
     const schema = DEVELOP_DEFS.find((d) => d.name === "lr_set_upright_guides")!.schema;
     const [a, b] = GUIDES as [UprightGuide, UprightGuide];
     const ok = (guides: unknown[]) => schema.safeParse({ uuid: "A", guides }).success;
-    expect([[a, b], [a, b, a, b]].map(ok)).toEqual([true, true]);
-    expect([[a], [a, b, a, b, a], [a, { ...b, x2: 1.1 }], [a, { x1: 0.5, y1: 0.5, x2: 0.51, y2: 0.51 }]].map(ok)).toEqual([false, false, false, false]);
+    expect([[a, b], [a, b, { x1: 0.2, y1: 0.1, x2: 0.8, y2: 0.1 }, { x1: 0.2, y1: 0.9, x2: 0.8, y2: 0.9 }]].map(ok)).toEqual([true, true]);
+    expect([[a], [a, b, a, b, a], [a, { ...b, x2: 1.1 }], [a, { x1: 0.5, y1: 0.5, x2: 0.51, y2: 0.51 }], [a, a], [a, b, { x1: a.x2, y1: a.y2, x2: a.x1, y2: a.y1 }]].map(ok)).toEqual([false, false, false, false, false, false]);
   });
 });

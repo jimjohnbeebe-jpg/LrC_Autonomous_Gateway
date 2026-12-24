@@ -11,14 +11,17 @@
 // live-dump keys only.
 //
 // The other names are in live dumps: PerspectiveUpright 5, UprightFourSegmentsCount 1, UprightFourSegments_0
-// "0.188048475,0.547962382,0.394901797,0.544200627" and UprightTransform_5 (nine numbers) on a photo in Guided mode
+// "0.188048475,0.547962382,0.394901797,0.544200627" and UprightTransform_5 (nine numbers,
+// here the identity 1,0,0,0,1,0,0,0,1, which corrects nothing, so no real Guided correction is in a dump of ours) on a
+// photo in Guided mode
 // [handle: docs\reports\phase8\S10\census\s10_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng__995935D6.json]; the Transform
 // sliders in sdk-keys.lrc15.json. That a segment is "x1,y1,x2,y2" in 0-1 of the stored photo, before its orientation,
 // crop, Transform and lens corrections, and that UprightTransform_5 is the matrix Lightroom computes for Guided, is
 // [upstream claim: the same file, header; server\src\tool-contracts.ts set_upright_guides].
 
-import { photoPoint, withMirrorMapping, type CropFrame } from "./crop-frame.js";
+import { NO_CROP, photoPoint, withMirrorMapping, type CropFrame } from "./crop-frame.js";
 import type { SdkSettings } from "./map.js";
+import { MaskError } from "./mask-table.js";
 
 /** A guide: the two ends of a line in 0-1 of the preview the agent sees. */
 export type UprightGuide = { x1: number; y1: number; x2: number; y2: number };
@@ -39,8 +42,8 @@ const SLIDERS: Readonly<Record<string, number>> = {
 /** 0.01 px on a 10000 px edge [upstream claim: UprightGuides.lua TOLERANCE]. */
 const TOLERANCE = 1e-6;
 
-/** Every key the write can change, for the result's `changed`. */
-export const UPRIGHT_KEYS: readonly string[] = [MODE, COUNT, ...SEGMENTS, TRANSFORM, ...Object.keys(SLIDERS)];
+/** Every key the write can change, for the result's `changed`; the crop because Constrain Crop may move it [unverified]. */
+export const UPRIGHT_KEYS: readonly string[] = [MODE, COUNT, ...SEGMENTS, TRANSFORM, ...Object.keys(SLIDERS), ...Object.keys(NO_CROP)];
 
 /** What the plugin writes and watches (Upright.lua): the guides with Upright off and the old matrix cleared, then `mode` to choose, then `transform` to wait for. */
 export type UprightWrite = { settings: Record<string, string | number>; mode: { param: string; value: number }; transform: string };
@@ -53,6 +56,7 @@ export type UprightWrite = { settings: Record<string, string | number>; mode: { 
  */
 export function uprightWrite(f: CropFrame, guides: readonly UprightGuide[]): UprightWrite {
   const frame = withMirrorMapping(f);
+  if (frame.refused) throw new MaskError("CROP_FRAME_UNSUPPORTED", `Nothing was written: the guides cannot be placed on this photo because ${frame.refused}.`, { why: frame.refused });
   const settings: Record<string, string | number> = { [MODE]: 0, [COUNT]: guides.length, [TRANSFORM]: "" };
   for (const [i, g] of guides.entries()) {
     const key = SEGMENTS[i];
@@ -69,6 +73,12 @@ const sameSegment = (a: unknown, b: unknown): boolean => {
   return x.length === 4 && y.length === 4 && x.every((v, i) => Math.abs(v - (y[i] ?? NaN)) <= TOLERANCE);
 };
 
+/** Whether the stored Upright matrix is the identity: Lightroom's correction is none. */
+export function uprightIsNone(sdk: SdkSettings): boolean {
+  const m = numbers(sdk[TRANSFORM]);
+  return m.length === 9 && m.every((v, i) => Math.abs(v - (i % 4 === 0 ? 1 : 0)) <= TOLERANCE);
+}
+
 /** The keys that do not read back as `w` in Guided mode with a computed matrix; [] when the photo has these guides. */
 export function uprightNotTaken(w: UprightWrite, now: SdkSettings): string[] {
   const segments = SEGMENTS.filter((k) => k in w.settings && !sameSegment(w.settings[k], now[k]));
@@ -83,5 +93,6 @@ export function uprightNotTaken(w: UprightWrite, now: SdkSettings): string[] {
 /** The Upright mode and Transform sliders that already warp the photo, and so the preview guides were read from. */
 export function transformOn(sdk: SdkSettings): string[] {
   const off = (key: string, neutral: number): boolean => typeof sdk[key] === "number" && sdk[key] !== neutral;
-  return Object.entries({ [MODE]: 0, ...SLIDERS }).filter(([k, neutral]) => off(k, neutral)).map(([k]) => k);
+  // A mode whose matrix is the identity warps nothing [inference].
+  return Object.entries({ ...(uprightIsNone(sdk) ? {} : { [MODE]: 0 }), ...SLIDERS }).filter(([k, neutral]) => off(k, neutral)).map(([k]) => k);
 }

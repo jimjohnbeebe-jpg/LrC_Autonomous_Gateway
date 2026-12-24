@@ -57,6 +57,12 @@ const copiesArgs = z.object({
 });
 
 const unit = z.number().min(0).max(1);
+type Line = { x1: number; y1: number; x2: number; y2: number };
+const sameLine = (g: Line, h: Line): boolean => {
+  const is = (x1: number, y1: number, x2: number, y2: number): boolean => g.x1 === x1 && g.y1 === y1 && g.x2 === x2 && g.y2 === y2;
+  return is(h.x1, h.y1, h.x2, h.y2) || is(h.x2, h.y2, h.x1, h.y1);
+};
+
 const guidesArgs = z.object({
   uuid,
   guides: z
@@ -67,6 +73,7 @@ const guidesArgs = z.object({
     )
     .min(UPRIGHT_LIMITS.min)
     .max(UPRIGHT_LIMITS.max)
+    .refine((all) => all.every((g, i) => !all.slice(0, i).some((h) => sameLine(g, h))), "two guides are the same line: give each a different edge")
     .describe(`${UPRIGHT_LIMITS.min}-${UPRIGHT_LIMITS.max} lines, each from (x1, y1) to (x2, y2) in ${FRAME}, along an edge that should be exactly vertical or horizontal; long lines, far apart, work best`),
 });
 
@@ -204,7 +211,7 @@ export const DEVELOP_DEFS: ToolDef[] = [
       "Straighten converging or tilted lines with Lightroom's Guided Upright (Transform panel) on one photo named by uuid, from 2-4 guides read off its " +
       "preview (lr_get_preview): two verticals fix leaning buildings, two horizontals a wall seen at an angle. NOT YET TRIED IN LIGHTROOM [unverified]: the " +
       "key names of the second to fourth guide are not confirmed, so look at a new preview afterwards. Read the guides from a preview with Transform off: " +
-      "with it on, that preview is already warped and the result carries `warnings`. The new guides replace any the photo has, and Lightroom may set the " +
+      "with it on, that preview is already warped and the result carries `warnings`, as it does when Lightroom's correction comes out as none. The new guides replace any the photo has, and Lightroom may set the " +
       "Vertical, Horizontal and Rotate sliders to 0. `status`: set; unchanged (it already has these guides); not_taken when Lightroom did not take a setting " +
       "or compute the correction (`not_taken` names it), and the photo was then put back from the snapshot (`reason` says if that failed); or failed. To turn it " +
       `off: lr_set_develop_settings with {"PerspectiveUpright": 0}. ${PER_PHOTO}`,

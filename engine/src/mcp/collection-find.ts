@@ -9,7 +9,8 @@ import { ToolError } from "./errors.js";
 export const SET_SEPARATOR = " / ";
 
 type Listed = { local_id: number; name: string; set_path?: string | undefined; smart: boolean; photo_count: number };
-const fold = (s: string): string => s.split("/").map((t) => t.trim().toLowerCase()).join("/");
+/** A name or path as it is compared: case aside, and spaces around "/" aside. */
+export const fold = (s: string): string => s.split("/").map((t) => t.trim().toLowerCase()).join("/");
 const pathOf = (c: Listed): string => (c.set_path ? `${c.set_path}${SET_SEPARATOR}${c.name}` : c.name);
 
 /**

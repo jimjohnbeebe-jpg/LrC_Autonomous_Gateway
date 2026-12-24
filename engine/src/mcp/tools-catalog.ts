@@ -29,11 +29,13 @@ import {
 import { WRITE_TIMEOUT_MS } from "../sync/target.js";
 
 import { findCollection } from "./collection-find.js";
+import { oneCollection } from "./tools-collection-edit.js";
 import { needPlugin, run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
 type Page = { limit?: number | undefined; offset?: number | undefined };
 export type SearchPhotosArgs = SearchFilters &
   Page & { collection_id?: number | undefined; collection?: string | undefined; folder?: string | undefined; include_subfolders?: boolean | undefined };
+export type ListCollectionsArgs = Page & { collection_id?: number | undefined; collection?: string | undefined };
 export type ListKeywordsArgs = Page & { query?: string | undefined; refresh?: boolean | undefined };
 export type SetRatingArgs = { uuids: string[]; rating: number };
 export type SetKeywordsArgs = { uuids: string[]; add?: string[] | undefined; remove?: string[] | undefined };
@@ -97,9 +99,10 @@ export async function getSelectedPhotos(ctx: ToolContext, args: { limit?: number
   });
 }
 
-export async function listCollections(ctx: ToolContext, args: Page): Promise<ToolOutput> {
+export async function listCollections(ctx: ToolContext, args: ListCollectionsArgs): Promise<ToolOutput> {
   return run(ctx, "lr_list_collections", args, async () => {
     await ctx.deps.ensureBridge();
+    if (args.collection_id !== undefined || args.collection !== undefined) return oneCollection(ctx, args);
     const res = await ctx.deps.client.request("list_collections", {}, { timeoutMs: CATALOG_READ_TIMEOUT_MS });
     const offset = args.offset ?? 0;
     const page = res.collections.slice(offset, offset + (args.limit ?? DEFAULT_PAGE));

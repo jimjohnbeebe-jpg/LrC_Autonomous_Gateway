@@ -1,5 +1,5 @@
 // Payloads and result schemas of plugin 1.5.0's catalog commands (GitHub issue #218; plugin\LrC-AVG.lrplugin\
-// CollectionEdit.lua, Folders.lua, KeywordEdit.lua and Metadata.lua set_color_label), kept apart from
+// CollectionEdit.lua, CollectionTree.lua, Folders.lua, KeywordEdit.lua and Metadata.lua set_color_label), kept apart from
 // protocol-results.ts by size; protocol.ts merges both into COMMANDS. Lua writes an empty table as [], so no
 // schema below requires a non-empty table to be an object.
 
@@ -11,12 +11,23 @@ export type SearchCriterion = { criteria: string; operation: string; value: stri
 /** A collection as create_collection describes it (Transfer.describeCollection). */
 const collection = { local_id: z.number(), name: z.string(), set_path: z.string().optional(), smart: z.boolean(), photo_count: z.number() };
 
+/** With `search_description` for a smart collection (CollectionEdit.describe). */
+const described = z.object({ ...collection, search_description: z.unknown().optional() });
+/** What makes a deleted collection again (CollectionEdit.before): member_uuids of a regular one, search_description of a smart one. */
+const before = described.extend({ member_uuids: z.array(z.string()).optional(), members_truncated: z.boolean().optional() });
+
 export type CatalogPayloads = {
   /** "red" ... "purple" or "none" (Metadata.lua setColorLabel). */
   set_color_label: { photo_uuid: string; label: string };
   /** The search descriptor's entries, intersected; set_path as create_collection's. */
   create_smart_collection: { name: string; set_path: string[]; criteria: SearchCriterion[] };
   delete_collection: { collection_id: number };
+  /** Issue #309: the collection, with a smart one's rules. */
+  get_collection: { collection_id: number };
+  /** Issue #309 (CollectionTree.lua): at least one of new_name (one level), parent_path (an existing set's path, "" for the top level) and criteria. expect_rules, with criteria: the search_description get_collection gave, refused with collection_changed when it is no longer that. */
+  edit_collection: { collection_id: number; new_name?: string; parent_path?: string; criteria?: SearchCriterion[]; expect_rules?: unknown };
+  /** Issue #309 (CollectionTree.lua): the set at that path and, with delete_contents, everything in it. */
+  delete_collection_set: { path: string; delete_contents: boolean };
   /** limit 1-500. */
   list_folders: { offset: number; limit: number };
   /** A keyword path; new_name one level. */
@@ -42,16 +53,18 @@ export const CATALOG_RESULTS = {
     after_error: z.string().optional(),
   }),
   create_smart_collection: z.object({ ...collection, created: z.boolean() }),
-  // `before`: member_uuids for a regular collection, search_description for a smart one.
-  delete_collection: z.object({
-    before: z.object({
-      ...collection,
-      member_uuids: z.array(z.string()).optional(),
-      members_truncated: z.boolean().optional(),
-      search_description: z.unknown().optional(),
-      search_error: z.string().optional(),
-    }),
-    deleted: z.boolean(),
+  delete_collection: z.object({ before, deleted: z.boolean() }),
+  get_collection: described,
+  edit_collection: z.object({ before: described, after: described.optional(), write_error: z.string().optional(), after_error: z.string().optional() }),
+  // `sets`: the paths of the set and the sets in it; `by_hand`: those create_collection cannot make again; `remaining`: what the read-back still found, absent when it failed (after_error).
+  delete_collection_set: z.object({
+    path: z.string(),
+    sets: z.array(z.string()),
+    by_hand: z.array(z.string()),
+    collections: z.array(before),
+    remaining: z.object({ collections: z.array(z.number()), sets: z.array(z.string()) }).optional(),
+    write_error: z.string().optional(),
+    after_error: z.string().optional(),
   }),
   list_folders: z.object({
     count: z.number(),

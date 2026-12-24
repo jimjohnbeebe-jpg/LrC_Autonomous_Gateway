@@ -87,6 +87,14 @@ Rewritten, not copied; same MIT licence and copyright as below. The plugin side 
 | `4a32e33` (#506, "select photos in their own folder before All Photographs"), `4bb9dfe` (#481, "select removals in photo folders") | The photos' own folders as the source before All Photographs, refused when missing on disk | plugin `Folders.lua`, `DevelopSession.lua`, `Remove.lua` |
 | `e508895` (#563, "normalize import paths and localized process versions"), the label only | A process-version label that is not English | plugin `DevelopTools.lua` |
 
+### Issue #309 group 1, from upstream at `c1cda03` (v0.32.0)
+
+Rewritten, not copied; same MIT licence and copyright as below. The plugin side is in `plugin\LrC-AVG.lrplugin\THIRD_PARTY_NOTICES.md`.
+
+| Upstream file | What was taken | Files here |
+|---|---|---|
+| `HandlerCollections.lua` (`getSmartCollectionRules`, `setSmartCollectionRules`, `renameCollection`, `moveCollection`, `deleteCollectionSet`), `HandlerSearch.lua` (`savedFilters`) at `c1cda03` | Editable only when the rules decode to our filters and encode back the same; the id stays; the contents of a set listed again in the gate that deletes them | `src/library/search-rules.ts`, `src/mcp/tools-collection-edit.ts`, `src/mcp/tools-collections.ts`; plugin `CollectionTree.lua`, `CollectionEdit.lua` |
+
 ### Issue #297, from an upstream PR after the snapshot
 
 Rewritten, not copied; same MIT licence and copyright as below.

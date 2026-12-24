@@ -1,5 +1,5 @@
 // The MCP definitions of issue #218's catalog organisation tools (plugin 1.5.0): lr_create_smart_collection and
-// lr_delete_collection (tools-collections.ts), lr_list_folders (tools-catalog.ts), lr_rename_keyword and
+// lr_delete_collection (tools-collections.ts), lr_edit_collection (issue #309, tools-collection-edit.ts), lr_list_folders (tools-catalog.ts), lr_rename_keyword and
 // lr_remove_keyword_subtree (tools-keywords.ts), lr_export_metadata (tools-export-metadata.ts).
 
 import { z } from "zod";
@@ -7,19 +7,32 @@ import { MAX_KEYWORD_LENGTH, MAX_PAGE, MAX_PHOTOS } from "../library/index.js";
 import { COLLECTION_NAMES, FILTERS, WRITE_RULES, collectionName, datesInOrder, keyword, limit, offset, uuids } from "./defs-catalog.js";
 import { META_WRITE, createArgs } from "./defs-files.js";
 import type { ToolDef } from "./defs-shared.js";
+import { editCollection } from "./tools-collection-edit.js";
 import { createSmartCollection, deleteCollection } from "./tools-collections.js";
 import { listFolders } from "./tools-catalog.js";
 import { exportMetadata } from "./tools-export-metadata.js";
 import { removeKeywordSubtree, renameKeyword } from "./tools-keywords.js";
 
 const smartArgs = createArgs.extend(FILTERS).refine(datesInOrder, "start_date must be on or before end_date");
+const editArgs = z
+  .object({
+    collection_id: z.number().int().min(0).optional().describe("the collection's id from lr_list_collections"),
+    collection: collectionName.optional().describe(`or the collection by ${COLLECTION_NAMES}`),
+    new_name: z.string().trim().min(1).max(255).refine((s) => !s.includes("/"), 'new_name is one name, without "/"; move_to moves the collection').optional().describe("its new name (one level)"),
+    move_to: z.string().trim().max(1000).optional().describe('the existing collection set to move it into, by its path ("Set / Subset"); "/" moves it to the top level; leave out to leave it where it is'),
+    rules: z.strictObject(FILTERS).refine(datesInOrder, "start_date must be on or before end_date").optional().describe("smart collections only: the filters that replace all its rules (all must match; at least one)"),
+  })
+  .refine((a) => (a.collection_id === undefined) !== (a.collection === undefined), "give collection_id or collection, one of them")
+  .refine((a) => a.new_name !== undefined || Boolean(a.move_to) || a.rules !== undefined, "give new_name, move_to or rules");
 const deleteArgs = z
   .object({
     collection_id: z.number().int().min(0).optional().describe("the collection's id from lr_list_collections"),
     collection: collectionName.optional().describe(`or the collection by ${COLLECTION_NAMES}`),
-    confirm: z.boolean().describe("must be true: the user agreed to delete this collection"),
+    collection_set: collectionName.optional().describe('or a collection set, by its path as lr_list_collections shows sets ("Set / Subset")'),
+    delete_contents: z.boolean().optional().describe("with collection_set: true also deletes every collection and set inside it; needed when it is not empty"),
+    confirm: z.boolean().describe("must be true: the user agreed to delete this collection or set"),
   })
-  .refine((a) => (a.collection_id === undefined) !== (a.collection === undefined), "give collection_id or collection, one of them");
+  .refine((a) => [a.collection_id, a.collection, a.collection_set].filter((v) => v !== undefined).length === 1, "give collection_id, collection or collection_set, one of them");
 const pageArgs = z.object({ limit, offset });
 const renameArgs = z.object({
   path: keyword.describe('the keyword: a plain name is the top-level keyword, a path ("Places|Europe|Paris") the keyword at that place'),
@@ -51,11 +64,26 @@ export const ORGANIZE_DEFS: ToolDef[] = [
     run: (tools, args) => tools.call(createSmartCollection, args as z.infer<typeof smartArgs>),
   },
   {
-    name: "lr_delete_collection",
-    title: "Delete a collection",
+    name: "lr_edit_collection",
+    title: "Rename, move or re-rule a collection",
     description:
-      "Delete a collection or smart collection, named by id or by name; its photos stay in the catalog. Needs confirm: true: ask the user " +
-      "first. `before` gives what makes it again (member_uuids of a collection, search_description of a smart one) and `undo` how. " +
+      "Rename a collection (new_name), move it into an existing collection set or to the top level (move_to), and/or replace a smart collection's " +
+      "rules (rules: lr_search_photos' filters); its id stays. Refused: a name already there, case aside (ALREADY_EXISTS), an unknown set, and " +
+      "rules in place of ones the filters cannot express (RULES_NOT_EDITABLE). `before` and `after` are what Lightroom read back; `undo` " +
+      `says how to put it back. ${META_WRITE}`,
+    schema: editArgs,
+    // Destructive: `rules` replaces what was there.
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    run: (tools, args) => tools.call(editCollection, args as z.infer<typeof editArgs>),
+  },
+  {
+    name: "lr_delete_collection",
+    title: "Delete a collection or collection set",
+    description:
+      "Delete a collection or smart collection, named by id or by name, or a collection set by its path; the photos stay in the catalog. Needs " +
+      "confirm: true: ask the user first. A set that is not empty also needs delete_contents: true (SET_NOT_EMPTY counts what is in it), so " +
+      "tell the user those counts. `before` gives what makes each collection again (member_uuids, or a smart one's rules) and `undo` how; " +
+      "a set whose collections hold more than 5,000 photos in all is refused. Published collections are never touched. " +
       META_WRITE,
     schema: deleteArgs,
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },

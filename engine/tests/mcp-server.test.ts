@@ -92,6 +92,7 @@ describe("mcp server", () => {
       "lr_delete_intent",
       "lr_delete_mask",
       "lr_delete_snapshot",
+      "lr_edit_collection",
       "lr_edit_mask",
       "lr_end_session",
       "lr_export_photos",

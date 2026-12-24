@@ -18,7 +18,7 @@ describe("lua: every plugin file", () => {
   it("finds the LrC-AVG plugin files", () => {
     const names = files.filter((f) => f.startsWith(avgPlugin)).map((f) => path.basename(f)).sort();
     expect(names).toEqual([
-      "Bridge.lua", "Catalog.lua", "CollectionEdit.lua", "Copies.lua", "Denoise.lua", "Develop.lua", "DevelopSession.lua", "DevelopTools.lua", "Dispatch.lua", "Endpoint.lua", "Events.lua", "Folders.lua",
+      "Bridge.lua", "Catalog.lua", "CollectionEdit.lua", "CollectionTree.lua", "Copies.lua", "Denoise.lua", "Develop.lua", "DevelopSession.lua", "DevelopTools.lua", "Dispatch.lua", "Endpoint.lua", "Events.lua", "Folders.lua",
       "Gate.lua", "Hud.lua", "HudClick.lua", "HudSelection.lua", "HudState.lua", "HudText.lua", "HudView.lua", "Info.lua", "Json.lua", "KeywordEdit.lua", "KeywordTree.lua", "Library.lua",
       "Log.lua", "MaskClean.lua", "MaskControl.lua", "MaskProbe.lua", "MaskSwatches.lua", "Masks.lua", "MenuAbort.lua", "MenuAccept.lua", "MenuApprove.lua", "MenuHud.lua", "MenuPickA.lua", "MenuPickB.lua", "MenuPickC.lua", "MenuStatus.lua", "Metadata.lua",
       "MetadataDefinition.lua", "Needs.lua", "Pending.lua", "Photos.lua", "PluginDisable.lua", "PluginEnable.lua", "PluginInfoProvider.lua", "PluginInit.lua", "PluginMetadata.lua", "PluginShutdown.lua", "Prefs.lua", "Presets.lua", "Preview.lua",

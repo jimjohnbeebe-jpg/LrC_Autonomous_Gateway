@@ -69,6 +69,7 @@ From upstream commits up to `c1cda03` (v0.32.0; GitHub issue #286 and the Decemb
 | `Folders.lua` (`of`), used by `DevelopSession.lua` and `Remove.lua` | `PhotoSources.lua`, `DevelopSession.lua` (`activate`) at `4a32e33` (PR #506); `HandlerRemoveFromCatalog.lua` at `4bb9dfe` (PR #481) | The photos' own folders as the source before All Photographs, refused when a folder is missing on disk; 3 s in the current source first. |
 | `DevelopTools.lua` (`reset`) | `HandlerDevelop.lua` at `9a658e6` (PR #545) | Reading the settings after a Reset instead of trusting a call that raised nothing. |
 | `DevelopTools.lua` (`currentVersion`) | `ProcessVersionLabel.lua` at `e508895` (PR #563) | The process version read from a label that is not English, and asked for in English. |
+| `Rotate.lua`, `SmartPreviews.lua`, `CatalogInfo.lua` | `HandlerRotation.lua`, `HandlerSmartPreviews.lua`, `HandlerCatalog.lua` at `c1cda03` | One photo turned once and read back; a Smart Preview built or removed and read back, one at a time per original; the open catalog's path and the platform. |
 
 The engine's derived files are listed in `engine\THIRD_PARTY_NOTICES.md`.
 

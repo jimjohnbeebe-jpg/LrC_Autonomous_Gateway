@@ -87,6 +87,14 @@ Rewritten, not copied; same MIT licence and copyright as below. The plugin side 
 | `4a32e33` (#506, "select photos in their own folder before All Photographs"), `4bb9dfe` (#481, "select removals in photo folders") | The photos' own folders as the source before All Photographs, refused when missing on disk | plugin `Folders.lua`, `DevelopSession.lua`, `Remove.lua` |
 | `e508895` (#563, "normalize import paths and localized process versions"), the label only | A process-version label that is not English | plugin `DevelopTools.lua` |
 
+### Issue #309 group 1, from upstream at `c1cda03` (v0.32.0)
+
+Rewritten, not copied; same MIT licence and copyright as below. The plugin side is in `plugin\LrC-AVG.lrplugin\THIRD_PARTY_NOTICES.md`.
+
+| Upstream file | What was taken | Files here |
+|---|---|---|
+| `HandlerRotation.lua`, `HandlerSmartPreviews.lua`, `HandlerCatalog.lua` (`getCatalogInfo`), `HandlerFolders.lua` (`resolvePhotoIds`), `HandlerSearch.lua` (`resolvePhotoUuids`) at `c1cda03` | The quarter-turn table, mirrored frames included, and never repeating a turn; Smart Preview states and one build at a time per original; names matched exactly into resolved, ambiguous and missing; refusing another catalog | `src/library/rotation.ts`, `src/library/by-name.ts`, `src/mcp/tools-photos.ts`; plugin `Rotate.lua`, `SmartPreviews.lua`, `CatalogInfo.lua` |
+
 ### Issue #297, from an upstream PR after the snapshot
 
 Rewritten, not copied; same MIT licence and copyright as below.

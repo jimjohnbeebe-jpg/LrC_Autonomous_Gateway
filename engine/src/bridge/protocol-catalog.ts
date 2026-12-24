@@ -8,6 +8,9 @@ import { z } from "zod";
 /** One entry of a findPhotos search descriptor (engine\src\library\search.ts builds them); protocol.ts re-exports it. */
 export type SearchCriterion = { criteria: string; operation: string; value: string | number | boolean; value2?: string };
 
+/** Any of `entries` matches (issue #309): one entry of search_photos' criteria (Library.lua searchDescriptor). */
+export type CriteriaUnion = { combine: "union"; entries: SearchCriterion[] };
+
 /** A collection as create_collection describes it (Transfer.describeCollection). */
 const collection = { local_id: z.number(), name: z.string(), set_path: z.string().optional(), smart: z.boolean(), photo_count: z.number() };
 
@@ -26,7 +29,15 @@ export type CatalogPayloads = {
   /** Row 9 (PluginMetadata.lua): fields of PLUGIN_FIELDS, each a string; "" clears it. */
   set_plugin_metadata: { photo_uuid: string; fields: Record<string, string> };
   get_plugin_metadata: { photo_uuid: string };
+  /** Issue #309 (Rotate.lua): a quarter turn; turns: { [orientation before]: orientation after } (library\rotation.ts). */
+  rotate_photo: { photo_uuid: string; direction: "left" | "right"; turns: Record<string, string> };
+  /** Issue #309 (SmartPreviews.lua). */
+  smart_preview: { photo_uuid: string; action: "status" | "build" } | { photo_uuid: string; action: "remove"; confirm: true };
+  /** Issue #309 (CatalogInfo.lua). */
+  get_catalog_info: Record<string, never>;
 };
+
+const smartPreviewState = z.enum(["present", "absent", "unknown", "unsupported_video"]);
 
 /** The plugin's private metadata fields (plugin\LrC-AVG.lrplugin\MetadataDefinition.lua), every one "" for none. */
 const pluginFields = z.object({ aiScore: z.string(), aiReason: z.string(), avgSession: z.string(), avgLook: z.string(), avgDate: z.string() });
@@ -74,4 +85,29 @@ export const CATALOG_RESULTS = {
     after_error: z.string().optional(),
   }),
   get_plugin_metadata: z.object({ uuid: z.string().min(1), filename: z.string().optional(), fields: pluginFields }),
+  // Orientation codes; the turn is made once, whatever is read back.
+  rotate_photo: z.object({
+    uuid: z.string().min(1),
+    filename: z.string().optional(),
+    before: z.string(),
+    after: z.string().optional(),
+    write_error: z.string().optional(),
+    after_error: z.string().optional(),
+  }),
+  smart_preview: z.object({
+    uuid: z.string().min(1),
+    filename: z.string().optional(),
+    before: smartPreviewState,
+    after: smartPreviewState.optional(),
+    original: z.enum(["online", "offline", "unknown"]),
+    refused: z.enum(["unsupported_video", "original_offline", "original_unknown", "status_unknown", "busy"]).optional(),
+    result: z.string().optional(),
+    detail: z.string().optional(),
+    write_error: z.string().optional(),
+  }),
+  get_catalog_info: z.object({
+    path: z.string().min(1),
+    platform: z.string(),
+    features: z.array(z.object({ feature: z.string(), tools: z.string(), available: z.boolean(), reason: z.string().optional() })),
+  }),
 } as const;

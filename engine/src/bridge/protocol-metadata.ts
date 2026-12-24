@@ -41,6 +41,9 @@ export const METADATA_RESULTS = {
   // 1.5.0 sends every text field of iptcText by its SDK key, and label, rating, capture_time, path, copy_name
   // and virtual_copy.
   get_metadata: z.looseObject({
+    // Issue #309: seconds since 2001-01-01 GMT, and the open catalog; an older plugin sends neither.
+    last_edit: z.number().optional(),
+    catalog_path: z.string().optional(),
     label: z.string().optional(),
     rating: z.number().optional(),
     capture_time: z.string().optional(),

@@ -12,14 +12,19 @@ export {
   NO_STACK_WRITE,
   TEXT_FIELDS,
   TEXT_KEYS,
+  catalogRef,
   flagName,
   folderPath,
+  lastEditTime,
   textFromWire,
   textNotTaken,
   textToWire,
 } from "./metadata.js";
 export type { ColorLabel, FlagName, IptcText, TextField } from "./metadata.js";
 export { KEYWORD_SEPARATOR, keywordKey, keywordLevels, keywordsNotTaken, normalizeKeyword } from "./keywords.js";
+export { MAX_FILE_NAMES, matchNames, nameCriteria, nameKey, readEvery } from "./by-name.js";
+export { TURNS } from "./rotation.js";
+export type { Turn } from "./rotation.js";
 export { GPS_TOLERANCE, MAX_KEYWORDS, MAX_KEYWORD_LENGTH, MAX_KEYWORD_PATH_LENGTH, MAX_PHOTOS, gpsNotTaken, writeEach } from "./write.js";
 export type { Failed, Gps, PhotoWrite, WriteResult } from "./write.js";
 export {

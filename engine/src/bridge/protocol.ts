@@ -16,7 +16,7 @@
 import { z } from "zod";
 import type { HudUpdatePayload } from "./hud-protocol.js";
 import { DEVELOP_RESULTS } from "./protocol-develop.js";
-import { CATALOG_RESULTS, type CatalogPayloads, type SearchCriterion } from "./protocol-catalog.js";
+import { CATALOG_RESULTS, type CatalogPayloads, type CriteriaUnion, type SearchCriterion } from "./protocol-catalog.js";
 import { METADATA_RESULTS } from "./protocol-metadata.js";
 import { PRESET_RESULTS, type PresetScope } from "./protocol-presets.js";
 import { COMMAND_RESULTS } from "./protocol-results.js";
@@ -55,7 +55,7 @@ export type EventEnvelope = z.infer<typeof eventSchema>;
 export const inboundSchema = z.discriminatedUnion("type", [responseSchema, eventSchema]);
 export type InboundEnvelope = z.infer<typeof inboundSchema>;
 
-export type { SearchCriterion } from "./protocol-catalog.js";
+export type { CriteriaUnion, SearchCriterion } from "./protocol-catalog.js";
 
 /** Every command the engine sends, by name, with the schema of its result (protocol-results.ts, protocol-metadata.ts, protocol-develop.ts, protocol-presets.ts, protocol-catalog.ts). */
 export const COMMANDS = { ...COMMAND_RESULTS, ...METADATA_RESULTS, ...DEVELOP_RESULTS, ...PRESET_RESULTS, ...CATALOG_RESULTS };
@@ -103,7 +103,7 @@ export type CommandPayloads = {
   /** max: how many photos to describe, 1-500 (the plugin's default 100). Refused with no_target_photo when none is selected. */
   get_selection: { max?: number };
   /** The criteria intersected; with `collection_id`, only that collection's photos; with `folder` (plugin 0.22.0, a full path), only that folder's. limit 1-500. */
-  search_photos: { criteria: SearchCriterion[]; collection_id?: number; folder?: string; include_subfolders?: boolean; offset: number; limit: number };
+  search_photos: { criteria: Array<SearchCriterion | CriteriaUnion>; collection_id?: number; folder?: string; include_subfolders?: boolean; offset: number; limit: number };
   list_collections: Record<string, never>;
   /** query: only paths that contain it, case aside. limit 1-500. refresh: walk the tree again, not the plugin's last walk (kept 120 s). */
   list_keywords: { query?: string; offset: number; limit: number; refresh?: boolean };
@@ -117,8 +117,8 @@ export type CommandPayloads = {
   set_flag: { photo_uuid: string; flag: -1 | 0 | 1 };
   /** Plugin 0.22.0: at least one field; "" empties it. Plugin 1.5.0: any key of Metadata.lua TEXT_FIELDS and ACCESSIBILITY (library\metadata.ts TEXT_KEYS). */
   set_iptc: { photo_uuid: string } & { [key: string]: string };
-  /** Plugin 0.22.0: one photo's title, caption, headline, flag, keywords, gps and stack. */
-  get_metadata: { photo_uuid: string };
+  /** Plugin 0.22.0: one photo's title, caption, headline, flag, keywords, gps and stack. expect_catalog (issue #309): refused with wrong_catalog when another catalog is open. */
+  get_metadata: { photo_uuid: string; expect_catalog?: string };
   /** set_path: the collection sets, top level first; [] for the top level. */
   create_collection: { name: string; set_path: string[] };
   /** 1-500 uuids; remove: true takes them out. Refused with smart_collection for a smart collection. */

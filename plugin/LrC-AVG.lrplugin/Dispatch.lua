@@ -11,6 +11,7 @@
 local LrTasks = import 'LrTasks'
 
 local Catalog = require 'Catalog'
+local CatalogInfo = require 'CatalogInfo'
 local CollectionEdit = require 'CollectionEdit'
 local Copies = require 'Copies'
 local Denoise = require 'Denoise'
@@ -32,6 +33,8 @@ local Prefs = require 'Prefs'
 local Presets = require 'Presets'
 local Preview = require 'Preview'
 local Remove = require 'Remove'
+local Rotate = require 'Rotate'
+local SmartPreviews = require 'SmartPreviews'
 local Snapshots = require 'Snapshots'
 local Transfer = require 'Transfer'
 
@@ -96,6 +99,9 @@ function Dispatch.handlers(hello)
         keyword_subtree = KeywordEdit.subtree,
         set_plugin_metadata = PluginMetadata.set,
         get_plugin_metadata = PluginMetadata.get,
+        rotate_photo = Rotate.photo,
+        smart_preview = SmartPreviews.run,
+        get_catalog_info = CatalogInfo.get,
     }
     return HANDLERS
 end

@@ -88,6 +88,7 @@ export class SimLibrary {
   }
 
   private matches(p: SimLibraryPhoto, c: Record<string, unknown>): boolean {
+    if (c["combine"] === "union") return (c["entries"] as Array<Record<string, unknown>>).some((e) => this.matches(p, e));
     const v = c["value"];
     switch (`${String(c["criteria"])} ${String(c["operation"])}`) {
       case "filename any":

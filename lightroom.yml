@@ -9,6 +9,11 @@ globals:
   import:
     args:
       - type: string
+  # Which system Lightroom runs on (CatalogInfo.lua).
+  WIN_ENV:
+    property: read-only
+  MAC_ENV:
+    property: read-only
   # The running plugin, passed to the SDK calls that take one; the code reads these two fields.
   _PLUGIN.enabled:
     property: read-only

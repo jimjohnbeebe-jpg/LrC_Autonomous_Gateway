@@ -1,0 +1,54 @@
+-- get_catalog_info {} (GitHub issue #309): the open catalog's path, the platform, and which features that need a later
+-- Lightroom Classic than LrSdkMinimumVersion (13.0) this one has. It reads no photo, so none need be selected. Upstream's
+-- get_catalog_info [upstream claim: Automaat/lightroom-mcp@c1cda03 plugin\LightroomMCP.lrplugin\HandlerCatalog.lua],
+-- rewritten. The versions are in hello (Bridge.lua), so the engine adds them.
+--   { path, platform = "windows" | "macos" | "unknown", features = { { feature, tools, available, reason } } }
+-- Each Needs call below is the one the feature's own command makes, so the answer is that command's; the vitest
+-- engine\tests\photos-lookup.test.ts keeps them equal to the table in sdk-version-gate.test.ts. One differs:
+-- photo:updateAISettings can only be looked up on a photo, so its release is checked instead.
+
+local LrApplication = import 'LrApplication'
+local LrDevelopController = import 'LrDevelopController'
+local LrSelection = import 'LrSelection'
+local LrTasks = import 'LrTasks'
+
+local Needs = require 'Needs'
+
+local CatalogInfo = {}
+
+local function platform()
+    if WIN_ENV then return "windows" end
+    if MAC_ENV then return "macos" end
+    return "unknown"
+end
+
+local function features(catalog)
+    local list = {}
+    local function add(feature, tools, present, why)
+        list[#list + 1] = { feature = feature, tools = tools, available = present == true, reason = why and why.message or nil }
+    end
+    add("Accessibility text", "lr_set_iptc alt_text and extended_description",
+        Needs.release("Accessibility text", 13, 2))
+    add("Mask Point Color", "lr_edit_mask point_colors",
+        Needs.check("Mask Point Color", "13.2", "LrDevelopController.", LrDevelopController, { "getSelectedPointColorSwatchIndex", "selectPointColorSwatch", "addPointColorSwatch", "updateSelectedPointColorSwatch", "deletePointColorSwatch" }))
+    add("Computing an AI mask", "lr_create_mask and lr_edit_mask, AI kinds",
+        Needs.release("Computing an AI mask", 13, 3))
+    add("Deleting empty masks", "lr_delete_empty_masks",
+        Needs.check("Deleting empty masks", "14.0", "catalog:", catalog, { "deleteAllEmptyMasks" }))
+    add("Removing photos from the catalog", "lr_remove_photos",
+        Needs.check("Removing photos from the catalog", "14.3", "LrSelection.", LrSelection, { "removeFromCatalog" }))
+    add("AI Denoise", "lr_apply_denoise",
+        Needs.check("AI Denoise", "14.5", "LrDevelopController.", LrDevelopController, { "getEnhancePanelState", "setEnhance", "changeDenoiseAmount" }))
+    return list
+end
+
+function CatalogInfo.get()
+    local catalog = LrApplication.activeCatalog()
+    local ok, path = LrTasks.pcall(function() return catalog:getPath() end)
+    if not ok or type(path) ~= "string" or path == "" then
+        return nil, { code = "read_failed", recoverable = true, message = "Lightroom gave no path for the open catalog" .. (ok and "" or ": " .. tostring(path)) }
+    end
+    return { path = path, platform = platform(), features = features(catalog) }
+end
+
+return CatalogInfo

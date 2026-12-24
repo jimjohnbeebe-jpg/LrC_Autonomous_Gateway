@@ -13,8 +13,8 @@
 2026-12-23 20:43:39.274 INFO  bridge: stopped (plugin disabled or Lightroom quitting)
 2026-12-23 20:43:39.274 INFO  bridge: sockets closed (task ended)
 2026-12-23 20:43:44.275 INFO  bridge: starting generation 1 (receive 8765, send 8766)
-2026-12-23 20:43:58.610 INFO  bridge: token written to C:\Users\jimbe\.lrc-avg\bridge_token
-2026-12-23 20:43:59.165 INFO  bridge: ports 8765/8766 written to C:\Users\jimbe\.lrc-avg\bridge_ports.json
+2026-12-23 20:43:58.610 INFO  bridge: token written to %USERPROFILE%\.lrc-avg\bridge_token
+2026-12-23 20:43:59.165 INFO  bridge: ports 8765/8766 written to %USERPROFILE%\.lrc-avg\bridge_ports.json
 2026-12-23 20:43:59.165 INFO  bridge: listening (generation 1)
 2026-12-23 20:43:59.166 INFO  stall-diag: on
 2026-12-23 20:43:59.587 INFO  stall-diag: tend 421 ms

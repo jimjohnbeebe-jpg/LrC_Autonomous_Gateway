@@ -14,7 +14,8 @@
 --   #218): the engine's criteria also name camera, lens, ISO, flag, label, edits and file type; this side
 --   passes every entry to findPhotos as it came. An entry may also be { combine = "union", entries = { ... } }, any of
 --   its entries (issue #309, lr_search_photos' file_names): the SDK's descriptor "can contain nested combine entries"
---   [handle: API Reference\modules\LrCatalog.html findPhotos]; that Lightroom takes 100 of them is [unverified].
+--   [handle: API Reference\modules\LrCatalog.html findPhotos]; Lightroom took 100 of them [handle:
+--   docs\reports\phase11\LIBRARY-309.md, run of 2026-12-24, LrC 16.1].
 -- list_collections {}: every collection, top level and inside collection sets, with the set path.
 -- list_keywords { query, offset, limit }: the keyword tree's paths, paged as search_photos.
 -- set_rating { photo_uuid, rating }, set_keywords { photo_uuid, add, remove } and set_gps

@@ -195,10 +195,10 @@ describe("lr_get_metadata: last_edit_time, catalog, expect_catalog", () => {
   const MAIN = "D:\\Cat\\Main.lrcat";
 
   it("gives the last edit in UTC and the open catalog", async () => {
-    plugin.handlers.set("get_metadata", (p) => ok({ uuid: p["photo_uuid"], catalog_path: MAIN, ...(p["photo_uuid"] === "A" ? { last_edit: 0.5 } : {}) }));
-    const out = await tools.getMetadata({ uuids: ["A", "B"], expect_catalog: "d:\\cat\\main.lrcat" });
+    plugin.handlers.set("get_metadata", (p) => ok({ uuid: p["photo_uuid"], catalog_path: MAIN, ...(p["photo_uuid"] === "A" ? { last_edit: 0.5 } : p["photo_uuid"] === "C" ? { last_edit: 0 } : {}) }));
+    const out = await tools.getMetadata({ uuids: ["A", "B", "C"], expect_catalog: "d:\\cat\\main.lrcat" });
     expect(sent("get_metadata")[0]).toEqual({ photo_uuid: "A", expect_catalog: "d:\\cat\\main.lrcat" });
-    expect(out.json).toMatchObject({ catalog: { path: MAIN, name: "Main" }, photos: [{ last_edit_time: "2001-01-01T00:00:00.500Z" }, { last_edit_time: null }] });
+    expect(out.json).toMatchObject({ catalog: { path: MAIN, name: "Main" }, photos: [{ last_edit_time: "2001-01-01T00:00:00.500Z" }, { last_edit_time: null }, { last_edit_time: null }] });
     expect((out.json["photos"] as object[])[0]).not.toHaveProperty("catalog_path");
   });
 

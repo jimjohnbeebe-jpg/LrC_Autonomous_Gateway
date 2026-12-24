@@ -37,10 +37,10 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `get_selected_photos` | `lr_get_selected_photos` | have | |
 | `summarize_develop_settings` | none | planned #309 | No aggregate over rated photos |
 | `get_photo_metadata` | `lr_get_metadata`, `lr_get_active_photo_context` | ours+ | Settings by canonical name; `raw: true` adds Lightroom's own SDK keys (#214) |
-| `resolve_photo_uuids` | `lr_get_metadata` | have | `expect_catalog` refuses another catalog; `last_edit_time` per photo in place of a revision token (#309); in Lightroom [unverified] until `npm run library:check` |
-| `build_smart_previews` | `lr_smart_previews` | have | `action: "build"` (#309); in Lightroom [unverified] until `npm run library:check` |
-| `remove_smart_previews` | `lr_smart_previews` | have | `action: "remove"`, `confirm: true`; refused when the original is offline (#309); in Lightroom [unverified] until `npm run library:check` |
-| `rotate_photos` | `lr_rotate_photos` | have | A quarter turn left or right, the orientation read before and after (#309); in Lightroom [unverified] until `npm run library:check` |
+| `resolve_photo_uuids` | `lr_get_metadata` | have | `expect_catalog` refuses another catalog; `last_edit_time` per photo in place of a revision token (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
+| `build_smart_previews` | `lr_smart_previews` | have | `action: "build"` (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
+| `remove_smart_previews` | `lr_smart_previews` | have | `action: "remove"`, `confirm: true`; refused when the original is offline (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
+| `rotate_photos` | `lr_rotate_photos` | have | A quarter turn left or right, the orientation read before and after (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
 | `get_photo_preview` | `lr_get_preview` | ours+ | Exact export with metrics and region crops; `quality: "fast"` for Lightroom's cached preview (#216) |
 | `get_photo_previews` | `lr_get_contact_sheet`, `lr_get_preview` | planned #309 | A grid of up to 16; separate images are one call each; no save to a folder |
 | `get_culling_board` | `lr_get_contact_sheet` | planned #309 | Numbered grid with metrics, up to 16 (upstream 20); no suggested-keeper marks |
@@ -54,11 +54,11 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `set_ai_metadata` | `lr_set_ai_metadata` | have | |
 | `get_ai_metadata` | `lr_get_ai_metadata` | ours+ | Also the `avg_edit` stamp an accepted session writes (#218 row 9) |
 | `audit_catalog` | none | planned #309 | No catalog audit |
-| `get_catalog_info` | `lr_get_catalog_info` | have | Path, name, platform, versions, and which release-dependent features work here (#309); in Lightroom [unverified] until `npm run library:check` |
+| `get_catalog_info` | `lr_get_catalog_info` | have | Path, name, platform, versions, and which release-dependent features work here (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
 | `get_operation_status` | none | planned #309 | A slow call answers `pending` and the same call returns the result; no operation id or status query |
 | `list_folders` | `lr_list_folders` | have | |
 | `get_folder_photos` | `lr_search_photos` | have | `folder` with `include_subfolders` |
-| `resolve_photo_ids` | `lr_search_photos` | have | `file_names`, up to 100 exact names: resolved, ambiguous, missing (#309); in Lightroom [unverified] until `npm run library:check` |
+| `resolve_photo_ids` | `lr_search_photos` | have | `file_names`, up to 100 exact names: resolved, ambiguous, missing (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
 | `list_collections` | `lr_list_collections` | have | |
 | `get_publish_status` | none | planned #309 | No publish services |
 | `preview_favorites` | `lr_search_photos` | planned #309 | One name per search; no list or CSV parsing or manifest matching |

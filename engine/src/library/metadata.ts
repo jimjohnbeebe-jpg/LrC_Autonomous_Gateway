@@ -94,9 +94,12 @@ export const catalogRef = (file: string): { path: string; name: string } => ({ p
 /** Seconds from 1970-01-01 to 2001-01-01 GMT, where lastEditTime counts from [handle: LrPhoto.html above, getRawMetadata lastEditTime]. */
 const LR_EPOCH_SECONDS = Date.UTC(2001, 0, 1) / 1000;
 
-/** A photo's lastEditTime as an ISO 8601 UTC string, or null for none. */
+/**
+ * A photo's lastEditTime as an ISO 8601 UTC string, or null for none. 0 is none too: a photo just imported and never
+ * edited reads 0 [handle: docs\reports\phase11\LIBRARY-309.md, run of 2026-12-24, LrC 16.1, "2001-01-01T00:00:00.000Z"].
+ */
 export function lastEditTime(seconds: number | undefined): string | null {
-  const at = new Date(((seconds ?? NaN) + LR_EPOCH_SECONDS) * 1000);
+  const at = new Date(((seconds || NaN) + LR_EPOCH_SECONDS) * 1000);
   return Number.isNaN(at.getTime()) ? null : at.toISOString();
 }
 

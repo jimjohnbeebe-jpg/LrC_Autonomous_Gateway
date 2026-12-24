@@ -5,7 +5,7 @@
 --     LrPhoto.html rotateLeft, rotateRight], below LrSdkMinimumVersion 13.0. Upstream refuses them below 11.4, where
 --     they turned the whole selection [upstream claim: HandlerRotation.lua:71-76]; 13.0 is above that too.
 --   * That page says nothing about a write gate. Upstream calls them without one [upstream claim: HandlerRotation.lua:
---     38-41], and so does this; that Lightroom takes them so is [unverified] here.
+--     38-41], and so does this; LrC 16.1 took them so [handle: docs\reports\phase11\LIBRARY-309.md, run of 2026-12-24].
 --   * A turn is relative, so it is made once and never again here, also when the call raised or the read-back shows
 --     the old orientation: the engine reports what was read.
 --   * `turns` is the engine's table for this direction, { [before] = after } (engine\src\library\rotation.ts); a photo

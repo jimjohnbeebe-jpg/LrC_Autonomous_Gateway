@@ -1,9 +1,9 @@
 ---
 report: LIBRARY-309
 phase: "11"
-status: template
-authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, 2026-12-23. Jim: Observed (empty until he runs it)."
-date: 2026-12-23
+status: observed
+authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, 2026-12-23. Jim: ran it and answered, 2026-12-24. Claude Code (Opus 5.6): Observed, Numbers and the suggested verdict, copied from the results file and `bridge.log`, 2026-12-24."
+date: 2026-12-24
 ---
 
 # Collections, metadata presets, synonyms, rotation, Smart Previews and lookup (issue #309 group 1)
@@ -34,7 +34,7 @@ It asks two y/n, and a third the first time, when the preset has to be made by h
 ## Pre-run findings (Claude Code)
 
 - The step code was not run against Lightroom. Its pure parts are tested in `engine\tests\library-check.test.ts` (no tool, no answer and no put-back can count as WORKED) [handle: `npx vitest run tests/library-check.test.ts` in `engine\`, 2026-12-23, 3 passed].
-- All behaviour of the new plugin commands in Lightroom is [unverified] until this check.
+- Before this check, all behaviour of the new plugin commands in Lightroom was [unverified].
 - Not covered: a rotation of a photo with a crop or masks, or of a flipped photo; a metadata preset that sets more than the copyright; collection sets with a "/" in their own name; published collections.
 
 ## Steps for Jim
@@ -58,18 +58,37 @@ It asks two y/n, and a third the first time, when the preset has to be made by h
 
 ## Observed (Jim)
 
-Results file:
+Recorded by Claude Code from the results file and `bridge.log`. Jim ran the check on 2026-12-24 and said: "Worked. As a note, I forgot to close Claude, but it looks like it worked anyway." [stated: Jim, 2026-12-24, to the session that started this work, which passed it on].
 
-Headline:
+Results file: `docs\reports\phase11\LIBRARY-309\run-2026-12-24\library_check_2026-12-24T13-42-08-118Z.json` (plugin and engine 1.10.0, LrC 16.1, the throwaway catalog `D:\LrC-AVG-Checks-16`). Build: the three PRs together, commit `2afac06` on `fix/309-group1-combined`.
 
-put back:
+Headline: WORKED (15 of 15 steps YES)
 
-Answers:
+put back: YES (3 photos removed from the catalog)
+
+Answers: y (the metadata preset "AVG check" made by hand), y (no "AVG library check" collection or set left), y (the raw, not its virtual copy, and the JPEG turned a quarter turn to the right)
+
+### Deviation: Claude Desktop was open
+
+Step 1 asks Jim to quit Claude Desktop, because its engine could take the plugin's one connection. It was open during this run. **No effect found**: from the plugin's start at 05:41:31 to the end of the check at 05:47:10 (local time), `bridge.log` has one "engine connected" on each socket and one `hello`, at 05:42:08, when the check started, so every command in between came over the check's connection. The three commands the plugin refused in that time are the three the check makes fail on purpose (`wrong_catalog`, `already_exists`, `set_not_empty`) [handle: `%TEMP%\LrC-AVG\bridge.log` lines 1269-1277 and to the end, read 2026-12-24]. Whether Claude Desktop had started its LrC-AVG engine at all is not known: no log of it was found.
 
 ## Numbers
 
-Time for 100 names, time to delete a snapshot, and what the virtual copy's Smart Preview status was: from the results file.
+| Field | Value | Source |
+|---|---|---|
+| Steps YES | 15 of 15 | `steps` |
+| `lr_search_photos` with 100 names | 256 ms, in a catalog of 3 photos | `hundred_ms` |
+| Build one Smart Preview, with the reads around it | 1586 ms | step `ms` |
+| The virtual copy's Smart Preview after building the original's | present | step "build", `copy` |
+| `lr_delete_snapshot` | 963 ms, by `id_global` in Develop at the first try | `delete_ms`; `bridge.log` 05:47:08.389 |
+| Orientation, right then left | AB, BC, AB; the virtual copy stayed AB | steps "lr_rotate_photos" |
 
 ## Verdict
 
+Suggested by the rule above: **go** for all three PRs. The decision is Jim's.
+
 ## Consequences / open questions
+
+- Found and fixed after the run: `lr_get_metadata` gave `last_edit_time` "2001-01-01T00:00:00.000Z" for a photo just imported and never edited (Lightroom's 0), where the tool promises null. 0 now reads as null, tested in `engine\tests\photos-lookup.test.ts`; not run again in Lightroom. The check only looked that the field was there, so a real edit time from Lightroom is still [unverified].
+- Still [unverified]: a rotation of a photo with a crop or masks, or of a flipped photo; a metadata preset that sets more than the copyright; a set with a "/" in its own name; published collections; any of this on a release other than 16.1; the time for 100 names in a large catalog.
+- The keyword "AVG library check 12-24T13-42-08" and the metadata preset "AVG check" stay: the check does not delete them.

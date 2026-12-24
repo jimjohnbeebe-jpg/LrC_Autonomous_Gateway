@@ -4,7 +4,8 @@
 // that can have an exact match", which filename is not marked as [handle: D:\Developer\LightRoom Classic Dev Kit\API Reference\modules\
 // LrCatalog.html findPhotos]. So Lightroom is asked, per name, for the photos whose name contains all of it ("any" would
 // take one word of a name with spaces as enough [inference]), and the exact match, case aside, is made here on the file
-// names it returns. That "all" finds the exact name and ignores case is [unverified].
+// names it returns. "all" found the exact names and ignored case [handle:
+// docs\reports\phase11\LIBRARY-309.md, run of 2026-12-24, LrC 16.1].
 
 import type { CriteriaUnion } from "../bridge/index.js";
 import { ToolError } from "../mcp/errors.js";

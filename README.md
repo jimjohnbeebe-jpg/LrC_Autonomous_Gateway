@@ -137,7 +137,7 @@ LrC-AVG is a standard MCP server, so other MCP clients can start it as well: Cla
 
 ## Tool profiles
 
-LrC-AVG has 65 tools. A long tool list costs the AI context and makes a wrong pick likelier, above all for smaller models (issue #165). So the engine offers two profiles:
+LrC-AVG has 67 tools. A long tool list costs the AI context and makes a wrong pick likelier, above all for smaller models (issue #165). So the engine offers two profiles:
 
 | Profile | Tools the AI sees |
 |---|---|
@@ -474,8 +474,8 @@ The evidence behind the behaviour this page describes. Paths are in this reposit
 | Known limitations | Plug-in Manager pauses; the 60 s allowance untested; Desktop's hold untested | [handle: `PHASE5.md` "Consequences" item 2]; both [unverified] |
 | Known limitations | A call still working at 50 s answers `pending` and hands the result to the same call made again | [handle: `engine/src/mcp/deadline.ts` `CALL_DEADLINE_MS`, `createDeadline`; `engine/tests/mcp-deadline.test.ts`, against the simulated plugin]; that every client's model calls again [unverified] until `npm run clients:check` |
 | Known limitations | Undo line after a disconnect; Tab, Space and Enter; a long note cut with "..." | [handle: `HudText.lua:72-73`; `HudView.lua:76-81`]; all three in Lightroom 15.6 [handle: `docs/reports/phase6/hud-p1-check/check.txt` section 3] |
-| Tool profiles | 65 tools, 14 under `edit` | [handle: `node -e` on `engine/dist/mcp/index.js` and `profiles.js` at `40a6800`, 2026-10-29, printed `TOOL_DEFS.length 65`, `EDIT_TOOLS 14`; the probe self-check printed `"tools":65` the same day] |
-| Tool profiles | `full` by default, `edit` the 14 named tools, LRC_AVG_TOOLS, the setup's `--tools` kept on a rerun, the .mcpb setting | [handle: `engine/src/mcp/profiles.ts`, `engine/src/mcp/server.ts` `createServer`, `engine/src/setup/desktop-config.ts` `keepProfile`, `engine/src/devtools/mcpb-manifest.ts`; `engine/tests/tool-profiles.test.ts`; the setup-cli.js path: `hud/src-tauri/windows/hooks.nsh:26`]; in Claude Desktop [unverified] |
+| Tool profiles | 67 tools, 16 under `edit` | [handle: `node -e` on `engine/dist/mcp/index.js` and `profiles.js` at `c46c65f`, 2026-12-23, printed `TOOL_DEFS.length` 67 and `EDIT_TOOLS` 16] |
+| Tool profiles | `full` by default, `edit` the 16 named tools, LRC_AVG_TOOLS, the setup's `--tools` kept on a rerun, the .mcpb setting | [handle: `engine/src/mcp/profiles.ts`, `engine/src/mcp/server.ts` `createServer`, `engine/src/setup/desktop-config.ts` `keepProfile`, `engine/src/devtools/mcpb-manifest.ts`; `engine/tests/tool-profiles.test.ts`; the setup-cli.js path: `hud/src-tauri/windows/hooks.nsh:26`]; in Claude Desktop [unverified] |
 | LrC-AVG and Automaat/lightroom-mcp | 110 upstream tools at `c1cda03`, 63 with an equivalent; plug-in ids and ports | [handle: `docs/parity/upstream-tools-c1cda03.txt`; `docs/PARITY.md` "Count" and "Using both servers", checked by `engine/tests/parity-map.test.ts`]; both plug-ins installed together [unverified] |
 | What else you can ask | Smart collections refused by `lr_add_to_collection`; the 1.5.0 tools | [handle: `engine/src/mcp/defs-files.ts:98`; `engine/src/mcp/defs-organize.ts`, `defs-develop.ts`, `defs-presets.ts`]; in Lightroom [unverified] until `docs/reports/phase11/PARITY-BATCH1-CHECKS.md` is run |
 | What you need | A vision-capable model is required | [inference]: the AI judges each pass by looking at the render the engine returns (`lr_step`, `engine/src/mcp/defs-session.ts`) |

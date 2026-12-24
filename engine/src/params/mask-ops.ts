@@ -172,12 +172,12 @@ function edit(entries: Correction[], op: EditOp, frame: CropFrame): OpResult {
   }
   const parts = components(e);
   const only = parts.length === 1 ? (parts[0] as Component) : null;
-  // `part` 1 of a one-part mask is the mask itself; any other `part`, and `combine`, go to mask-combine.ts.
-  const byPart = op.combine !== undefined || (op.part !== undefined && !(op.part === 1 && only));
+  // `part` 1 of a one-part mask is the mask itself, but for `active`, which each part has of its own; any other `part`, and `combine`, go to mask-combine.ts.
+  const byPart = op.combine !== undefined || (op.part !== undefined && !(op.part === 1 && only && op.active === undefined));
   const ai = byPart ? editParts(e, op, frame) : null;
   if (!byPart && (op.inverted !== undefined || op.geometry) && !only) throw new MaskError("MASK_OP_NOT_CAPTURED", "This mask has several parts: name the part to invert or reshape (part, 1 for the first; lr_list_masks `parts`).");
   if (op.name !== undefined) e[C.name] = op.name;
-  if (op.active !== undefined) e[C.active] = op.active;
+  if (op.active !== undefined && op.part === undefined) e[C.active] = op.active;
   // An inverted radial reads back MaskInverted true with Flipped false [handle: docs\reports\phase8\S10\census\
   // s10__DSC0103.NEF__Copy 1.json "AVG vignette"], so write that form (issue #79); Flipped true when un-inverted is [inference].
   if (!byPart && only && op.inverted !== undefined) Object.assign(only, { [M.inverted]: op.inverted }, only[M.what] === WHAT.radial ? { [RADIAL.flipped]: !op.inverted } : {});

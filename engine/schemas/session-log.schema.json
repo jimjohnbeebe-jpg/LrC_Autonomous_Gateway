@@ -3293,6 +3293,10 @@
                             "mode": {
                               "type": "string"
                             },
+                            "active": {
+                              "type": "boolean",
+                              "const": false
+                            },
                             "inverted": {
                               "type": "boolean"
                             },
@@ -3414,6 +3418,10 @@
                             },
                             "mode": {
                               "type": "string"
+                            },
+                            "active": {
+                              "type": "boolean",
+                              "const": false
                             },
                             "inverted": {
                               "type": "boolean"

@@ -26,12 +26,12 @@ export type MaskSummary = {
   /** One person's mask: which person (InstanceID), and every person's box Lightroom found. */
   instance?: number;
   people?: Box[];
-  /** A mask of several parts (issue #131): each part in order (lr_edit_mask `part` 1 is the first), its kind, mode after the first ("other": none of the three), inversion and geometry. */
+  /** A mask of several parts, or with a hidden one (issue #131): each part in order (lr_edit_mask `part` 1 is the first), its kind, mode after the first ("other": none of the three), inversion, geometry, and `active` false when it is hidden (issue #309). */
   parts?: MaskPart[];
   /** Point Color swatches (issue #217 row 4), in order (lr_edit_mask point_colors index 1 is the first); stored strings that do not read are shown as stored. */
   point_colors?: Array<Swatch | string>;
 };
-export type MaskPart = { kind: string; mode?: string; inverted: boolean; geometry?: Record<string, unknown> };
+export type MaskPart = { kind: string; mode?: string; active?: false; inverted: boolean; geometry?: Record<string, unknown> };
 
 const round = (v: number): number => Math.round(v * 100) / 100;
 const nameOf = (e: Correction): string => (typeof e[C.name] === "string" ? (e[C.name] as string) : String(e[C.id]));
@@ -91,10 +91,13 @@ function geometryOf(m: Component, f: CropFrame): Record<string, unknown> | undef
 // `table_before[2]`], so a part after the first reads inverted only when its fields are none of the three modes (issue #193).
 const invertedOf = (m: Component, i: number): boolean => m[M.inverted] === true && (i === 0 || modeOf(m) === null);
 
+/** A part switched off by itself; the whole mask's switch is C.active. */
+const hidden = (m: Component): boolean => m[M.active] === false;
+
 function partOf(f: CropFrame) {
   return (m: Component, i: number): MaskPart => {
     const geometry = geometryOf(m, f);
-    return { kind: String(componentKind(m)), ...(i > 0 ? { mode: modeOf(m) ?? "other" } : {}), inverted: invertedOf(m, i), ...(geometry ? { geometry } : {}) };
+    return { kind: String(componentKind(m)), ...(i > 0 ? { mode: modeOf(m) ?? "other" } : {}), ...(hidden(m) ? { active: false as const } : {}), inverted: invertedOf(m, i), ...(geometry ? { geometry } : {}) };
   };
 }
 
@@ -126,7 +129,7 @@ export function summarize(e: Correction, frame: CropFrame = IDENTITY): MaskSumma
     ...(ai.length > 0 ? { computed: ai.every(computed) } : {}),
     ...(instance !== null ? { instance } : {}),
     ...(people.length > 0 ? { people } : {}),
-    ...(parts.length > 1 ? { parts: parts.map(partOf(frame)) } : {}),
+    ...(parts.length > 1 || parts.some(hidden) ? { parts: parts.map(partOf(frame)) } : {}),
     ...(swatches ? { point_colors: swatches } : {}),
   };
 }

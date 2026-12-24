@@ -152,6 +152,9 @@ describe("mcp server", () => {
       "lr_get_catalog_info",
       "lr_rotate_photos",
       "lr_smart_previews",
+      // Issue #309 group 2.
+      "lr_create_mask_batch",
+      "lr_summarize_develop_settings",
     ].sort());
     const sync = tools.find((t) => t.name === "lr_sync_series");
     expect(sync?.inputSchema.required).toEqual(["source", "targets", "adaptive_exposure"]);

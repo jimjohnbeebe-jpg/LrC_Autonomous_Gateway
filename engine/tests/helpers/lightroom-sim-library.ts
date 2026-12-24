@@ -97,6 +97,8 @@ export class SimLibrary {
         return String(v).split(" ").every((word) => p.filename.includes(word));
       case "rating ==":
         return p.rating === v;
+      case "rating >=":
+        return p.rating >= Number(v);
       case "keywords all":
         return p.keywords.includes(String(v));
       case "captureTime in":

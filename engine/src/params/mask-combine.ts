@@ -106,7 +106,7 @@ export function precheckParts(op: EditOp): void {
   if (c && part === undefined && (op.inverted !== undefined || op.geometry !== undefined)) invalid("combine adds a part; invert or reshape in a separate edit, or name the part.");
   if (c && part === undefined) partKind(c);
   if (part === undefined) return;
-  if ([op.geometry, op.inverted, c, op.remove_part].filter((x) => x !== undefined).length !== 1) invalid("With part, name one change of that part: geometry, inverted, combine (its mode) or remove_part.");
+  if ([op.geometry, op.inverted, op.active, c, op.remove_part].filter((x) => x !== undefined).length !== 1) invalid("With part, name one change of that part: geometry, inverted, active (hide or show it), combine (its mode) or remove_part.");
   if (part === 1 && (c || op.remove_part)) invalid("Part 1 is the mask's first part: it has no mode, and it cannot be removed (delete the mask, or remove its other parts).");
 }
 
@@ -123,7 +123,9 @@ function addPart(parts: Component[], c: Combine, frame?: CropFrame): AiKind | nu
 /**
  * An edit with `combine` (add a part) or `part` (that part reshaped, inverted, set to a mode, or removed), applied
  * to correction `e` (a copy), once its form is verified; geometry through `frame`, the photo's crop frame (issue
- * #179). Returns the AI kind of an added part Lightroom must compute, or null.
+ * #179). `active` hides or shows the part (issue #309): it leaves the mask's form as it is, so no form is checked; that
+ * Lightroom renders the mask without a part whose MaskActive is false is [unverified].
+ * Returns the AI kind of an added part Lightroom must compute, or null.
  */
 export function editParts(e: Correction, op: EditOp, frame?: CropFrame): AiKind | null {
   precheckParts(op);
@@ -132,6 +134,10 @@ export function editParts(e: Correction, op: EditOp, frame?: CropFrame): AiKind 
   const i = op.part - 1;
   const m = parts[i];
   if (!m) return invalid(`Mask ${String(e[C.id])} has ${parts.length} part(s): there is no part ${op.part} (lr_list_masks \`parts\`).`);
+  if (op.active !== undefined) {
+    m[M.active] = op.active;
+    return null;
+  }
   const change = op.geometry ? `reshape part ${op.part}` : op.inverted !== undefined ? `part ${op.part} inverted ${op.inverted}` : op.combine ? `part ${op.part} to ${op.combine.mode}` : `remove part ${op.part}`;
   checkForm(`${formOf(parts)}: ${change}`);
   if (op.geometry) Object.assign(m, geometryFields(String(componentKind(m)), op.geometry, m, frame));

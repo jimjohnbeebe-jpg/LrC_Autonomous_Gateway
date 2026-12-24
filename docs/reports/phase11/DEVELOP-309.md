@@ -1,0 +1,81 @@
+---
+report: DEVELOP-309
+phase: "11"
+status: template
+authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, 2026-12-24. Jim: runs it (Observed)."
+date: 2026-12-24
+---
+
+# Lens Blur, spots, Point Color, Guided Upright, ranges, AI masks and settings (issue #309 group 2)
+
+## Purpose
+
+The tools of issue #309 group 2, built against Automaat/lightroom-mcp `c1cda03` (v0.32.0) in three PRs. The question: does Lightroom do and read back what each tool says it did?
+
+It also settles one rule 03 exception. The key names `UprightFourSegments_1`, `_2` and `_3` are in no live dump of ours; Jim allowed them as [unverified] candidates, to be written and read back here before anything merges, and the tool to be fixed or dropped if they are wrong [stated: Jim, 2026-12-24, option A, relayed by the session "Upstream 2026-12 handover"; `engine\src\params\upright.ts` header].
+
+**Go rule** (PHASES.md has none for an issue check; proposed [inference]): **go** when the check says WORKED, that is every step YES, the answer y and put back YES. **No-go** for the tool whose step says NO, until it is fixed or taken out.
+
+## Harness
+
+`npm run develop-panels:check` (`engine\src\devtools\develop-panels-check-cli.ts`; its steps in `develop-panels-check.ts`, its measuring in `develop-panels-chart.ts`; `call`, `step` and `verdict` from `library-check.ts`). It calls the engine's tools by name with their own argument schemas. It needs all three PRs in one build: a tool that is not there makes its step NO. Results and renders go to `%TEMP%\LrC-AVG\develop-panels-check\run-<time>\`. Jim answers in the PowerShell window, as for `npm run library:check`.
+
+What it does, in order:
+
+1. Refuses a catalog that `npm run catalog:throwaway` did not mark (unless `-- --i-know`), and a plugin without these commands.
+2. Imports copies of `fixtures\20260906-_OZ80005.NEF` (hills) and `fixtures\20260907-_OZ80093.NEF` (rocks), and a chart it draws: two lines that should be vertical and two that should be horizontal, each leaning 2 to 7.5 degrees. Makes one virtual copy of the chart.
+3. **Spots (Jim's one task):** no tool can make a spot, so Jim clicks two Heal spots on the rocks. Then: listed and compared with the stored ones, one faded to half, a wrong id and an unconfirmed delete refused, one deleted.
+4. **Lens Blur** on the hills: on with every slider and a focus range, each of the five bokeh shapes, off, and put back from the snapshot. The render must change, and come back.
+5. **Point Color** on the hills: a swatch added, changed, a second added, the first deleted, all cleared.
+6. **Ranges** of a raw and a JPEG.
+7. **Guided Upright** on the chart: four guides, off, two guides, and four guides on the cropped virtual copy. The lines are measured in the render and must come out within 0.4 degrees of straight; the keys are read back.
+8. **AI masks:** Sky on two photos in one call (both skies darker), Snow where there is none (taken out again), the AI update.
+9. **One mask part hidden and shown** in a session on the rocks, measured in the render; a Point Color swatch on that mask; the session reverted.
+10. **Summary and export** of the Develop settings, with exposures it set itself.
+11. Puts back: removes its photos from the catalog and deletes their folder. The renders and results stay.
+
+## Pre-run findings (Claude Code)
+
+- The steps were not run against Lightroom. Tested without it: the lean of each drawn line is measured to about half a degree, also in a crop and after JPEG, and no step can pass when every tool fails [handle: `npx vitest run tests/develop-panels-check.test.ts` in `engine\`, 2026-12-24, 4 passed].
+- Before this check, all behaviour of the new tools in Lightroom is [unverified].
+- Not covered: guides on a photo cropped at an angle, turned or mirrored; an AI mask that is really out of date; an AI mask still computing when the time is up; Lens Blur's own depth map from a phone; spots of type Remove or Clone; other Lightroom releases.
+- Expected as information, not as a pass or fail: which end of Lens Blur's focus range is near the camera (`detail_kept_pct`), what each bokeh shape stores, and which slider ranges differ from ours (`differ`).
+
+## Steps for Jim
+
+1. Quit Claude Desktop (tray icon > Quit). Use a separate PowerShell 7 window, not the terminal inside Claude.
+2. In Lightroom Classic: File > Open Catalog, `D:\LrC-AVG-Checks-16\LrC-AVG-Checks-16.lrcat`. Lightroom restarts, which also loads the new plugin: no Reload Plug-in is needed.
+3. In PowerShell:
+   ```powershell
+   Set-Location D:\Developer\LrC_Autonomous_Gateway
+   npm run develop-panels:check
+   ```
+4. Do not click in Lightroom until the question comes. Do what it says (two clicks with the Heal tool), then type y and press Enter.
+5. Leave Lightroom alone until the window says "Develop panels check: WORKED" (or FAILED).
+6. In Lightroom: File > Open Recent, your normal catalog. Start Claude Desktop again and say "done".
+
+### If something goes wrong
+
+- If it says "older LrC-AVG plugin": File > Plug-in Manager, LrC-AVG, Reload Plug-in, then step 3 again.
+- If it says "is not marked as a throwaway catalog": do step 2 again, then step 3.
+- If Lightroom asks whether to remove the photos: click Remove.
+- If Lightroom shows a message about AI settings: click OK.
+- If it says "put back: NO": do what the line under it says.
+
+## Observed (Jim)
+
+## Numbers
+
+| Field | Value | Source |
+|---|---|---|
+| Steps YES | | `steps` |
+| `UprightFourSegments_1` to `_3` read back | | step "four guides", `keys` |
+| Lean of the four lines before and after | | step "four guides", `start`, `now` |
+| Which end of the focus range is near | | step "lr_set_lens_blur on", `detail_kept_pct` |
+| What each bokeh shape stores | | step "each bokeh shape" |
+| Slider ranges that differ from ours | | step "lr_get_develop_range", `differ` |
+| A hidden part, brightness of the hole | | step "hides one part" |
+
+## Verdict
+
+## Consequences / open questions

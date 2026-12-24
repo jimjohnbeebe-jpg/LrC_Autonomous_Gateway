@@ -11,11 +11,13 @@ export const PREFIX = "AVG library check";
 /** The metadata preset Jim makes once by hand: a plugin cannot make one. */
 export const PRESET = "AVG check";
 
-type Json = Record<string, unknown>;
+export type Json = Record<string, unknown>;
 export type Step = { step: string; ok: boolean; ms: number; detail: unknown };
 /** `one` and `two` are masters (a raw, a JPEG), `copy` a virtual copy of `one`. */
 export type Photos = { one: string; two: string; copy: string; names: [string, string]; files: [string, string] };
-export type Check = { tools: Tools; photos: Photos; run: string; catalogPath: string; say: (l: string) => void; ask: (q: string) => Promise<string>; steps: Step[]; answers: string[] };
+/** What `step` needs (develop-panels-check.ts too). */
+export type StepLog = { tools: Tools; say: (l: string) => void; steps: Step[] };
+export type Check = StepLog & { photos: Photos; run: string; catalogPath: string; ask: (q: string) => Promise<string>; answers: string[] };
 
 /** A tool's answer, or `{ code, details }` when it refused. */
 export async function call(tools: Tools, name: string, args: Json): Promise<Json> {
@@ -34,7 +36,7 @@ const first = (j: Json): Json => list(j, "photos")[0] ?? {};
 const is = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 /** One step: `fn` answers what it saw, by name, and which of it is as it should be. */
-async function step(c: Check, name: string, fn: () => Promise<{ checks: Record<string, boolean>; detail: unknown }>): Promise<void> {
+export async function step(c: StepLog, name: string, fn: () => Promise<{ checks: Record<string, boolean>; detail: unknown }>): Promise<void> {
   c.say(`${name} ...`);
   const start = performance.now();
   const r = await fn().catch((err: unknown) => ({ checks: { "ran to its end": false }, detail: String(err) }));

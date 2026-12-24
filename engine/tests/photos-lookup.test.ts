@@ -178,6 +178,7 @@ describe("lr_search_photos file_names", () => {
     expect(offsets).toEqual([0, 500, 1000]);
     await expect(readEvery(async (o, l) => ({ count: o === 0 ? 1100 : 1099, photos: all.slice(o, o + l) }))).rejects.toMatchObject({ code: "SEARCH_INCOMPLETE" });
     await expect(readEvery(async () => ({ count: 10_001, photos: [] }))).rejects.toMatchObject({ code: "TOO_MANY_MATCHES" });
+    await expect(readEvery(async () => ({ count: 2, photos: [{ uuid: "A", filename: "a.NEF" }, { uuid: "B" }] }))).rejects.toMatchObject({ code: "SEARCH_INCOMPLETE" });
     expect(await readEvery(async () => ({ count: 0, photos: [] }))).toEqual([]);
   });
 

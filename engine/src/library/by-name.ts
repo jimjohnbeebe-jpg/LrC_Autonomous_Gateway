@@ -34,7 +34,8 @@ export async function readEvery<P extends Named>(page: ReadPage<P>): Promise<P[]
     }
     if (count !== Infinity && r.count !== count) break;
     count = r.count;
-    for (const p of r.photos) if (p.uuid !== undefined) found.set(p.uuid, p);
+    // A photo whose name was not read counts as not read: it could be the one asked for, or a second one.
+    for (const p of r.photos) if (p.uuid !== undefined && p.filename !== undefined) found.set(p.uuid, p);
   }
   if (found.size !== count) throw new ToolError("SEARCH_INCOMPLETE", `Lightroom found ${count} photos but only ${found.size} could be read (the catalog may have changed meanwhile), so no name can be called missing. Try again.`, true);
   return [...found.values()];

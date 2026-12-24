@@ -86,9 +86,10 @@ local function snapshot(catalog, photo, partial)
     return fields, nil, partial
 end
 
+-- What differs; every field of `before`, empty ones too, when `after` is nil.
 local function changes(before, after)
     local keys, seen, out = {}, {}, {}
-    for _, t in ipairs({ before, after }) do
+    for _, t in ipairs({ before, after or {} }) do
         for k in pairs(t) do
             if not seen[k] then
                 seen[k] = true
@@ -98,10 +99,10 @@ local function changes(before, after)
     end
     table.sort(keys)
     for _, k in ipairs(keys) do
-        local a, b = before[k], after[k]
+        local a, b = before[k], after and after[k]
         if a == nil then a = "" end
         if b == nil then b = "" end
-        if not same(a, b) then out[#out + 1] = { field = k, before = a, after = b } end
+        if not after or not same(a, b) then out[#out + 1] = { field = k, before = a, after = b } end
     end
     return out
 end
@@ -129,7 +130,7 @@ function MetadataPresets.apply(payload)
     -- A read-back that fell back on its own cannot be compared: every other field would read as emptied.
     if after and afterPartial and not partial then after, afterErr = nil, "the all-fields read failed after the write" end
     -- With no read-back, `changes` carries every value held before (after = ""), so none is lost.
-    return { uuid = d.uuid, filename = d.filename, changes = changes(before, after or {}), partial = partial or nil,
+    return { uuid = d.uuid, filename = d.filename, changes = changes(before, after), partial = partial or nil,
         write_error = (not ok) and tostring(writeErr) or nil, after_error = (not after) and tostring(afterErr) or nil }
 end
 

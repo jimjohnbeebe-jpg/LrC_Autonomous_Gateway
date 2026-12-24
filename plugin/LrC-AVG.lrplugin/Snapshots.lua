@@ -9,7 +9,7 @@
 --     snapshotID deleted 10 of 10 on LrC 15.6 and 0 of 10 on 16.1, raising nothing [handle: docs\reports\phase11\
 --     DEVELOP-PARITY.md, runs 2 and 3]; upstream passes id_global, with the photo active in Develop [upstream claim:
 --     HandlerSnapshots.lua delete]. So three ways are tried in turn until the snapshot is gone: id_global, snapshotID,
---     then upstream's. Which one 16.1 takes is [unverified]; the log names it.
+--     then upstream's, the one 16.1 takes [handle: the same report, run 4].
 --   apply_snapshot { ..., restore_view = true }: Develop.applySnapshot on the photo made active in Develop, then the
 --     module, the sources and the selection put back (DevelopSession.withPhoto); without restore_view it is
 --     Develop.applySnapshot as the session uses it (Lightroom stays in Develop).

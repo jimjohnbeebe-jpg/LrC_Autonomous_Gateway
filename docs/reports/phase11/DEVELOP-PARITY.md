@@ -128,8 +128,18 @@ Recorded by Claude Code from the results file; Jim ran it on two photos of the n
 - **Put back: YES**, both photos equal to the start at the first comparison; the selection as it was; Jim's answers y, y, y.
 - **`lr_delete_snapshot`: 0 of 10.** Lightroom still listed each one 5 s after `deleteDevelopSnapshot(snapshotID)`, which raised nothing. The same call deleted 10 of 10 in run 2 on 15.6. The ten "AVG ..." snapshots of 2026-12-23 are left on the two photos.
 - **Auto on the second photo: "failed"**, "the settings did not settle within 8 s", although eight settings had changed. Auto White Balance was then not tried on it.
-- **Fixes in PR #310, not yet seen in Lightroom [unverified]:** the snapshot is deleted by `id_global` first, as upstream does; Auto has 20 s to settle once something has changed.
+- **Fixes in PR #310:** the snapshot is deleted by `id_global` first, as upstream does; Auto has 20 s to settle once something has changed. Seen working in run 4.
 
+
+### Run 4, 2026-12-23, LrC 16.1: the run 3 failures, WORKED
+
+Run by Claude Code through the lr_* tools of the installed engine, plugin at `11288e9` (PR #310), after Jim reopened his catalog [stated: Jim, 2026-12-23, "open"], on a virtual copy of each of run 3's photos [handle: `docs\reports\phase11\DEVELOP-PARITY\run4\bridge-log-excerpt.txt`].
+
+- **Auto Tone and white balance: applied on both**, the one that failed in run 3 included (7.9 s and 10.0 s).
+- **`lr_reset`: reset, then unchanged** when called again on the same copy.
+- **`lr_delete_snapshot`: 14 of 14**, the ten that run 3 left included. `id_global` and `snapshotID` did nothing with the photo not open in Develop; `id_global` with the photo active in Develop, upstream's way, deleted it each time. The two ways that do nothing cost about 4 s per snapshot.
+- A virtual copy lists its master's snapshots, and a snapshot taken on a copy stays on the master once the copy is removed: "AVG pre-set 17372d" and "AVG pre-set d9e524" of `develop-catalog:check` are left on `20260110-_Z8A0173.NEF`.
+- **`lr_remove_photos`** on the two copies: removed in "folders", and the photo selected before was selected at the next read.
 
 ## Numbers
 

@@ -123,7 +123,7 @@ Recorded by Claude Code from the results file; run by Jim [stated: Jim, 2026-12-
 - **`lr_remove_photos`: the three copies removed through the photo's own folder** (`source` "folders", issue #286), 5.7 s for the command. So a folder works as the active source on Windows.
 - Settings by key, the undo and the put-back: as expected. The photo's settings equal to the start.
 - **The selection read back 0.7 s after the removal was one photo, but not the one selected at the start.** Jim's answer 1, given later, was y (his photo selected). Whether the selection landed late or was dropped is not known.
-- **Fix in PR #310, not yet seen in Lightroom [unverified]:** after a source switch the selection is made again until it holds.
+- **Fix in PR #310:** after a source switch the selection is made again until it holds. Seen working once, on 2026-12-23 [handle: `docs\reports\phase11\DEVELOP-PARITY.md`, run 4].
 
 
 ## Numbers

@@ -1,0 +1,153 @@
+2026-12-23 20:43:00.521 INFO  bridge: list_collections 48a10058-f386-41e3-9092-c39830050c93
+2026-12-23 20:43:33.613 INFO  bridge: receive: closed
+2026-12-23 20:43:33.613 INFO  stall-diag: rebind receive (closed, generation 3)
+2026-12-23 20:43:33.723 WARN  stall-diag: stall 6424 ms after idle
+2026-12-23 20:43:34.180 INFO  bridge: receive: engine connected
+2026-12-23 20:43:34.569 INFO  bridge: send: engine connected
+2026-12-23 20:43:34.570 INFO  bridge: hello 9b9b5595-d986-4ea6-bdff-b00ea94422d4
+2026-12-23 20:43:34.570 INFO  bridge: hud_deck adc2e1b2-0a3b-417d-a31e-ec915bea3fce
+2026-12-23 20:43:34.571 INFO  hud: Deck not connected
+2026-12-23 20:43:38.439 INFO  bridge: send: closed
+2026-12-23 20:43:39.086 INFO  bridge: receive: closed
+2026-12-23 20:43:39.273 INFO  plugin: Lightroom is quitting
+2026-12-23 20:43:39.274 INFO  bridge: stopped (plugin disabled or Lightroom quitting)
+2026-12-23 20:43:39.274 INFO  bridge: sockets closed (task ended)
+2026-12-23 20:43:44.275 INFO  bridge: starting generation 1 (receive 8765, send 8766)
+2026-12-23 20:43:58.610 INFO  bridge: token written to C:\Users\jimbe\.lrc-avg\bridge_token
+2026-12-23 20:43:59.165 INFO  bridge: ports 8765/8766 written to C:\Users\jimbe\.lrc-avg\bridge_ports.json
+2026-12-23 20:43:59.165 INFO  bridge: listening (generation 1)
+2026-12-23 20:43:59.166 INFO  stall-diag: on
+2026-12-23 20:43:59.587 INFO  stall-diag: tend 421 ms
+2026-12-23 20:44:11.086 INFO  bridge: receive: engine connected
+2026-12-23 20:44:11.597 INFO  bridge: send: engine connected
+2026-12-23 20:44:11.598 INFO  bridge: hello 0d8dad9c-3839-4d26-8a02-b43fb1cd428e
+2026-12-23 20:44:11.599 INFO  bridge: hud_deck 69bfbaec-5d78-4456-8c3f-134b2a8b1695
+2026-12-23 20:44:11.599 INFO  hud: Deck not connected
+2026-12-23 20:44:11.599 INFO  bridge: get_selection 4043737f-57d5-4907-b234-2a40018f8cda
+2026-12-23 20:44:11.600 INFO  bridge: get_metadata 819f695a-57a1-4fa9-abe8-aca4a5d53f6a
+2026-12-23 20:44:11.622 INFO  bridge: get_metadata ff608dae-5223-4fcb-882a-8b7c83a7eead
+2026-12-23 20:44:13.484 INFO  bridge: copy_photo 7de39642-8544-4420-8236-473ac7604024
+2026-12-23 20:44:14.782 INFO  copy_photo: 995935D6-F379-4DDE-A8DC-737465C4A52E copied ()
+2026-12-23 20:44:14.794 INFO  bridge: copy_photo 1d15363c-d0d5-4256-8039-40eff00da984
+2026-12-23 20:44:15.172 INFO  copy_photo: 4C1ADCA6-1BC5-442D-B5AE-4B2CCD7BCE67 copied ()
+2026-12-23 20:44:19.601 INFO  bridge: get_settings ce77dc14-2294-4c8a-a85e-34fcd16fe170
+2026-12-23 20:44:19.607 INFO  bridge: apply_auto 5498485a-6f90-4a17-a7b4-43ccc209038b
+2026-12-23 20:44:19.998 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 20:44:21.831 WARN  stall-diag: stall 2157 ms after idle
+2026-12-23 20:44:27.500 INFO  apply_auto: 43B539DE-5DA7-405B-945B-57AF7034DABF applied ()
+2026-12-23 20:44:27.985 INFO  bridge: get_settings 6bb6ebd2-1cdc-4a61-8850-19979ad57517
+2026-12-23 20:44:28.009 INFO  bridge: apply_auto b918c14c-75a4-4938-95c3-2008bcd75c68
+2026-12-23 20:44:28.164 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 20:44:30.435 WARN  stall-diag: stall 2231 ms after idle
+2026-12-23 20:44:38.027 INFO  apply_auto: 667D0E7D-EC55-4796-8C46-906E2CB60913 applied ()
+2026-12-23 20:44:38.436 INFO  bridge: get_settings 8a48e938-d507-4fc0-9618-758cdce98c10
+2026-12-23 20:44:38.457 INFO  bridge: reset_develop 2fac8f95-9fca-4928-9072-4858e31ee718
+2026-12-23 20:44:38.650 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 20:44:40.019 WARN  stall-diag: stall 1353 ms after idle
+2026-12-23 20:44:42.861 INFO  reset_develop: 43B539DE-5DA7-405B-945B-57AF7034DABF reset ()
+2026-12-23 20:44:43.123 INFO  bridge: get_settings 9ff4d001-61e7-427b-9fdf-f4e3b9b59110
+2026-12-23 20:44:47.154 INFO  bridge: reset_develop f3369019-0486-44ae-8954-0fcbed845a75
+2026-12-23 20:44:47.326 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 20:44:48.383 WARN  stall-diag: stall 1217 ms after idle
+2026-12-23 20:44:54.423 INFO  reset_develop: 43B539DE-5DA7-405B-945B-57AF7034DABF unchanged ()
+2026-12-23 20:44:54.773 INFO  bridge: get_selection 67e9e063-2248-436f-a6a8-74e296cea717
+2026-12-23 20:44:54.773 INFO  bridge: list_snapshots dbd08110-4f1a-4886-b02e-0c568f3fc890
+2026-12-23 20:45:04.774 INFO  bridge: list_snapshots 461f9b0c-6dcf-46f5-a7b4-b49a3ef62325
+2026-12-23 20:45:04.927 INFO  bridge: delete_snapshot 2ff8870f-bf6c-48f6-b6de-eb436a87c2e4
+2026-12-23 20:45:06.999 INFO  delete_snapshot: by id_global: still listed
+2026-12-23 20:45:09.072 INFO  delete_snapshot: by snapshotID: still listed
+2026-12-23 20:45:09.226 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 20:45:09.560 INFO  delete_snapshot: by id_global in Develop: gone
+2026-12-23 20:45:10.284 INFO  bridge: list_snapshots 3293a877-6ff3-4319-bda0-6f80394a01d0
+2026-12-23 20:45:10.285 INFO  bridge: list_snapshots bbdf7efe-d91b-4552-bb66-8dd20cca6cde
+2026-12-23 20:45:10.308 WARN  stall-diag: stall 1083 ms after idle
+2026-12-23 20:45:46.298 INFO  bridge: list_snapshots 322ad28f-0c61-4b80-9d4d-e4bc801d8038
+2026-12-23 20:45:46.454 INFO  bridge: delete_snapshot e7684226-22d8-4119-b419-2da2e3c542e9
+2026-12-23 20:45:48.525 INFO  delete_snapshot: by id_global: still listed
+2026-12-23 20:45:50.599 INFO  delete_snapshot: by snapshotID: still listed
+2026-12-23 20:45:50.759 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 20:45:51.208 INFO  delete_snapshot: by id_global in Develop: gone
+2026-12-23 20:45:51.960 INFO  bridge: list_snapshots 94554338-c3bf-4158-9f94-50b1f3a5b5ce
+2026-12-23 20:45:51.970 WARN  stall-diag: stall 1357 ms after idle
+2026-12-23 20:45:52.264 INFO  bridge: delete_snapshot 1bb368be-9c1f-49c6-a347-d7e890965f83
+2026-12-23 20:45:54.357 INFO  delete_snapshot: by id_global: still listed
+2026-12-23 20:45:56.430 INFO  delete_snapshot: by snapshotID: still listed
+2026-12-23 20:45:56.587 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 20:45:57.005 INFO  delete_snapshot: by id_global in Develop: gone
+2026-12-23 20:45:57.748 INFO  bridge: list_snapshots 85810c5e-11ba-4907-99b0-24f8df4db51e
+2026-12-23 20:45:57.759 WARN  stall-diag: stall 1192 ms after idle
+2026-12-23 20:45:58.054 INFO  bridge: delete_snapshot c96e73b0-fca5-4c41-ac22-bf13307686f7
+2026-12-23 20:46:00.187 INFO  delete_snapshot: by id_global: still listed
+2026-12-23 20:46:02.262 INFO  delete_snapshot: by snapshotID: still listed
+2026-12-23 20:46:02.421 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 20:46:02.846 INFO  delete_snapshot: by id_global in Develop: gone
+2026-12-23 20:46:03.525 INFO  bridge: list_snapshots 4b97a214-9483-4fce-9f88-3de369b44deb
+2026-12-23 20:46:03.550 WARN  stall-diag: stall 1183 ms after idle
+2026-12-23 20:46:03.843 INFO  bridge: delete_snapshot 4ec04e56-ba0c-4e41-bb5a-a754c1bc130a
+2026-12-23 20:46:05.955 INFO  delete_snapshot: by id_global: still listed
+2026-12-23 20:46:08.030 INFO  delete_snapshot: by snapshotID: still listed
+2026-12-23 20:46:08.186 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 20:46:08.602 INFO  delete_snapshot: by id_global in Develop: gone
+2026-12-23 20:46:09.296 INFO  bridge: list_snapshots 93559cf5-e3e7-4197-a814-7378e383f69a
+2026-12-23 20:46:09.330 WARN  stall-diag: stall 1178 ms after idle
+2026-12-23 20:46:09.631 INFO  bridge: delete_snapshot 2eeb6ee7-2e34-4250-b272-d17451d0b549
+2026-12-23 20:46:11.719 INFO  delete_snapshot: by id_global: still listed
+2026-12-23 20:46:13.790 INFO  delete_snapshot: by snapshotID: still listed
+2026-12-23 20:46:13.949 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 20:46:14.388 INFO  delete_snapshot: by id_global in Develop: gone
+2026-12-23 20:46:15.100 INFO  bridge: list_snapshots ae06fd96-4b77-472b-a090-75cf5143bd9f
+2026-12-23 20:46:15.135 WARN  stall-diag: stall 1209 ms after idle
+2026-12-23 20:46:15.424 INFO  bridge: delete_snapshot 03e781d9-2608-4d93-87da-68b5c2961cc9
+2026-12-23 20:46:17.520 INFO  delete_snapshot: by id_global: still listed
+2026-12-23 20:46:19.599 INFO  delete_snapshot: by snapshotID: still listed
+2026-12-23 20:46:19.760 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 20:46:20.195 INFO  delete_snapshot: by id_global in Develop: gone
+2026-12-23 20:46:20.921 INFO  bridge: list_snapshots 69584d3f-6701-45f3-b9d4-2451ba338457
+2026-12-23 20:46:20.938 WARN  stall-diag: stall 1233 ms after idle
+2026-12-23 20:46:21.230 INFO  bridge: delete_snapshot e2888eb2-0bf8-41ac-a2ae-4c0c86232db0
+2026-12-23 20:46:23.335 INFO  delete_snapshot: by id_global: still listed
+2026-12-23 20:46:25.414 INFO  delete_snapshot: by snapshotID: still listed
+2026-12-23 20:46:25.574 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 20:46:26.003 INFO  delete_snapshot: by id_global in Develop: gone
+2026-12-23 20:46:26.725 INFO  bridge: list_snapshots 36037b7a-7baa-451d-84f2-bac5c039664e
+2026-12-23 20:46:26.751 WARN  stall-diag: stall 1232 ms after idle
+2026-12-23 20:46:27.046 INFO  bridge: delete_snapshot 1be916dc-1043-496e-98c9-bd6f946e9f11
+2026-12-23 20:46:29.147 INFO  delete_snapshot: by id_global: still listed
+2026-12-23 20:46:31.222 INFO  delete_snapshot: by snapshotID: still listed
+2026-12-23 20:46:31.382 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 20:46:31.923 INFO  delete_snapshot: by id_global in Develop: gone
+2026-12-23 20:46:32.576 INFO  bridge: list_snapshots 10f2c2db-3962-4605-811d-96aff97a7317
+2026-12-23 20:46:33.248 WARN  stall-diag: stall 1921 ms after idle
+2026-12-23 20:46:33.377 INFO  bridge: delete_snapshot 42d6298c-fca1-4458-959d-1afd7ee5aee7
+2026-12-23 20:46:35.474 INFO  delete_snapshot: by id_global: still listed
+2026-12-23 20:46:37.539 INFO  delete_snapshot: by snapshotID: still listed
+2026-12-23 20:46:37.720 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 20:46:38.064 INFO  delete_snapshot: by id_global in Develop: gone
+2026-12-23 20:46:38.755 INFO  bridge: list_snapshots 60273094-8938-4441-8765-7ff33f0f592b
+2026-12-23 20:46:38.789 WARN  stall-diag: stall 1223 ms after idle
+2026-12-23 20:46:38.944 INFO  bridge: delete_snapshot a2af43c7-963f-4cfa-bcfe-756dac9f9e8e
+2026-12-23 20:46:41.024 INFO  delete_snapshot: by id_global: still listed
+2026-12-23 20:46:43.091 INFO  delete_snapshot: by snapshotID: still listed
+2026-12-23 20:46:43.266 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 20:46:43.458 INFO  delete_snapshot: by id_global in Develop: gone
+2026-12-23 20:46:44.035 INFO  bridge: list_snapshots 0d929f49-1502-4a66-883c-2427ebdbbcda
+2026-12-23 20:46:44.224 INFO  bridge: delete_snapshot 0f8c702e-99dd-4fbf-bb42-66bd2d6b008a
+2026-12-23 20:46:46.315 INFO  delete_snapshot: by id_global: still listed
+2026-12-23 20:46:48.388 INFO  delete_snapshot: by snapshotID: still listed
+2026-12-23 20:46:48.552 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 20:46:48.760 INFO  delete_snapshot: by id_global in Develop: gone
+2026-12-23 20:46:49.309 INFO  bridge: list_snapshots 1a60df56-8114-486b-ad77-b24350281801
+2026-12-23 20:46:49.492 INFO  bridge: delete_snapshot ff5d66dd-699c-40f4-bd25-1d3a8785aba4
+2026-12-23 20:46:51.573 INFO  delete_snapshot: by id_global: still listed
+2026-12-23 20:46:53.645 INFO  delete_snapshot: by snapshotID: still listed
+2026-12-23 20:46:53.808 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 20:46:53.941 INFO  delete_snapshot: by id_global in Develop: gone
+2026-12-23 20:46:54.507 INFO  bridge: list_snapshots 90af7a63-719a-4307-9f23-061544b04498
+2026-12-23 20:46:54.678 INFO  bridge: delete_snapshot bb218615-348c-4d68-b689-30ee08f8a43d
+2026-12-23 20:46:56.745 INFO  delete_snapshot: by id_global: still listed
+2026-12-23 20:46:59.038 INFO  delete_snapshot: by snapshotID: still listed
+2026-12-23 20:46:59.233 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 20:46:59.411 INFO  delete_snapshot: by id_global in Develop: gone
+2026-12-23 20:47:00.048 INFO  bridge: remove_photos 9201c260-d04a-4b37-8508-f5398e5aa5e0
+2026-12-23 20:47:05.981 INFO  remove_photos: removed in folders, 2 removed, 0 not, 0 missing ()
+2026-12-23 20:47:06.024 INFO  bridge: get_selection a6955bd6-7d6c-4ff4-b02c-6d6956ca5247

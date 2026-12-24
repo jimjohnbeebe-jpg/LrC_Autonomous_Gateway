@@ -17,6 +17,7 @@ local CollectionTree = require 'CollectionTree'
 local Copies = require 'Copies'
 local Denoise = require 'Denoise'
 local Develop = require 'Develop'
+local DevelopRange = require 'DevelopRange'
 local DevelopTools = require 'DevelopTools'
 local Folders = require 'Folders'
 local Hud = require 'Hud'
@@ -85,6 +86,7 @@ function Dispatch.handlers(hello)
         set_process_version = DevelopTools.setProcessVersion,
         set_develop_settings = DevelopTools.setSettings,
         undo_last_step = DevelopTools.undoLastStep,
+        get_develop_range = DevelopRange.get,
         remove_photos = Remove.photos,
         list_snapshots = Snapshots.list,
         delete_snapshot = Snapshots.delete,

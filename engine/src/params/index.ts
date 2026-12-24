@@ -40,6 +40,7 @@ export type { CanonicalSettings, CanonicalValue, FromSdkResult, ReadbackMismatch
 export { companionsBack, type CompanionsBack } from "./put-back.js";
 export { SdkKeyMap, UnknownSdkKeyError } from "./sdk-keys.js";
 export { RESET_UNNAMED_KEYS, resetKept } from "./reset-check.js";
+export { rangeParams, type RangeParam } from "./develop-range.js";
 export { sdkPassthrough, type Passthrough } from "./sdk-passthrough.js";
 export {
   AS_SHOT_WHITE_BALANCE,

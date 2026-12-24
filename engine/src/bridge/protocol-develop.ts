@@ -46,6 +46,11 @@ export const DEVELOP_RESULTS = {
   // Decisions D1-D3 of epic #207 (DevelopTools.lua setSettings, undoLastStep; Remove.lua).
   set_develop_settings: z.object({ ...developAnswer, status: z.enum(["set", "skipped", "failed"]) }),
   undo_last_step: z.object({ undone: z.boolean(), can_undo: z.boolean() }),
+  // Issue #309 (DevelopRange.lua): per slider asked for, Lightroom's range and value, or why it has none.
+  get_develop_range: z.object({
+    uuid: z.string(),
+    ranges: z.array(z.object({ name: z.string(), parameter: z.string().optional(), min: z.number().optional(), max: z.number().optional(), value: z.number().optional(), error: z.string().optional() })),
+  }),
   remove_photos: z.object({
     status: z.enum(["removed", "failed"]),
     reason: z.string().optional(),

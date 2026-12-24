@@ -125,6 +125,8 @@ describe("mcp server", () => {
       "lr_set_iptc",
       "lr_set_keywords",
       "lr_set_process_version",
+      "lr_get_develop_range",
+      "lr_update_ai_settings",
       "lr_set_rating",
       "lr_set_regions",
       "lr_step",

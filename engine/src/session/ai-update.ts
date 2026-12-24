@@ -66,9 +66,9 @@
 import { randomUUID } from "node:crypto";
 import type { AiTrace } from "../log/index.js";
 import { ToolError, toToolError } from "../mcp/errors.js";
-import { aiError, aiWatch, computed } from "../params/index.js";
+import { aiError, computed } from "../params/index.js";
 import type { AiJob } from "./ai-masks.js";
-import { look, ownUpdate, probe } from "./ai-reads.js";
+import { look, ownUpdate, probe, requestAiUpdate } from "./ai-reads.js";
 import { aiTimings, type AiTimings } from "./ai-timings.js";
 import { newTrace, noteProbe, noteRead } from "./ai-trace.js";
 import { ABANDONED, decide, elapsedNote, judge, type Update, type Watch } from "./ai-verdict.js";
@@ -91,7 +91,7 @@ const STOPS = ["BRIDGE_DISCONNECTED", "TARGET_CHANGED", "SESSION_ENDED"];
 /** update_ai_settings; null once it is under way (or may be: no answer in time), else what ended it. */
 async function send(ctx: SessionContext, s: Session, job: AiJob, T: AiTimings, token: string, trace: AiTrace): Promise<Update | null> {
   try {
-    const res = await bridge(s, job.t, () => ctx.deps.client.request("update_ai_settings", { photo_uuid: job.t.uuid, request_id: token, watch: aiWatch([job.id]) }, { timeoutMs: T.replyMs }));
+    const res = await bridge(s, job.t, () => requestAiUpdate(ctx, job.t.uuid, [job.id], token, T.replyMs));
     trace.sent = res.state ?? res.status ?? "answered";
     if (res.state === "abandoned") return { kind: "dialog", why: ABANDONED, dialog_ms: 0 };
     return res.state === "failed" ? { kind: "failed", why: "update_ai_settings: the update failed", fallback: true } : null;

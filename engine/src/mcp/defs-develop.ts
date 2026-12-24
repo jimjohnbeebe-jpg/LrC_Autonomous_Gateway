@@ -8,7 +8,8 @@
 
 import { z } from "zod";
 import { TIMED, type ToolDef } from "./defs-shared.js";
-import { deleteEmptyMasks, setDevelopSettings, undoLastStep } from "./tools-develop.js";
+import { deleteEmptyMasks, setDevelopSettings, undoLastStep, updateAiSettings } from "./tools-develop.js";
+import { getDevelopRange } from "./tools-develop-range.js";
 import { removePhotos } from "./tools-remove.js";
 
 const distinct = (list: readonly unknown[]): boolean => new Set(list).size === list.length;
@@ -48,6 +49,11 @@ const sdkSettingsArgs = z.object({
     .describe('Lightroom SDK key -> the value to set, absolute (e.g. {"Exposure2012": 0.5, "LensManualDistortionAmount": 10}); a point curve as [x0, y0, x1, y1, ...]'),
 });
 const undoArgs = z.object({ confirm: z.literal(true).describe("must be true: the user agreed to undo whatever Lightroom's last step is") });
+const rangeArgs = z.object({
+  uuid: z.string().min(1).optional().describe("the photo's uuid; omitted, the selected photo"),
+  params: z.array(z.string().min(1)).min(1).refine(distinct, "params must differ").optional().describe("slider names as lr_step takes them (exposure, temperature, hsl.orange.sat); omitted, every numeric one"),
+});
+const updateAiArgs = z.object({ uuids: uuids(100) });
 const removeArgs = z.object({ uuids: uuids(100), confirm: z.literal(true).describe("must be true: the user agreed to remove these photos from the catalog") });
 const copiesArgs = z.object({
   uuids: uuids(25),
@@ -192,6 +198,32 @@ export const DEVELOP_DEFS: ToolDef[] = [
     schema: undoArgs,
     annotations: DESTRUCTIVE,
     run: (tools, args) => tools.call(undoLastStep, args as z.infer<typeof undoArgs>),
+  },
+  // Issue #309; upstream's get_develop_range and update_ai_settings [upstream claim: Automaat/lightroom-mcp c1cda03, tool-contracts.ts].
+  {
+    name: "lr_get_develop_range",
+    title: "Get slider ranges from Lightroom",
+    description:
+      "Read Lightroom's own minimum, maximum and value of a photo's Develop sliders (selected photo, or `uuid`), beside this engine's ranges: " +
+      "`ours` and `differ` mark where they are not the same, `unknown` names sliders Lightroom gave no value for (such as B&W sliders on a colour photo). " +
+      "Changes nothing; Lightroom shows the photo in Develop meanwhile, then its module and selection are put back. Not while a session is open. " +
+      "Not yet tried in Lightroom.",
+    schema: rangeArgs,
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    run: (tools, args) => tools.call(getDevelopRange, args as z.infer<typeof rangeArgs>),
+  },
+  {
+    name: "lr_update_ai_settings",
+    title: "Update AI masks",
+    description:
+      "Have Lightroom recompute the AI masks of photos named by uuid, as Develop's Update AI Settings does (such as after copying settings between photos). " +
+      "Only AI masks are looked for and waited on; a photo with none is `nothing_to_do` (Denoise and other AI edits alone are not seen). Each photo gets a " +
+      "snapshot first. `status`: updated, not_found (a mask found nothing to mask), failed (`reason`) or pending (still computing when the time ran out: " +
+      "nothing more is written to that photo until it shows a result; call again later). Lightroom may show a dialog: tell the user to click OK. " +
+      `Not while a session is open. Not yet tried in Lightroom. ${TIMED}`,
+    schema: updateAiArgs,
+    annotations: DESTRUCTIVE,
+    run: (tools, args) => tools.call(updateAiSettings, args as z.infer<typeof updateAiArgs>),
   },
   {
     name: "lr_remove_photos",

@@ -149,6 +149,8 @@ export type CommandPayloads = {
   /** Plugin 0.12.0: on the selected photo, refused with target_mismatch unless it is target_uuid's; waits up to wait_seconds (1-15, default 12) for the mask after createNewMask; switches Lightroom to Develop. */
   create_ai_mask_dc: { target_uuid: string; subtype: string; wait_seconds?: number };
   probe_write_gate: Record<string, never>;
+  /** Issue #309 (DevelopRange.lua): Lightroom's range and value per slider; switches to Develop, then puts the view back. */
+  get_develop_range: { photo_uuid: string; params: Array<{ name: string; candidates: string[] }> };
   clear_pending_ai: { photo_uuid: string };
   /** Plugin 1.1.0 (Denoise.lua): AI Denoise at `amount` 1-100 on the photo with that uuid, after a snapshot named snapshot_name ("AVG …"); switches Lightroom to Develop and selects the photo, then puts both back. */
   apply_denoise: { photo_uuid: string; amount: number; snapshot_name: string };

@@ -3867,6 +3867,63 @@
     }
   },
   {
+    "name": "lr_get_develop_range",
+    "title": "Get slider ranges from Lightroom",
+    "description": "Read Lightroom's own minimum, maximum and value of a photo's Develop sliders (selected photo, or `uuid`), beside this engine's ranges: `ours` and `differ` mark where they are not the same, `unknown` names sliders Lightroom gave no value for (such as B&W sliders on a colour photo). Changes nothing; Lightroom shows the photo in Develop meanwhile, then its module and selection are put back. Not while a session is open. Not yet tried in Lightroom.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "description": "the photo's uuid; omitted, the selected photo",
+          "type": "string",
+          "minLength": 1
+        },
+        "params": {
+          "description": "slider names as lr_step takes them (exposure, temperature, hsl.orange.sat); omitted, every numeric one",
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_update_ai_settings",
+    "title": "Update AI masks",
+    "description": "Have Lightroom recompute the AI masks of photos named by uuid, as Develop's Update AI Settings does (such as after copying settings between photos). Only AI masks are looked for and waited on; a photo with none is `nothing_to_do` (Denoise and other AI edits alone are not seen). Each photo gets a snapshot first. `status`: updated, not_found (a mask found nothing to mask), failed (`reason`) or pending (still computing when the time ran out: nothing more is written to that photo until it shows a result; call again later). Lightroom may show a dialog: tell the user to click OK. Not while a session is open. Not yet tried in Lightroom. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuids": {
+          "minItems": 1,
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "the photos' uuids, 1-100 (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)"
+        }
+      },
+      "required": [
+        "uuids"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "lr_remove_photos",
     "title": "Remove photos from the catalog",
     "description": "Remove photos named by uuid (1-100) from the Lightroom catalog (Lightroom Classic 14.3 or later, else FEATURE_UNAVAILABLE). Their catalog edits and metadata are lost; the files stay on disk. Ask the user first and pass confirm: true. A master is refused unless every one of its virtual copies is named too (COPIES_NOT_INCLUDED, nothing removed). Lightroom shows the Library grid on the photos' folders (All Photographs if that fails; `source` says which) meanwhile, then its module, folder or collection and the surviving selection are put back; if Lightroom has not removed them within 10 s (it may be asking the user to confirm), `status` is failed and the grid stays on exactly those photos. Returns `removed`, `not_removed` and `missing` (uuids no photo has). Not while a session is open, and a photo a stopped session left open is refused. Variants copies the user did not pick can be removed this way after lr_end_session.",

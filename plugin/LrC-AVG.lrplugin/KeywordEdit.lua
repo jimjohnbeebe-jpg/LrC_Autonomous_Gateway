@@ -28,8 +28,8 @@
 --   returns false on refusal [handle: modules\LrKeyword.html, getSynonyms, setAttributes]. `expect` is the list the
 --   engine computed `synonyms` from: a list that differs now is refused (synonyms_changed). Lists compare as sets,
 --   case aside [upstream claim: Lightroom may store them in its own order]; nothing is written when `synonyms` is
---   already held. KeywordTree's cached paths hold no synonyms, so it is not dropped. Whether {} clears the list in
---   Lightroom is [unverified]; `after` shows it.
+--   already held. KeywordTree's cached paths hold no synonyms, so it is not dropped. {} clears the list
+--   [handle: docs\reports\phase11\LIBRARY-309.md, run of 2026-12-24, LrC 16.1]; `after` shows it.
 
 local LrApplication = import 'LrApplication'
 local LrTasks = import 'LrTasks'

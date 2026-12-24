@@ -28,7 +28,8 @@
 -- Automaat/lightroom-mcp@1040453 plugin/LightroomMCP.lrplugin/HandlerMetadata.lua:357-438]. Whether Lightroom
 -- keeps each as written is [unverified] until Jim's catalog:check; the read-back shows it.
 -- Issue #309 group 1: set_iptc also takes rightsUsageTerms, copyrightInfoUrl and creatorUrl; LrPhoto.html lists
--- them under getFormattedMetadata and setRawMetadata. Whether Lightroom keeps each as written is [unverified].
+-- them under getFormattedMetadata and setRawMetadata. Lightroom kept each as written
+--   [handle: docs\reports\phase11\LIBRARY-309.md, run of 2026-12-24, LrC 16.1].
 -- set_color_label { photo_uuid, label }: setRawMetadata("colorNameForLabel", "red" | ... | "none"), read
 --   back with getRawMetadata [handle: LrPhoto.html, setRawMetadata and getRawMetadata colorNameForLabel],
 --   written and read back as set_flag.

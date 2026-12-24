@@ -48,9 +48,9 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `get_photo_stats` | `lr_get_photo_stats`, `lr_get_metrics` | ours+ | 1-20 photos, sharpness included (#216) |
 | `set_gps` | `lr_set_gps` | have | |
 | `set_location` | `lr_set_iptc` | have | Sublocation, city, state, country, ISO country code (#218) |
-| `set_metadata` | `lr_set_iptc` | have | Title, caption, headline, creator, copyright, rights usage terms, copyright info URL, creator website, alt text and extended description (#309); in Lightroom [unverified] until `npm run library:check` |
-| `list_metadata_presets` | `lr_list_presets` | have | `kind: "metadata"` (#309); in Lightroom [unverified] until `npm run library:check` |
-| `apply_metadata_preset` | `lr_apply_metadata_preset` | have | `confirm: true`; answers each photo's fields that changed, before and after (#309); in Lightroom [unverified] until `npm run library:check` |
+| `set_metadata` | `lr_set_iptc` | have | Title, caption, headline, creator, copyright, rights usage terms, copyright info URL, creator website, alt text and extended description (#309); the rights and website fields WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
+| `list_metadata_presets` | `lr_list_presets` | have | `kind: "metadata"` (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
+| `apply_metadata_preset` | `lr_apply_metadata_preset` | have | `confirm: true`; answers each photo's fields that changed, before and after (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
 | `set_ai_metadata` | `lr_set_ai_metadata` | have | |
 | `get_ai_metadata` | `lr_get_ai_metadata` | ours+ | Also the `avg_edit` stamp an accepted session writes (#218 row 9) |
 | `audit_catalog` | none | planned #309 | No catalog audit |
@@ -78,7 +78,7 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `remove_keyword_subtree` | `lr_remove_keyword_subtree` | have | |
 | `list_keywords` | `lr_list_keywords` | have | The plugin keeps the walked tree 2 minutes, dropped on its own keyword writes; `refresh: true` reads it again (2026-10-28, PERF.md) |
 | `rename_keyword` | `lr_rename_keyword` | have | |
-| `set_keyword_synonyms` | `lr_set_keyword_synonyms` | have | Replace, add or remove (#309); in Lightroom [unverified] until `npm run library:check` |
+| `set_keyword_synonyms` | `lr_set_keyword_synonyms` | have | Replace, add or remove (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
 | `undo_last_step` | `lr_undo_last_step` | have | `confirm: true`; refused while a session is open or left open (D2) |
 | `set_rating_and_flag` | `lr_set_rating`, `lr_set_flag` | have | Two calls instead of one write; no `flag_revisions` conflict check. Replaces upstream's `set_rating` and `set_flag` |
 | `set_color_label` | `lr_set_color_label` | have | |

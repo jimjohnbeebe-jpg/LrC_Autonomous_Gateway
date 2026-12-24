@@ -2728,10 +2728,22 @@
   {
     "name": "lr_list_collections",
     "title": "The catalog's collections",
-    "description": "List the catalog's collections, those inside collection sets too: id (what lr_search_photos' collection_id takes), name, set (the collection sets it is in, \"Set / Subset\", null at the top level), smart (a smart collection) and photo_count. Paged like lr_search_photos. Changes nothing.",
+    "description": "List the catalog's collections, those inside collection sets too: id (what lr_search_photos' collection_id takes), name, set (the collection sets it is in, \"Set / Subset\", null at the top level), smart (a smart collection) and photo_count. Paged like lr_search_photos. With collection_id or collection, that one only, and for a smart one its `rules` as lr_search_photos filters and `editable` true, or, when the filters cannot express them, `editable` false and Lightroom's own `search_description`. Changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {
+        "collection_id": {
+          "description": "only this collection, by id, with its rules",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "collection": {
+          "description": "or by its name, or \"Set / Name\" as lr_list_collections shows its set; a name that several collections share is refused with the candidates",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
         "limit": {
           "description": "how many to return, 1-500 (default 100)",
           "type": "integer",
@@ -3992,9 +4004,9 @@
     }
   },
   {
-    "name": "lr_delete_collection",
-    "title": "Delete a collection",
-    "description": "Delete a collection or smart collection, named by id or by name; its photos stay in the catalog. Needs confirm: true: ask the user first. `before` gives what makes it again (member_uuids of a collection, search_description of a smart one) and `undo` how. Tell the user what will change before calling. Runs only between editing sessions. If Lightroom stops answering, the call stops and the error lists what was done.",
+    "name": "lr_edit_collection",
+    "title": "Rename, move or re-rule a collection",
+    "description": "Rename a collection (new_name), move it into an existing collection set or to the top level (move_to), and/or replace a smart collection's rules (rules: lr_search_photos' filters); its id stays. Refused: a name already there, case aside (ALREADY_EXISTS), an unknown set, and rules in place of ones the filters cannot express (RULES_NOT_EDITABLE). `before` and `after` are what Lightroom read back; `undo` says how to put it back. Tell the user what will change before calling. Runs only between editing sessions. If Lightroom stops answering, the call stops and the error lists what was done.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4010,9 +4022,157 @@
           "minLength": 1,
           "maxLength": 1000
         },
+        "new_name": {
+          "description": "its new name (one level)",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "move_to": {
+          "description": "the existing collection set to move it into, by its path (\"Set / Subset\"); \"/\" moves it to the top level; leave out to leave it where it is",
+          "type": "string",
+          "maxLength": 1000
+        },
+        "rules": {
+          "description": "smart collections only: the filters that replace all its rules (all must match; at least one)",
+          "type": "object",
+          "properties": {
+            "filename": {
+              "description": "part of the file name",
+              "type": "string",
+              "minLength": 1
+            },
+            "keywords": {
+              "description": "keywords the photo has, all of them",
+              "minItems": 1,
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "rating": {
+              "description": "exactly this many stars, 0-5",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5
+            },
+            "start_date": {
+              "description": "captured on or after this day, YYYY-MM-DD",
+              "type": "string"
+            },
+            "end_date": {
+              "description": "captured on or before this day, YYYY-MM-DD",
+              "type": "string"
+            },
+            "camera": {
+              "description": "the camera model exactly as Lightroom indexes it (Library filter bar > Metadata > Camera): \"ILCE-7M3\" matches, \"Sony ILCE-7M3\" does not",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "lens": {
+              "description": "the lens exactly as Lightroom indexes it (Library filter bar > Metadata > Lens)",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "iso": {
+              "description": "this ISO speed",
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "focal_length": {
+              "description": "this focal length in mm",
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "flag": {
+              "description": "this pick flag",
+              "type": "string",
+              "enum": [
+                "pick",
+                "reject",
+                "none"
+              ]
+            },
+            "color_label": {
+              "description": "this colour label; \"none\" for no label",
+              "type": "string",
+              "enum": [
+                "red",
+                "yellow",
+                "green",
+                "blue",
+                "purple",
+                "none"
+              ]
+            },
+            "edited": {
+              "description": "true: only photos with Develop edits; false: only unedited ones",
+              "type": "boolean"
+            },
+            "file_type": {
+              "description": "this file type",
+              "type": "string",
+              "enum": [
+                "DNG",
+                "RAW",
+                "JPG",
+                "TIFF",
+                "PNG",
+                "PSD",
+                "VIDEO",
+                "PSB",
+                "AVIF",
+                "JXL"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_delete_collection",
+    "title": "Delete a collection or collection set",
+    "description": "Delete a collection or smart collection, named by id or by name, or a collection set by its path; the photos stay in the catalog. Needs confirm: true: ask the user first. A set that is not empty also needs delete_contents: true (SET_NOT_EMPTY counts what is in it), so tell the user those counts. `before` gives what makes each collection again (member_uuids, or a smart one's rules) and `undo` how; a set whose collections hold more than 5,000 photos in all is refused. Published collections are never touched. Tell the user what will change before calling. Runs only between editing sessions. If Lightroom stops answering, the call stops and the error lists what was done.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "collection_id": {
+          "description": "the collection's id from lr_list_collections",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "collection": {
+          "description": "or the collection by its name, or \"Set / Name\" as lr_list_collections shows its set; a name that several collections share is refused with the candidates",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "collection_set": {
+          "description": "or a collection set, by its path as lr_list_collections shows sets (\"Set / Subset\")",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "delete_contents": {
+          "description": "with collection_set: true also deletes every collection and set inside it; needed when it is not empty",
+          "type": "boolean"
+        },
         "confirm": {
           "type": "boolean",
-          "description": "must be true: the user agreed to delete this collection"
+          "description": "must be true: the user agreed to delete this collection or set"
         }
       },
       "required": [

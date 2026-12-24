@@ -47,7 +47,7 @@ export type SearchFilters = {
   file_type?: FileType | undefined;
 };
 
-const PICK = { pick: 1, none: 0, reject: -1 } as const;
+export const PICK = { pick: 1, none: 0, reject: -1 } as const;
 
 /**
  * Issue #218 row 1: the Library filters upstream added (Automaat PR #408), as its buildSearchDesc writes them

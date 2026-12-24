@@ -3,6 +3,7 @@
 
 export { CATALOG_READ_TIMEOUT_MS, DEFAULT_PAGE, FILE_TYPES, LABEL_VALUES, MAX_PAGE, WHERE_NOTICE, WHERE_PLUGIN, isCalendarDay, listing, searchCriteria, shiftDay } from "./search.js";
 export type { FileType, LabelName, SearchFilters } from "./search.js";
+export { filtersOf, rulesMatch } from "./search-rules.js";
 export {
   ACCESSIBILITY_FIELDS,
   COLOR_LABELS,

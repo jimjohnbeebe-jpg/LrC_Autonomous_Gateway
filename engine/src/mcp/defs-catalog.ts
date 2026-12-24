@@ -87,7 +87,14 @@ const searchArgs = z
   .refine((a) => a.collection === undefined || a.collection_id === undefined, "give collection or collection_id, not both");
 
 const selectedArgs = z.object({ limit });
-const collectionArgs = z.object({ limit, offset });
+const collectionArgs = z
+  .object({
+    collection_id: z.number().int().min(0).optional().describe("only this collection, by id, with its rules"),
+    collection: collectionName.optional().describe(`or by ${COLLECTION_NAMES}`),
+    limit,
+    offset,
+  })
+  .refine((a) => a.collection === undefined || a.collection_id === undefined, "give collection or collection_id, not both");
 const keywordListArgs = z.object({
   query: z.string().trim().min(1).max(MAX_KEYWORD_PATH_LENGTH).optional().describe("only the paths that contain this text, case aside"),
   limit,
@@ -157,7 +164,8 @@ export const CATALOG_DEFS: ToolDef[] = [
     description:
       "List the catalog's collections, those inside collection sets too: id (what lr_search_photos' collection_id takes), name, set (the " +
       "collection sets it is in, \"Set / Subset\", null at the top level), smart (a smart collection) and photo_count. Paged like " +
-      "lr_search_photos. Changes nothing.",
+      "lr_search_photos. With collection_id or collection, that one only, and for a smart one its `rules` as lr_search_photos filters and " +
+      "`editable` true, or, when the filters cannot express them, `editable` false and Lightroom's own `search_description`. Changes nothing.",
     schema: collectionArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (tools, args) => tools.listCollections(args as z.infer<typeof collectionArgs>),

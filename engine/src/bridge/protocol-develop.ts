@@ -51,6 +51,8 @@ export const DEVELOP_RESULTS = {
     uuid: z.string(),
     ranges: z.array(z.object({ name: z.string(), parameter: z.string().optional(), min: z.number().optional(), max: z.number().optional(), value: z.number().optional(), error: z.string().optional() })),
   }),
+  // Issue #309 (Upright.lua). wrote: the photo may have changed; computed: Lightroom gave a fresh Guided matrix; attempts: how often Guided was chosen.
+  set_upright_guides: z.object({ ...developAnswer, status: z.enum(["set", "skipped", "failed"]), wrote: z.boolean().default(false), computed: z.boolean().default(false), attempts: z.number().optional() }),
   remove_photos: z.object({
     status: z.enum(["removed", "failed"]),
     reason: z.string().optional(),

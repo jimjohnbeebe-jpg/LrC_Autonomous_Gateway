@@ -42,6 +42,7 @@ export { SdkKeyMap, UnknownSdkKeyError } from "./sdk-keys.js";
 export { RESET_UNNAMED_KEYS, resetKept } from "./reset-check.js";
 export { rangeParams, type RangeParam } from "./develop-range.js";
 export { sdkPassthrough, type Passthrough } from "./sdk-passthrough.js";
+export { UPRIGHT_KEYS, UPRIGHT_LIMITS, transformOn, uprightIsNone, uprightNotTaken, uprightWrite, type UprightGuide, type UprightWrite } from "./upright.js";
 export {
   AS_SHOT_WHITE_BALANCE,
   CAMERA_PROFILE_KEY,

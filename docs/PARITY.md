@@ -3,7 +3,7 @@
 LrC-AVG started as a fork of [Automaat/lightroom-mcp](https://github.com/Automaat/lightroom-mcp) (MIT, Marcin Skalski) and is meant as a **complement** to it: the same reach into the Lightroom Classic catalog under `lr_*` names, plus a guarded, measured edit loop that upstream does not have (epic #207, decision D7: keep the `lr_*` names, offer no upstream aliases, and publish this table [stated: Jim, 2026-10-28, "Go with recommendations" on D6 and D7]).
 
 - Upstream compared: `Automaat/lightroom-mcp@c1cda03` (v0.32.0, 2026-12-22), **110 tools** [handle: `docs/parity/upstream-tools-c1cda03.txt`, extracted from upstream `server/src/tool-contracts.ts`].
-- LrC-AVG: engine 1.10.0 with issue #309 group 1 and part of group 2, **75 tools** [handle: `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/mcp-v1-client.test.ts` pins the count].
+- LrC-AVG: engine 1.10.0 with issue #309 group 1 and part of group 2, **76 tools** [handle: `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/mcp-v1-client.test.ts` pins the count].
 - **Profiles** (decision D6, issue #165): every `lr_*` tool on this page is in the `full` profile, the default. The `edit` profile (`LRC_AVG_TOOLS=edit`) has only the edit loop: `lr_help`, `lr_get_active_photo_context`, `lr_get_preview`, `lr_list_intents`, `lr_save_intent`, `lr_begin_session`, `lr_step`, `lr_set_regions`, `lr_approve_pass`, `lr_select_variant`, `lr_end_session`, `lr_crop` and the four mask tools. A row below whose LrC-AVG tool is not in that list needs `full` [handle: `EDIT_TOOLS` in `engine/src/mcp/profiles.ts`; README "Tool profiles"].
 - Kept current by `engine/tests/parity-map.test.ts`: it fails when a pinned upstream name has no row below, when a row names an `lr_` tool the server does not register, or when a registered tool is not named anywhere on this page. How to renew the pin: [`UPSTREAM_SYNC.md`](UPSTREAM_SYNC.md).
 
@@ -108,7 +108,7 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `get_develop_range` | `lr_get_develop_range` | ours+ | Lightroom's range and value beside this engine's static one, differences flagged; [unverified] in Lightroom until the group check (#309) |
 | `set_process_version` | `lr_set_process_version` | have | `confirm: true`; a masked downgrade is skipped |
 | `set_crop` | `lr_crop` | have | Box, aspect and straighten angle in the uncropped upright frame, inside an edit session; the earlier crop comes back as `crop.before`. Mirrored photos are refused. Upstream frames edges after Transform; ours with Transform on is [unverified] |
-| `set_upright_guides` | none | planned #309 | No Guided Upright guides |
+| `set_upright_guides` | `lr_set_upright_guides` | have | 2-4 guides in the preview's frame, crop included; snapshot first, each key read back, put back when Lightroom did not take it. One photo per call; upstream's takes up to 50 [upstream claim: `tool-contracts.ts`]. Three of its key names are candidates without a live dump. [unverified] in Lightroom until the group check (#309) |
 | `create_virtual_copies` | `lr_create_virtual_copies` | have | |
 | `list_develop_snapshots` | `lr_list_snapshots` | ours+ | Marks LrC-AVG's snapshots and the session that needs one |
 | `create_develop_snapshot` | `lr_create_snapshot` | have | Named `AVG <name>` |
@@ -138,7 +138,7 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `edit_mask_point_colors` | `lr_edit_mask` | have | `point_colors` add, update, delete or clear, through `LrDevelopController` on the photo open in Develop (#217; the mask-table route did not show in Lightroom); in Lightroom [unverified] until `docs/reports/phase11/MASK-CONTROLLER.md` |
 | `combine_mask` | `lr_edit_mask` | have | `combine` add, subtract, intersect, in the forms checked in Lightroom |
 
-Count: 69 `have`, 11 `ours+`, 26 `planned` (all #309), 4 `not planned` [handle: `engine/tests/parity-map.test.ts` pins these counts].
+Count: 70 `have`, 11 `ours+`, 25 `planned` (all #309), 4 `not planned` [handle: `engine/tests/parity-map.test.ts` pins these counts].
 
 ## LrC-AVG tools with no upstream counterpart
 

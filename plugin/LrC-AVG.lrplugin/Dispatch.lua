@@ -40,6 +40,7 @@ local Rotate = require 'Rotate'
 local SmartPreviews = require 'SmartPreviews'
 local Snapshots = require 'Snapshots'
 local Transfer = require 'Transfer'
+local Upright = require 'Upright'
 
 local Dispatch = {}
 
@@ -87,6 +88,7 @@ function Dispatch.handlers(hello)
         set_develop_settings = DevelopTools.setSettings,
         undo_last_step = DevelopTools.undoLastStep,
         get_develop_range = DevelopRange.get,
+        set_upright_guides = Upright.setGuides,
         remove_photos = Remove.photos,
         list_snapshots = Snapshots.list,
         delete_snapshot = Snapshots.delete,

@@ -27,7 +27,7 @@ const geometry = z
     bottom: unit.optional(),
     feather: z.number().min(0).max(100).optional().describe("radial: feather 0-100 (new radial: 50)"),
     lum_range: z.array(unit).length(4).optional().describe("luminance: [a, b, c, d] in 0-1, each at least the one before: luminance a..d is masked, fully from b to c (at least 0.01 wide)"),
-    depth_range: z.array(unit).length(4).optional().describe("depth_range: as lum_range, in distances, 0 the nearest; only on photos with a depth map (DEPTH_MAP_MISSING otherwise)"),
+    depth_range: z.array(unit).length(4).optional().describe("depth_range: as lum_range, in distances, 0 the nearest; only on photos with a depth map (DEPTH_MAP_MISSING otherwise). That check works on Lightroom 15.6 only: from 16.0 a warning comes instead, and without a depth map the mask selects nothing"),
     color_amount: z.number().gt(0).max(1).optional().describe("color_range: how far the selection reaches from the sampled colour (Lightroom's Refine), above 0 to 1, default 0.5 (with copy_sample_from: the source's)"),
     sample: z
       .object({ l: unit, a: unit, b: unit })

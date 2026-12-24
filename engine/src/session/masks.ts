@@ -221,7 +221,7 @@ async function maskPass(ctx: SessionContext, s: Session, args: PassArgs, op: Mas
     const after = masks.find((m) => m.id === done.id) ?? null;
     const mask: MaskPassEntry = { op: op.op, id: done.id, name: (after ?? plan.before ?? plan.after)?.name ?? "", kind: plan.kind, before: plan.before, after, ...(done.ai ? { ai: aiLog(done.ai) } : {}) };
     // issue #179 (outside the preview); the Lightroom version upstream refuses on, as a warning (bridge\lightroom.ts)
-    const warnings = done.undone ? [] : [...maskVersionWarnings(ctx.deps.client.hello()?.lrc_version), ...(op.op === "delete" ? [] : outsideWarnings(frame, after))];
+    const warnings = done.undone ? [] : [...maskVersionWarnings(ctx.deps.client.hello()?.lrc_version, op.op === "create" && plan.kind === "depth_range"), ...(op.op === "delete" ? [] : outsideWarnings(frame, after))];
     recordPass(s, {
       n, kind: "mask", target: t.id, started: passStarted, duration_ms: ms(started), history_names: done.historyNames, rationale: args.rationale,
       requested: { ...op }, changes: [], clamped: [], refused: [], unchanged: [], settings_before: first.view.settings, settings_after: done.view.settings,

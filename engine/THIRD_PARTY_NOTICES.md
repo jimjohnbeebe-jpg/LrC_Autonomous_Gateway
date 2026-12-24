@@ -76,6 +76,14 @@ Rewritten, not copied; same MIT licence and copyright as below. The plugin side 
 | `581ad7c` (#328, "set mask tone curve and point color") | Point Color swatch fields, their ranges and order, up to 8 swatches; the mask's local curves as 2-32 input/output pairs 0-255 under `local_Maincurve`, `local_Redcurve`, `local_Greencurve`, `local_Bluecurve`; both through `LrDevelopController` on the mask selected in Develop (the plugin side: `MaskControl.lua`, `MaskSwatches.lua`) | `src/params/mask-point-colors.ts`, `src/params/mask-controller.ts`, `src/params/mask-summary.ts`, `src/session/mask-controller.ts`, `src/mcp/defs-masks.ts` |
 | `e69320d` (#340, "brush feather, density and erase"), `BrushStrokes.lua` and `BrushFeather.lua` at `1040453` | The feather curve (radius scale and CenterWeight by feather), density as MaskValue, an erase stroke as MaskValue 0, the "h" dab token, strokes appended to a brush, Size not offered | `src/params/mask-brush.ts`, `src/params/mask-build.ts` |
 
+### Issue #297, from an upstream PR after the snapshot
+
+Rewritten, not copied; same MIT licence and copyright as below.
+
+| Upstream commit (PR) | What was taken | Files here |
+|---|---|---|
+| `3f4bc5f` (#495, "allow guarded mask-geometry writes on Lightroom Classic 16.0") | That the missing depth sample does not mark a photo without a depth map on Lightroom Classic 16.0; upstream refuses a depth range there, here the pass carries a warning | `src/bridge/lightroom.ts` (`maskVersionWarnings`), `src/session/masks.ts` |
+
 npm dependencies keep their own licences; they are listed with their versions in `docs\DEPENDENCIES.md`.
 
 ## Automaat/lightroom-mcp licence

@@ -46,6 +46,14 @@ describe("maskVersionWarnings (upstream's mask version check, a warning here)", 
     expect(maskVersionWarnings("16.0")[0]).toMatch(/this is 16\.0:/);
     expect(maskVersionWarnings(undefined)[0]).toMatch(/this is a version that could not be read:/);
   });
+
+  it("from 16.0 on, a new depth range gets its own warning instead (issue #297); below 16.0 nothing changes", () => {
+    for (const v of ["16.0", "16.0.1", "16.1", "17.0"]) {
+      expect(maskVersionWarnings(v, true), v).toHaveLength(1);
+      expect(maskVersionWarnings(v, true)[0], v).toMatch(/cannot tell whether this photo has a depth map/);
+    }
+    for (const v of ["15.5.1", "15.6", "15.7", undefined]) expect(maskVersionWarnings(v, true), v).toEqual(maskVersionWarnings(v));
+  });
 });
 
 describe("lightroomNotices", () => {

@@ -61,7 +61,7 @@ From upstream at `1040453` (decisions D1-D3 of GitHub epic #207; issues #214, #2
 | `DevelopTools.lua` (`setSettings`, `undoLastStep`) | `HandlerDevelop.lua` (`setDevelopSettings`), `HandlerUndo.lua` (`undoLastStep`) | Writing Develop settings by SDK key; one `LrUndo.undo()` behind `confirm`, answering `undone` and `can_undo`. |
 | `Remove.lua` | `HandlerRemoveFromCatalog.lua` (`removePhotos`, PR #424) | `LrSelection.removeFromCatalog` behind `confirm` and the 14.3 check, 100 photos at most, a master refused without all its virtual copies, the Library grid on All Photographs, the selection read back as exactly the photos before and the removal waited for after, the surviving selection put back. |
 
-The engine's derived files are listed in `engine\THIRD_PARTY_NOTICES.md`.
+The engine's derived files are listed in `engine\THIRD_PARTY_NOTICES.md`, among them the depth range version rule of `GuardedMaskWrite.lua` at `3f4bc5f` (#495; GitHub issue #297), which has no file in this plugin.
 
 ## Automaat/lightroom-mcp licence
 

@@ -3,7 +3,7 @@
 LrC-AVG started as a fork of [Automaat/lightroom-mcp](https://github.com/Automaat/lightroom-mcp) (MIT, Marcin Skalski) and is meant as a **complement** to it: the same reach into the Lightroom Classic catalog under `lr_*` names, plus a guarded, measured edit loop that upstream does not have (epic #207, decision D7: keep the `lr_*` names, offer no upstream aliases, and publish this table [stated: Jim, 2026-10-28, "Go with recommendations" on D6 and D7]).
 
 - Upstream compared: `Automaat/lightroom-mcp@c1cda03` (v0.32.0, 2026-12-22), **110 tools** [handle: `docs/parity/upstream-tools-c1cda03.txt`, extracted from upstream `server/src/tool-contracts.ts`].
-- LrC-AVG: `main` at engine 1.10.0 (commit `15b6f83`), **67 tools** [handle: `TOOL_DEFS.length` of the built `engine/dist/mcp/index.js` printed 67, 2026-12-23].
+- LrC-AVG: engine 1.10.0 with issue #309 group 1, **69 tools** [handle: `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/mcp-v1-client.test.ts` pins the count].
 - **Profiles** (decision D6, issue #165): every `lr_*` tool on this page is in the `full` profile, the default. The `edit` profile (`LRC_AVG_TOOLS=edit`) has only the edit loop: `lr_help`, `lr_get_active_photo_context`, `lr_get_preview`, `lr_list_intents`, `lr_save_intent`, `lr_begin_session`, `lr_step`, `lr_set_regions`, `lr_approve_pass`, `lr_select_variant`, `lr_end_session`, `lr_crop` and the four mask tools. A row below whose LrC-AVG tool is not in that list needs `full` [handle: `EDIT_TOOLS` in `engine/src/mcp/profiles.ts`; README "Tool profiles"].
 - Kept current by `engine/tests/parity-map.test.ts`: it fails when a pinned upstream name has no row below, when a row names an `lr_` tool the server does not register, or when a registered tool is not named anywhere on this page. How to renew the pin: [`UPSTREAM_SYNC.md`](UPSTREAM_SYNC.md).
 
@@ -48,9 +48,9 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `get_photo_stats` | `lr_get_photo_stats`, `lr_get_metrics` | ours+ | 1-20 photos, sharpness included (#216) |
 | `set_gps` | `lr_set_gps` | have | |
 | `set_location` | `lr_set_iptc` | have | Sublocation, city, state, country, ISO country code (#218) |
-| `set_metadata` | `lr_set_iptc` | planned #309 | Title, caption, headline, creator, copyright, alt text and extended description are there; rights usage terms, copyright info URL and creator website are not (#218 closed without them; still no match for `rights` or `website` in `engine/src/mcp/defs-*.ts`, 2026-12-23) |
-| `list_metadata_presets` | none | planned #309 | No listing of metadata presets |
-| `apply_metadata_preset` | none | planned #309 | No tool applies a metadata preset |
+| `set_metadata` | `lr_set_iptc` | have | Title, caption, headline, creator, copyright, rights usage terms, copyright info URL, creator website, alt text and extended description (#309); in Lightroom [unverified] until `npm run library:check` |
+| `list_metadata_presets` | `lr_list_presets` | have | `kind: "metadata"` (#309); in Lightroom [unverified] until `npm run library:check` |
+| `apply_metadata_preset` | `lr_apply_metadata_preset` | have | `confirm: true`; answers each photo's fields that changed, before and after (#309); in Lightroom [unverified] until `npm run library:check` |
 | `set_ai_metadata` | `lr_set_ai_metadata` | have | |
 | `get_ai_metadata` | `lr_get_ai_metadata` | ours+ | Also the `avg_edit` stamp an accepted session writes (#218 row 9) |
 | `audit_catalog` | none | planned #309 | No catalog audit |
@@ -78,7 +78,7 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `remove_keyword_subtree` | `lr_remove_keyword_subtree` | have | |
 | `list_keywords` | `lr_list_keywords` | have | The plugin keeps the walked tree 2 minutes, dropped on its own keyword writes; `refresh: true` reads it again (2026-10-28, PERF.md) |
 | `rename_keyword` | `lr_rename_keyword` | have | |
-| `set_keyword_synonyms` | none | planned #309 | No tool writes synonyms |
+| `set_keyword_synonyms` | `lr_set_keyword_synonyms` | have | Replace, add or remove (#309); in Lightroom [unverified] until `npm run library:check` |
 | `undo_last_step` | `lr_undo_last_step` | have | `confirm: true`; refused while a session is open or left open (D2) |
 | `set_rating_and_flag` | `lr_set_rating`, `lr_set_flag` | have | Two calls instead of one write; no `flag_revisions` conflict check. Replaces upstream's `set_rating` and `set_flag` |
 | `set_color_label` | `lr_set_color_label` | have | |
@@ -138,7 +138,7 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `edit_mask_point_colors` | `lr_edit_mask` | have | `point_colors` add, update, delete or clear, through `LrDevelopController` on the photo open in Develop (#217; the mask-table route did not show in Lightroom); in Lightroom [unverified] until `docs/reports/phase11/MASK-CONTROLLER.md` |
 | `combine_mask` | `lr_edit_mask` | have | `combine` add, subtract, intersect, in the forms checked in Lightroom |
 
-Count: 53 `have`, 10 `ours+`, 43 `planned` (all #309), 4 `not planned` [handle: `engine/tests/parity-map.test.ts` pins these counts].
+Count: 57 `have`, 10 `ours+`, 39 `planned` (all #309), 4 `not planned` [handle: `engine/tests/parity-map.test.ts` pins these counts].
 
 ## LrC-AVG tools with no upstream counterpart
 

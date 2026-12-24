@@ -52,7 +52,7 @@ describe("metadata presets", () => {
         changes: p["photo_uuid"] === "SIM-UUID" ? [{ field: "rightsUsageTerms", before: "", after: "ask" }, { field: "keywords", before: [], after: ["Birds"] }] : [],
       }),
     );
-    const out = await tools.call(applyMetadataPreset, { uuids: ["SIM-UUID", "SIM-LIB-2"], preset_name: "rights" });
+    const out = await tools.call(applyMetadataPreset, { uuids: ["SIM-UUID", "SIM-LIB-2"], confirm: true, preset_name: "rights" });
     expect(sent("apply_metadata_preset")).toEqual([{ photo_uuid: "SIM-UUID", preset_id: "P1" }, { photo_uuid: "SIM-LIB-2", preset_id: "P1" }]);
     expect(out.json).toMatchObject({
       changed: 1,
@@ -61,10 +61,15 @@ describe("metadata presets", () => {
     });
   });
 
+  it("asks for confirm: true before anything is sent", async () => {
+    expect((await fails(tools.call(applyMetadataPreset, { uuids: ["SIM-UUID"], confirm: false, preset_id: "P1" }))).code).toBe("CONFIRM_REQUIRED");
+    expect(sent("list_metadata_presets")).toEqual([]);
+  });
+
   it("refuses an unlisted id and an ambiguous name, sending nothing to apply", async () => {
     presets(["Rights", "P1"], ["RIGHTS", "P2"]);
-    expect((await fails(tools.call(applyMetadataPreset, { uuids: ["SIM-UUID"], preset_id: "C:\\x.lrtemplate" }))).code).toBe("PRESET_NOT_FOUND");
-    const e = await fails(tools.call(applyMetadataPreset, { uuids: ["SIM-UUID"], preset_name: "rights" }));
+    expect((await fails(tools.call(applyMetadataPreset, { uuids: ["SIM-UUID"], confirm: true, preset_id: "C:\\x.lrtemplate" }))).code).toBe("PRESET_NOT_FOUND");
+    const e = await fails(tools.call(applyMetadataPreset, { uuids: ["SIM-UUID"], confirm: true, preset_name: "rights" }));
     expect(e.code).toBe("AMBIGUOUS_PRESET");
     expect((e.details as { candidates: unknown[] }).candidates).toHaveLength(2);
     expect(sent("apply_metadata_preset")).toEqual([]);

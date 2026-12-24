@@ -87,6 +87,14 @@ Rewritten, not copied; same MIT licence and copyright as below. The plugin side 
 | `4a32e33` (#506, "select photos in their own folder before All Photographs"), `4bb9dfe` (#481, "select removals in photo folders") | The photos' own folders as the source before All Photographs, refused when missing on disk | plugin `Folders.lua`, `DevelopSession.lua`, `Remove.lua` |
 | `e508895` (#563, "normalize import paths and localized process versions"), the label only | A process-version label that is not English | plugin `DevelopTools.lua` |
 
+### Issue #309 group 1, from upstream at `c1cda03` (v0.32.0)
+
+Rewritten, not copied; same MIT licence and copyright as below. The plugin side is in `plugin\LrC-AVG.lrplugin\THIRD_PARTY_NOTICES.md`.
+
+| Upstream file | What was taken | Files here |
+|---|---|---|
+| `HandlerMetadataPresets.lua`, `HandlerKeywords.lua` (`setKeywordSynonyms`), `HandlerMetadata.lua` (`rightsUsageTerms`, `copyrightInfoUrl`, `creatorUrl`) at `c1cda03` | Only a preset of the current listing is applied, an ambiguous name refused; a synonym list replaced or changed, compared case aside, read back | `src/mcp/tools-metadata-presets.ts`, `src/mcp/tools-keywords.ts`, `src/library/metadata.ts`; plugin `MetadataPresets.lua`, `KeywordEdit.lua`, `Metadata.lua` |
+
 ### Issue #297, from an upstream PR after the snapshot
 
 Rewritten, not copied; same MIT licence and copyright as below.

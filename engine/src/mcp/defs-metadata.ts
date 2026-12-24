@@ -49,6 +49,7 @@ const presetArgs = z
     uuids,
     preset_id: z.string().min(1).optional().describe('the preset\'s id from lr_list_presets with kind "metadata" (preferred)'),
     preset_name: z.string().min(1).optional().describe("or its name; refused with the candidates when it is ambiguous"),
+    confirm: z.boolean().describe("must be true: the user agreed to apply this preset to these photos"),
   })
   .refine((a) => (a.preset_id === undefined) !== (a.preset_name === undefined), "give preset_id or preset_name, one of them");
 
@@ -59,7 +60,7 @@ export const METADATA_DEFS: ToolDef[] = [
     description:
       'Apply one Lightroom metadata preset (lr_list_presets with kind "metadata") to photos named by uuid. It can overwrite any metadata ' +
       "field. Each photo's `before` and `after` list only the fields that changed; a photo where nothing readable changed is in `failed` " +
-      "(NOTHING_CHANGED). Tell the user which photos will change before calling. No History step or snapshot covers this: only lr_set_iptc's " +
+      "(NOTHING_CHANGED). Needs confirm: true: ask the user first. No History step or snapshot covers this: only lr_set_iptc's " +
       "fields, keywords, rating, colour label and GPS can be put back with a tool, anything else with Edit > Undo in Lightroom. A photo that " +
       "fails is listed in `failed` and the others are still written; if Lightroom stops answering, the call stops and names the photo that may " +
       "still have been written (`maybe_written`). Not while a session is open.",

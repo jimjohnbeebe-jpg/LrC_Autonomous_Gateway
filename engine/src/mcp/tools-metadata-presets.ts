@@ -8,7 +8,7 @@ import { ToolError } from "./errors.js";
 import { written } from "./tools-catalog.js";
 import { run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
-export type ApplyMetadataPresetArgs = { uuids: string[]; preset_id?: string | undefined; preset_name?: string | undefined };
+export type ApplyMetadataPresetArgs = { uuids: string[]; preset_id?: string | undefined; preset_name?: string | undefined; confirm: boolean };
 type MetadataPreset = { name: string; id: string };
 
 export async function listMetadataPresets(ctx: ToolContext): Promise<MetadataPreset[]> {
@@ -30,6 +30,7 @@ const TOOL_NAMES = new Map<string, string>(Object.entries(TEXT_KEYS).map(([tool,
 
 export async function applyMetadataPreset(ctx: ToolContext, args: ApplyMetadataPresetArgs): Promise<ToolOutput> {
   return run(ctx, "lr_apply_metadata_preset", args, async () => {
+    if (args.confirm !== true) throw new ToolError("CONFIRM_REQUIRED", "A metadata preset can overwrite any metadata field: ask the user, then call again with confirm: true.", false);
     const sessions = sessionTools(ctx);
     await ctx.deps.ensureBridge();
     return sessions.whenIdle("lr_apply_metadata_preset", async () => {

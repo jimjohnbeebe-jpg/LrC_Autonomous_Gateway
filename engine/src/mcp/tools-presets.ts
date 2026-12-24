@@ -27,13 +27,14 @@ import {
 import { ToolError } from "./errors.js";
 import { leftOpenOn, leftOpenReason } from "./tools-develop.js";
 import { eachInBudget, type Budget } from "./tools-files.js";
+import { listMetadataPresets } from "./tools-metadata-presets.js";
 import { run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
 /** How many photos one lr_apply_preset call takes; the budget may stop it sooner (`not_yet`). */
 export const MAX_PRESET_PHOTOS = 100;
 export const LIST_LIMIT = { default: 200, max: 500 } as const;
 
-export type ListPresetsArgs = { folder?: string | undefined; scope?: PresetScope | undefined; query?: string | undefined; offset?: number | undefined; limit?: number | undefined };
+export type ListPresetsArgs = { kind?: "develop" | "metadata" | undefined; folder?: string | undefined; scope?: PresetScope | undefined; query?: string | undefined; offset?: number | undefined; limit?: number | undefined };
 export type GetPresetArgs = PresetSelector & { raw?: boolean | undefined };
 export type ComparePresetsArgs = { base: PresetSelector; candidate: PresetSelector; raw?: boolean | undefined };
 export type ExportPresetArgs = PresetSelector & { destination_dir: string; filename?: string | undefined };
@@ -43,6 +44,17 @@ export type { CheckpointArgs };
 async function chosen(ctx: ToolContext, sel: PresetSelector): Promise<LrPreset> {
   await ctx.deps.ensureBridge();
   return choosePreset(await listPresets(ctx.deps.client), sel);
+}
+
+/** kind "metadata" (issue #309): Lightroom's metadata presets as { name, id }; they have no folder or scope. */
+async function metadataPage(ctx: ToolContext, args: ListPresetsArgs): Promise<ToolOutput> {
+  const all = await listMetadataPresets(ctx);
+  const q = args.query?.toLowerCase();
+  const hits = all.filter((p) => !q || p.name.toLowerCase().includes(q));
+  const [offset, limit] = [args.offset ?? 0, args.limit ?? LIST_LIMIT.default];
+  const page = hits.slice(offset, offset + limit);
+  const json = { kind: "metadata", total: hits.length, offset, count: page.length, presets: page, ...(offset + limit < hits.length ? { next_offset: offset + limit } : {}) };
+  return { json, log: { listed: all.length, matched: hits.length, returned: page.length } };
 }
 
 /** A page of presets, grouped by folder in the order Lightroom lists them. */
@@ -60,6 +72,7 @@ function grouped(page: readonly LrPreset[]): Array<{ folder: string; scope: Pres
 export function listPresetsTool(ctx: ToolContext, args: ListPresetsArgs): Promise<ToolOutput> {
   return run(ctx, "lr_list_presets", args, async () => {
     await ctx.deps.ensureBridge();
+    if (args.kind === "metadata") return metadataPage(ctx, args);
     const all = await listPresets(ctx.deps.client);
     const q = args.query?.toLowerCase();
     const hits = all.filter((p) => (args.folder === undefined || p.folder === args.folder) && (args.scope === undefined || p.scope === args.scope) && (!q || p.name.toLowerCase().includes(q)));

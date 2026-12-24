@@ -1,12 +1,13 @@
-// lr_rename_keyword and lr_remove_keyword_subtree (GitHub issue #218 row 5; plugin 1.5.0, KeywordEdit.lua).
+// lr_rename_keyword and lr_remove_keyword_subtree (GitHub issue #218 row 5; plugin 1.5.0, KeywordEdit.lua), and
+// lr_set_keyword_synonyms (issue #309).
 // Both write the catalog, so they run between sessions, in the session queue, as lr_set_keywords does
 // (tools-catalog.ts). The subtree's keywords come off each photo through set_keywords, one photo per command,
 // read before and after (library\write.ts writeEach): the photos named, or the selection, or with
 // catalog_wide every photo holding one; at most MAX_PHOTOS a call, within CALL_BUDGET_MS. No keyword is deleted.
 
-import { CALL_BUDGET_MS, CATALOG_READ_TIMEOUT_MS, MAX_PHOTOS, keywordsNotTaken, normalizeKeyword, writeEach, type WriteResult } from "../library/index.js";
-import { UNANSWERED, WRITE_TIMEOUT_MS } from "../sync/target.js";
-import { ToolError } from "./errors.js";
+import { CALL_BUDGET_MS, CATALOG_READ_TIMEOUT_MS, MAX_PHOTOS, keywordKey, keywordsNotTaken, normalizeKeyword, writeEach, type WriteResult } from "../library/index.js";
+import { UNANSWERED, WRITE_TIMEOUT_MS, mayHaveLanded } from "../sync/target.js";
+import { ToolError, toToolError } from "./errors.js";
 import { written } from "./tools-catalog.js";
 import { run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
@@ -34,6 +35,49 @@ export async function renameKeyword(ctx: ToolContext, args: RenameKeywordArgs): 
       const old = r.before.slice(r.before.lastIndexOf("|") + 1);
       const undo = `To put it back, call lr_rename_keyword with path "${r.after}" and new_name "${old}".`;
       return { json: { before: r.before, after: r.after, photo_count: r.photo_count, undo }, log: { photo_count: r.photo_count } };
+    });
+  });
+}
+
+export type SynonymArgs = { path: string; synonyms?: string[] | undefined; add?: string[] | undefined; remove?: string[] | undefined };
+
+/** Two synonym lists as sets, case aside. */
+const sameNames = (a: readonly string[], b: readonly string[]): boolean => {
+  const key = (l: readonly string[]) => JSON.stringify(l.map((s) => s.toLowerCase()).sort());
+  return key(a) === key(b);
+};
+
+function wantedSynonyms(before: readonly string[], args: SynonymArgs): string[] {
+  if (args.synonyms !== undefined) return args.synonyms;
+  const off = new Set((args.remove ?? []).map(keywordKey));
+  const kept = before.filter((s) => !off.has(keywordKey(s)));
+  const held = new Set(kept.map(keywordKey));
+  return [...kept, ...(args.add ?? []).filter((s) => !held.has(keywordKey(s)))];
+}
+
+export async function setKeywordSynonyms(ctx: ToolContext, args: SynonymArgs): Promise<ToolOutput> {
+  return run(ctx, "lr_set_keyword_synonyms", args, async () => {
+    const sessions = sessionTools(ctx);
+    await ctx.deps.ensureBridge();
+    return sessions.whenIdle("lr_set_keyword_synonyms", async () => {
+      const path = normalizeKeyword(args.path);
+      const read = await ctx.deps.client.request("keyword_synonyms", { path }, { timeoutMs: CATALOG_READ_TIMEOUT_MS });
+      const want = wantedSynonyms(read.synonyms, args);
+      let r;
+      try {
+        r = await ctx.deps.client.request("set_keyword_synonyms", { path, expect: read.synonyms, synonyms: want }, { timeoutMs: WRITE_TIMEOUT_MS });
+      } catch (err) {
+        const e = toToolError(err);
+        if (!UNANSWERED.has(e.code) || !mayHaveLanded(err)) throw err;
+        throw new ToolError(e.code, `${e.message} Lightroom may still change the synonyms of ${read.path}, which were ${JSON.stringify(read.synonyms)}.`, e.recoverable, { maybe_written: true, before: read.synonyms });
+      }
+      if (r.write_error !== undefined || r.after === undefined || !sameNames(r.after, want)) {
+        const why = r.write_error ?? (r.after === undefined ? `they could not be read back (${r.after_error ?? "no answer"})` : `Lightroom read back ${JSON.stringify(r.after)}`);
+        throw new ToolError("SYNONYMS_NOT_TAKEN", `The synonyms of ${r.path} are not confirmed as ${JSON.stringify(want)}: ${why}.`, false, { before: r.before, after: r.after ?? null });
+      }
+      const changed = !sameNames(r.before, r.after);
+      const undo = changed ? { undo: `To put them back, call lr_set_keyword_synonyms with path "${r.path}" and synonyms ${JSON.stringify(r.before)}.` } : {};
+      return { json: { path: r.path, changed, before: r.before, after: r.after, ...undo }, log: { changed, before: r.before, after: r.after } };
     });
   });
 }

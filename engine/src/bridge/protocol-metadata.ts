@@ -37,6 +37,17 @@ export const METADATA_RESULTS = {
   // photo already held them.
   set_flag: written(z.number()),
   set_iptc: written(iptcText),
+  list_metadata_presets: z.object({ presets: z.array(z.object({ name: z.string(), id: z.string() })) }),
+  // Only what differs, by SDK key ("keywords": the paths); with after_error, every value held before. `partial`:
+  // only the text fields and keywords could be read.
+  apply_metadata_preset: z.object({
+    ...targeted,
+    filename: z.string().optional(),
+    changes: z.array(z.object({ field: z.string(), before: z.unknown(), after: z.unknown() })),
+    partial: z.boolean().optional(),
+    write_error: z.string().optional(),
+    after_error: z.string().optional(),
+  }),
   // A part whose read failed is absent and named in `errors`. `stack` is false outside a stack. Loose: plugin
   // 1.5.0 sends every text field of iptcText by its SDK key, and label, rating, capture_time, path, copy_name
   // and virtual_copy.

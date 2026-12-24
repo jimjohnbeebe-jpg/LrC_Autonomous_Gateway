@@ -85,6 +85,16 @@ local function childNamed(owner, name, sets)
     return nil
 end
 
+-- "Set / Subset" the collection is in, or nil at the top level. Runs inside the caller's gate.
+function Transfer.setPathOf(collection)
+    local names, parent = {}, collection:getParent()
+    while parent do
+        table.insert(names, 1, parent:getName())
+        parent = parent:getParent()
+    end
+    return #names > 0 and table.concat(names, " / ") or nil
+end
+
 -- The collection's id, name, set path ("Set / Subset", nil at the top level), smart flag and photo count.
 -- Plugin 1.5.0 (issue #218): getPhotos runs after the read gate, since a smart collection's getPhotos runs a
 -- catalog search, which deadlocks inside the gate on Windows [upstream claim: Automaat/lightroom-mcp@1040453
@@ -96,12 +106,7 @@ function Transfer.describeCollection(catalog, collection)
         -- isSmartCollection(), not type(): on LrC 15.6 type() did not say "LrSmartCollection" for a smart
         -- collection [handle: docs\reports\phase11\CATALOG-PARITY.md run 1, `smart: false`].
         d.smart = collection:isSmartCollection() == true
-        local names, parent = {}, collection:getParent()
-        while parent do
-            table.insert(names, 1, parent:getName())
-            parent = parent:getParent()
-        end
-        if #names > 0 then d.set_path = table.concat(names, " / ") end
+        d.set_path = Transfer.setPathOf(collection)
     end)
     d.photo_count = #(collection:getPhotos() or {})
     return d

@@ -93,6 +93,8 @@ Rewritten, not copied; same MIT licence and copyright as below. The plugin side 
 
 | Upstream file | What was taken | Files here |
 |---|---|---|
+| `HandlerCollections.lua` (`getSmartCollectionRules`, `setSmartCollectionRules`, `renameCollection`, `moveCollection`, `deleteCollectionSet`), `HandlerSearch.lua` (`savedFilters`) at `c1cda03` | Editable only when the rules decode to our filters and encode back the same; the id stays; the contents of a set listed again in the gate that deletes them | `src/library/search-rules.ts`, `src/mcp/tools-collection-edit.ts`, `src/mcp/tools-collections.ts`; plugin `CollectionTree.lua`, `CollectionEdit.lua` |
+| `HandlerMetadataPresets.lua`, `HandlerKeywords.lua` (`setKeywordSynonyms`), `HandlerMetadata.lua` (`rightsUsageTerms`, `copyrightInfoUrl`, `creatorUrl`) at `c1cda03` | Only a preset of the current listing is applied, an ambiguous name refused; a synonym list replaced or changed, compared case aside, read back | `src/mcp/tools-metadata-presets.ts`, `src/mcp/tools-keywords.ts`, `src/library/metadata.ts`; plugin `MetadataPresets.lua`, `KeywordEdit.lua`, `Metadata.lua` |
 | `HandlerRotation.lua`, `HandlerSmartPreviews.lua`, `HandlerCatalog.lua` (`getCatalogInfo`), `HandlerFolders.lua` (`resolvePhotoIds`), `HandlerSearch.lua` (`resolvePhotoUuids`) at `c1cda03` | The quarter-turn table, mirrored frames included, and never repeating a turn; Smart Preview states and one build at a time per original; names matched exactly into resolved, ambiguous and missing; refusing another catalog | `src/library/rotation.ts`, `src/library/by-name.ts`, `src/mcp/tools-photos.ts`; plugin `Rotate.lua`, `SmartPreviews.lua`, `CatalogInfo.lua` |
 
 ### Issue #297, from an upstream PR after the snapshot

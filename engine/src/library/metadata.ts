@@ -44,6 +44,10 @@ export const TEXT_KEYS = {
   state: "stateProvince",
   country: "country",
   iso_country_code: "isoCountryCode",
+  // Issue #309 group 1: a plugin without these three leaves them out of the read-back, which textNotTaken reports.
+  rights_usage_terms: "rightsUsageTerms",
+  copyright_info_url: "copyrightInfoUrl",
+  creator_website: "creatorUrl",
   alt_text: "altTextAccessibility",
   extended_description: "extDescrAccessibility",
 } as const;

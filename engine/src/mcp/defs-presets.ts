@@ -20,13 +20,16 @@ const selector = {
 const selectorObject = z.object(selector).describe("a preset: preset_uuid, or preset_name with preset_folder / preset_scope when needed");
 const raw = z.boolean().optional().describe("true: also the SDK keys and values as Lightroom gives them");
 
-const listArgs = z.object({
-  folder: z.string().min(1).optional().describe("only this folder (preset group)"),
-  scope: z.enum(PRESET_SCOPES).optional().describe('"lightroom" or "plugin" (checkpoints)'),
-  query: z.string().min(1).optional().describe("only presets whose name contains this, case aside"),
-  offset: z.number().int().min(0).optional().describe("skip this many (default 0)"),
-  limit: z.number().int().min(1).max(LIST_LIMIT.max).optional().describe(`at most this many (default ${LIST_LIMIT.default})`),
-});
+const listArgs = z
+  .object({
+    kind: z.enum(["develop", "metadata"]).optional().describe('"develop" (default) or "metadata" (for lr_apply_metadata_preset; no folder or scope)'),
+    folder: z.string().min(1).optional().describe("only this folder (preset group)"),
+    scope: z.enum(PRESET_SCOPES).optional().describe('"lightroom" or "plugin" (checkpoints)'),
+    query: z.string().min(1).optional().describe("only presets whose name contains this, case aside"),
+    offset: z.number().int().min(0).optional().describe("skip this many (default 0)"),
+    limit: z.number().int().min(1).max(LIST_LIMIT.max).optional().describe(`at most this many (default ${LIST_LIMIT.default})`),
+  })
+  .refine((a) => a.kind !== "metadata" || (a.folder === undefined && a.scope === undefined), 'folder and scope do not apply to kind "metadata"');
 const getArgs = z.object({ ...selector, raw });
 const compareArgs = z.object({ base: selectorObject.describe("the preset compared from (e.g. the approved one)"), candidate: selectorObject.describe("the preset compared to"), raw });
 const exportArgs = z.object({
@@ -52,11 +55,11 @@ const checkpointArgs = z.object({
 export const PRESET_DEFS: ToolDef[] = [
   {
     name: "lr_list_presets",
-    title: "List Develop presets",
+    title: "List presets",
     description:
       "List the Develop presets Lightroom has (built-in and the user's, scope \"lightroom\") and LrC-AVG checkpoints (scope \"plugin\", which the " +
       "Develop Presets panel does not show), grouped by folder, each with its uuid. Filter by folder, scope or a part of the name; page with offset and " +
-      "limit (`next_offset`). Changes nothing.",
+      "limit (`next_offset`). kind \"metadata\": Lightroom's metadata presets as { name, id } instead. Changes nothing.",
     schema: listArgs,
     annotations: READ_ONLY,
     run: (tools, args) => tools.listPresets(args as z.infer<typeof listArgs>),

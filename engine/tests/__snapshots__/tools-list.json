@@ -2213,11 +2213,19 @@
   },
   {
     "name": "lr_list_presets",
-    "title": "List Develop presets",
-    "description": "List the Develop presets Lightroom has (built-in and the user's, scope \"lightroom\") and LrC-AVG checkpoints (scope \"plugin\", which the Develop Presets panel does not show), grouped by folder, each with its uuid. Filter by folder, scope or a part of the name; page with offset and limit (`next_offset`). Changes nothing.",
+    "title": "List presets",
+    "description": "List the Develop presets Lightroom has (built-in and the user's, scope \"lightroom\") and LrC-AVG checkpoints (scope \"plugin\", which the Develop Presets panel does not show), grouped by folder, each with its uuid. Filter by folder, scope or a part of the name; page with offset and limit (`next_offset`). kind \"metadata\": Lightroom's metadata presets as { name, id } instead. Changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {
+        "kind": {
+          "description": "\"develop\" (default) or \"metadata\" (for lr_apply_metadata_preset; no folder or scope)",
+          "type": "string",
+          "enum": [
+            "develop",
+            "metadata"
+          ]
+        },
         "folder": {
           "description": "only this folder (preset group)",
           "type": "string",
@@ -2936,6 +2944,50 @@
     }
   },
   {
+    "name": "lr_apply_metadata_preset",
+    "title": "Apply a metadata preset to photos",
+    "description": "Apply one Lightroom metadata preset (lr_list_presets with kind \"metadata\") to photos named by uuid. It can overwrite any metadata field. Each photo's `before` and `after` list only the fields that changed; a photo where nothing readable changed is in `failed` (NOTHING_CHANGED). Needs confirm: true: ask the user first. No History step or snapshot covers this: only lr_set_iptc's fields, keywords, rating, colour label and GPS can be put back with a tool, anything else with Edit > Undo in Lightroom. A photo that fails is listed in `failed` and the others are still written; if Lightroom stops answering, the call stops and names the photo that may still have been written (`maybe_written`). Not while a session is open.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuids": {
+          "minItems": 1,
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "the photos' uuids, 1-100 (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)"
+        },
+        "preset_id": {
+          "description": "the preset's id from lr_list_presets with kind \"metadata\" (preferred)",
+          "type": "string",
+          "minLength": 1
+        },
+        "preset_name": {
+          "description": "or its name; refused with the candidates when it is ambiguous",
+          "type": "string",
+          "minLength": 1
+        },
+        "confirm": {
+          "type": "boolean",
+          "description": "must be true: the user agreed to apply this preset to these photos"
+        }
+      },
+      "required": [
+        "uuids",
+        "confirm"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "lr_set_flag",
     "title": "Set pick flags",
     "description": "Set the pick flag of photos named by uuid: pick, reject or none. `before` and `after` give each photo's flag. Tell the user which photos will change before calling. Ratings, keywords, GPS positions, pick flags, colour labels and text fields are catalog metadata, not Develop settings: no History step or snapshot covers them, so the result gives each photo's value before and after, and another call puts it back (for keywords: remove exactly the names and paths that were added, or add back those removed). A photo that fails is listed in `failed` with the reason, and the others are still written; if Lightroom stops answering, the call stops and the error names the photo that may still have been written (`maybe_written`). Not while a session is open.",
@@ -3019,7 +3071,7 @@
   {
     "name": "lr_set_iptc",
     "title": "Set IPTC text, location and alt text",
-    "description": "Set text metadata of photos named by uuid: title, caption, headline, creator, copyright, the IPTC location (sublocation, city, state, country, iso_country_code; GPS is lr_set_gps) and the accessibility alt_text and extended_description (Lightroom Classic 13.2 or later, else FEATURE_UNAVAILABLE). A field left out is not touched, \"\" empties it. `before` and `after` give each photo's text fields. Tell the user which photos will change before calling. Ratings, keywords, GPS positions, pick flags, colour labels and text fields are catalog metadata, not Develop settings: no History step or snapshot covers them, so the result gives each photo's value before and after, and another call puts it back (for keywords: remove exactly the names and paths that were added, or add back those removed). A photo that fails is listed in `failed` with the reason, and the others are still written; if Lightroom stops answering, the call stops and the error names the photo that may still have been written (`maybe_written`). Not while a session is open.",
+    "description": "Set text metadata of photos named by uuid: title, caption, headline, creator, creator_website, copyright, rights_usage_terms, copyright_info_url, the IPTC location (sublocation, city, state, country, iso_country_code; GPS is lr_set_gps) and the accessibility alt_text and extended_description (Lightroom Classic 13.2 or later, else FEATURE_UNAVAILABLE). A field left out is not touched, \"\" empties it. `before` and `after` give each photo's text fields. Tell the user which photos will change before calling. Ratings, keywords, GPS positions, pick flags, colour labels and text fields are catalog metadata, not Develop settings: no History step or snapshot covers them, so the result gives each photo's value before and after, and another call puts it back (for keywords: remove exactly the names and paths that were added, or add back those removed). A photo that fails is listed in `failed` with the reason, and the others are still written; if Lightroom stops answering, the call stops and the error names the photo that may still have been written (`maybe_written`). Not while a session is open.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3080,6 +3132,21 @@
         },
         "iso_country_code": {
           "description": "the photos' IPTC ISO country code (2 or 3 letters), at most 2000 characters; \"\" empties it; left out, it stays as it is",
+          "type": "string",
+          "maxLength": 2000
+        },
+        "rights_usage_terms": {
+          "description": "the photos' rights usage terms, at most 2000 characters; \"\" empties it; left out, it stays as it is",
+          "type": "string",
+          "maxLength": 2000
+        },
+        "copyright_info_url": {
+          "description": "the photos' copyright info URL, at most 2000 characters; \"\" empties it; left out, it stays as it is",
+          "type": "string",
+          "maxLength": 2000
+        },
+        "creator_website": {
+          "description": "the photos' IPTC creator website, at most 2000 characters; \"\" empties it; left out, it stays as it is",
           "type": "string",
           "maxLength": 2000
         },
@@ -4174,6 +4241,61 @@
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_set_keyword_synonyms",
+    "title": "Set a keyword's synonyms",
+    "description": "Replace one keyword's synonyms (`synonyms`), or `add` and/or `remove` some, case aside; its name, place and photos stay. `before` and `after` are the lists; `undo` says how to put them back. Tell the user what will change before calling. Runs only between editing sessions. If Lightroom stops answering, the call stops and the error lists what was done.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "the keyword: a plain name (top level) or a path"
+        },
+        "synonyms": {
+          "description": "the whole new list; [] clears it",
+          "maxItems": 500,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "add": {
+          "description": "synonyms to add to the list",
+          "maxItems": 500,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "remove": {
+          "description": "synonyms to take off it",
+          "maxItems": 500,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        }
+      },
+      "required": [
+        "path"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
       "openWorldHint": false
     }
   },

@@ -31,7 +31,7 @@ it("gives every pinned upstream name a row with a known status", () => {
     counts[s] = (counts[s] ?? 0) + 1;
   }
   // The "Count:" line in PARITY.md states these; change both together.
-  expect(counts).toEqual({ have: 58, "ours+": 10, planned: 38, "not planned": 4 });
+  expect(counts).toEqual({ have: 62, "ours+": 10, planned: 34, "not planned": 4 });
 });
 
 it("names only registered lr_ tools, and every registered tool", () => {

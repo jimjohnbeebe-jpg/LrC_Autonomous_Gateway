@@ -143,6 +143,9 @@ describe("mcp server", () => {
       "lr_set_develop_settings",
       "lr_undo_last_step",
       "lr_remove_photos",
+      // Issue #309.
+      "lr_apply_metadata_preset",
+      "lr_set_keyword_synonyms",
       // Issues #111, #112.
       "lr_get_contact_sheet",
     ].sort());

@@ -3,7 +3,7 @@
 // lr_remove_keyword_subtree (tools-keywords.ts), lr_export_metadata (tools-export-metadata.ts).
 
 import { z } from "zod";
-import { MAX_KEYWORD_LENGTH, MAX_PAGE, MAX_PHOTOS } from "../library/index.js";
+import { MAX_KEYWORD_LENGTH, MAX_KEYWORD_PATH_LENGTH, MAX_PAGE, MAX_PHOTOS, keywordKey } from "../library/index.js";
 import { COLLECTION_NAMES, FILTERS, WRITE_RULES, collectionName, datesInOrder, keyword, limit, offset, uuids } from "./defs-catalog.js";
 import { META_WRITE, createArgs } from "./defs-files.js";
 import type { ToolDef } from "./defs-shared.js";
@@ -11,7 +11,7 @@ import { editCollection } from "./tools-collection-edit.js";
 import { createSmartCollection, deleteCollection } from "./tools-collections.js";
 import { listFolders } from "./tools-catalog.js";
 import { exportMetadata } from "./tools-export-metadata.js";
-import { removeKeywordSubtree, renameKeyword } from "./tools-keywords.js";
+import { removeKeywordSubtree, renameKeyword, setKeywordSynonyms } from "./tools-keywords.js";
 
 const smartArgs = createArgs.extend(FILTERS).refine(datesInOrder, "start_date must be on or before end_date");
 const editArgs = z
@@ -46,6 +46,20 @@ const subtreeArgs = z
     confirm: z.boolean().optional().describe("true when the user agreed to a catalog_wide removal"),
   })
   .refine((a) => !(a.catalog_wide === true && a.uuids !== undefined), "give uuids or catalog_wide, not both");
+const synonymList = (max: number) => z.array(z.string().trim().min(1).max(max)).max(500);
+const names = synonymList(MAX_KEYWORD_LENGTH)
+  .refine((l) => new Set(l.map(keywordKey)).size === l.length, "synonyms must differ, case aside")
+  .optional();
+const synonymArgs = z
+  .object({
+    path: keyword.describe("the keyword: a plain name (top level) or a path"),
+    // Looser than add and remove: the undo sends back the list as Lightroom held it, long or repeated names included.
+    synonyms: synonymList(MAX_KEYWORD_PATH_LENGTH).optional().describe("the whole new list; [] clears it"),
+    add: names.describe("synonyms to add to the list"),
+    remove: names.describe("synonyms to take off it"),
+  })
+  .refine((a) => (a.synonyms !== undefined) !== (a.add !== undefined || a.remove !== undefined), "give synonyms, or add and/or remove")
+  .refine((a) => !(a.add ?? []).some((s) => (a.remove ?? []).map(keywordKey).includes(keywordKey(s))), "a synonym cannot be both added and removed");
 const exportArgs = z.object({
   uuids: z.array(z.string().min(1)).min(1).max(MAX_PAGE).optional().describe(`the photos, 1-${MAX_PAGE}; left out, the photos selected in Lightroom`),
   folder: z.string().trim().min(1).optional().describe("an absolute folder for the file; left out, %TEMP%\\LrC-AVG\\metadata"),
@@ -110,6 +124,16 @@ export const ORGANIZE_DEFS: ToolDef[] = [
     schema: renameArgs,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     run: (tools, args) => tools.call(renameKeyword, args as z.infer<typeof renameArgs>),
+  },
+  {
+    name: "lr_set_keyword_synonyms",
+    title: "Set a keyword's synonyms",
+    description:
+      "Replace one keyword's synonyms (`synonyms`), or `add` and/or `remove` some, case aside; its name, place and photos stay. `before` and " +
+      `\`after\` are the lists; \`undo\` says how to put them back. ${META_WRITE}`,
+    schema: synonymArgs,
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    run: (tools, args) => tools.call(setKeywordSynonyms, args as z.infer<typeof synonymArgs>),
   },
   {
     name: "lr_remove_keyword_subtree",

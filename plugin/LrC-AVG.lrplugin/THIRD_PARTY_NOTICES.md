@@ -70,6 +70,7 @@ From upstream commits up to `c1cda03` (v0.32.0; GitHub issue #286 and the Decemb
 | `DevelopTools.lua` (`reset`) | `HandlerDevelop.lua` at `9a658e6` (PR #545) | Reading the settings after a Reset instead of trusting a call that raised nothing. |
 | `DevelopTools.lua` (`currentVersion`) | `ProcessVersionLabel.lua` at `e508895` (PR #563) | The process version read from a label that is not English, and asked for in English. |
 | `CollectionTree.lua`, `CollectionEdit.lua` (`get`) | `HandlerCollections.lua` at `c1cda03` (`changeCollection`, `deleteCollectionSet`, `getSmartCollectionRules`) | Renaming, moving and re-ruling a collection in one checked gate; deleting a set's contents explicitly, checked again in the gate that deletes. |
+| `MetadataPresets.lua`; `KeywordEdit.lua` (`synonyms`, `setSynonyms`); `Metadata.lua` (rights fields) | `HandlerMetadataPresets.lua`, `HandlerKeywords.lua` (`setKeywordSynonyms`), `HandlerMetadata.lua` at `c1cda03` | Listing and applying metadata presets by listed id; writing synonyms with a check that the list is still the one read; three SDK metadata keys. |
 
 The engine's derived files are listed in `engine\THIRD_PARTY_NOTICES.md`.
 

@@ -224,6 +224,11 @@ describe("lr_remove_photos (D3)", () => {
     expect(out.json).toMatchObject({ status: "removed", removed: ["COPY-A", "COPY-B"], not_removed: [], missing: ["NOPE"] });
   });
 
+  it("passes on which source the photos were selected in (issue #286)", async () => {
+    removeReply = { ok: true, payload: { status: "removed", source: "folders", removed: ["COPY-A"], not_removed: [], missing: [] } };
+    expect((await tools.call(removePhotos, { uuids: ["COPY-A"], confirm: true })).json).toMatchObject({ source: "folders" });
+  });
+
   it("passes on the plugin's refusals: a master without its copies, and a Lightroom older than 14.3", async () => {
     removeReply = { ok: false, error: { code: "copies_not_included", message: "M is the master of 2 virtual copies not named here", recoverable: false } };
     expect((await fails(tools.call(removePhotos, { uuids: ["M"], confirm: true }))).code).toBe("COPIES_NOT_INCLUDED");

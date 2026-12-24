@@ -25,7 +25,8 @@ export const DEVELOP_RESULTS = {
     /** Each part asked for: tone, white_balance. */
     parts: z.record(z.string(), z.string()).optional(),
   }),
-  reset_develop: z.object({ ...developAnswer, status: z.enum(["reset", "skipped", "failed"]) }),
+  /** "unchanged": the settings read as before; mcp\tools-develop.ts resetDevelop judges both against read_back. */
+  reset_develop: z.object({ ...developAnswer, status: z.enum(["reset", "unchanged", "skipped", "failed"]) }),
   set_process_version: z.object({
     ...developAnswer,
     status: z.enum(["changed", "unchanged", "skipped", "failed"]),
@@ -48,6 +49,8 @@ export const DEVELOP_RESULTS = {
   remove_photos: z.object({
     status: z.enum(["removed", "failed"]),
     reason: z.string().optional(),
+    /** Where the photos were selected (issue #286); a plugin before that does not say. */
+    source: z.enum(["folders", "all_photographs"]).optional(),
     removed: z.array(z.string()),
     not_removed: z.array(z.string()),
     /** uuids no photo in the catalog has. */

@@ -32,7 +32,7 @@ export function removePhotos(ctx: ToolContext, args: RemovePhotosArgs): Promise<
           "Removed from the catalog only: the files stay on disk, and lr_import_photos imports them again, but what only the catalog held " +
           "(Develop settings, keywords, collections and other metadata not saved to the files) does not come back.",
       };
-      return { json, log: { status: r.status, removed: r.removed.length, not_removed: r.not_removed.length, missing: r.missing.length } };
+      return { json, log: { status: r.status, source: r.source, removed: r.removed.length, not_removed: r.not_removed.length, missing: r.missing.length } };
     });
   });
 }

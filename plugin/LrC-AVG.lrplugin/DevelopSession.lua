@@ -5,7 +5,7 @@
 -- 1040453, plugin\LightroomMCP.lrplugin\DevelopSession.lua]. withPhoto, under the selection lock (Catalog.exclusive):
 --   1. notes the module, the sources and the selection;
 --   2. switches to Develop (Develop.toDevelop; not when `develop` is false) and selects the photo alone, through
---      All Photographs when it is outside the current source;
+--      its own folder, then All Photographs, when it is outside the current source;
 --   3. runs `fn(owns)` and returns its result table;
 --   4. puts back the module, the sources and the selection, whatever happened.
 -- A switch or a selection that fails answers { status = "failed" | "skipped", reason } without running `fn`.
@@ -20,11 +20,14 @@ local LrTasks = import 'LrTasks'
 
 local Catalog = require 'Catalog'
 local Develop = require 'Develop'
+local Folders = require 'Folders'
+local Log = require 'Log'
 
 local DevelopSession = {}
 
--- Upstream's waits [upstream claim: DevelopSession.lua SELECT_TIMEOUT_SECONDS, POLL_SECONDS].
-local SELECT_SECONDS, POLL_SECONDS = 10, 0.1
+-- Upstream's waits [upstream claim: DevelopSession.lua SELECT_TIMEOUT_SECONDS, QUICK_SELECT_SECONDS (4a32e33),
+-- POLL_SECONDS]: 3 s in the current source, then 10 s in each source switched to.
+local SELECT_SECONDS, QUICK_SECONDS, POLL_SECONDS = 10, 3, 0.1
 
 function DevelopSession.waitFor(done, seconds)
     local t0 = LrDate.currentTime()
@@ -55,14 +58,21 @@ function DevelopSession.restoreView(catalog, view, switchedSource)
 end
 
 -- Select `photo` alone, again each second until it sticks (Lightroom drops a selection made while it is
--- still switching [upstream claim: Automaat PR #288]); once more through All Photographs. Returns ok, switchedSource.
+-- still switching [upstream claim: Automaat PR #288]). In the current source, then in the photo's own folder, and only
+-- then in All Photographs, which loads slowly on a large catalog [handle: Remove.lua selectExactly, a 21.9 s stall].
+-- Returns ok, switchedSource.
 local function selectAlone(catalog, photo)
     local function tryFor(seconds)
         return DevelopSession.waitFor(function() return Catalog.selectOnly(catalog, photo) end, seconds)
     end
-    if tryFor(SELECT_SECONDS) then return true, false end
-    local ok = LrTasks.pcall(function() catalog:setActiveSources({ catalog.kAllPhotos }) end)
-    return ok and tryFor(SELECT_SECONDS), true
+    local function through(sources)
+        return LrTasks.pcall(function() catalog:setActiveSources(sources) end) and tryFor(SELECT_SECONDS)
+    end
+    if tryFor(QUICK_SECONDS) then return true, false end
+    local folders, why = Folders.of(catalog, { photo })
+    if folders and through(folders) then return true, true end
+    Log.info("select: through All Photographs, " .. (why or "the photo was not selected in its own folder"))
+    return through({ catalog.kAllPhotos }), true
 end
 
 -- Steps 1-4 above. `name` names the lock holder; `develop` false keeps the module (a virtual copy needs no Develop).

@@ -76,6 +76,16 @@ Rewritten, not copied; same MIT licence and copyright as below. The plugin side 
 | `581ad7c` (#328, "set mask tone curve and point color") | Point Color swatch fields, their ranges and order, up to 8 swatches; the mask's local curves as 2-32 input/output pairs 0-255 under `local_Maincurve`, `local_Redcurve`, `local_Greencurve`, `local_Bluecurve`; both through `LrDevelopController` on the mask selected in Develop (the plugin side: `MaskControl.lua`, `MaskSwatches.lua`) | `src/params/mask-point-colors.ts`, `src/params/mask-controller.ts`, `src/params/mask-summary.ts`, `src/session/mask-controller.ts`, `src/mcp/defs-masks.ts` |
 | `e69320d` (#340, "brush feather, density and erase"), `BrushStrokes.lua` and `BrushFeather.lua` at `1040453` | The feather curve (radius scale and CenterWeight by feather), density as MaskValue, an erase stroke as MaskValue 0, the "h" dab token, strokes appended to a brush, Size not offered | `src/params/mask-brush.ts`, `src/params/mask-build.ts` |
 
+### Issue #286 and the December 2026 comparison, from upstream commits up to `c1cda03` (v0.32.0)
+
+Rewritten, not copied; same MIT licence and copyright as below. The plugin side is in `plugin\LrC-AVG.lrplugin\THIRD_PARTY_NOTICES.md`.
+
+| Upstream commit (PR) | What was taken | Files here |
+|---|---|---|
+| `9a658e6` (#545, "verify reset_develop_adjustments") | The settings a Reset is checked against, and that one which moved to another value counts as reset | `src/params/reset-check.ts`, `src/mcp/tools-develop.ts` (`resetOutcome`); plugin `DevelopTools.lua` |
+| `4a32e33` (#506, "select photos in their own folder before All Photographs"), `4bb9dfe` (#481, "select removals in photo folders") | The photos' own folders as the source before All Photographs, refused when missing on disk | plugin `Folders.lua`, `DevelopSession.lua`, `Remove.lua` |
+| `e508895` (#563, "normalize import paths and localized process versions"), the label only | A process-version label that is not English | plugin `DevelopTools.lua` |
+
 npm dependencies keep their own licences; they are listed with their versions in `docs\DEPENDENCIES.md`.
 
 ## Automaat/lightroom-mcp licence

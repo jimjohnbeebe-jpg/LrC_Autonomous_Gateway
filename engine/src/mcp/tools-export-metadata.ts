@@ -37,10 +37,11 @@ function chosenNames(ctx: ToolContext, develop: ExportMetadataArgs["develop"]): 
   return develop;
 }
 
-/** A photo's record with only the chosen canonical settings, without the SDK table. */
+/** A photo's record with only the chosen canonical settings: no SDK table, nor any other part lr_get_metadata raw decodes. */
 function onlyNamed(photo: Record<string, unknown>, names: readonly string[]): Record<string, unknown> {
-  const { sdk: _sdk, settings, ...rest } = photo["develop"] as { sdk: unknown; settings: Record<string, unknown> | null };
-  return { ...photo, develop: { ...rest, settings: settings && Object.fromEntries(names.filter((n) => n in settings).map((n) => [n, settings[n]])) } };
+  const { process_version, pipeline, settings, settings_error } = photo["develop"] as { settings: Record<string, unknown> | null } & Record<string, unknown>;
+  const chosen = settings && Object.fromEntries(names.filter((n) => n in settings).map((n) => [n, settings[n]]));
+  return { ...photo, develop: { process_version, pipeline, settings: chosen, settings_error } }; // the file is JSON, which leaves out what is undefined
 }
 
 export async function exportMetadata(ctx: ToolContext, args: ExportMetadataArgs, budgetMs = CALL_BUDGET_MS): Promise<ToolOutput> {

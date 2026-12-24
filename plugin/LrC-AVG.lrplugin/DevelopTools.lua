@@ -87,7 +87,7 @@ local function run(name, payload, body)
 end
 
 -- One Auto or Reset call (`what`), then the settings read until they settle, at least `least` and at most `most`
--- seconds. Returns "applied" | "unchanged" | "failed", reason.
+-- seconds. Returns "applied" | "unchanged" | "failed", reason; and true when they changed but did not hold in time.
 local function callAndSettle(catalog, photo, what, call, least, most)
     if moved(catalog, photo) then return "failed", "another photo became active in Develop before " .. what .. " ran; nothing was changed" end
     local before = Develop.readSettings(catalog, photo)
@@ -104,7 +104,7 @@ local function callAndSettle(catalog, photo, what, call, least, most)
     end, most)
     if catalog:getTargetPhoto() ~= photo then return "failed", "another photo became active while " .. what .. " ran" end
     if same(before, last) then return "unchanged" end
-    if not settled then return "failed", "the settings did not settle within " .. most .. " s; check this photo before trying again" end
+    if not settled then return "failed", "the settings did not settle within " .. most .. " s; check this photo before trying again", true end
     return "applied"
 end
 
@@ -132,8 +132,8 @@ end
 
 -- reset_develop { photo_uuid, confirm = true, snapshot_name }: Lightroom's Reset, which also clears the crop and the
 -- masks [upstream claim: Automaat PR #410, tool-contracts.ts reset_develop_adjustments]. Upstream
--- saw a Reset that raised nothing and left the photo as it was [upstream claim: 9a658e6, PR #545], so the settings are read until they change and hold: "reset" when they did,
--- "unchanged" when they did not, which is also what a photo already at its defaults gives. Which settings still stand
+-- saw a Reset that raised nothing and left the photo as it was [upstream claim: 9a658e6, PR #545], so the settings
+-- are read until they change and hold: "reset" when they changed, "unchanged" when they did not, which is also what a photo already at its defaults gives. Which settings still stand
 -- is the engine's to say (engine\src\params\reset-check.ts), since this side names no SDK key.
 function DevelopTools.reset(payload)
     if payload.confirm ~= true then return fail("bad_request", "confirm must be true: Reset discards every Develop adjustment") end
@@ -142,7 +142,8 @@ function DevelopTools.reset(payload)
     return run("reset_develop", payload, function(catalog, photo, uuid, snapshotName)
         local snap, failed = snapshot(uuid, snapshotName)
         if not snap then return failed end
-        local status, reason = callAndSettle(catalog, photo, "Reset", LrDevelopController.resetAllDevelopAdjustments, 0, RESET_SETTLE_SECONDS)
+        local status, reason, late = callAndSettle(catalog, photo, "Reset", LrDevelopController.resetAllDevelopAdjustments, 0, RESET_SETTLE_SECONDS)
+        if late then status, reason = "applied", nil end -- it changed the photo; the engine judges the read-back
         return { status = status == "applied" and "reset" or status, reason = reason, snapshot = snap }
     end)
 end

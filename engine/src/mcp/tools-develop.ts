@@ -9,7 +9,7 @@ import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { BridgeError } from "../bridge/index.js";
 import { CALL_BUDGET_MS } from "../library/index.js";
-import { ParamError, differingSettings, resetKept, sdkPassthrough, tableInfo, type ParamMap, type SdkSettings } from "../params/index.js";
+import { ParamError, RESET_UNNAMED_KEYS, differingSettings, resetKept, sdkPassthrough, tableInfo, type ParamMap, type SdkSettings } from "../params/index.js";
 import { WRITE_TIMEOUT_MS } from "../sync/target.js";
 import { ToolError } from "./errors.js";
 import { eachInBudget, type Budget } from "./tools-files.js";
@@ -121,25 +121,22 @@ export function applyAuto(ctx: ToolContext, args: ApplyAutoArgs, budget: Budget 
 
 /**
  * What a Reset that raised nothing did, from the settings before and after, so one that did nothing is not called
- * "reset" [upstream claim: Automaat 9a658e6, PR #545]. A photo already at its defaults, raw defaults and an in-camera
- * crop included, reads the same after a working Reset as after an ignored one, so that is "unchanged", not "failed";
- * masks are no default, so masks left are a failure [inference].
+ * "reset" [upstream claim: Automaat 9a658e6, PR #545]. Whether anything changed is read from all SDK keys: the crop
+ * and Transform have no canonical name. A photo's own defaults (raw defaults, an in-camera crop) keep their values in
+ * a working Reset too, so `kept` is a note, not a failure; masks are no default, so masks left are one [inference].
  */
-function resetOutcome(map: ParamMap, before: SdkSettings, after: SdkSettings): { status: string; reason?: string; kept?: string[] } {
+function resetOutcome(before: SdkSettings, after: SdkSettings): { status: string; reason?: string; kept?: string[] } {
   const { settings: kept, masks } = resetKept(before, after);
-  const all = [...kept, ...(masks > 0 ? ["masks"] : [])];
-  if (masks > 0) return { status: "failed", kept: all, reason: `Lightroom did not reset the photo: ${masks} mask(s) are still there${kept.length > 0 ? `, and ${kept.join(", ")} as before` : ""}` };
-  const changes = settingChanges(map, before, after);
-  const changed = Object.keys(changes.changed).length > 0 || changes.masks !== undefined;
-  const maybe = "this photo's own defaults (raw defaults, an in-camera crop), or Lightroom ignored the Reset for them; the user can tell in Develop";
-  if (kept.length > 0) return { status: changed ? "partly_reset" : "unchanged", kept, reason: `Still as before the Reset: ${kept.join(", ")}. Either these are ${maybe}` };
-  return changed ? { status: "reset" } : { status: "unchanged", reason: "The Reset changed nothing: the crop, Transform, tone sliders and masks were already at their defaults" };
+  if (masks > 0) return { status: "failed", kept: [...kept, "masks"], reason: `Lightroom did not reset the photo: ${masks} mask(s) are still there${kept.length > 0 ? `, and ${kept.join(", ")} as before` : ""}` };
+  const note = kept.length > 0 ? { kept, reason: `Still as before the Reset: ${kept.join(", ")}. Either these are this photo's own defaults (raw defaults, an in-camera crop), or Lightroom ignored the Reset for them; the user can tell in Develop` } : {};
+  if (differingSettings(before, after).length > 0) return { status: "reset", ...note };
+  return { status: "unchanged", reason: "The Reset changed nothing: the crop, Transform, tone sliders and masks were already at their defaults. White balance, colour, curves, Detail and effects are not checked: if the photo has such edits, Lightroom ignored the Reset", ...note };
 }
 
 export function resetDevelop(ctx: ToolContext, args: ResetArgs, budget: Budget = realBudget()): Promise<ToolOutput> {
   return developTool(ctx, "lr_reset", args, args.uuids, "pre-reset", budget, async (uuid, before, name) => {
     const r = await ctx.deps.client.request("reset_develop", { photo_uuid: uuid, confirm: true, snapshot_name: name }, timeout);
-    return r.status === "reset" || r.status === "unchanged" ? { ...r, ...resetOutcome(ctx.deps.map, before, r.read_back) } : r;
+    return r.status === "reset" || r.status === "unchanged" ? { ...r, ...resetOutcome(before, r.read_back), compare: [...RESET_UNNAMED_KEYS] } : r;
   });
 }
 

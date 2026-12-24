@@ -114,10 +114,20 @@ describe("lr_reset", () => {
     expect(await reset()).toMatchObject({ status: "unchanged", changed: {}, reason: expect.stringMatching(/already at their defaults/) });
   });
 
+  it("calls a Reset that cleared only the crop or Transform a reset, and names what it cleared", async () => {
+    for (const [key, value, zero] of [["CropLeft", 0.1, 0], ["PerspectiveVertical", 20, 0]] as const) {
+      Object.assign(lr.settings, { ...RESET_TONE, Contrast2012: 0, CropLeft: 0, PerspectiveVertical: 0, MaskGroupBasedCorrections: [], [key]: value });
+      resetTo("reset", { [key]: zero });
+      const r = await reset();
+      expect(r).toMatchObject({ status: "reset", changed: { [key]: { before: value, after: zero } } });
+      expect(r).not.toHaveProperty("kept");
+    }
+  });
+
   it("says what is as before when only part changed, fails when masks are left, and passes the plugin's own failure on", async () => {
     Object.assign(lr.settings, { ...RESET_TONE, Exposure2012: 1, Contrast2012: 15, MaskGroupBasedCorrections: [] });
     resetTo("reset", { Exposure2012: 0 });
-    expect(await reset()).toMatchObject({ status: "partly_reset", kept: ["contrast"] });
+    expect(await reset()).toMatchObject({ status: "reset", kept: ["contrast"], reason: expect.stringMatching(/own defaults.*or Lightroom ignored/) });
     lr.settings["MaskGroupBasedCorrections"] = [{ What: "Correction", CorrectionMasks: [] }];
     expect(await reset()).toMatchObject({ status: "failed", kept: ["contrast", "masks"], reason: expect.stringMatching(/1 mask/) });
     resetTo("failed", {});

@@ -39,6 +39,11 @@ describe("DevelopTools", function()
         assert.are.equal(1, lr.snapshots)
     end)
 
+    it("reset answers reset when the change lands too late to hold", function()
+        LDC.resetAllDevelopAdjustments = function() lr.after, lr.due = { Exposure2012 = 0 }, lr.now + 4.5 end
+        assert.are.equal("reset", reset().status)
+    end)
+
     it("reset answers unchanged when Lightroom took the call and changed nothing", function()
         LDC.resetAllDevelopAdjustments = function() end
         local r = reset()

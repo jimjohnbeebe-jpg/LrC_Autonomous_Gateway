@@ -14,13 +14,19 @@ const UNNAMED: Readonly<Record<string, number>> = {
   PerspectiveUpright: 0, PerspectiveVertical: 0, PerspectiveHorizontal: 0, PerspectiveRotate: 0,
   PerspectiveScale: 100, PerspectiveAspect: 0, PerspectiveX: 0, PerspectiveY: 0,
 };
-/** Settings whose default is 0. */
+/**
+ * Settings at 0 without raw defaults of the user's own; with them a Reset gives other values, e.g. blacks -5 and
+ * whites 15 [handle: docs\reports\phase11\DEVELOP-PARITY\run2\develop_check_2026-10-28T04-13-10-877Z.json, lr_reset].
+ */
 const SLIDERS = ["exposure", "contrast", "highlights", "shadows", "whites", "blacks", "texture", "clarity", "dehaze", "vibrance", "saturation"];
 
 const CHECKED: ReadonlyArray<[name: string, key: string, zero: number]> = [
   ...Object.entries(UNNAMED).map(([key, zero]): [string, string, number] => [key, key, zero]),
   ...SLIDERS.map((name): [string, string, number] => [name, CANONICAL_PARAMS.get(name)!.sdkKey, 0]),
 ];
+
+/** The checked keys no canonical name reads, for lr_reset's `changed`. */
+export const RESET_UNNAMED_KEYS: readonly string[] = Object.keys(UNNAMED);
 
 /** The checked keys, for the test against the pinned dumps. */
 export const RESET_CHECKED_KEYS: readonly string[] = CHECKED.map(([, key]) => key);

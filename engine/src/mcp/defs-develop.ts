@@ -79,7 +79,7 @@ export const DEVELOP_DEFS: ToolDef[] = [
     title: "Reset Develop settings",
     description:
       "Lightroom's Reset on photos named by uuid: every Develop setting back to Lightroom's default, which also clears the crop and the masks. " +
-      `Ask the user first and pass confirm: true. Each photo's \`status\`: reset; unchanged (nothing changed, as on a photo already at its defaults); partly_reset (\`kept\` names what is still as before); or failed (\`reason\`). ${PER_PHOTO} ${TIMED}`,
+      `Ask the user first and pass confirm: true. Each photo's \`status\`: reset; unchanged (nothing changed, as on a photo already at its defaults); or failed (\`reason\`). \`kept\` names what is still as before: tell the user. ${PER_PHOTO} ${TIMED}`,
     schema: resetArgs,
     annotations: DESTRUCTIVE,
     run: (tools, args) => tools.resetDevelop(args as z.infer<typeof resetArgs>),

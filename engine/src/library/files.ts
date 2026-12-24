@@ -45,6 +45,12 @@ export const EXPORT_PHOTO_TIMEOUT_MS = 120_000;
 /** One file's import: the write gate waits up to 60 s (plugin Gate.lua WAIT_SECONDS), then addPhoto. */
 export const IMPORT_PHOTO_TIMEOUT_MS = 90_000;
 
+/** The raw types of PHOTO_EXTENSIONS, DNG aside: those whose JPEG of the same name is a sidecar (raw-jpeg.ts). */
+export const RAW_EXTENSIONS: readonly string[] = [
+  ".nef", ".nrw", ".cr2", ".cr3", ".crw", ".arw", ".srf", ".sr2", ".raf", ".orf", ".ori", ".rw2", ".rwl", ".pef", ".ptx", ".srw", ".x3f",
+  ".3fr", ".fff", ".ari", ".bay", ".cap", ".iiq", ".eip", ".dcr", ".dcs", ".drf", ".k25", ".kdc", ".erf", ".gpr", ".mdc", ".mef", ".mos", ".mrw", ".pxn", ".raw",
+];
+
 /**
  * File types offered to Lightroom's addPhoto [inference: Automaat's list, vendor\automaat\plugin\
  * LightroomMCP.lrplugin\HandlerImport.lua:36-41, plus the raw formats of current Canon, Fujifilm,
@@ -54,9 +60,8 @@ export const IMPORT_PHOTO_TIMEOUT_MS = 90_000;
  * which of them Lightroom imports is [unverified] (engine\tests\catalog-files.test.ts keeps the lists aligned).
  */
 export const PHOTO_EXTENSIONS = new Set([
+  ...RAW_EXTENSIONS,
   ".jpg", ".jpeg", ".jpe", ".png", ".tif", ".tiff", ".dng", ".heic", ".heif", ".hif", ".avif", ".jxl", ".psd", ".psb",
-  ".nef", ".nrw", ".cr2", ".cr3", ".crw", ".arw", ".srf", ".sr2", ".raf", ".orf", ".ori", ".rw2", ".rwl", ".pef", ".ptx", ".srw", ".x3f",
-  ".3fr", ".fff", ".ari", ".bay", ".cap", ".iiq", ".eip", ".dcr", ".dcs", ".drf", ".k25", ".kdc", ".erf", ".gpr", ".mdc", ".mef", ".mos", ".mrw", ".pxn", ".raw",
 ]);
 
 /** The plugin's export folder: <temp>\LrC-AVG\exports. */
@@ -249,14 +254,18 @@ async function copyOnce(from: string, to: string): Promise<"copied" | "already">
 
 /**
  * Copy `file` to `to` (capture-date.ts importDestination), with its XMP sidecar, which takes the
- * copy's name and keeps its own extension; returns the copy's path.
+ * copy's name and keeps its own extension; returns the copy's path. `jpegs`, the JPEGs left out of the import as this
+ * raw's sidecars (raw-jpeg.ts), are copied the same way on every call, so that they are there before Lightroom adds
+ * the raw and an interrupted import makes up for a missing one; a different file already there throws.
  */
-export async function copyForImport(file: string, to: string): Promise<{ path: string; copied: boolean }> {
+export async function copyForImport(file: string, to: string, jpegs: readonly string[] = []): Promise<{ path: string; copied: boolean }> {
   await fs.mkdir(path.dirname(to), { recursive: true });
   const done = await copyOnce(file, to);
+  const beside = (f: string) => to.slice(0, to.length - path.extname(to).length) + path.extname(f);
+  for (const jpeg of jpegs) await copyOnce(jpeg, beside(jpeg));
   const xmp = await sidecar(file);
   if (xmp) {
-    const xmpTo = to.slice(0, to.length - path.extname(to).length) + path.extname(xmp);
+    const xmpTo = beside(xmp);
     if (done === "copied") await copyOnce(xmp, xmpTo);
     // An earlier copy's sidecar is left alone: Lightroom may have written to it since [inference: its
     // "Automatically write changes into XMP" catalog setting]. One missing there, as when an earlier

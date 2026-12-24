@@ -8,7 +8,8 @@
 // A command with no answer stops the call, as lr_set_rating's loop does (library\write.ts): the error
 // lists what was done, and the photo that may still be exported or imported (`maybe_done`).
 // lr_import_photos' folder_template, name_template and dry_run: issue #139 gap 1 (library\capture-date.ts);
-// stack_gap_seconds: issue #139, the groups in library\stack-groups.ts, the stack made by the plugin's addPhoto.
+// stack_gap_seconds: issue #139, the groups in library\stack-groups.ts, the stack made by the plugin's addPhoto;
+// separate_jpegs: issue #283, the RAW+JPEG pairs in library\raw-jpeg.ts.
 
 import path from "node:path";
 import type { CommandPayloads } from "../bridge/index.js";
@@ -21,11 +22,12 @@ import {
   defaultExportDir,
   expandHome,
   importDestination,
-  importFiles,
   joinsPrevious,
+  listForImport,
   placeExport,
   type CaptureDate,
   type DateOf,
+  type ImportListing,
   type ImportTemplates,
   type OnExisting,
   type Placed,
@@ -56,6 +58,7 @@ export type ImportPhotosArgs = {
   name_template?: string | undefined;
   dry_run?: boolean | undefined;
   stack_gap_seconds?: number | undefined;
+  separate_jpegs?: boolean | undefined;
 };
 
 type Failure = { item: string; code: string; message: string };
@@ -176,11 +179,14 @@ async function importTarget(file: string, source: string, copyTo: string | null,
   }
 }
 
-/** The failures as the import lists them, and `resume_after` with `not_yet` when the time ran out. */
-function importTail(files: readonly string[], failed: readonly Failure[], left: readonly string[]) {
+/**
+ * The failures as the import lists them, and `resume_after` with `not_yet` when the time ran out. A raw that failed
+ * names the JPEGs left out with it (`sidecar_jpegs`, issue #283), as those were not imported either.
+ */
+function importTail(files: readonly string[], jpegsOf: ImportListing["jpegsOf"], failed: readonly Failure[], left: readonly string[]) {
   const next = `Time is up for this call: call again with resume_after = this resume_after and the same other arguments (${left.length} files left).`;
   return {
-    failed: failed.map((f) => ({ file: f.item, code: f.code, message: f.message })),
+    failed: failed.map((f) => ({ file: f.item, code: f.code, message: f.message, ...(jpegsOf.has(f.item) ? { sidecar_jpegs: jpegsOf.get(f.item) } : {}) })),
     ...(left.length > 0 ? { not_yet: left.length, resume_after: files[files.length - left.length - 1], next } : {}),
   };
 }
@@ -251,20 +257,25 @@ export async function importPhotos(ctx: ToolContext, args: ImportPhotosArgs, bud
     }
     // The scan counts against the call's time (issue #75): a slow card reader or share spends it too.
     const start = budget.now();
-    let listed: string[];
+    let listing: ImportListing;
     try {
-      listed = await importFiles(source, args.recursive ?? true);
+      listing = await listForImport(source, args.recursive ?? true, args.separate_jpegs ?? false);
     } catch (err) {
+      if (err instanceof ToolError) throw err; // a single JPEG whose raw is beside it
       throw new ToolError("NOT_FOUND", `Cannot read ${source}: ${(err as Error).message}`, false);
     }
+    const { files: listed, jpegsOf } = listing;
     const files = args.resume_after !== undefined ? afterCursor(listed, args.resume_after) : listed;
     const dateOf = datesOnce();
     const r: Run = { files, source, copyTo, templates, dateOf, joins: args.stack_gap_seconds !== undefined ? joinsPrevious(files, args.stack_gap_seconds, dateOf) : null };
-    const head = { source, ...(copyTo !== null ? { copied_to: copyTo } : {}), found: listed.length };
+    // Of the whole source, as `found` is, whatever resume_after.
+    const skippedJpegs = [...jpegsOf.values()].flat().length;
+    const skipped = skippedJpegs > 0 ? { skipped_sidecar_jpegs: skippedJpegs } : {};
+    const head = { source, ...(copyTo !== null ? { copied_to: copyTo } : {}), found: listed.length, ...skipped };
     if (args.dry_run === true) {
       const { planned, failed, left, ...groups } = await plan(r, budget, start);
-      const json = { ...head, dry_run: true, planned, ...groups, ...importTail(files, failed, left) };
-      return { json, log: { found: listed.length, planned: planned.length, failed: failed.length, not_yet: left.length, dry_run: true } };
+      const json = { ...head, dry_run: true, planned, ...groups, ...importTail(files, jpegsOf, failed, left) };
+      return { json, log: { found: listed.length, ...skipped, planned: planned.length, failed: failed.length, not_yet: left.length, dry_run: true } };
     }
     const sessions = sessionTools(ctx);
     await ctx.deps.ensureBridge();
@@ -276,13 +287,13 @@ export async function importPhotos(ctx: ToolContext, args: ImportPhotosArgs, bud
       const imported: Imported[] = [];
       const already: Imported[] = [];
       const stacks = stacker(r.joins);
-      const done = () => ({ imported, already_in_catalog: already });
+      const done = () => ({ imported, already_in_catalog: already, ...skipped });
       const { failed, left } = await eachInBudget(files, budget, done, async (file, i) => {
         const stackWith = await stacks.before(i);
         const target = (await importTarget(file, source, copyTo, templates, dateOf)).path;
         if (copyTo !== null) {
           try {
-            await copyForImport(file, target);
+            await copyForImport(file, target, jpegsOf.get(file));
           } catch (err) {
             throw new ToolError("COPY_FAILED", (err as Error).message, false);
           }
@@ -292,8 +303,8 @@ export async function importPhotos(ctx: ToolContext, args: ImportPhotosArgs, bud
         (a.status === "imported" ? imported : already).push({ uuid: a.uuid, filename: a.filename ?? null, path: target, source: file, capture_time: a.capture_time ?? null, ...(stack ? { stack } : {}) });
       }, start, mayStop(r));
       const stacked = r.joins !== null ? { not_stacked: stacks.notStacked } : {};
-      const json = { ...head, imported, already_in_catalog: already, ...stacked, ...importTail(files, failed, left) };
-      return { json, log: { found: listed.length, imported: imported.length, already: already.length, failed: failed.length, not_yet: left.length, not_stacked: stacks.notStacked.length } };
+      const json = { ...head, imported, already_in_catalog: already, ...stacked, ...importTail(files, jpegsOf, failed, left) };
+      return { json, log: { found: listed.length, ...skipped, imported: imported.length, already: already.length, failed: failed.length, not_yet: left.length, not_stacked: stacks.notStacked.length } };
     });
   });
 }

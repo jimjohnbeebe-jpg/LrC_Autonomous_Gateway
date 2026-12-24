@@ -6,12 +6,15 @@
 // %TEMP%\LrC-AVG\import-check\ with three copies of the NEF under camera names (one capture date, so one group of
 // 3), the sidecar beside the first, and the DNG (another date); a dry_run; the import into a copy_to folder there
 // with Jim's templates, going on with resume_after; the dated paths and the stack read back checked; one y/n; the
-// photos removed with lr_remove_photos and both folders deleted. Results: import_check_<time>.json in that folder.
+// photos removed with lr_remove_photos and both folders deleted. Issue #283: fixtures\20260907-_OZ80093.jpg goes beside
+// the second NEF, which makes a RAW+JPEG pair; the check refuses the JPEG as a source, looks for its copy, and reads
+// from the catalog file (read-only) that Lightroom took it as the raw's sidecar, or asks when it cannot read that. Results: import_check_<time>.json in that folder.
 // Report: docs\reports\phase11\IMPORT-STACKS.md.
 
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { BridgeClient, pluginVersionAtLeast } from "../bridge/index.js";
 import { IntentLibrary } from "../intents/index.js";
 import { acquireInstanceLock, BridgeGate, devOverrides, ENGINE_VERSION, Tools } from "../mcp/index.js";
@@ -31,6 +34,8 @@ const started = new Date().toISOString().replace(/[:.]/g, "-");
 const FIXTURES = path.join(process.cwd(), "fixtures");
 const NEF = "20260906-_OZ80005.NEF";
 const DNG = "20260110-_Z8A0138-DxO_DeepPRIME XD3.dng";
+const JPG = "20260907-_OZ80093.jpg";
+const PAIR = "_OZ80006.JPG";
 const FRAMES = ["_OZ80005", "_OZ80006", "_OZ80007"];
 const ARGS = { folder_template: "{yyyy}-{mm}-{dd}", name_template: "{yyyy}{mm}{dd}-{name}", stack_gap_seconds: 2 };
 const map = loadDefaultParamMap();
@@ -51,11 +56,12 @@ function makeCard(card: string): void {
   for (const f of FRAMES) copyFileSync(path.join(FIXTURES, NEF), path.join(dir, `${f}.NEF`));
   copyFileSync(path.join(FIXTURES, NEF.replace(".NEF", ".xmp")), path.join(dir, "_OZ80005.xmp"));
   copyFileSync(path.join(FIXTURES, DNG), path.join(dir, "_Z8A0138.dng"));
+  copyFileSync(path.join(FIXTURES, JPG), path.join(dir, PAIR));
 }
 
 /** The import, call after call with resume_after, as Claude would go on; the photos imported, as one result. */
 async function importAll(c: Check): Promise<{ json: Record<string, unknown> }> {
-  const all = { imported: [] as Photo[], already_in_catalog: [] as unknown[], failed: [] as unknown[], not_stacked: [] as unknown[], calls: 0 };
+  const all = { imported: [] as Photo[], already_in_catalog: [] as unknown[], failed: [] as unknown[], not_stacked: [] as unknown[], skipped_sidecar_jpegs: 0, calls: 0 };
   let resume: string | undefined;
   do {
     const { json } = await c.tools.importPhotos({ source: c.card, copy_to: c.copyTo, ...ARGS, ...(resume !== undefined ? { resume_after: resume } : {}) }).catch((err: unknown) => {
@@ -68,6 +74,7 @@ async function importAll(c: Check): Promise<{ json: Record<string, unknown> }> {
     });
     for (const key of ["imported", "already_in_catalog", "failed", "not_stacked"] as const) (all[key] as unknown[]).push(...((json[key] as unknown[] | undefined) ?? []));
     c.uuids.push(...(json["imported"] as Photo[]).map((p) => p.uuid));
+    all.skipped_sidecar_jpegs = (json["skipped_sidecar_jpegs"] as number | undefined) ?? 0; // of the whole source, in every call
     resume = json["resume_after"] as string | undefined;
     all.calls++;
   } while (resume !== undefined && all.calls < 10);
@@ -82,24 +89,60 @@ function stackStatus(photos: Photo[]): string {
   return on(second, 2) && on(third, 3) && top.stack === undefined && dng.stack === undefined ? "one stack of 3" : `not as expected: ${JSON.stringify(photos.map((p) => p.stack ?? null))}`;
 }
 
+/**
+ * The sidecar extensions Lightroom recorded for the raw of the pair, from the open catalog, read-only; null when it
+ * cannot be read. The table and column names are [upstream claim: Automaat/lightroom-mcp@c1cda03
+ * tests/e2e/live/raw-jpeg-pairs.mjs], and reading the file while Lightroom has it open is [unverified] on Windows.
+ */
+async function sidecarsInCatalog(catalog: string | undefined, folderName: string): Promise<string | null> {
+  if (catalog === undefined) return null;
+  const sql = "select f.sidecarExtensions as s from AgLibraryFile f join AgLibraryFolder d on f.folder = d.id_local join AgLibraryRootFolder r on d.rootFolder = r.id_local where f.idx_filename = ? and instr(r.absolutePath || d.pathFromRoot, ?) > 0";
+  let found: string | null = null;
+  for (let i = 0; i < 20 && !found; i++) {
+    try {
+      const db = new DatabaseSync(catalog, { readOnly: true });
+      try {
+        const row = db.prepare(sql).get(`20260906-${PAIR.replace(".JPG", ".NEF")}`, folderName);
+        if (row !== undefined) found = String(row["s"] ?? "");
+      } finally {
+        db.close();
+      }
+    } catch {
+      return null;
+    }
+    if (!found) await new Promise((resolve) => setTimeout(resolve, 500)); // Lightroom may not have saved it yet
+  }
+  return found;
+}
+
 async function run(c: Check, client: BridgeClient): Promise<string[]> {
   const version = client.hello()?.plugin_version;
   if (!pluginVersionAtLeast(version, IMPORT_STACK_PLUGIN)) throw new Error(`reload the LrC-AVG plugin ${IMPORT_STACK_PLUGIN} (Lightroom runs ${String(version)}): File > Plug-in Manager, LrC-AVG, Reload Plug-in. Nothing was written.`);
-  if (!existsSync(path.join(FIXTURES, NEF)) || !existsSync(path.join(FIXTURES, DNG))) throw new Error(`run this from the repo root, with ${NEF} and ${DNG} in fixtures\\. Nothing was written.`);
+  if ([NEF, DNG, JPG].some((f) => !existsSync(path.join(FIXTURES, f)))) throw new Error(`run this from the repo root, with ${NEF}, ${DNG} and ${JPG} in fixtures\\. Nothing was written.`);
   makeCard(c.card);
   const want = expected(c.copyTo);
-  await step(c, "dry_run", ["planned 4", "groups 3", "paths as expected", "nothing written"], () => c.tools.importPhotos({ source: c.card, copy_to: c.copyTo, ...ARGS, dry_run: true }), (j) => {
+  await step(c, "dry_run", ["planned 4", "sidecar JPEGs 1", "groups 3", "paths as expected", "nothing written"], () => c.tools.importPhotos({ source: c.card, copy_to: c.copyTo, ...ARGS, dry_run: true }), (j) => {
     const planned = (j["planned"] as Array<{ path: string }>).map((p) => p.path);
-    return [`planned ${planned.length}`, `groups ${((j["groups"] as string[][] | undefined) ?? []).map((g) => g.length).join("+")}`, JSON.stringify(planned) === JSON.stringify(want) ? "paths as expected" : `paths ${JSON.stringify(planned)}`, existsSync(c.copyTo) ? "copy_to was made" : "nothing written"];
+    return [`planned ${planned.length}`, `sidecar JPEGs ${String(j["skipped_sidecar_jpegs"] ?? 0)}`, `groups ${((j["groups"] as string[][] | undefined) ?? []).map((g) => g.length).join("+")}`, JSON.stringify(planned) === JSON.stringify(want) ? "paths as expected" : `paths ${JSON.stringify(planned)}`, existsSync(c.copyTo) ? "copy_to was made" : "nothing written"];
   });
+  const jpeg = path.join(c.card, "100NCZ_8", PAIR);
+  const refusal = await c.tools.importPhotos({ source: jpeg }).then((o) => (c.uuids.push(...(o.json["imported"] as Photo[]).map((p) => p.uuid)), "imported"), (err: unknown) => String((err as { code?: string }).code));
+  c.steps.push({ step: "the pair's JPEG alone is refused", expect: ["PAIRED_JPEG"], statuses: [refusal] });
   c.say("Importing: Lightroom shows the photos as they arrive; do not click in Lightroom until the question.");
-  const j = await step(c, "lr_import_photos", ["imported 4", "failed 0", "not_stacked 0"], () => importAll(c), (r) => ["imported", "failed", "not_stacked"].map((k) => `${k} ${(r[k] as unknown[]).length}`));
+  const j = await step(c, "lr_import_photos", ["imported 4", "failed 0", "not_stacked 0", "sidecar JPEGs 1"], () => importAll(c), (r) => [...["imported", "failed", "not_stacked"].map((k) => `${k} ${(r[k] as unknown[]).length}`), `sidecar JPEGs ${String(r["skipped_sidecar_jpegs"])}`]);
   const photos = (j?.["imported"] as Photo[] | undefined) ?? [];
   const paths = photos.map((p) => p.path);
   const sidecar = existsSync(path.join(c.copyTo, "2026-09-06", "20260906-_OZ80005.xmp"));
   c.steps.push({ step: "the copies and the sidecar at the dated paths", expect: ["yes"], statuses: [JSON.stringify(paths) === JSON.stringify(want) && sidecar ? "yes" : `no: ${JSON.stringify(paths)}, sidecar ${String(sidecar)}`] });
   c.steps.push({ step: "the stack read back", expect: ["one stack of 3"], statuses: [stackStatus(photos)] });
-  return [await ask(`In Lightroom's Library, Folders panel (left), click the folder 2026-09-06 inside ${path.basename(c.copyTo)}. Does the grid show one stack of 3 photos (a badge with 3 on the first thumbnail)?`)];
+  const jpegCopy = path.join(c.copyTo, "2026-09-06", `20260906-${PAIR}`);
+  c.steps.push({ step: "the JPEG copied beside its raw's copy", expect: ["yes"], statuses: [existsSync(jpegCopy) ? "yes" : "no"] });
+  const recorded = await sidecarsInCatalog(client.hello()?.catalog_path, path.basename(c.copyTo));
+  c.r["sidecar_extensions"] = recorded;
+  if (recorded !== null) c.steps.push({ step: "Lightroom recorded the JPEG as the raw's sidecar", expect: ["yes"], statuses: [/jpg/i.test(recorded) ? "yes" : `no: "${recorded}"`] });
+  const stackAnswer = await ask(`In Lightroom's Library, Folders panel (left), click the folder 2026-09-06 inside ${path.basename(c.copyTo)}. Does the grid show one stack of 3 photos (a badge with 3 on the first thumbnail)?`);
+  if (recorded !== null) return [stackAnswer];
+  return [stackAnswer, await ask(`Open that stack and click its photo ${path.basename(jpegCopy, ".JPG")}. Does Lightroom show that this raw has a JPEG with it (JPG or JPEG named beside the raw's file name or type)?`)];
 }
 
 /**
@@ -143,8 +186,8 @@ async function main(say: (l: string) => void): Promise<number> {
     await gate.release();
   }
   const lines = c.steps.map((s) => `${stepOk(s) ? "YES" : "NO "} ${s.step}: ${s.error ?? (s.statuses.join(", ") || "no answer")} (expected ${s.expect.join(", ")})`);
-  for (const a of answers) lines.push(`${a === "y" ? "YES" : "NO "} Jim's answer (one stack of 3 in the Library grid): ${a}`);
-  const worked = r["errors"] === undefined && c.steps.length > 0 && c.steps.every(stepOk) && answers.length === 1 && answers[0] === "y";
+  for (const [i, a] of answers.entries()) lines.push(`${a === "y" ? "YES" : "NO "} Jim's answer (${i === 0 ? "one stack of 3 in the Library grid" : "the raw shown with its JPEG"}): ${a}`);
+  const worked = r["errors"] === undefined && c.steps.length > 0 && c.steps.every(stepOk) && answers.length > 0 && answers.every((a) => a === "y");
   Object.assign(r, { steps: c.steps, answers, lines, left_in_catalog: back ? [] : c.uuids, headline: worked ? "WORKED" : "FAILED" });
   const file = path.join(OUT_DIR, `import_check_${started}.json`);
   writeFileSync(file, redactHome(JSON.stringify(r, null, 2), os.homedir()) + "\n");

@@ -37,6 +37,8 @@ export {
   placeExport,
 } from "./files.js";
 export type { OnExisting, Placed } from "./files.js";
+export { listForImport } from "./raw-jpeg.js";
+export type { ImportListing } from "./raw-jpeg.js";
 export { TEMPLATE_TOKENS, captureDate, expandTemplate, importDestination, readCaptureDate, templateProblem } from "./capture-date.js";
 export type { CaptureDate, ImportTemplates } from "./capture-date.js";
 export { captureSeconds, datesOnce, joinsPrevious } from "./stack-groups.js";

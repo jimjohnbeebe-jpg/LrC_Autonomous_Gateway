@@ -20,6 +20,7 @@ From upstream commits after the snapshot (plugin 0.10.0, GitHub issue #60), rewr
 | `PluginShutdown.lua` | `PluginShutdown.lua` at `070695c` (PR #483) | Stopping the server from `LrShutdownApp` and calling `doneFunction` at once. |
 | `Presets.lua` | `HandlerDevelop.lua` at `1040453` (preset handlers from `92b0b55`, the AI-mask note from `efce08f`) | Listing `developPresetFolders` and `getDevelopPresetsForPlugin` presets, a plain copy of `getSetting()`, `applyDevelopPreset` with `_PLUGIN` for a checkpoint and without `updateAISettings`, `addDevelopPresetForPlugin` refused over an existing name. |
 | `Preview.lua` (`thumbnailPreview`, issue #216) | `HandlerPreview.lua` at `1040453` | `requestJpegThumbnail` held until its first callback, polled with `LrTasks.sleep`, within a 20 s wait. |
+| No file here: `import_photo` is given the paths the engine chose (GitHub issue #283) | `HandlerImport.lua` at `b7c2ad1` (PR #464) and `c01bb3c` (PR #467) | Taking a RAW+JPEG pair as one photo at import, done in the engine: `engine\src\library\raw-jpeg.ts`. |
 
 From upstream commit `05b7a39` (PR #288; GitHub issue #190, plugin 1.1.0), rewritten, not copied:
 

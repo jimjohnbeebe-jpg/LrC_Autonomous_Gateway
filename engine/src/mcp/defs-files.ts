@@ -93,6 +93,7 @@ const importArgs = z
       .max(60)
       .optional()
       .describe("stack brackets and bursts as they are imported: files next to each other (in path order) whose capture dates lie within this many seconds of the one before form one stack, the first on top; 0.5-60; with dry_run, `groups` lists them. Omit to stack nothing"),
+    separate_jpegs: z.boolean().optional().describe("true: import a JPEG beside a raw of the same name as a photo of its own too; default false: it stays the raw's sidecar"),
   })
   .refine((a) => a.copy_to !== undefined || (a.folder_template === undefined && a.name_template === undefined), "folder_template and name_template need copy_to");
 
@@ -145,7 +146,7 @@ export const FILE_DEFS: ToolDef[] = [
     description:
       "Import a photo file, or the photo files in a folder (raw, DNG, JPEG, TIFF, PNG, HEIC, PSD), into the Lightroom catalog: where they " +
       "are, or copied first into copy_to (do that for a memory card). A file the catalog already holds at that path is not imported again " +
-      "(`already_in_catalog`, with its uuid); a photo imported earlier from another path is not recognised. Returns the uuids, each with its source file, its path in the catalog and capture_time, for " +
+      "(`already_in_catalog`, with its uuid); a photo imported earlier from another path is not recognised. A JPEG beside a raw (not DNG) of exactly the same name is the raw's sidecar, not a photo of its own: it is counted in `skipped_sidecar_jpegs`, copied with the raw by copy_to, listed with the raw when the raw fails (`sidecar_jpegs`), and refused as `source` (PAIRED_JPEG); separate_jpegs: true imports it. Returns the uuids, each with its source file, its path in the catalog and capture_time, for " +
       "lr_add_to_collection, lr_set_keywords and the other tools. With copy_to, folder_template and name_template sort and rename the copies by capture " +
       "date, which the engine reads from NEF, DNG and the other TIFF-based raws, TIFF and JPEG; a file it cannot read (CR3, RAF, HEIC, PNG, PSD) fails " +
       "alone with NO_CAPTURE_DATE. stack_gap_seconds stacks each group of frames shot close together (a file with no " +

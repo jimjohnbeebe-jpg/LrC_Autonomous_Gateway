@@ -136,7 +136,7 @@ describe("lua: LrC-AVG.lrplugin", () => {
       expect(body, fn).toMatch(/= writeTarget\(payload\)[\s\S]*Gate\.write/);
     }
     const masks = read("Masks.lua");
-    expect(masks).toMatch(/local guard = Pending\.start\(found\.uuid, rec\.request_id, payload\.watch\)\s+LrTasks\.startAsyncTask/);
+    expect(masks).toMatch(/local guard = Pending\.start\(found\.uuid, rec\.request_id, payload\.watch, rec\)\s+LrTasks\.startAsyncTask/);
     expect(masks).toMatch(/if rec\.state == "" or rec\.state == "" then Pending\.clear\(found\.uuid, guard\) end/);
     expect(masks).toMatch(/local refused = Pending\.refusal\(ctx\.catalog, ctx\.photo, ctx\.uuid\)\s+if refused then return nil, refused end\s+MaskProbe\.openMasking\(ctx\)/);
     expect(read("HudClick.lua")).toMatch(/local notDevelop = Develop\.toDevelop\(\)\s+if notDevelop then return nil, PB_REASON\.not_in_develop, notDevelop\.message end\s+if not sameEdit\(sid\) then return nil, PB_REASON\.newer, "" end\s+local refused = Pending\.refusal\(catalog, photo, pb\.photo_uuid\)\s+if refused then return nil, PB_REASON\.computing, refused\.message end\s+local stale = false\s+local gated, busy = Gate\.write/);

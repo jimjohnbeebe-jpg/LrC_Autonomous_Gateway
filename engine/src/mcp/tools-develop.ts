@@ -259,29 +259,32 @@ export function deleteEmptyMasks(ctx: ToolContext, args: DeleteEmptyMasksArgs, b
 
 export type UpdateAiArgs = { uuids: string[] };
 
+/** No photo is started with less of the call budget left than this: a normal one needs two probes and the settle time [inference]. */
+const AI_PHOTO_MS = 15_000;
+
 /**
- * Issue #309: Lightroom recomputes each photo's AI masks (session\ai-photo.ts), snapshot first. Only the AI masks of
- * the stored table are seen and waited for; a photo without one is left alone. No put-back: there is no value to
+ * Issue #309: Lightroom recomputes each photo's AI edits (session\ai-photo.ts), snapshot first. Every photo named is
+ * updated; only the AI masks of the stored table can be seen and waited for. No put-back: there is no value to
  * compare, and nothing may be written under a computation still running (D16).
  */
 export function updateAiSettings(ctx: ToolContext, args: UpdateAiArgs, budget: Budget = realBudget()): Promise<ToolOutput> {
   const start = budget.now();
   const timeUp = () => budget.now() - start >= budget.ms;
   const need = { plugin: "0.16.0", why: "its AI update guards the photo while it computes" };
-  return developTool(ctx, "lr_update_ai_settings", args, args.uuids, "pre-ai-update", budget, async (uuid, before, name) => {
+  const starts: Budget = { now: budget.now, ms: budget.ms - AI_PHOTO_MS };
+  return developTool(ctx, "lr_update_ai_settings", args, args.uuids, "pre-ai-update", starts, async (uuid, before, name) => {
     const t0 = performance.now();
     const answer = (status: string, read_back: SdkSettings, extra: { reason?: string | undefined; snapshot?: { id: string; name: string } } = {}): Answer => ({ uuid, status, read_back, ms: Math.round(performance.now() - t0), ...extra });
     const ids = aiCorrectionIds(before);
-    if (ids.length === 0) return answer("nothing_to_do", before, { reason: "the photo has no AI mask" });
     let snapshot: { id: string; name: string };
     try {
       snapshot = { id: (await ctx.deps.client.request("create_snapshot", { photo_uuid: uuid, name })).snapshot_id, name };
     } catch (err) {
-      // An earlier update of this photo is still computing: the plugin refuses every write to it.
-      if (err instanceof BridgeError && err.code === "ai_compute_pending") return answer("pending", before, { reason: "Lightroom is still computing an AI mask on this photo; nothing was written" });
+      // An earlier update of this photo is still running or computing: the plugin refuses every write to it.
+      if (err instanceof BridgeError && err.code === "ai_compute_pending") return answer("pending", before, { reason: "Lightroom is still computing an AI update on this photo; nothing was written" });
       throw err;
     }
-    const r = await updateAiOnPhoto(ctx, uuid, ids, timeUp);
+    const r = await updateAiOnPhoto(ctx, uuid, before, ids, timeUp);
     return answer(r.status, r.sdk ?? before, { reason: r.reason, snapshot });
   }, need);
 }

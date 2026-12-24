@@ -67,7 +67,7 @@ export type CommandResult<N extends CommandName> = z.infer<(typeof COMMANDS)[N]>
  * What the plugin's AI-mask guard reads (plugin 0.16.0, Pending.lua): the entries asked for, by their
  * CorrectionID, and the table's field names, which only the engine's params hold (rule 03; params\mask-ops.ts aiWatch).
  */
-export type AiWatch = { ids: string[]; table: string; id: string; masks: string; digest: string; error: string };
+export type AiWatch = { ids: string[]; table: string; id: string; masks: string; digest: string; error: string; hold?: boolean };
 
 /** A Point Color change as MaskControl.lua makes it: "set" writes `list` back (an undo); `max` refuses an add over it. */
 export type SwatchOp = { param: string; action: "add" | "update" | "delete" | "clear" | "set"; index?: number; swatch?: Record<string, unknown>; list?: unknown[]; max?: number };

@@ -127,7 +127,7 @@ Paths are in this repository. "Original" means the copy under `vendor/automaat/`
 | Original (at `a160e7a`) has 18 tools; none returns images; no snapshots or virtual copies; apply/copy/set develop writes have no History name | `docs/AUTOMAAT_SURVEY.md` sections 4.5–4.6, 5, 7 |
 | Original runs on Mac and Windows with several AI apps, `.mcpb` bundle and binaries | `vendor/automaat/README.md` (top and "Install (other AI tools)"), `vendor/automaat/mcpb/manifest.json` |
 | Original copies its plugin into Lightroom's Modules folder on start | `docs/AUTOMAAT_SURVEY.md` section 5 "Auto-install side effect" |
-| Original at `c1cda03` has 110 tools, 39 listed by default; 78 have an LrC-AVG equivalent; the gaps | `docs/parity/upstream-tools-c1cda03.txt`; `docs/PARITY.md` (68 have, 10 ours+, 28 planned, 4 not planned), kept by `engine/tests/parity-map.test.ts`; upstream `server/src/toolsets.ts` [upstream claim] |
+| Original at `c1cda03` has 110 tools, 39 listed by default; 80 have an LrC-AVG equivalent; the gaps | `docs/parity/upstream-tools-c1cda03.txt`; `docs/PARITY.md` (69 have, 11 ours+, 26 planned, 4 not planned), kept by `engine/tests/parity-map.test.ts`; upstream `server/src/toolsets.ts` [upstream claim] |
 | LrC-AVG exposes 75 tools (issue #309) | `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/parity-map.test.ts` checks that `docs/PARITY.md` names each |
 | Tone curves since Phase 10 | `engine/src/params/canonical.ts:21` (`CurveParam`); `docs/reports/phase10/S14.md` "Verdict" |
 | Release v1.1.0, 2026-10-24 | `gh release list`, 2026-10-27: "LrC-AVG v1.1.0, Latest, 2026-10-24T23:09:47Z" |

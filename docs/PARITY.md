@@ -116,7 +116,7 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `delete_develop_snapshot` | `lr_delete_snapshot` | ours+ | Refuses a snapshot a session still needs |
 | `apply_auto_adjustments` | `lr_apply_auto` | have | Snapshot first |
 | `reset_develop_adjustments` | `lr_reset` | have | `confirm: true`, snapshot first |
-| `update_ai_settings` | `lr_update_ai_settings`, `lr_apply_preset`, `lr_create_mask` | have | Snapshot first; only AI masks are detected and waited for; [unverified] in Lightroom until the group check (#309) |
+| `update_ai_settings` | `lr_update_ai_settings`, `lr_apply_preset`, `lr_create_mask` | have | Snapshot first; every photo named is updated, only AI masks are detected and waited for; [unverified] in Lightroom until the group check (#309) |
 | `apply_denoise` | `lr_apply_denoise` | have | Ported in PR #191 |
 | `list_spots` | none | planned #309 | No Remove-tool support |
 | `update_spot` | none | planned #309 | No Remove-tool support |

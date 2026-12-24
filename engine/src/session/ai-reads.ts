@@ -40,7 +40,11 @@ export async function probe(ctx: { deps: { client: BridgeClient } }, T: Pick<AiT
   }
 }
 
-/** update_ai_settings for the masks `ids`, with the plugin's guard over them (Pending.lua); `token` comes back on probe_write_gate. */
-export function requestAiUpdate(ctx: { deps: { client: BridgeClient } }, uuid: string, ids: readonly string[], token: string, replyMs: number): Promise<CommandResult<"update_ai_settings">> {
-  return ctx.deps.client.request("update_ai_settings", { photo_uuid: uuid, request_id: token, watch: aiWatch([...ids]) }, { timeoutMs: replyMs });
+/**
+ * update_ai_settings for the masks `ids`, with the plugin's guard over them (Pending.lua); `token` comes back on
+ * probe_write_gate. `hold`: the guard also refuses writes while the update itself runs (lr_update_ai_settings: an
+ * out-of-date mask already has a digest).
+ */
+export function requestAiUpdate(ctx: { deps: { client: BridgeClient } }, uuid: string, ids: readonly string[], token: string, replyMs: number, hold = false): Promise<CommandResult<"update_ai_settings">> {
+  return ctx.deps.client.request("update_ai_settings", { photo_uuid: uuid, request_id: token, watch: { ...aiWatch([...ids]), ...(hold ? { hold } : {}) } }, { timeoutMs: replyMs });
 }

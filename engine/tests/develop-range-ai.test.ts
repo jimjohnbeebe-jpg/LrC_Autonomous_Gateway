@@ -80,11 +80,57 @@ describe("lr_update_ai_settings", () => {
     return e;
   };
 
-  it("leaves a photo without an AI mask alone", async () => {
-    const out = await tools.call(updateAiSettings, { uuids: [lr.uuid] });
-    expect(photo(out).status).toBe("nothing_to_do");
-    expect(sent("create_snapshot")).toEqual([]);
-    expect(sent("update_ai_settings")).toEqual([]);
+  /** The update with `change` made to the photo's mask table as Lightroom runs it. */
+  const onUpdate = (change: (table: Array<Record<string, any>>) => void, update = plugin.handlers.get("update_ai_settings")!) => {
+    plugin.handlers.set("update_ai_settings", (p, id) => {
+      change(lr.settings[MASKS] as Array<Record<string, any>>);
+      return update(p, id);
+    });
+  };
+  const run = async () => photo(await tools.call(updateAiSettings, { uuids: [lr.uuid] }));
+
+  it("updates a photo without an AI mask too, and says nothing could be checked", async () => {
+    expect((await run()).status).toBe("sent");
+    expect(sent("create_snapshot")).toHaveLength(1);
+    expect(sent("update_ai_settings")[0]).toMatchObject({ watch: { ids: [], hold: true } });
+  });
+
+  it("says unchanged when an out-of-date mask's digest stays, updated when it changes, failed when the mask is gone", async () => {
+    lr.settings[MASKS] = [sky()];
+    const update = plugin.handlers.get("update_ai_settings")!;
+    expect((await run()).status).toBe("unchanged");
+    onUpdate((t) => (t[0]!["CorrectionMasks"][0].MaskDigest = "NEW"), update);
+    expect((await run()).status).toBe("updated");
+    onUpdate((t) => t.splice(0), update);
+    expect(await run()).toMatchObject({ status: "failed", reason: expect.stringContaining("no longer on the photo") });
+  }, 20_000);
+
+  it("writes nothing under a running update of a mask that already has its digest", async () => {
+    lr.settings[MASKS] = [sky()];
+    lr.masks.gate = "slow";
+    lr.masks.heldProbes = 100;
+    const budget = { now: () => performance.now(), ms: 0 };
+    const short = async () => photo(await tools.call((ctx, a: { uuids: string[] }) => updateAiSettings(ctx, a, budget), { uuids: [lr.uuid] }));
+    expect((await short()).status).toBe("pending");
+    expect((await short()).status).toBe("pending");
+    expect(sent("update_ai_settings")).toHaveLength(1);
+  });
+
+  it("lists a photo as pending, with its snapshot, when the connection drops after the update was sent", async () => {
+    lr.settings[MASKS] = [sky()];
+    onUpdate(() => {
+      plugin.handlers.set("get_settings", () => (plugin.dropEventClient(), "silent"));
+    });
+    expect(await run()).toMatchObject({ status: "pending", snapshot: { name: expect.any(String) } });
+  });
+
+  it("starts no photo with too little of the call budget left", async () => {
+    let t = 0;
+    const budget = { now: () => t, ms: 30_000 };
+    onUpdate(() => (t += 16_000));
+    lr.settings[MASKS] = [sky()];
+    const out = await tools.call((ctx, a: { uuids: string[] }) => updateAiSettings(ctx, a, budget), { uuids: [lr.uuid, "SECOND"] });
+    expect(out.json["not_yet"]).toEqual(["SECOND"]);
   });
 
   it("takes a snapshot, then updates and waits for the result", async () => {

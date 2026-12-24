@@ -87,12 +87,13 @@ function Masks.updateAISettings(payload)
     if not present then return nil, unavailable end
     local rec = { uuid = found.uuid, state = "started", request_id = type(payload.request_id) == "string" and payload.request_id or nil }
     _G.AVG_LAST_AI_UPDATE = rec
-    local guard = Pending.start(found.uuid, rec.request_id, payload.watch)
+    local guard = Pending.start(found.uuid, rec.request_id, payload.watch, rec)
     LrTasks.startAsyncTask(function()
         local ok, err = LrTasks.pcall(function()
             local gated = Gate.write(catalog, "AVG update AI masks", function()
                 rec.state = "running"
                 local okCall, e = LrTasks.pcall(function() photo:updateAISettings() end)
+                rec.done_at = os.time()
                 rec.state = okCall and "done" or "failed"
                 if not okCall then rec.error = tostring(e) end
             end, UPDATE_QUEUE_SECONDS)

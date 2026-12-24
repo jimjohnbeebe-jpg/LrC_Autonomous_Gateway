@@ -253,6 +253,12 @@ export function firstComponent(entries: readonly Correction[], id: string): Comp
   return e ? aiPart(components(e)) : null;
 }
 
+/** The digest of every AI part of correction `id` ("" for none), or null when the entry is not in the table. */
+export function aiDigests(entries: readonly Correction[], id: string): string[] | null {
+  const e = entries.find((x) => x[C.id] === id);
+  return e ? components(e).filter((m) => m[M.what] === WHAT.image).map((m) => String(m[IMAGE.digest] ?? "")) : null;
+}
+
 /** Set name and stored sliders on correction `id` (after Lightroom made it through LrDevelopController). */
 export function named(entries: readonly Correction[], id: string, name: string, stored: Record<string, number>): Correction[] {
   const out = structuredClone(entries) as Correction[];

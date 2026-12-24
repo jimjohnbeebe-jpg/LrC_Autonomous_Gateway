@@ -67,6 +67,23 @@ describe("Pending", function()
         assert.are.equal(Pending.REFUSED, Pending.refusal(lr.catalog, lr.photo, "u1"))
     end)
 
+    it("with hold, also waits for the update itself, even with a digest already there or no mask", function()
+        local lr = lightroom({ { Id = "m1", Parts = { { Digest = "old" } } } })
+        local w = watch({ "m1" })
+        w.hold = true
+        local update = { state = "running" }
+        Pending.start("u1", "r1", w, update)
+        assert.are.equal(Pending.REFUSED, Pending.refusal(lr.catalog, lr.photo, "u1"))
+        update.state, update.done_at = "done", os.time()
+        assert.are.equal(Pending.REFUSED, Pending.refusal(lr.catalog, lr.photo, "u1"))
+        update.done_at = os.time() - 5
+        assert.is_nil(Pending.refusal(lr.catalog, lr.photo, "u1"))
+        local none = watch({})
+        none.hold = true
+        Pending.start("u2", "r2", none, { state = "started" })
+        assert.are.equal(Pending.REFUSED, Pending.refusal(lr.catalog, lr.photo, "u2"))
+    end)
+
     it("clear_pending_ai drops the record and says whether there was one", function()
         local res, err = Pending.clearPhoto({})
         assert.is_nil(res)

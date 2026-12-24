@@ -29,7 +29,7 @@ export type { CopySample, Lab } from "./mask-range.js";
 export { BRUSH_LIMITS, BRUSH_RADIUS } from "./mask-brush.js";
 export { CONTROLLER_PARAMS, CURVE_CHANNELS, CURVE_LIMITS, curveRestore, curveWrites, curvesOf, swatchRequest, swatchRestore, swatchesOf } from "./mask-controller.js";
 export type { CurveChannel, CurvePoints, Curves } from "./mask-controller.js";
-export { aiWatch, applyOp, controllerEdit, correctionIds, firstComponent, named, precheck, storedSliders, tableSettings, withCopiedSample } from "./mask-ops.js";
+export { aiDigests, aiWatch, applyOp, controllerEdit, correctionIds, firstComponent, named, precheck, storedSliders, tableSettings, withCopiedSample } from "./mask-ops.js";
 export type { CreateOp, EditOp, Geometry, MaskOp, OpResult } from "./mask-ops.js";
 export { MODE_NAMES, VERIFIED_FORMS, formOf, uncaptured } from "./mask-combine.js";
 export type { Combine } from "./mask-combine.js";

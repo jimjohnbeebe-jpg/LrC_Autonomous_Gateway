@@ -216,10 +216,11 @@ export const DEVELOP_DEFS: ToolDef[] = [
     name: "lr_update_ai_settings",
     title: "Update AI masks",
     description:
-      "Have Lightroom recompute the AI masks of photos named by uuid, as Develop's Update AI Settings does (such as after copying settings between photos). " +
-      "Only AI masks are looked for and waited on; a photo with none is `nothing_to_do` (Denoise and other AI edits alone are not seen). Each photo gets a " +
-      "snapshot first. `status`: updated, not_found (a mask found nothing to mask), failed (`reason`) or pending (still computing when the time ran out: " +
-      "nothing more is written to that photo until it shows a result; call again later). Lightroom may show a dialog: tell the user to click OK. " +
+      "Have Lightroom update the AI settings of photos named by uuid, as Develop's Update AI Settings does (such as after copying settings between photos). " +
+      "Each photo gets a snapshot first. Only AI masks can be checked. `status`: updated (a mask's data changed), unchanged (finished, the masks read as " +
+      "before), sent (no AI mask on the photo: Denoise, Remove and other AI edits are not seen), not_found (a mask found nothing to mask), failed (`reason`) " +
+      "or pending (still running when the time ran out: writes to that photo are refused while Lightroom's update runs or a mask has no result; call " +
+      "again later). Lightroom may show a dialog: tell the user to click OK. " +
       `Not while a session is open. Not yet tried in Lightroom. ${TIMED}`,
     schema: updateAiArgs,
     annotations: DESTRUCTIVE,

@@ -116,8 +116,8 @@ end
 
 -- A change made through several LrDevelopController calls (LensBlur.lua, PointColors.lua, Spots.lua; issue #309), on
 -- the photo active in Develop: `check()` first, whose reason, when it gives one, skips the photo before anything is
--- written; then the snapshot; then `write(guard)`, which makes the calls and raises when one was not taken, and runs
--- guard() before each; then the stored settings read until they settle. "applied" says only that the stored settings
+-- written; then the snapshot; then `write(guard, read)`, which makes the calls and raises when one was not taken, runs
+-- guard() before each, and may read the stored settings with read(); then the stored settings read until they settle. "applied" says only that the stored settings
 -- changed: whether they are the ones asked for is the engine's to say from read_back, and so is the put-back.
 function DevelopTools.controller(name, payload, what, check, write)
     return run(name, payload, function(catalog, photo, uuid, snapshotName)
@@ -128,7 +128,7 @@ function DevelopTools.controller(name, payload, what, check, write)
         if refused then return { status = "skipped", reason = refused .. "; nothing was changed" } end
         local snap, failed = snapshot(uuid, snapshotName)
         if not snap then return failed end
-        local status, reason, late = callAndSettle(catalog, photo, what, function() write(guard) end, CONTROLLER_MIN_SECONDS, RESET_SETTLE_SECONDS)
+        local status, reason, late = callAndSettle(catalog, photo, what, function() write(guard, function() return Develop.readSettings(catalog, photo) end) end, CONTROLLER_MIN_SECONDS, RESET_SETTLE_SECONDS)
         if late then status, reason = "applied", nil end
         if status == "failed" then DevelopSession.flush() end -- a half-made change becomes a step now, before the engine puts the photo back
         return { status = status, reason = reason, snapshot = snap }

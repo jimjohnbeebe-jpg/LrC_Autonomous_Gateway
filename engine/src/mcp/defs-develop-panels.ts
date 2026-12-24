@@ -36,6 +36,7 @@ const spotsArgs = z.object({
   uuid,
   action: z.enum(["list", "set_opacity", "delete"]),
   index: z.number().int().min(1).optional().describe('set_opacity, delete: the spot, 1 = the first in action "list"'),
+  id: z.string().min(1).optional().describe('set_opacity, delete: that spot\'s id from action "list"'),
   opacity: z.number().min(0).max(1).optional().describe("set_opacity: 0-1"),
   confirm: z.literal(true).optional().describe("delete: must be true, the user agreed to remove this spot"),
 });
@@ -71,8 +72,8 @@ export const PANEL_DEFS: ToolDef[] = [
     name: "lr_spots",
     title: "List, fade or delete Remove spots",
     description:
-      'The Remove tool\'s spots on one photo. "list" gives each spot\'s index, type (heal_patchmatch is Remove, heal, clone), opacity 0-1 and, where Lightroom stores them, fill and `at` (x, y of its first brush dab, 0-1). ' +
-      '"set_opacity" sets one spot\'s opacity, on type heal only. "delete" removes one spot and needs confirm: true: ask the user first. List again before each change, since deleting a spot renumbers the ones after it. A spot that is no longer the one listed is refused. No spot can be added. ' +
+      'The Remove tool\'s spots on one photo. "list" gives each spot\'s index, id, type (heal_patchmatch is Remove, heal, clone), opacity 0-1 and, where Lightroom stores them, fill and `at` (x, y of its first brush dab, 0-1). ' +
+      '"set_opacity" sets one spot\'s opacity, on type heal only. "delete" removes one spot and needs confirm: true: ask the user first. "set_opacity" and "delete" need the spot\'s index and id as listed; a spot at that index with another id is refused, since deleting a spot renumbers the ones after it. An applied change gives `spots`, the new list; otherwise list again. No spot can be added. ' +
       `Every action opens the photo in Develop. ${STATUS} ${PER_PHOTO} Needs Lightroom Classic 14.1 or later. ${UNTRIED} ${TIMED}`,
     schema: spotsArgs,
     annotations: DESTRUCTIVE,

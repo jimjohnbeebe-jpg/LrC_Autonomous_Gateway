@@ -4107,7 +4107,7 @@
   {
     "name": "lr_spots",
     "title": "List, fade or delete Remove spots",
-    "description": "The Remove tool's spots on one photo. \"list\" gives each spot's index, type (heal_patchmatch is Remove, heal, clone), opacity 0-1 and, where Lightroom stores them, fill and `at` (x, y of its first brush dab, 0-1). \"set_opacity\" sets one spot's opacity, on type heal only. \"delete\" removes one spot and needs confirm: true: ask the user first. List again before each change, since deleting a spot renumbers the ones after it. A spot that is no longer the one listed is refused. No spot can be added. Every action opens the photo in Develop. `status`: applied, unchanged (it was so already), not_taken (Lightroom did not store it as asked, so the photo was put back from its snapshot; `put_back` says whether that worked), skipped or failed, with `reason`. Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after each. Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is older than this engine reads), with the `snapshot` taken just before, which puts it back; `undo` says how. Not while a session is open, and a photo a stopped session left open is refused. Needs Lightroom Classic 14.1 or later. Not yet tried in Lightroom: show the user the result. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
+    "description": "The Remove tool's spots on one photo. \"list\" gives each spot's index, id, type (heal_patchmatch is Remove, heal, clone), opacity 0-1 and, where Lightroom stores them, fill and `at` (x, y of its first brush dab, 0-1). \"set_opacity\" sets one spot's opacity, on type heal only. \"delete\" removes one spot and needs confirm: true: ask the user first. \"set_opacity\" and \"delete\" need the spot's index and id as listed; a spot at that index with another id is refused, since deleting a spot renumbers the ones after it. An applied change gives `spots`, the new list; otherwise list again. No spot can be added. Every action opens the photo in Develop. `status`: applied, unchanged (it was so already), not_taken (Lightroom did not store it as asked, so the photo was put back from its snapshot; `put_back` says whether that worked), skipped or failed, with `reason`. Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after each. Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is older than this engine reads), with the `snapshot` taken just before, which puts it back; `undo` says how. Not while a session is open, and a photo a stopped session left open is refused. Needs Lightroom Classic 14.1 or later. Not yet tried in Lightroom: show the user the result. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4129,6 +4129,11 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 9007199254740991
+        },
+        "id": {
+          "description": "set_opacity, delete: that spot's id from action \"list\"",
+          "type": "string",
+          "minLength": 1
         },
         "opacity": {
           "description": "set_opacity: 0-1",

@@ -37,6 +37,7 @@ describe("Develop panel commands", function()
         local find = function() return catalog, lr.photo, "U1" end
         local Develop = { target = find, writeTarget = find, readSettings = function() return { n = lr.stored } end,
             createSnapshot = function() lr.snapshots = lr.snapshots + 1; return { snapshot_id = "S1" } end }
+        lr.develop = Develop
         helper.load('DevelopSession', { Log = helper.log(), Develop = Develop, Catalog = {}, Folders = {} })
         package.loaded.DevelopSession.withPhoto = function(_, _, _, fn) return fn() end
         helper.load('MaskSwatches')
@@ -64,6 +65,30 @@ describe("Develop panel commands", function()
         assert.is_truthy(r.reason:find("Amount", 1, true))
         assert.are.equal("S1", r.snapshot.id)
         assert.is_true(lr.now > 15 and lr.now < 30)
+    end)
+
+    it("waits for the stored settings, which may lag the controller", function()
+        local stored_at
+        lr.develop.readSettings = function()
+            if #lr.sets < 2 then return { LensBlur = {} } end
+            stored_at = stored_at or lr.now + 10
+            return { LensBlur = lr.now >= stored_at and { Active = true, FocalRange = "0 0 100 100" } or {} }
+        end
+        local r = blur({ stored = { key = "LensBlur", fields = { Active = true }, focal = { field = "FocalRange", near = 0, far = 100 } } })
+        assert.are.equal("applied", r.status)
+        assert.is_true(lr.now >= 10)
+    end)
+
+    it("takes a focus range Lightroom writes another way, by its near and far", function()
+        LDC.setValue = function(p, v)
+            lr.stored = lr.stored + 1
+            lr.values[p] = p == "Range" and "0 0 100 100" or v
+        end
+        lr.values.Range = "0 0 100 100"
+        local r = blur({ writes = { { param = "On", value = true }, { param = "Range", value = "-80 0 100 180" } } })
+        assert.are.equal("applied", r.status)
+        r = blur({ writes = { { param = "On", value = true }, { param = "Range", value = "-70 10 40 120" } } })
+        assert.are.equal("failed", r.status)
     end)
 
     it("writes nothing more once another photo is active", function()
@@ -115,6 +140,20 @@ describe("Develop panel commands", function()
         assert.are.equal(1, #r.spots)
         assert.are.equal("dust", lr.tool)
         assert.are.equal(1, lr.spot)
+    end)
+
+    it("reselects the spot from before by its new number after a deletion", function()
+        lr.spots[3] = { SpotType = "heal", Opacity = 1, Seed = 3 }
+        lr.tool, lr.spot = "dust", 3
+        assert.is_nil(spot().warning)
+        assert.are.equal(2, lr.spot)
+    end)
+
+    it("warns when the tool from before cannot be put back", function()
+        LDC.selectTool = function() end
+        local r = spot({ set = { Opacity = 0.5 } })
+        assert.are.equal("applied", r.status)
+        assert.is_truthy(r.warning:find("not put back", 1, true))
     end)
 
     it("writes nothing for a spot that is not the one listed", function()

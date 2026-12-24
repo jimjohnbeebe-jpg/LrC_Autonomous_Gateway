@@ -69,22 +69,22 @@ local function call(label, name, ...)
 end
 
 -- The index of the swatch `after` gained over `before`: the first that does not hold its old entry.
-local function newIndex(before, after)
+local function newIndex(before, after, tol)
     for i = 1, #after do
-        if before[i] == nil or not holds(after[i], before[i], SWATCH_TOLERANCE) then return i end
+        if before[i] == nil or not holds(after[i], before[i], tol) then return i end
     end
     return #after
 end
 
-local function addSwatch(param, before, swatch, guard, masking)
+local function addSwatch(param, before, swatch, guard, masking, tol)
     guard()
     call("the new Point Color swatch", "addPointColorSwatch", copy(swatch), masking)
     -- "If given color swatch is already present but not selected, then the existing swatch would get selected and no
     -- error message is returned" [handle: LrDevelopController.html addPointColorSwatch].
     local grew, after = waitList(param, function(l) return #l == #before + 1 end)
     if not grew then error("Lightroom added no swatch (a swatch of that source colour may be there already: Lightroom then selects it and adds none)", 0) end
-    local at = newIndex(before, after)
-    if not holds(after[at], swatch, SWATCH_TOLERANCE) then
+    local at = newIndex(before, after, tol)
+    if not holds(after[at], swatch, tol) then
         LrTasks.pcall(function() guard(); LrDevelopController.deletePointColorSwatch(false, at, masking) end)
         error("Lightroom did not keep the new swatch's values; the swatch was deleted again", 0)
     end
@@ -107,14 +107,14 @@ end
 -- updateSelectedPointColorSwatch takes the stored swatch table with fields changed [handle: LrDevelopController.html
 -- updateSelectedPointColorSwatch]; `patch` replaces whole fields (a range is one field).
 -- The swatch is selected after guard(), which may select the mask again (and with it, maybe, another swatch).
-local function updateSwatch(param, before, at, patch, guard, masking)
+local function updateSwatch(param, before, at, patch, guard, masking, tol)
     local merged = copy(before[at])
     for k, v in pairs(patch) do merged[k] = copy(v) end
     for _ = 1, ATTEMPTS do
         guard()
         if not selectSwatch(at, masking) then error("Lightroom did not select Point Color swatch " .. at, 0) end
         call("the swatch update", "updateSelectedPointColorSwatch", copy(merged), masking)
-        if waitList(param, function(l) return #l == #before and holds(l[at], merged, SWATCH_TOLERANCE) end) then return at end
+        if waitList(param, function(l) return #l == #before and holds(l[at], merged, tol) end) then return at end
     end
     LrTasks.pcall(function()
         guard()
@@ -134,14 +134,15 @@ end
 function MaskSwatches.edit(op, before, guard, masking)
     masking = masking ~= false
     local action, at, owner = op.action, op.index, masking and "mask" or "photo"
+    local tol = op.tolerance or SWATCH_TOLERANCE -- the engine sends a finer one for the photo's own swatches
     if (action == "update" or action == "delete") and (type(at) ~= "number" or before[at] == nil) then
         error(REFUSED .. "this " .. owner .. " has " .. #before .. " Point Color swatches; there is no swatch " .. tostring(at), 0)
     end
     if action == "add" then
         if type(op.max) == "number" and #before >= op.max then error(REFUSED .. "this " .. owner .. " already has " .. #before .. " Point Color swatches, the most a " .. owner .. " holds", 0) end
-        return addSwatch(op.param, before, op.swatch, guard, masking)
+        return addSwatch(op.param, before, op.swatch, guard, masking, tol)
     elseif action == "update" then
-        return updateSwatch(op.param, before, at, op.swatch, guard, masking)
+        return updateSwatch(op.param, before, at, op.swatch, guard, masking, tol)
     elseif action == "delete" then
         guard()
         call("the swatch deletion", "deletePointColorSwatch", false, at, masking)
@@ -153,7 +154,7 @@ function MaskSwatches.edit(op, before, guard, masking)
         clearSwatches(op.param, before, guard, masking)
         local now = {}
         for _, swatch in ipairs(op.list or {}) do
-            addSwatch(op.param, now, swatch, guard, masking)
+            addSwatch(op.param, now, swatch, guard, masking, tol)
             now = MaskSwatches.readList(op.param)
         end
     else

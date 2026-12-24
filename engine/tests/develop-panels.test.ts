@@ -9,7 +9,7 @@ import { PANEL_DEFS } from "../src/mcp/defs-develop-panels.js";
 import { Tools } from "../src/mcp/index.js";
 import { editPointColors, setLensBlur, spots, type SetLensBlurArgs } from "../src/mcp/tools-develop-panels.js";
 import type { ToolOutput } from "../src/mcp/tools-shared.js";
-import { lensBlurOf, lensBlurWrites, spotsOf } from "../src/params/index.js";
+import { lensBlurOf, lensBlurStored, lensBlurWrites, spotsOf, spotsTook } from "../src/params/index.js";
 import { PreviewService } from "../src/preview/index.js";
 import { client, logDir, lr, map, plugin, tmp, useSessionHarness, userDir } from "./helpers/session-harness.js";
 
@@ -19,6 +19,9 @@ const census = (file: string) => JSON.parse(readFileSync(path.join(import.meta.d
 const BLUR = (census("s10__DSC0028.NEF__268D3EFD.json")["Look"] as { Parameters: { LensBlur: Record<string, unknown> } }).Parameters.LensBlur;
 const SWATCHES = census("s10_20260906-_OZ80005-Rendered.dng__DDABB6F1.json")["PointColors"] as Array<Record<string, unknown>>;
 const SPOT = (census("s10__DSC0103.NEF__C3006593.json")["RetouchAreas"] as Array<Record<string, unknown>>)[0]!;
+const SPOT_ID = "F36FB270-884F-43E2-A8E7-727705931EA3";
+const DSC0103 = census("s10__DSC0103.NEF__C3006593.json");
+const PICT0019 = census("s10_PICT0019.DNG__2E3CFAC0.json");
 
 let tools: Tools;
 beforeEach(() => {
@@ -54,13 +57,24 @@ describe("lr_get_metadata raw: true", () => {
     expect(d["lens_blur"]).toEqual({ active: false, amount: 50, cat_eye: 0, highlights_boost: 50, focal_range: { near: 0, far: 100 }, bokeh_shape: 0 });
     expect(d["point_colors"]).toHaveLength(SWATCHES.length);
     expect((d["point_colors"] as Array<Record<string, unknown>>)[0]).toMatchObject({ src_hue: SWATCHES[0]!["SrcHue"], hue_range: expect.any(Array) });
-    expect(d["spots"]).toEqual([{ index: 1, type: "heal_patchmatch", opacity: 1, fill: "firefly", at: [0.172984, 0.355131] }]);
+    expect(d["spots"]).toEqual([{ index: 1, id: SPOT_ID, type: "heal_patchmatch", opacity: 1, fill: "firefly", at: [0.172984, 0.355131] }]);
+  });
+  it("reads every stored spot from RemoveAreas, of which RetouchAreas is a part", async () => {
+    Object.assign(lr.settings, { RemoveAreas: DSC0103["RemoveAreas"], RetouchAreas: DSC0103["RetouchAreas"] });
+    const four = (await develop())["spots"] as Array<Record<string, unknown>>;
+    expect(four).toHaveLength(4);
+    expect(four[0]).toMatchObject({ id: "896C9C0A-2138-4EFB-B6F1-6053B1614143", at: [0.199732, 0.836779] });
+    expect(four[2]).toMatchObject({ id: SPOT_ID });
+    delete lr.settings["RetouchAreas"];
+    lr.settings["RemoveAreas"] = PICT0019["RemoveAreas"];
+    expect((await develop())["spots"]).toMatchObject([{ index: 1, at: [0.465914, 0.402508] }]);
   });
   it("gives null and [] for absent and empty tables, also on a photo the map refuses", async () => {
     Object.assign(lr.settings, { LensBlur: [], PointColors: {}, ProcessVersion: "6.7" });
     delete lr.settings["RetouchAreas"];
     expect(await develop()).toMatchObject({ settings: null, lens_blur: null, point_colors: [], spots: [] });
-    expect(spotsOf([{}])).toEqual([{ index: 1, type: null, opacity: null }]);
+    expect(spotsOf([{}])).toEqual([{ index: 1, id: expect.stringMatching(/^[0-9a-f]{12}$/), type: null, opacity: null }]);
+    expect(spotsOf([{ Opacity: 1, IngestInfo: "a" }])[0]!.id).toBe(spotsOf([{ IngestInfo: "b", Opacity: 0.5 }])[0]!.id);
     expect(lensBlurOf({ LensBlur: { Active: true, FocalRange: "x" } })).toMatchObject({ active: true, amount: null, focal_range: null });
   });
 });
@@ -80,6 +94,7 @@ describe("lr_set_lens_blur", () => {
       off: { param: "LensBlurActive", value: false },
     });
     expect(lensBlurWrites({ active: false }).writes).toEqual([]);
+    expect(lensBlurStored({ amount: 30, focal_range: { near: 10, far: 40 }, active: false })).toEqual({ key: "LensBlur", fields: { BlurAmount: 30, Active: false }, focal: { field: "FocalRange", near: 10, far: 40 } });
   });
 
   it("is applied when the stored settings hold what was asked", async () => {
@@ -126,7 +141,14 @@ describe("lr_edit_point_colors", () => {
     answers("edit_point_colors", (p) => void Object.assign(list()[0]!, (p["swatches"] as { swatch: object }).swatch));
     const p = photo(await edit({ action: "update", index: 1, swatch: { sat_scale: 0.4 } }));
     expect(p["status"]).toBe("applied");
-    expect(sent("edit_point_colors")[0]).toMatchObject({ swatches: { param: "PointColors", action: "update", index: 1, swatch: { SatScale: 0.4 }, max: 8, count: SWATCHES.length } });
+    expect(sent("edit_point_colors")[0]).toMatchObject({ swatches: { param: "PointColors", action: "update", index: 1, swatch: { SatScale: 0.4 }, max: 8, count: SWATCHES.length, tolerance: 0.001 } });
+  });
+
+  it("takes a change of one step (0.01) for a change, and judges it", async () => {
+    list()[0]!["HueShift"] = 0;
+    answers("edit_point_colors", () => undefined, "unchanged"); // Lightroom ignores it
+    expect(photo(await edit({ action: "update", index: 1, swatch: { hue_shift: 0.01 } }))).toMatchObject({ status: "not_taken" });
+    expect(sent("edit_point_colors")).toHaveLength(1);
   });
 
   it("puts the photo back when another swatch changed too, or the delete was not stored", async () => {
@@ -148,11 +170,17 @@ describe("lr_edit_point_colors", () => {
 });
 
 describe("lr_spots", () => {
-  const heal = { ...SPOT, SpotType: "heal", Opacity: 0.8 };
+  const heal = { ...SPOT, SpotType: "heal", Opacity: 0.8, Masks: [{ ...(SPOT["Masks"] as object[])[0], MaskID: "HEAL" }] };
   const areas = () => lr.settings["RetouchAreas"] as Array<Record<string, unknown>>;
   const on = (a: Record<string, unknown>) => tools.call(spots, { uuid: lr.uuid, ...a } as never);
+  /** As a caller does it: the id of the spot at that index, from the list. */
+  const change = async (a: { action: string; index: number } & Record<string, unknown>) => {
+    const listed = (await on({ action: "list" })).json["spots"] as Array<{ id: string }>;
+    return on({ id: listed[a.index - 1]?.id ?? "none", ...a });
+  };
   beforeEach(() => {
     lr.settings["RetouchAreas"] = structuredClone([SPOT, heal]);
+    delete lr.settings["RemoveAreas"];
     plugin.handlers.set("list_spots", (p) => ({ ok: true, payload: { uuid: p["photo_uuid"], spots: structuredClone(areas()) } }));
   });
 
@@ -161,27 +189,60 @@ describe("lr_spots", () => {
   });
 
   it("sends the spot just listed, and sets the opacity of a heal spot only", async () => {
-    answers("edit_spot", (p) => (Object.assign(areas()[Number(p["index"]) - 1]!, p["set"]), { spots: structuredClone(areas()) }));
-    expect(photo(await on({ action: "set_opacity", index: 2, opacity: 0.5 }))).toMatchObject({ status: "applied", spots: [{ opacity: 1 }, { opacity: 0.5 }] });
+    answers("edit_spot", (p) => (Object.assign(areas()[Number(p["index"]) - 1]!, p["set"]), { spots: structuredClone(areas()), warning: "tool not put back" }));
+    expect(photo(await change({ action: "set_opacity", index: 2, opacity: 0.5 }))).toMatchObject({ status: "applied", warning: "tool not put back", spots: [{ opacity: 1 }, { opacity: 0.5 }] });
     expect(sent("edit_spot")[0]).toMatchObject({ index: 2, expect: { SpotType: "heal", Opacity: 0.8 }, set: { Opacity: 0.5 } });
-    expect(photo(await on({ action: "set_opacity", index: 2, opacity: 0.5 }))["status"]).toBe("unchanged");
-    expect(failure(await on({ action: "set_opacity", index: 1, opacity: 0.5 })).message).toMatch(/type heal_patchmatch/);
+    expect(sent("edit_spot")[0]!["expect"]).not.toHaveProperty("IngestInfo");
+    expect(photo(await change({ action: "set_opacity", index: 2, opacity: 0.5 }))["status"]).toBe("unchanged");
+    expect(failure(await change({ action: "set_opacity", index: 1, opacity: 0.5 })).message).toMatch(/type heal_patchmatch/);
     expect(sent("edit_spot")).toHaveLength(1);
+  });
+
+  it("acts only on the spot whose id was listed", async () => {
+    expect(failure(await on({ action: "delete", index: 1, confirm: true })).message).toMatch(/needs id/);
+    expect(failure(await on({ action: "delete", index: 1, id: "HEAL", confirm: true })).message).toMatch(/spots changed since/);
+    expect(sent("edit_spot")).toEqual([]);
+  });
+
+  it("does not take another spot's opacity for the change", async () => {
+    areas()[0] = { ...areas()[0]!, SpotType: "heal", Opacity: 1 };
+    const stale = () => structuredClone([areas()[0]!, { ...heal, Opacity: 1 }]);
+    answers("edit_spot", () => ({ spots: stale() }), "unchanged"); // the controller echoes it, nothing is stored
+    expect(photo(await change({ action: "set_opacity", index: 2, opacity: 1 }))).toMatchObject({ status: "not_taken" });
+  });
+
+  it("ignores the stamp Lightroom renews on the other spots, and deletes a spot only RemoveAreas holds", async () => {
+    expect(spotsTook([SPOT, SPOT], [{ ...SPOT, IngestInfo: "B" }], 1)).toBe(true);
+    delete lr.settings["RetouchAreas"];
+    lr.settings["RemoveAreas"] = structuredClone(DSC0103["RemoveAreas"]);
+    const all = () => lr.settings["RemoveAreas"] as Array<Record<string, unknown>>;
+    plugin.handlers.set("list_spots", (p) => ({ ok: true, payload: { uuid: p["photo_uuid"], spots: structuredClone(all()) } }));
+    answers("edit_spot", () => {
+      all().splice(0, 1);
+      for (const s of all()) s["IngestInfo"] = "B";
+      return { spots: structuredClone(all()) };
+    });
+    const p = photo(await change({ action: "delete", index: 1, confirm: true }));
+    expect(p).toMatchObject({ status: "applied" });
+    expect(p["spots"]).toHaveLength(3);
+    lr.settings["RemoveAreas"] = structuredClone(PICT0019["RemoveAreas"]);
+    expect(photo(await change({ action: "delete", index: 1, confirm: true }))).toMatchObject({ status: "applied", spots: [] });
+    expect(sent("apply_snapshot")).toEqual([]);
   });
 
   it("deletes only with confirm, and puts back a photo that lost another spot", async () => {
     expect(failure(await on({ action: "delete", index: 1 })).message).toMatch(/confirm: true/);
-    expect(failure(await on({ action: "delete", index: 3, confirm: true })).message).toMatch(/no spot 3/);
+    expect(failure(await change({ action: "delete", index: 3, confirm: true })).message).toMatch(/no spot 3/);
     answers("edit_spot", () => (areas().splice(1, 1), { spots: structuredClone(areas()) }));
-    expect(photo(await on({ action: "delete", index: 1, confirm: true }))).toMatchObject({ status: "not_taken", put_back: true });
+    expect(photo(await change({ action: "delete", index: 1, confirm: true }))).toMatchObject({ status: "not_taken", put_back: true });
     expect(areas()).toHaveLength(2);
-    expect(photo(await on({ action: "delete", index: 2, confirm: true }))).toMatchObject({ status: "applied", spots: [{ index: 1 }] });
+    expect(photo(await change({ action: "delete", index: 2, confirm: true }))).toMatchObject({ status: "applied", spots: [{ index: 1 }] });
     expect(sent("edit_spot").every((p) => !("set" in p))).toBe(true);
   });
 
   it("passes on the plugin's refusal of a spot that changed, with nothing to put back", async () => {
     plugin.handlers.set("edit_spot", (p) => ({ ok: true, payload: { uuid: p["photo_uuid"], status: "skipped", reason: "spot 1 is not the one listed", read_back: lr.settings, ms: 1 } }));
-    expect(photo(await on({ action: "delete", index: 1, confirm: true }))).toMatchObject({ status: "skipped" });
+    expect(photo(await change({ action: "delete", index: 1, confirm: true }))).toMatchObject({ status: "skipped" });
     expect(sent("apply_snapshot")).toEqual([]);
   });
 });

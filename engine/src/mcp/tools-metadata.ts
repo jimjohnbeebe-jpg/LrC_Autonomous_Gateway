@@ -23,7 +23,7 @@ import {
   type FlagName,
   type IptcText,
 } from "../library/index.js";
-import { SPOTS_KEY, globalPointColorsOf, lensBlurOf, spotsOf } from "../params/index.js";
+import { globalPointColorsOf, lensBlurOf, spotsOf, storedSpots } from "../params/index.js";
 import { UNANSWERED, WRITE_TIMEOUT_MS } from "../sync/target.js";
 
 import { ToolError, toToolError } from "./errors.js";
@@ -41,7 +41,7 @@ export type SetIptcArgs = { uuids: string[] } & { [F in keyof IptcText]?: string
 async function developOf(ctx: ToolContext, uuid: string): Promise<Record<string, unknown>> {
   const sdk = (await ctx.deps.client.request("get_settings", { photo_uuid: uuid })).settings;
   // Issue #309: the parts no canonical name reads, from the stored settings.
-  const panels = { lens_blur: lensBlurOf(sdk), point_colors: globalPointColorsOf(sdk), spots: spotsOf(sdk[SPOTS_KEY]) };
+  const panels = { lens_blur: lensBlurOf(sdk), point_colors: globalPointColorsOf(sdk), spots: spotsOf(storedSpots(sdk)) };
   try {
     const r = ctx.deps.map.fromSdk(sdk);
     return { process_version: r.process_version, pipeline: r.pipeline, settings: r.settings, ...panels, sdk };

@@ -61,10 +61,12 @@ local function waitTool(tool)
     return DevelopSession.waitFor(function() return LrDevelopController.getSelectedTool() == tool end, TOOL_SECONDS)
 end
 
--- Opens Remove, selects spot `index`, runs body; then the tool from before, or with Remove open before its spot.
-local function withSpot(index, guard, body)
+-- Opens Remove, selects spot `index`, runs body; then the tool from before, or with Remove open before its spot (by its
+-- new number after a deletion). `warn(text)` is told when that could not be put back.
+local function withSpot(index, guard, warn, body)
     local tool = LrDevelopController.getSelectedTool()
     local previous = tool == REMOVE_TOOL and LrDevelopController.getSelectedSpotIndex() or nil
+    local count = #readSpots()
     local ok, err = LrTasks.pcall(function()
         guard()
         if tool ~= REMOVE_TOOL then
@@ -83,11 +85,16 @@ local function withSpot(index, guard, body)
         if tool ~= REMOVE_TOOL then
             LrDevelopController.selectTool(tool)
             if not waitTool(tool) then error("it stays on " .. tostring(LrDevelopController.getSelectedTool()), 0) end
-        elseif type(previous) == "number" and previous >= 1 and previous <= #readSpots() then
-            LrDevelopController.setSelectedSpotIndex(previous)
+        elseif type(previous) == "number" then
+            local n = #readSpots()
+            if n < count and previous >= index then previous = previous > index and previous - 1 or 0 end
+            if previous >= 1 and previous <= n then LrDevelopController.setSelectedSpotIndex(previous) end
         end
     end)
-    if not back then Log.info("edit_spot: the Develop tool from before was not put back: " .. tostring(why)) end
+    if not back then
+        Log.info("edit_spot: the Develop tool from before was not put back: " .. tostring(why))
+        warn("the Develop tool or spot selected before was not put back: " .. tostring(why))
+    end
     if not ok then error(err, 0) end
 end
 
@@ -98,12 +105,12 @@ function Spots.edit(payload)
     end
     local present, unavailable = available()
     if not present then return nil, unavailable end
-    local after
+    local after, warning
     local function changed() -- reads the spots; a reason when spot `index` is not the one listed
         if not isListed(readSpots()[index], expect) then return "spot " .. index .. " is not the one listed (the spots changed since)" end
     end
     local result, err = DevelopTools.controller("edit_spot", payload, "the spot change", changed, function(guard)
-        withSpot(index, guard, function()
+        withSpot(index, guard, function(text) warning = text end, function()
             local why = changed()
             if why then error(why, 0) end
             local count = #readSpots()
@@ -125,7 +132,7 @@ function Spots.edit(payload)
             if not held then error("Lightroom did not " .. (set and "keep the change to" or "delete") .. " spot " .. index, 0) end
         end)
     end)
-    if result then result.spots = after end
+    if result then result.spots, result.warning = after, warning end
     return result, err
 end
 

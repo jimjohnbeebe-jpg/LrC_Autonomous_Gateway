@@ -5,12 +5,13 @@
 // [upstream claim: Automaat/lightroom-mcp c1cda03, HandlerMaskPointColors.lua saved()].
 //
 // Names from a live dump: the fields of LensBlur (LensBlur in a Look's Parameters, FocalRange "0 0 100 100"),
-// PointColors and RetouchAreas (SpotType "heal_patchmatch", Opacity 1, fill_method "firefly", the dabs "d x y")
+// PointColors, RemoveAreas and RetouchAreas (RemoveAreas is the full list of spots, RetouchAreas a subset; SpotType "heal_patchmatch", Opacity 1, fill_method "firefly", the dabs "d x y")
 // [handle: docs\reports\phase8\S10\census\s10__DSC0028.NEF__268D3EFD.json, s10_20260906-_OZ80005-Rendered.dng__DDABB6F1.json,
-// s10__DSC0103.NEF__C3006593.json]. The controller names are candidates [handle: D:\Developer\LightRoom Classic Dev Kit\
+// s10__DSC0103.NEF__C3006593.json, s10_PICT0019.DNG__2E3CFAC0.json]. The controller names are candidates [handle: D:\Developer\LightRoom Classic Dev Kit\
 // API Reference\modules\LrDevelopController.html, lensBlurPanel, mixerPanel "PointColors", setLensBlurBokeh], which stored
 // field each fills is [upstream claim: HandlerLensBlur.lua SLIDERS]; both [unverified] in Lightroom.
 
+import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import type { SdkSettings } from "./map.js";
 import { MAX_SWATCHES, precheckPointColors, type PointColorsOp, type SwatchPatch } from "./mask-point-colors.js";
@@ -19,7 +20,9 @@ import { MaskError } from "./mask-table.js";
 
 export const LENS_BLUR_KEY = "LensBlur";
 export const GLOBAL_POINT_COLORS_KEY = "PointColors";
-export const SPOTS_KEY = "RetouchAreas";
+const SPOT_KEYS = ["RemoveAreas", "RetouchAreas"] as const;
+/** Lightroom re-hashes it on a spot nothing edited [handle: docs\reports\phase8\S10.md "For row 3" item 2]. */
+const SPOT_STAMP = "IngestInfo";
 
 type Table = Record<string, unknown>;
 const table = (v: unknown): Table => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Table) : {});
@@ -100,6 +103,12 @@ export function lensBlurMissing(sdk: SdkSettings, a: LensBlurRequest): string[] 
   return missing;
 }
 
+/** What the stored Lens Blur holds once the change is in: the plugin waits for it (LensBlur.lua). */
+export function lensBlurStored(a: LensBlurRequest): { key: string; fields: Record<string, unknown>; focal?: FocalRange & { field: string } } {
+  const fields = Object.fromEntries(SLIDER_NAMES.filter((k) => a[k] !== undefined).map((k) => [BLUR_SLIDERS[k].field, a[k]]));
+  return { key: LENS_BLUR_KEY, fields: { ...fields, [ACTIVE.field]: a.active ?? lensBlurWrites(a).writes.length > 0 }, ...(a.focal_range ? { focal: { field: FOCAL.field, ...a.focal_range } } : {}) };
+}
+
 /** Whether any stored number of the bokeh changed: what shows that a new style was stored. */
 export function bokehMoved(before: SdkSettings, after: SdkSettings): boolean {
   const [b, a] = [table(before[LENS_BLUR_KEY]), table(after[LENS_BLUR_KEY])];
@@ -112,7 +121,7 @@ export function bokehMoved(before: SdkSettings, after: SdkSettings): boolean {
 export const globalPointColorsOf = (sdk: SdkSettings): SwatchPatch[] => list(sdk[GLOBAL_POINT_COLORS_KEY]).map(fromController);
 
 /** One change as the plugin makes it, refused here when the stored list already rules it out; `count`: the swatches it must find. */
-export function globalSwatchRequest(op: PointColorsOp, stored: readonly SwatchPatch[]): { param: string; action: PointColorsOp["action"]; index?: number; swatch?: Table; max: number; count: number } {
+export function globalSwatchRequest(op: PointColorsOp, stored: readonly SwatchPatch[]): { param: string; action: PointColorsOp["action"]; index?: number; swatch?: Table; max: number; count: number; tolerance: number } {
   precheckPointColors(op);
   const refuse = (why: string): never => {
     throw new MaskError("INVALID_ARGUMENTS", why);
@@ -120,11 +129,12 @@ export function globalSwatchRequest(op: PointColorsOp, stored: readonly SwatchPa
   if (op.action === "add" && op.index !== undefined) refuse("add takes no index.");
   if (op.action === "add" && stored.length >= MAX_SWATCHES) refuse(`The photo already has ${stored.length} Point Color swatches, the most it holds.`);
   if ((op.action === "update" || op.action === "delete") && (op.index as number) > stored.length) refuse(`The photo has ${stored.length} Point Color swatches; there is no swatch ${op.index}.`);
-  return { param: GLOBAL_POINT_COLORS_KEY, action: op.action, ...(op.index !== undefined ? { index: op.index } : {}), ...(op.swatch ? { swatch: toController(op.swatch) } : {}), max: MAX_SWATCHES, count: stored.length };
+  return { param: GLOBAL_POINT_COLORS_KEY, action: op.action, ...(op.index !== undefined ? { index: op.index } : {}), ...(op.swatch ? { swatch: toController(op.swatch) } : {}), max: MAX_SWATCHES, count: stored.length, tolerance: SWATCH_TOLERANCE };
 }
 
-/** Upstream's tolerance for a swatch value [upstream claim: MaskPointColors.lua VALUE_TOLERANCE]. */
-const holds = (has: SwatchPatch | undefined, want: SwatchPatch): boolean => has !== undefined && Object.entries(want).every(([k, v]) => v === undefined || close(has[k as keyof SwatchPatch], v, 0.01));
+/** Well under one step (0.01) of a shift or an amount, so that a one-step change is not taken for none. */
+const SWATCH_TOLERANCE = 0.001;
+const holds = (has: SwatchPatch | undefined, want: SwatchPatch): boolean => has !== undefined && Object.entries(want).every(([k, v]) => v === undefined || close(has[k as keyof SwatchPatch], v, SWATCH_TOLERANCE));
 
 /** Whether the stored swatches are the ones before with exactly this change made. */
 export function pointColorsTook(before: readonly SwatchPatch[], after: readonly SwatchPatch[], op: PointColorsOp): boolean {
@@ -139,16 +149,33 @@ export function pointColorsTook(before: readonly SwatchPatch[], after: readonly 
 
 // --- Spots
 
-/** A spot as lr_spots and lr_get_metadata show it; `at`: its first brush dab, 0-1 of the photo [inference: the dump's "d x y"]. */
-export type Spot = { index: number; type: string | null; opacity: number | null; fill?: string; at?: [number, number] };
+/**
+ * A spot as lr_spots and lr_get_metadata show it. `id`: its first mask's MaskID, so that a renumbered list is noticed;
+ * `at`: its first brush dab, 0-1 of the photo [inference: the dump's "d x y"].
+ */
+export type Spot = { index: number; id: string; type: string | null; opacity: number | null; fill?: string; at?: [number, number] };
 
-/** Spots in Lightroom's form: the stored RetouchAreas, or getAllSpots' list, which holds the same fields [upstream claim: HandlerSpots.lua]. */
+/** The stored spots: RemoveAreas, or RetouchAreas on a photo that has only that (header). */
+export const storedSpots = (sdk: SdkSettings): unknown[] => SPOT_KEYS.map((k) => list(sdk[k])).find((l) => l.length > 0) ?? [];
+
+/** The spots without the stamp Lightroom renews, for every comparison and for what the plugin is told to expect. */
+export const unstamped = (spots: readonly unknown[]): Table[] => spots.map((s) => Object.fromEntries(Object.entries(table(s)).filter(([k]) => k !== SPOT_STAMP)));
+
+const sorted = (v: unknown): unknown => (Array.isArray(v) ? v.map(sorted) : typeof v === "object" && v !== null ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted((v as Table)[k])])) : v);
+/** For a spot with no MaskID: a hash of all but the stamp and the opacity, which lr_spots itself changes. */
+const spotHash = (t: Table): string => createHash("sha1").update(JSON.stringify(sorted({ ...unstamped([t])[0], Opacity: undefined }))).digest("hex").slice(0, 12);
+
+/** Spots in Lightroom's form: the stored ones, or getAllSpots' list, which holds the same fields [upstream claim: HandlerSpots.lua]. */
 export function spotsOf(raw: unknown): Spot[] {
   return list(raw).map((r, i) => {
     const t = table(r);
-    const dab = String(list(table(list(t["Masks"])[0])["Dabs"])[0] ?? "").match(/^d ([-\d.]+) ([-\d.]+)$/);
+    const mask = table(list(t["Masks"])[0]);
+    // A painted mask holds its dabs itself; an image one under Gesture, after "r ..." and "h ..." entries (header).
+    const dabs = [...list(mask["Dabs"]), ...list(table(list(mask["Gesture"])[0])["Dabs"])];
+    const dab = dabs.map((d) => String(d).match(/^d ([-\d.]+) ([-\d.]+)$/)).find((m) => m !== null);
     return {
       index: i + 1,
+      id: typeof mask["MaskID"] === "string" ? mask["MaskID"] : spotHash(t),
       type: typeof t["SpotType"] === "string" ? t["SpotType"] : null,
       opacity: typeof t["Opacity"] === "number" ? t["Opacity"] : null,
       ...(typeof t["fill_method"] === "string" ? { fill: t["fill_method"] } : {}),
@@ -166,7 +193,7 @@ export const spotOpacity = (opacity: number): Table => ({ Opacity: opacity });
 
 /** Whether `after` is `before` with only this change: spot `index` gone, or its opacity as asked and every other spot as it was. */
 export function spotsTook(before: readonly unknown[], after: readonly unknown[], index: number, opacity?: number): boolean {
-  const others = (l: readonly unknown[]) => l.filter((_, i) => i !== index - 1);
-  if (opacity === undefined) return isDeepStrictEqual(after, others(before));
+  const others = (l: readonly unknown[]) => unstamped(l.filter((_, i) => i !== index - 1));
+  if (opacity === undefined) return isDeepStrictEqual(unstamped(after), others(before));
   return after.length === before.length && isDeepStrictEqual(others(after), others(before)) && close(spotsOf(after)[index - 1]?.opacity, opacity, 0.001);
 }

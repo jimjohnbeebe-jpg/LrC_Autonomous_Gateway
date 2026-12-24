@@ -85,7 +85,7 @@ async function rotate(c: Check): Promise<void> {
   const start = { one: await orientation(c, one), copy: await orientation(c, copy), two: await orientation(c, two) };
   await step(c, "lr_rotate_photos right, the raw and the JPEG", async () => {
     const j = await call(c.tools, "lr_rotate_photos", { uuids: [one, two], direction: "right" });
-    return { checks: { "both changed": j["changed"] === 2, "none failed": list(j, "failed").length === 0, "the virtual copy did not turn": is(await orientation(c, copy), start.copy) }, detail: { start, j } };
+    return { checks: { "orientations readable": Object.values(start).every((o) => typeof o === "string"), "both changed": j["changed"] === 2, "none failed": list(j, "failed").length === 0, "the virtual copy did not turn": is(await orientation(c, copy), start.copy) }, detail: { start, j } };
   });
   c.answers.push(await c.ask(`In Lightroom's Library grid (press G), find the photos whose names start with "${c.photos.names[0].slice(0, 9)}". Are ${c.photos.names[0]} (the original, not its virtual copy) and ${c.photos.names[1]} turned a quarter turn to the right, lying on their side?`));
   await step(c, "lr_rotate_photos left, back again", async () => {

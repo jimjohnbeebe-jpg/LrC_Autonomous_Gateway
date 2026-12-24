@@ -45,6 +45,12 @@ export const EXPORT_PHOTO_TIMEOUT_MS = 120_000;
 /** One file's import: the write gate waits up to 60 s (plugin Gate.lua WAIT_SECONDS), then addPhoto. */
 export const IMPORT_PHOTO_TIMEOUT_MS = 90_000;
 
+/** The raw types of PHOTO_EXTENSIONS, DNG aside: those whose JPEG of the same name is a sidecar (raw-jpeg.ts). */
+export const RAW_EXTENSIONS: readonly string[] = [
+  ".nef", ".nrw", ".cr2", ".cr3", ".crw", ".arw", ".srf", ".sr2", ".raf", ".orf", ".ori", ".rw2", ".rwl", ".pef", ".ptx", ".srw", ".x3f",
+  ".3fr", ".fff", ".ari", ".bay", ".cap", ".iiq", ".eip", ".dcr", ".dcs", ".drf", ".k25", ".kdc", ".erf", ".gpr", ".mdc", ".mef", ".mos", ".mrw", ".pxn", ".raw",
+];
+
 /**
  * File types offered to Lightroom's addPhoto [inference: Automaat's list, vendor\automaat\plugin\
  * LightroomMCP.lrplugin\HandlerImport.lua:36-41, plus the raw formats of current Canon, Fujifilm,
@@ -54,9 +60,8 @@ export const IMPORT_PHOTO_TIMEOUT_MS = 90_000;
  * which of them Lightroom imports is [unverified] (engine\tests\catalog-files.test.ts keeps the lists aligned).
  */
 export const PHOTO_EXTENSIONS = new Set([
+  ...RAW_EXTENSIONS,
   ".jpg", ".jpeg", ".jpe", ".png", ".tif", ".tiff", ".dng", ".heic", ".heif", ".hif", ".avif", ".jxl", ".psd", ".psb",
-  ".nef", ".nrw", ".cr2", ".cr3", ".crw", ".arw", ".srf", ".sr2", ".raf", ".orf", ".ori", ".rw2", ".rwl", ".pef", ".ptx", ".srw", ".x3f",
-  ".3fr", ".fff", ".ari", ".bay", ".cap", ".iiq", ".eip", ".dcr", ".dcs", ".drf", ".k25", ".kdc", ".erf", ".gpr", ".mdc", ".mef", ".mos", ".mrw", ".pxn", ".raw",
 ]);
 
 /** The plugin's export folder: <temp>\LrC-AVG\exports. */
@@ -236,32 +241,56 @@ async function digest(file: string): Promise<string> {
  * (contents compared since CodeRabbit, PR #73). Throws on a different file there.
  */
 async function copyOnce(from: string, to: string): Promise<"copied" | "already"> {
+  const r = await copyMissing(from, to);
+  if (r === "differs") throw nameTaken(to);
+  return r;
+}
+
+const nameTaken = (to: string): Error => new Error(`a different file already has this name: ${to}`);
+
+/** copyOnce, but a different file at `to` is left there and answered as "differs". */
+async function copyMissing(from: string, to: string): Promise<"copied" | "already" | "differs"> {
   try {
     await fs.copyFile(from, to, constants.COPYFILE_EXCL);
     return "copied";
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
-    const [a, b] = await Promise.all([fs.stat(from), fs.stat(to)]);
-    if (a.size === b.size && (await digest(from)) === (await digest(to))) return "already";
-    throw new Error(`a different file already has this name: ${to}`);
+    return (await sameContents(from, to)) ? "already" : "differs";
   }
+}
+
+async function sameContents(x: string, y: string): Promise<boolean> {
+  const [a, b] = await Promise.all([fs.stat(x), fs.stat(y)]);
+  return a.size === b.size && (await digest(x)) === (await digest(y));
 }
 
 /**
  * Copy `file` to `to` (capture-date.ts importDestination), with its XMP sidecar, which takes the
- * copy's name and keeps its own extension; returns the copy's path.
+ * copy's name and keeps its own extension; returns the copy's path. `jpegs`, the JPEGs left out of the import beside
+ * this raw (raw-jpeg.ts), are copied before a new raw, so that a different file at a JPEG's place throws with neither
+ * copied. Beside an earlier copy of the raw a missing one is made up for, and a different one is left as it is and
+ * named in `differ`: it may have been edited since, and the raw is still to be found in the catalog.
  */
-export async function copyForImport(file: string, to: string): Promise<{ path: string; copied: boolean }> {
+export async function copyForImport(file: string, to: string, jpegs: readonly string[] = []): Promise<{ path: string; copied: boolean; differ: string[] }> {
   await fs.mkdir(path.dirname(to), { recursive: true });
+  const beside = (f: string) => to.slice(0, to.length - path.extname(to).length) + path.extname(f);
+  const isNew = !(await exists(to));
+  if (isNew) {
+    // All of them checked before any is copied: a raw may have both a .JPG and a .jpeg (Greptile, PR #311).
+    for (const jpeg of jpegs) if ((await exists(beside(jpeg))) && !(await sameContents(jpeg, beside(jpeg)))) throw nameTaken(beside(jpeg));
+    for (const jpeg of jpegs) await copyOnce(jpeg, beside(jpeg));
+  }
   const done = await copyOnce(file, to);
+  const differ: string[] = [];
+  if (!isNew) for (const jpeg of jpegs) if ((await copyMissing(jpeg, beside(jpeg))) === "differs") differ.push(beside(jpeg));
   const xmp = await sidecar(file);
   if (xmp) {
-    const xmpTo = to.slice(0, to.length - path.extname(to).length) + path.extname(xmp);
+    const xmpTo = beside(xmp);
     if (done === "copied") await copyOnce(xmp, xmpTo);
     // An earlier copy's sidecar is left alone: Lightroom may have written to it since [inference: its
     // "Automatically write changes into XMP" catalog setting]. One missing there, as when an earlier
     // call copied the raw but not its sidecar, is copied now (issue #75).
     else await fs.copyFile(xmp, xmpTo, constants.COPYFILE_EXCL).catch((err: NodeJS.ErrnoException) => { if (err.code !== "EEXIST") throw err; });
   }
-  return { path: to, copied: done === "copied" };
+  return { path: to, copied: done === "copied", differ };
 }

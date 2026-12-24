@@ -19,7 +19,7 @@ const BUNDLED = [
   "detect-libc@2.1.2",
   "semver@7.8.5",
   "sharp@0.35.5",
-  "ws@8.22.0",
+  "ws@8.23.4",
   "zod@4.6.6",
 ];
 

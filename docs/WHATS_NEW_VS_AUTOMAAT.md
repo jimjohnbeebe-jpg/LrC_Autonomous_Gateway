@@ -100,10 +100,11 @@ Each session writes a log of what was changed and why, and each accepted session
 | Other AI apps (Claude Code, Codex, Cursor, Windsurf, VS Code) | Claude Desktop and Claude Code tested; the others have set-ups in `docs/CLIENTS.md`, some not tested |
 | One-click Claude Desktop `.mcpb` installer and standalone binaries | A Windows setup with its own Node.js (release v1.1.0); `npm run package` also builds a `.mcpb`, not yet installed in Claude Desktop `[unverified]`; no standalone binaries |
 | One AI mask on many photos | Planned (issue #309) |
-| Rights usage terms, copyright info URL and creator website | Planned (issue #309) |
+| Rights usage terms, copyright info URL and creator website | `lr_set_iptc` (`docs/reports/phase11/LIBRARY-309.md`, Lightroom 16.1) |
 | Lens Blur, Remove spots, global Point Color | `lr_set_lens_blur`, `lr_spots`, `lr_edit_point_colors` (issue #309), not yet tried in Lightroom `[unverified]` |
 | Guided Upright | Planned (issue #309) |
-| Smart Previews, metadata and export presets, publish status, catalog audit, duplicate groups, renaming and moving collections | Planned, or only partly there (issue #309) |
+| Smart Previews, metadata presets, renaming and moving collections | `lr_smart_previews`, `lr_apply_metadata_preset`, `lr_edit_collection` (`docs/reports/phase11/LIBRARY-309.md`, Lightroom 16.1) |
+| Export presets, publish status, catalog audit, duplicate groups | Planned (issue #309) |
 | Local AI keyword suggestions and visual search (needs Python) | Not planned |
 
 ## Where LrC-AVG is limited today

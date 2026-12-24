@@ -5,8 +5,9 @@
 //
 // LrC 15.6 gave a rule back exactly as createSmartCollection was given it, { criteria, operation, value } under "1"
 // beside combine = "intersect" [handle: docs\reports\phase11\CATALOG-PARITY\run2\
-// catalog_check_2026-10-28T04-15-41-490Z.json, search_description]. That was one labelColor rule. How Lightroom writes
-// the others back is [unverified], so rule() allows: a number as text, a midnight time after a day, a Boolean rule
+// catalog_check_2026-10-28T04-15-41-490Z.json, search_description]. That was one labelColor rule. LrC
+// 16.1 gave ten kinds back, all read as the filters they were made from [handle: docs\reports\phase11\LIBRARY-309.md, run of 2026-12-24, LrC 16.1].
+// Other releases may write them otherwise [unverified], so rule() allows: a number as text, a midnight time after a day, a Boolean rule
 // with any value or none, and value2 or value_units where the operation has no use for them.
 
 import type { SearchCriterion } from "../bridge/index.js";

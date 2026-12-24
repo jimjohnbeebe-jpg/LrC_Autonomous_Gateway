@@ -1,7 +1,7 @@
 // lr_edit_collection and lr_list_collections' answer for one collection (GitHub issue #309 group 1; plugin
 // CollectionTree.lua edit, CollectionEdit.lua get). A collection keeps its id when it is renamed, moved or given other
 // rules [upstream claim: Automaat/lightroom-mcp@c1cda03 plugin/LightroomMCP.lrplugin/HandlerCollections.lua:637-639
-// checks it]; in Lightroom through this plugin that is [unverified].
+// checks it], and so it did on LrC 16.1 [handle: docs\reports\phase11\LIBRARY-309.md, run of 2026-12-24, LrC 16.1].
 
 import type { CommandResult } from "../bridge/index.js";
 import { CATALOG_READ_TIMEOUT_MS, filtersOf, rulesMatch, searchCriteria, type SearchFilters } from "../library/index.js";

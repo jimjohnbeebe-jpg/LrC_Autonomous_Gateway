@@ -65,15 +65,15 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `create_favorites_collection` | `lr_create_collection`, `lr_add_to_collection` | have | Two calls after a yes in chat; no single-use preview binding the approval, and an existing name is reused (`created: false`) |
 | `create_collection` | `lr_create_collection` | have | |
 | `create_smart_collection` | `lr_create_smart_collection` | have | From `lr_search_photos` filters; no folder or collection rule (#218) |
-| `get_smart_collection_rules` | `lr_list_collections` | have | `collection_id` or `collection`: the rules as search filters, or as Lightroom keeps them with `editable: false` (#309); in Lightroom [unverified] until `npm run library:check` |
-| `set_smart_collection_rules` | `lr_edit_collection` | have | `rules`; the id stays; rules the filters cannot express are not replaced (#309); in Lightroom [unverified] until `npm run library:check` |
-| `rename_collection` | `lr_edit_collection` | have | `new_name` (#309); in Lightroom [unverified] until `npm run library:check` |
-| `move_collection` | `lr_edit_collection` | have | `move_to`, an existing set or `/` for the top level (#309); in Lightroom [unverified] until `npm run library:check` |
+| `get_smart_collection_rules` | `lr_list_collections` | have | `collection_id` or `collection`: the rules as search filters, or as Lightroom keeps them with `editable: false` (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
+| `set_smart_collection_rules` | `lr_edit_collection` | have | `rules`; the id stays; rules the filters cannot express are not replaced (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
+| `rename_collection` | `lr_edit_collection` | have | `new_name` (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
+| `move_collection` | `lr_edit_collection` | have | `move_to`, an existing set or `/` for the top level (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
 | `add_to_collection` | `lr_add_to_collection` | have | |
 | `get_collection_photos` | `lr_search_photos` | have | `collection_id` or `collection` by name |
 | `remove_from_collection` | `lr_add_to_collection` | have | `remove: true` |
 | `delete_collection` | `lr_delete_collection` | have | `confirm: true` |
-| `delete_collection_set` | `lr_delete_collection` | have | `collection_set`; `delete_contents: true` when it is not empty, `confirm: true` always (#309); in Lightroom [unverified] until `npm run library:check` |
+| `delete_collection_set` | `lr_delete_collection` | have | `collection_set`; `delete_contents: true` when it is not empty, `confirm: true` always (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
 | `set_keywords` | `lr_set_keywords` | have | Keyword paths |
 | `remove_keyword_subtree` | `lr_remove_keyword_subtree` | have | |
 | `list_keywords` | `lr_list_keywords` | have | The plugin keeps the walked tree 2 minutes, dropped on its own keyword writes; `refresh: true` reads it again (2026-10-28, PERF.md) |

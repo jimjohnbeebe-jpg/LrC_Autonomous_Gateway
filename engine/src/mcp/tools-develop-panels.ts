@@ -12,12 +12,15 @@ import {
 } from "../params/index.js";
 import { ToolError, toToolError } from "./errors.js";
 import type { Budget } from "./tools-files.js";
-import { developTool, realBudget, timeout, type Answer } from "./tools-develop.js";
+import { developTool, realBudget, timeout, type Answer, type Changes } from "./tools-develop.js";
 import { run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
 export type SetLensBlurArgs = { uuids: string[] } & LensBlurRequest;
 export type EditPointColorsArgs = { uuids: string[] } & PointColorsOp;
 export type SpotsArgs = { uuid: string; action: "list" | "set_opacity" | "delete"; index?: number | undefined; id?: string | undefined; opacity?: number | undefined; confirm?: true | undefined };
+
+/** Decoded parts before and after, shown on the photo and, where they differ, in its `changed` (Greptile on PR #317). */
+const both = (parts: Changes["changed"]) => ({ ...parts, decoded: parts });
 
 type Judged = Pick<Answer, "uuid" | "status" | "reason" | "snapshot" | "read_back" | "ms"> & Record<string, unknown>;
 
@@ -46,7 +49,7 @@ export function setLensBlur(ctx: ToolContext, args: SetLensBlurArgs, budget: Bud
   const { uuids, ...ask } = args;
   return developTool(ctx, "lr_set_lens_blur", args, uuids, "pre-lens-blur", budget, async (uuid, before, name) => {
     supported(ctx, before);
-    const shown = (after: SdkSettings) => ({ lens_blur: { before: lensBlurOf(before), after: lensBlurOf(after) } });
+    const shown = (after: SdkSettings) => both({ lens_blur: { before: lensBlurOf(before), after: lensBlurOf(after) } });
     // The stored settings do not name the bokeh style, so a call with one always goes to Lightroom.
     if (ask.bokeh === undefined && lensBlurMissing(before, ask).length === 0) return { ...asItWas(uuid, before), ...shown(before) };
     const r = await ctx.deps.client.request("set_lens_blur", { photo_uuid: uuid, snapshot_name: name, ...lensBlurWrites(ask), stored: lensBlurStored(ask) }, timeout);
@@ -63,7 +66,7 @@ export function editPointColors(ctx: ToolContext, args: EditPointColorsArgs, bud
     supported(ctx, before);
     const had = globalPointColorsOf(before);
     const swatches = globalSwatchRequest(op, had);
-    const shown = (after: SdkSettings) => ({ point_colors: { before: had, after: globalPointColorsOf(after) } });
+    const shown = (after: SdkSettings) => both({ point_colors: { before: had, after: globalPointColorsOf(after) } });
     if (op.action !== "add" && pointColorsTook(had, had, op)) return { ...asItWas(uuid, before), ...shown(before) };
     const r = await ctx.deps.client.request("edit_point_colors", { photo_uuid: uuid, snapshot_name: name, swatches }, timeout);
     const took = pointColorsTook(had, globalPointColorsOf(r.read_back), op);
@@ -110,6 +113,7 @@ export function spots(ctx: ToolContext, args: SpotsArgs): Promise<ToolOutput> {
     const took = after !== undefined && spotsTook(listed, after, index, wanted) && kept;
     const out = await putBackUnless(ctx, before, (s) => unstamped(storedSpots(s)), answer, took ? null : `the ${action === "delete" ? "deletion" : "opacity"} of spot ${index} and only that`);
     // Lightroom's own list, whose indices and ids the next call takes; after anything else, list again.
-    return { ...out, ...(after && (out.status === "applied" || out.status === "unchanged") ? { spots: spotsOf(after) } : {}) };
+    const decoded = { spots: { before: spotsOf(storedSpots(before)), after: spotsOf(storedSpots(out.read_back)) } };
+    return { ...out, decoded, ...(after && (out.status === "applied" || out.status === "unchanged") ? { spots: spotsOf(after) } : {}) };
   });
 }

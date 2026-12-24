@@ -100,14 +100,15 @@ describe("lr_set_lens_blur", () => {
   it("is applied when the stored settings hold what was asked", async () => {
     stores({ Active: true, BlurAmount: 30, FocalRange: "-70 10 40 120", BokehShape: 2 }, { bokeh_before: "Circle", bokeh: "Ring" });
     const p = photo(await set({ amount: 30, focal_range: { near: 10, far: 40 }, bokeh: "Ring" }));
-    expect(p).toMatchObject({ status: "applied", lens_blur: { before: null, after: { active: true, amount: 30, focal_range: { near: 10, far: 40 } } } });
+    expect(p).toMatchObject({ status: "applied", lens_blur: { before: null, after: { active: true, amount: 30, focal_range: { near: 10, far: 40 } } }, changed: { lens_blur: { before: null, after: { amount: 30 } } } });
+    expect(p).not.toHaveProperty("decoded");
     expect(sent("set_lens_blur")[0]).toMatchObject({ bokeh: "Ring", snapshot_name: expect.stringMatching(/^AVG pre-lens-blur /) });
     expect(sent("apply_snapshot")).toEqual([]);
   });
 
   it("puts the photo back when a value, or the bokeh, was not stored", async () => {
     stores({ Active: true, BlurAmount: 50 });
-    expect(photo(await set({ amount: 30 }))).toMatchObject({ status: "not_taken", put_back: true, reason: expect.stringMatching(/did not store amount; the photo was put back/), lens_blur: { after: null } });
+    expect(photo(await set({ amount: 30 }))).toMatchObject({ status: "not_taken", put_back: true, reason: expect.stringMatching(/did not store amount; the photo was put back/), lens_blur: { after: null }, changed: {} });
     stores({ Active: true }, { bokeh_before: "Circle", bokeh: "Ring" }); // the style reads back, but no stored bokeh number changes
     lr.settings["LensBlur"] = { ...BLUR, Active: true };
     expect(photo(await set({ bokeh: "Ring" }))).toMatchObject({ status: "not_taken", reason: expect.stringContaining("bokeh") });
@@ -190,7 +191,7 @@ describe("lr_spots", () => {
 
   it("sends the spot just listed, and sets the opacity of a heal spot only", async () => {
     answers("edit_spot", (p) => (Object.assign(areas()[Number(p["index"]) - 1]!, p["set"]), { spots: structuredClone(areas()), warning: "tool not put back" }));
-    expect(photo(await change({ action: "set_opacity", index: 2, opacity: 0.5 }))).toMatchObject({ status: "applied", warning: "tool not put back", spots: [{ opacity: 1 }, { opacity: 0.5 }] });
+    expect(photo(await change({ action: "set_opacity", index: 2, opacity: 0.5 }))).toMatchObject({ status: "applied", warning: "tool not put back", spots: [{ opacity: 1 }, { opacity: 0.5 }], changed: { spots: { before: [{ opacity: 1 }, { opacity: 0.8 }], after: [{ opacity: 1 }, { opacity: 0.5 }] } } });
     expect(sent("edit_spot")[0]).toMatchObject({ index: 2, expect: { SpotType: "heal", Opacity: 0.8 }, set: { Opacity: 0.5 } });
     expect(sent("edit_spot")[0]!["expect"]).not.toHaveProperty("IngestInfo");
     expect(photo(await change({ action: "set_opacity", index: 2, opacity: 0.5 }))["status"]).toBe("unchanged");

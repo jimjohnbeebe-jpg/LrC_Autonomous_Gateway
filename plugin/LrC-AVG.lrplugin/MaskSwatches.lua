@@ -91,9 +91,12 @@ local function addSwatch(param, before, swatch, guard, masking, tol)
     return at
 end
 
-local function selectSwatch(at, masking)
+-- True once swatch `at` reads selected right after guard(), which runs again on every poll: the wait leaves time for a
+-- click on another photo or mask (Greptile on PR #317), and guard() may select the mask, and so another swatch, again.
+local function selectSwatch(at, guard, masking)
     local last = -math.huge
     return DevelopSession.waitFor(function()
+        guard()
         local ok, i = LrTasks.pcall(LrDevelopController.getSelectedPointColorSwatchIndex, masking)
         if ok and i == at then return true end
         if LrDate.currentTime() - last >= RESELECT_SECONDS then
@@ -106,19 +109,16 @@ end
 
 -- updateSelectedPointColorSwatch takes the stored swatch table with fields changed [handle: LrDevelopController.html
 -- updateSelectedPointColorSwatch]; `patch` replaces whole fields (a range is one field).
--- The swatch is selected after guard(), which may select the mask again (and with it, maybe, another swatch).
 local function updateSwatch(param, before, at, patch, guard, masking, tol)
     local merged = copy(before[at])
     for k, v in pairs(patch) do merged[k] = copy(v) end
     for _ = 1, ATTEMPTS do
-        guard()
-        if not selectSwatch(at, masking) then error("Lightroom did not select Point Color swatch " .. at, 0) end
+        if not selectSwatch(at, guard, masking) then error("Lightroom did not select Point Color swatch " .. at, 0) end
         call("the swatch update", "updateSelectedPointColorSwatch", copy(merged), masking)
         if waitList(param, function(l) return #l == #before and holds(l[at], merged, tol) end) then return at end
     end
     LrTasks.pcall(function()
-        guard()
-        if selectSwatch(at, masking) then LrDevelopController.updateSelectedPointColorSwatch(copy(before[at]), masking) end
+        if selectSwatch(at, guard, masking) then LrDevelopController.updateSelectedPointColorSwatch(copy(before[at]), masking) end
     end)
     error("Lightroom did not keep the update of swatch " .. at .. "; its values were put back", 0)
 end

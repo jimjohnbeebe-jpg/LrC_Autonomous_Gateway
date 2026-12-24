@@ -109,6 +109,16 @@ describe("Develop panel commands", function()
         assert.are.same({ false, 1, false }, lr.args)
     end)
 
+    it("updates no swatch once another photo is active, though it was the right one when the wait began", function()
+        lr.values.PointColors = { { SrcHue = 1 } }
+        LDC.getSelectedPointColorSwatchIndex = function() return lr.picked end
+        LDC.selectPointColorSwatch = function(at) lr.picked, lr.active = at, {}; return true end
+        LDC.updateSelectedPointColorSwatch = function() lr.updated = true; return true end
+        local r = helper.load('PointColors').edit({ photo_uuid = "U1", snapshot_name = "AVG pre-point-color 1", swatches = { param = "PointColors", action = "update", index = 1, swatch = { HueShift = 1 }, max = 8, count = 1 } })
+        assert.are.equal("failed", r.status)
+        assert.is_nil(lr.updated)
+    end)
+
     it("keeps isForMasking true for a mask", function()
         LDC.deletePointColorSwatch = function(_, _, masking) lr.masking = masking; lr.values.local_PointColors = {}; return true end
         package.loaded.MaskSwatches.edit({ param = "local_PointColors", action = "clear" }, { {} }, function() end)

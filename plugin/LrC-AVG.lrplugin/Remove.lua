@@ -8,7 +8,9 @@
 --      Lightroom moves (virtualCopies: "All virtual copies of this photo" [handle: API Reference\modules\LrPhoto.html
 --      getRawMetadata]);
 --   2. under the selection lock (Catalog.exclusive) notes the module, the sources and the selection, opens the
---      Library grid on All Photographs and selects the photos [upstream claim: HandlerRemoveFromCatalog.lua];
+--      Library grid on the photos' own folders (Folders.of), or on All Photographs when a folder cannot be used or the
+--      photos are not selected there (issue #286), and selects the photos [upstream claim: HandlerRemoveFromCatalog.lua,
+--      4bb9dfe, PR #481]; the answer's `source` says which, "folders" or "all_photographs";
 --   3. removes only when the selection reads back as exactly those photos, Library is still the module and the lock
 --      is still held, then waits until none of them is found;
 --   4. puts back the module, the sources and the selection's surviving photos (DevelopSession.restoreView), except
@@ -26,6 +28,7 @@ local LrTasks = import 'LrTasks'
 
 local Catalog = require 'Catalog'
 local DevelopSession = require 'DevelopSession'
+local Folders = require 'Folders'
 local Log = require 'Log'
 local Needs = require 'Needs'
 local Photos = require 'Photos'
@@ -35,7 +38,8 @@ local Remove = {}
 Remove.MAX = 100
 -- Upstream's waits for the selection and for the removal [upstream claim: HandlerRemoveFromCatalog.lua, 10 s each].
 -- 60 + 10 s stays inside the engine's 90 s for the call (engine\src\sync\target.ts WRITE_TIMEOUT_MS).
-local SELECT_SECONDS, RESELECT_SECONDS, GONE_SECONDS = 60, 5, 10
+-- FOLDER_SECONDS of the 60 go to the photos' own folders before All Photographs gets the rest [inference: the figure].
+local SELECT_SECONDS, FOLDER_SECONDS, RESELECT_SECONDS, GONE_SECONDS = 60, 20, 5, 10
 
 local function fail(code, message, recoverable)
     return nil, { code = code, message = message, recoverable = recoverable == true }
@@ -106,34 +110,47 @@ local function copiesLeft(catalog, photos, uuidOf)
     return nil
 end
 
--- Selects exactly `photos`, again every RESELECT_SECONDS until it holds or SELECT_SECONDS pass: on Jim's catalog
+-- Selects exactly `photos`, again every RESELECT_SECONDS until it holds or `seconds` pass: on Jim's catalog
 -- (18,641 photos) Lightroom stalled 21.9 s after the switch to All Photographs and one selection made at once did not
 -- hold within 10 s [handle: docs\reports\phase11\DEVELOP-CATALOG-D123\run1\, bridge log 17:54:54-17:55:22 local,
 -- "stall-diag: stall 21891 ms"]; that a selection made during the stall is dropped is [inference].
-local function selectExactly(catalog, photos)
+local function selectExactly(catalog, photos, seconds)
     local t0 = LrDate.currentTime()
     repeat
         catalog:setSelectedPhotos(photos[1], photos)
         if DevelopSession.waitFor(function() return exactly(catalog, photos) end, RESELECT_SECONDS) then return true end
-    until LrDate.currentTime() - t0 >= SELECT_SECONDS
+    until LrDate.currentTime() - t0 >= seconds
     return false
 end
 
--- Steps 2-3 under the lock; returns { status, reason? }, the photos left, and true when the selection must stay (step 4).
+-- Step 2's source and selection: returns whether exactly `photos` are selected, and the source used.
+local function selectInSource(catalog, photos)
+    local t0 = LrDate.currentTime()
+    local folders, why = Folders.of(catalog, photos)
+    if folders then
+        local switched = LrTasks.pcall(function() catalog:setActiveSources(folders) end)
+        if switched and selectExactly(catalog, photos, FOLDER_SECONDS) then return true, "folders" end
+    end
+    Log.info("remove_photos: through All Photographs, " .. (why or "the photos were not selected in their own folders"))
+    catalog:setActiveSources({ catalog.kAllPhotos })
+    return selectExactly(catalog, photos, SELECT_SECONDS - (LrDate.currentTime() - t0)), "all_photographs"
+end
+
+-- Steps 2-3 under the lock; returns { status, reason?, source }, the photos left, and true when the selection must stay (step 4).
 local function removeSelected(catalog, photos, owns)
     LrApplicationView.switchToModule("library")
     LrApplicationView.gridView()
-    catalog:setActiveSources({ catalog.kAllPhotos })
-    if not selectExactly(catalog, photos) then
-        return { status = "failed", reason = "Lightroom did not select exactly these photos; nothing was removed" }, photos
+    local selected, source = selectInSource(catalog, photos)
+    if not selected then
+        return { status = "failed", source = source, reason = "Lightroom did not select exactly these photos; nothing was removed" }, photos
     end
     if LrApplicationView.getCurrentModuleName() ~= "library" or not exactly(catalog, photos) or not owns() then
-        return { status = "failed", reason = "the selection or the module changed before the removal; nothing was removed" }, photos
+        return { status = "failed", source = source, reason = "the selection or the module changed before the removal; nothing was removed" }, photos
     end
     LrSelection.removeFromCatalog()
     local gone = DevelopSession.waitFor(function() return #surviving(catalog, photos) == 0 end, GONE_SECONDS)
-    if gone then return { status = "removed" }, {} end
-    return { status = "failed", reason = "Lightroom did not remove every photo within " .. GONE_SECONDS .. " s (it may be asking to confirm); the Library grid stays on these photos so that a confirm removes only them; check the catalog before trying again" }, surviving(catalog, photos), true
+    if gone then return { status = "removed", source = source }, {} end
+    return { status = "failed", source = source, reason = "Lightroom did not remove every photo within " .. GONE_SECONDS .. " s (it may be asking to confirm); the Library grid stays on these photos so that a confirm removes only them; check the catalog before trying again" }, surviving(catalog, photos), true
 end
 
 function Remove.photos(payload)
@@ -169,7 +186,7 @@ function Remove.photos(payload)
     end)
     if not result then return nil, busy end
     result.missing = missing
-    Log.info(string.format("remove_photos: %s, %d removed, %d not, %d missing (%s)", result.status, #result.removed, #result.not_removed, #missing, tostring(result.reason or "")))
+    Log.info(string.format("remove_photos: %s in %s, %d removed, %d not, %d missing (%s)", result.status, tostring(result.source), #result.removed, #result.not_removed, #missing, tostring(result.reason or "")))
     return result
 end
 

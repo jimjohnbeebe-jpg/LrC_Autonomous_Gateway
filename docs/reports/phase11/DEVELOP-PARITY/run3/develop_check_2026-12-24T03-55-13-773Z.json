@@ -1,0 +1,1321 @@
+{
+  "check": "develop-check",
+  "started": "2026-12-24T03-55-13-773Z",
+  "node": "v24.11.1",
+  "engine_version": "1.10.0",
+  "results": {
+    "lr_create_snapshot 995935D6-F379-4DDE-A8DC-737465C4A52E": {
+      "uuid": "995935D6-F379-4DDE-A8DC-737465C4A52E",
+      "snapshot": {
+        "id": "F3D516CA-4C94-4179-AB49-DBD6BB5F634C",
+        "name": "AVG develop-check start 2026-12-24T03-55-13-773Z"
+      },
+      "undo": "lr_delete_snapshot with snapshot_id \"F3D516CA-4C94-4179-AB49-DBD6BB5F634C\" removes it."
+    },
+    "lr_create_snapshot 4C1ADCA6-1BC5-442D-B5AE-4B2CCD7BCE67": {
+      "uuid": "4C1ADCA6-1BC5-442D-B5AE-4B2CCD7BCE67",
+      "snapshot": {
+        "id": "9B435258-515B-41A5-82D6-02A5AC956173",
+        "name": "AVG develop-check start 2026-12-24T03-55-13-773Z"
+      },
+      "undo": "lr_delete_snapshot with snapshot_id \"9B435258-515B-41A5-82D6-02A5AC956173\" removes it."
+    },
+    "lr_list_snapshots": {
+      "uuid": "995935D6-F379-4DDE-A8DC-737465C4A52E",
+      "snapshots": [
+        {
+          "id": "774512ED-0B9B-48EF-A596-9C0385924F39",
+          "name": "AVG pre-session 2026-09-27T14:02:46.744Z",
+          "by_avg": true
+        },
+        {
+          "id": "22EE009E-53F7-4CD5-AD2D-A64B650B628E",
+          "name": "AVG pre-session 2026-09-27T14:02:58.886Z",
+          "by_avg": true
+        },
+        {
+          "id": "7A219AB0-D1A8-4A7D-9535-CE5EFC5E39B5",
+          "name": "AVG P5check before chat2",
+          "by_avg": true
+        },
+        {
+          "id": "377D1700-7805-4573-A9AE-E25734DA57EC",
+          "name": "AVG pre-session 2026-10-01T11:56:51.359Z",
+          "by_avg": true
+        },
+        {
+          "id": "77696A79-EEE7-4448-9042-2D90763B306F",
+          "name": "AVG pre-session 2026-10-04T22:48:03.727Z",
+          "by_avg": true
+        },
+        {
+          "id": "7A07E1C3-C29E-4C9B-8061-BECE12EDD1DC",
+          "name": "AVG pre-session 2026-10-06T03:44:21.258Z",
+          "by_avg": true
+        },
+        {
+          "id": "6A00FE81-7341-4683-BF87-52D5741775F7",
+          "name": "AVG pre-session 2026-10-06T11:16:44.740Z",
+          "by_avg": true
+        },
+        {
+          "id": "826E9DE8-D5CA-402D-8568-2F038C781ADC",
+          "name": "AVG pre-session 2026-10-06T11:18:30.285Z",
+          "by_avg": true
+        },
+        {
+          "id": "86164339-97EA-425A-A88D-A3DA8777E9B0",
+          "name": "AVG S10 before 2026-10-09T11-55-47-680Z",
+          "by_avg": true
+        },
+        {
+          "id": "26C21F3E-BF31-499E-861B-87B9E921B05D",
+          "name": "AVG S10 before 2026-10-09T12-24-50-743Z",
+          "by_avg": true
+        },
+        {
+          "id": "4BAF01C9-FEA4-40BC-A624-157F5A35A8E0",
+          "name": "AVG P8check before 2026-10-10T16-11-17-484Z",
+          "by_avg": true
+        },
+        {
+          "id": "F1502B19-ECC2-4B37-8CB5-C897E20F148F",
+          "name": "AVG pre-sync 041f",
+          "by_avg": true
+        },
+        {
+          "id": "AECE852B-76ED-4DCA-B20D-1B1858DDD334",
+          "name": "AVG pre-session 2026-10-10T16:15:43.401Z",
+          "by_avg": true
+        },
+        {
+          "id": "DE707273-9F9C-4776-95A8-383136700543",
+          "name": "AVG masks:crop before",
+          "by_avg": true
+        },
+        {
+          "id": "F3D516CA-4C94-4179-AB49-DBD6BB5F634C",
+          "name": "AVG develop-check start 2026-12-24T03-55-13-773Z",
+          "by_avg": true
+        }
+      ]
+    },
+    "lr_apply_auto tone + white balance": {
+      "photos": [
+        {
+          "uuid": "995935D6-F379-4DDE-A8DC-737465C4A52E",
+          "snapshot": {
+            "id": "8944F52F-9A18-4D82-A0ED-4EA4C8DEC4A1",
+            "name": "AVG pre-auto f56d51"
+          },
+          "ms": 7760,
+          "status": "applied",
+          "parts": {
+            "white_balance": "applied",
+            "tone": "applied"
+          },
+          "names": "canonical",
+          "changed": {
+            "blacks": {
+              "before": 10,
+              "after": -16
+            },
+            "contrast": {
+              "before": 8,
+              "after": 3
+            },
+            "exposure": {
+              "before": 0.9,
+              "after": 1.13
+            },
+            "highlights": {
+              "before": -10,
+              "after": -11
+            },
+            "saturation": {
+              "before": 0,
+              "after": 2
+            },
+            "shadows": {
+              "before": 40,
+              "after": 38
+            },
+            "temperature": {
+              "before": 4500,
+              "after": 5250
+            },
+            "tint": {
+              "before": 1,
+              "after": 0
+            },
+            "vibrance": {
+              "before": 20,
+              "after": 15
+            },
+            "whites": {
+              "before": 20,
+              "after": 30
+            }
+          }
+        },
+        {
+          "uuid": "4C1ADCA6-1BC5-442D-B5AE-4B2CCD7BCE67",
+          "reason": "tone: the settings did not settle within 8 s; check this photo before trying again",
+          "snapshot": {
+            "id": "AA6605C1-970F-4124-B9AC-DCE7996F3C27",
+            "name": "AVG pre-auto f56d51"
+          },
+          "ms": 11351,
+          "status": "failed",
+          "parts": {
+            "tone": "failed"
+          },
+          "names": "canonical",
+          "changed": {
+            "blacks": {
+              "before": 0,
+              "after": -21
+            },
+            "contrast": {
+              "before": 0,
+              "after": 5
+            },
+            "exposure": {
+              "before": 0,
+              "after": -0.27
+            },
+            "highlights": {
+              "before": 0,
+              "after": -60
+            },
+            "saturation": {
+              "before": 0,
+              "after": 4
+            },
+            "shadows": {
+              "before": 0,
+              "after": 66
+            },
+            "vibrance": {
+              "before": 0,
+              "after": 20
+            },
+            "whites": {
+              "before": 0,
+              "after": 47
+            }
+          }
+        }
+      ],
+      "counts": {
+        "applied": 1,
+        "failed": 1
+      },
+      "failed": [],
+      "undo": "Each photo changed has the snapshot \"AVG pre-auto f56d51\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+    },
+    "lr_reset": {
+      "photos": [
+        {
+          "uuid": "995935D6-F379-4DDE-A8DC-737465C4A52E",
+          "snapshot": {
+            "id": "86921CE2-E5AF-4832-B794-8A1D6E0E570E",
+            "name": "AVG pre-reset f4d48a"
+          },
+          "ms": 3453,
+          "status": "reset",
+          "names": "canonical",
+          "changed": {
+            "blacks": {
+              "before": -16,
+              "after": 0
+            },
+            "camera_profile": {
+              "before": "Adobe Landscape",
+              "after": "Adobe Color"
+            },
+            "clarity": {
+              "before": 12,
+              "after": 0
+            },
+            "contrast": {
+              "before": 3,
+              "after": 0
+            },
+            "exposure": {
+              "before": 1.13,
+              "after": 0
+            },
+            "grading.balance": {
+              "before": 34,
+              "after": 0
+            },
+            "grading.blending": {
+              "before": 79,
+              "after": 50
+            },
+            "grading.highlights.hue": {
+              "before": 36,
+              "after": 0
+            },
+            "grading.highlights.lum": {
+              "before": -11,
+              "after": 0
+            },
+            "grading.highlights.sat": {
+              "before": 23,
+              "after": 0
+            },
+            "grading.shadows.hue": {
+              "before": 216,
+              "after": 0
+            },
+            "grading.shadows.sat": {
+              "before": 13,
+              "after": 0
+            },
+            "highlights": {
+              "before": -11,
+              "after": 0
+            },
+            "hsl.orange.sat": {
+              "before": -10,
+              "after": 0
+            },
+            "hsl.red.hue": {
+              "before": 10,
+              "after": 0
+            },
+            "hsl.red.sat": {
+              "before": -64,
+              "after": 0
+            },
+            "lens.ca_remove": {
+              "before": 1,
+              "after": 0
+            },
+            "lens.profile_enable": {
+              "before": 1,
+              "after": 0
+            },
+            "noise.color": {
+              "before": 0,
+              "after": 25
+            },
+            "saturation": {
+              "before": 2,
+              "after": 0
+            },
+            "shadows": {
+              "before": 38,
+              "after": 0
+            },
+            "sharpening.amount": {
+              "before": 15,
+              "after": 40
+            },
+            "sharpening.masking": {
+              "before": 15,
+              "after": 0
+            },
+            "sharpening.radius": {
+              "before": 2,
+              "after": 1
+            },
+            "temperature": {
+              "before": 5250,
+              "after": 4750
+            },
+            "texture": {
+              "before": 22,
+              "after": 0
+            },
+            "tint": {
+              "before": 0,
+              "after": 1
+            },
+            "vibrance": {
+              "before": 15,
+              "after": 0
+            },
+            "whites": {
+              "before": 30,
+              "after": 0
+            },
+            "CropBottom": {
+              "before": 0.986092,
+              "after": 1
+            },
+            "CropLeft": {
+              "before": 0.013908,
+              "after": 0
+            },
+            "CropRight": {
+              "before": 0.986092,
+              "after": 1
+            },
+            "CropTop": {
+              "before": 0.013908,
+              "after": 0
+            },
+            "PerspectiveRotate": {
+              "before": -1.1,
+              "after": 0
+            },
+            "PerspectiveUpright": {
+              "before": 5,
+              "after": 0
+            }
+          },
+          "masks": {
+            "before": 7,
+            "after": 0
+          }
+        },
+        {
+          "uuid": "4C1ADCA6-1BC5-442D-B5AE-4B2CCD7BCE67",
+          "snapshot": {
+            "id": "C7665AF9-54F3-4DB3-872F-803C281BEC22",
+            "name": "AVG pre-reset f4d48a"
+          },
+          "ms": 4749,
+          "status": "reset",
+          "names": "canonical",
+          "changed": {
+            "blacks": {
+              "before": -21,
+              "after": 0
+            },
+            "camera_profile": {
+              "before": "Camera Standard",
+              "after": "Adobe Color"
+            },
+            "clarity": {
+              "before": 4,
+              "after": 0
+            },
+            "contrast": {
+              "before": 5,
+              "after": 0
+            },
+            "exposure": {
+              "before": -0.27,
+              "after": 0
+            },
+            "highlights": {
+              "before": -60,
+              "after": 0
+            },
+            "lens.ca_remove": {
+              "before": 1,
+              "after": 0
+            },
+            "noise.color": {
+              "before": 7,
+              "after": 25
+            },
+            "noise.luminance": {
+              "before": 2,
+              "after": 0
+            },
+            "saturation": {
+              "before": 4,
+              "after": 0
+            },
+            "shadows": {
+              "before": 66,
+              "after": 0
+            },
+            "sharpening.radius": {
+              "before": 2,
+              "after": 1
+            },
+            "texture": {
+              "before": 8,
+              "after": 0
+            },
+            "vibrance": {
+              "before": 20,
+              "after": 0
+            },
+            "whites": {
+              "before": 47,
+              "after": 0
+            }
+          }
+        }
+      ],
+      "counts": {
+        "reset": 2
+      },
+      "failed": [],
+      "undo": "Each photo changed has the snapshot \"AVG pre-reset f4d48a\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+    },
+    "lr_set_process_version 5": {
+      "photos": [
+        {
+          "uuid": "995935D6-F379-4DDE-A8DC-737465C4A52E",
+          "snapshot": {
+            "id": "8BE15590-FD7F-4CBB-AE58-5698932C2135",
+            "name": "AVG pre-process-version f5f9d1"
+          },
+          "ms": 1825,
+          "status": "changed",
+          "previous": "Version 6",
+          "actual": "Version 5",
+          "names": "canonical",
+          "changed": {}
+        }
+      ],
+      "counts": {
+        "changed": 1
+      },
+      "failed": [],
+      "undo": "Each photo changed has the snapshot \"AVG pre-process-version f5f9d1\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+    },
+    "lr_set_process_version 6": {
+      "photos": [
+        {
+          "uuid": "995935D6-F379-4DDE-A8DC-737465C4A52E",
+          "snapshot": {
+            "id": "E2C15D63-01A9-4466-8871-2F9AE1658119",
+            "name": "AVG pre-process-version cf914e"
+          },
+          "ms": 1726,
+          "status": "changed",
+          "previous": "Version 5",
+          "actual": "Version 6",
+          "names": "canonical",
+          "changed": {}
+        }
+      ],
+      "counts": {
+        "changed": 1
+      },
+      "failed": [],
+      "undo": "Each photo changed has the snapshot \"AVG pre-process-version cf914e\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+    },
+    "lr_get_metadata raw": {
+      "photos": [
+        {
+          "label": "none",
+          "rating": 0,
+          "capture_time": "1/10/2026 6:48:53.179 AM",
+          "path": "D:\\Developer\\LrC_Autonomous_Gateway\\fixtures\\20260110-_Z8A0138-DxO_DeepPRIME XD3.dng",
+          "virtual_copy": false,
+          "uuid": "995935D6-F379-4DDE-A8DC-737465C4A52E",
+          "filename": "20260110-_Z8A0138-DxO_DeepPRIME XD3.dng",
+          "keywords": [],
+          "title": "",
+          "caption": "",
+          "headline": "",
+          "creator": "",
+          "copyright": "ALL RIGHTS RESERVED",
+          "sublocation": "",
+          "city": "",
+          "state": "",
+          "country": "",
+          "iso_country_code": "",
+          "alt_text": "",
+          "extended_description": "",
+          "flag": "none",
+          "gps": null,
+          "stack": null,
+          "develop": {
+            "process_version": "15.4",
+            "pipeline": "raw",
+            "settings": {
+              "exposure": 0,
+              "contrast": 0,
+              "highlights": 0,
+              "shadows": 0,
+              "whites": 0,
+              "blacks": 0,
+              "texture": 0,
+              "clarity": 0,
+              "dehaze": 0,
+              "vibrance": 0,
+              "saturation": 0,
+              "temperature": 4750,
+              "tint": 1,
+              "grading.shadows.hue": 0,
+              "grading.shadows.sat": 0,
+              "grading.shadows.lum": 0,
+              "grading.midtones.hue": 0,
+              "grading.midtones.sat": 0,
+              "grading.midtones.lum": 0,
+              "grading.highlights.hue": 0,
+              "grading.highlights.sat": 0,
+              "grading.highlights.lum": 0,
+              "grading.global.hue": 0,
+              "grading.global.sat": 0,
+              "grading.global.lum": 0,
+              "grading.blending": 50,
+              "grading.balance": 0,
+              "calibration.shadow_tint": 0,
+              "calibration.red.hue": 0,
+              "calibration.red.sat": 0,
+              "calibration.green.hue": 0,
+              "calibration.green.sat": 0,
+              "calibration.blue.hue": 0,
+              "calibration.blue.sat": 0,
+              "sharpening.amount": 40,
+              "sharpening.radius": 1,
+              "sharpening.detail": 25,
+              "sharpening.masking": 0,
+              "noise.luminance": 0,
+              "noise.color": 25,
+              "lens.corrections_enable": true,
+              "lens.profile_enable": 0,
+              "lens.ca_remove": 0,
+              "vignette.amount": 0,
+              "vignette.midpoint": 50,
+              "vignette.roundness": 0,
+              "vignette.feather": 50,
+              "vignette.highlight_contrast": 0,
+              "vignette.style": 1,
+              "grain.amount": 0,
+              "grain.size": 25,
+              "grain.frequency": 50,
+              "tone_curve.master": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "tone_curve.red": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "tone_curve.green": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "tone_curve.blue": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "hsl.red.hue": 0,
+              "hsl.red.sat": 0,
+              "hsl.red.lum": 0,
+              "hsl.orange.hue": 0,
+              "hsl.orange.sat": 0,
+              "hsl.orange.lum": 0,
+              "hsl.yellow.hue": 0,
+              "hsl.yellow.sat": 0,
+              "hsl.yellow.lum": 0,
+              "hsl.green.hue": 0,
+              "hsl.green.sat": 0,
+              "hsl.green.lum": 0,
+              "hsl.aqua.hue": 0,
+              "hsl.aqua.sat": 0,
+              "hsl.aqua.lum": 0,
+              "hsl.blue.hue": 0,
+              "hsl.blue.sat": 0,
+              "hsl.blue.lum": 0,
+              "hsl.purple.hue": 0,
+              "hsl.purple.sat": 0,
+              "hsl.purple.lum": 0,
+              "hsl.magenta.hue": 0,
+              "hsl.magenta.sat": 0,
+              "hsl.magenta.lum": 0,
+              "camera_profile": "Adobe Color"
+            },
+            "sdk": {
+              "HueAdjustmentAqua": 0,
+              "EnableLensCorrections": true,
+              "Sharpness": 40,
+              "EnableEffects": true,
+              "ColorGradeBlending": 50,
+              "AILook": [],
+              "SDRWhites": 0,
+              "ColorNoiseReductionDetail": 50,
+              "ChromaticAberrationB": 0,
+              "SharpenEdgeMasking": 0,
+              "ParametricHighlightSplit": 75,
+              "GlowDirectionalSoftness": 50,
+              "HueAdjustmentMagenta": 0,
+              "UprightFocalLength35mm": 35,
+              "HueAdjustmentOrange": 0,
+              "PerspectiveX": 0,
+              "Glow": 0,
+              "ParametricMidtoneSplit": 50,
+              "HueAdjustmentPurple": 0,
+              "EnableColorAdjustments": true,
+              "WhiteBalance": "As Shot",
+              "FillLight": 0,
+              "EnableMaskGroupBasedCorrections": true,
+              "RedEyeInfo": [],
+              "LuminanceNoiseReductionDetail": 50,
+              "PostCropVignetteFeather": 50,
+              "ColorNoiseReductionSmoothness": 50,
+              "Contrast": 25,
+              "DefringeGreenAmount": 0,
+              "Dehaze": 0,
+              "Defringe": 0,
+              "Temperature": 4750,
+              "ToneCurvePV2012Red": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "PointColors": [],
+              "UprightCenterNormX": 0.5,
+              "CropBottom": 1,
+              "LuminanceAdjustmentPurple": 0,
+              "BlueSaturation": 0,
+              "HueAdjustmentBlue": 0,
+              "ProcessVersion": "15.4",
+              "EnableDistractionRemoval": true,
+              "LuminanceAdjustmentRed": 0,
+              "EnableTransform": true,
+              "ParametricHighlights": 0,
+              "SaturationAdjustmentAqua": 0,
+              "SDRShadows": 0,
+              "GlowWarmth": 0,
+              "LensManualDistortionAmount": 0,
+              "AutoShadows": false,
+              "PostCropVignetteMidpoint": 50,
+              "AutoLateralCA": 0,
+              "EnableSplitToning": true,
+              "UprightCenterNormY": 0.5,
+              "Contrast2012": 0,
+              "DefringeGreenHueHi": 60,
+              "Clarity2012": 0,
+              "SaturationAdjustmentRed": 0,
+              "SaturationAdjustmentYellow": 0,
+              "DefringeGreenHueLo": 40,
+              "HDREditMode": 0,
+              "RedHue": 0,
+              "Shadows": 5,
+              "GlowSpread": 50,
+              "GlowStyle": 1,
+              "ColorNoiseReduction": 25,
+              "ToneCurvePV2012Green": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "orientation": "AB",
+              "EnableDetail": true,
+              "ColorGradeShadowLum": 0,
+              "Saturation": 0,
+              "PostCropVignetteAmount": 0,
+              "SplitToningHighlightHue": 0,
+              "ReshapeAmount": 0,
+              "CropConstrainToWarp": 0,
+              "ChromaticAberrationR": 0,
+              "SaturationAdjustmentBlue": 0,
+              "AutoContrast": false,
+              "ParametricLights": 0,
+              "CropTop": 0,
+              "EnableRetouch": true,
+              "UprightTransformCount": 6,
+              "SDRBrightness": 0,
+              "ToneCurvePV2012": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "PerspectiveHorizontal": 0,
+              "PerspectiveAspect": 0,
+              "GlowDirection": 0,
+              "SDRBlend": 0,
+              "GrainAmount": 0,
+              "Tint": 1,
+              "SDRClarity": 0,
+              "GrainFrequency": 50,
+              "UprightFourSegmentsCount": 0,
+              "Exposure2012": 0,
+              "SaturationAdjustmentPurple": 0,
+              "ConvertToGrayscale": false,
+              "EnableToneCurve": true,
+              "HDRMaxValue": 2.3,
+              "LensBlur": [],
+              "LuminanceAdjustmentYellow": 0,
+              "VignetteAmount": 0,
+              "PerspectiveVertical": 0,
+              "ColorGradeGlobalLum": 0,
+              "Texture": 0,
+              "ColorGradeMidtoneHue": 0,
+              "RedSaturation": 0,
+              "GreenSaturation": 0,
+              "GreenHue": 0,
+              "Brightness": 50,
+              "SDRHighlights": 0,
+              "EnableGrayscaleMix": true,
+              "FilterList": [],
+              "LuminanceAdjustmentMagenta": 0,
+              "LuminanceAdjustmentGreen": 0,
+              "Exposure": 0,
+              "LensProfileEnable": 0,
+              "SaturationAdjustmentOrange": 0,
+              "LuminanceSmoothing": 0,
+              "ColorGradeGlobalHue": 0,
+              "PostCropVignetteStyle": 1,
+              "ParametricShadowSplit": 25,
+              "VignetteMidpoint": 50,
+              "LensProfileSetup": "LensDefaults",
+              "UprightPreview": false,
+              "PostCropVignetteHighlightContrast": 0,
+              "HueAdjustmentGreen": 0,
+              "CropConstrainToUnitSquare": 1,
+              "ToneCurvePV2012Blue": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "CropRight": 1,
+              "ParametricShadows": 0,
+              "SaturationAdjustmentGreen": 0,
+              "SplitToningBalance": 0,
+              "SplitToningShadowSaturation": 0,
+              "EnableRedEye": true,
+              "Vibrance": 0,
+              "PostCropVignetteRoundness": 0,
+              "Clarity": 0,
+              "ColorGradeMidtoneLum": 0,
+              "GlowRange": 50,
+              "LuminanceAdjustmentAqua": 0,
+              "BlueHue": 0,
+              "GrainSize": 25,
+              "PerspectiveRotate": 0,
+              "UprightVersion": 151388160,
+              "SaturationAdjustmentMagenta": 0,
+              "SplitToningHighlightSaturation": 0,
+              "ColorGradeHighlightLum": 0,
+              "DefringePurpleHueHi": 70,
+              "ToneCurveName2012": "Linear",
+              "HueAdjustmentRed": 0,
+              "ColorGradeGlobalSat": 0,
+              "PerspectiveScale": 100,
+              "LuminanceAdjustmentBlue": 0,
+              "Look": {
+                "UUID": "B952C231111CD8E0ECCF14B86BAA7077",
+                "Copyright": "© 2018 Adobe Systems, Inc.",
+                "Parameters": {
+                  "Version": "19.1",
+                  "ToneCurvePV2012": [
+                    0,
+                    0,
+                    22,
+                    16,
+                    40,
+                    35,
+                    127,
+                    127,
+                    224,
+                    230,
+                    240,
+                    246,
+                    255,
+                    255
+                  ],
+                  "ToneCurveName2012": "",
+                  "ConvertToGrayscale": false,
+                  "ProcessVersion": "15.4",
+                  "ToneCurvePV2012Red": [
+                    0,
+                    0,
+                    255,
+                    255
+                  ],
+                  "AILook": [],
+                  "ToneCurvePV2012Green": [
+                    0,
+                    0,
+                    255,
+                    255
+                  ],
+                  "LookTable": "E1095149FDB39D7A057BAB208837E2E1",
+                  "FilterList": [],
+                  "PointColors": [],
+                  "CameraProfile": "Adobe Standard",
+                  "ToneCurvePV2012Blue": [
+                    0,
+                    0,
+                    255,
+                    255
+                  ]
+                },
+                "Name": "Adobe Color",
+                "Amount": 1,
+                "SupportsMonochrome": false,
+                "SupportsOutputReferred": false,
+                "SupportsAmount": false,
+                "Group": {
+                  "x-default": "Profiles"
+                }
+              },
+              "CropAngle": 0,
+              "Whites2012": 0,
+              "SharpenRadius": 1,
+              "ParametricDarks": 0,
+              "CurveRefineSaturation": 100,
+              "DefringePurpleAmount": 0,
+              "LuminanceNoiseReductionContrast": 0,
+              "CropLeft": 0,
+              "UprightCenterMode": 0,
+              "Blacks2012": 0,
+              "CameraProfile": "Adobe Standard",
+              "AutoExposure": false,
+              "HueAdjustmentYellow": 0,
+              "SplitToningShadowHue": 0,
+              "DefringePurpleHueLo": 30,
+              "SDRContrast": 0,
+              "SharpenDetail": 25,
+              "Highlights2012": 0,
+              "ShadowTint": 0,
+              "HighlightRecovery": 0,
+              "EnableCalibration": true,
+              "ColorGradeMidtoneSat": 0,
+              "AutoBrightness": false,
+              "PerspectiveUpright": 0,
+              "UprightFocalMode": 0,
+              "Shadows2012": 0,
+              "LuminanceAdjustmentOrange": 0,
+              "PerspectiveY": 0
+            }
+          }
+        }
+      ],
+      "failed": []
+    },
+    "lr_create_virtual_copies": {
+      "photos": [
+        {
+          "uuid": "995935D6-F379-4DDE-A8DC-737465C4A52E",
+          "status": "copied",
+          "copy_uuid": "354D014F-2E44-4A49-A1FC-76EFBC686D65",
+          "copy_name": "AVG develop-check copy"
+        }
+      ],
+      "failed": [],
+      "undo": "lr_remove_photos with a copy_uuid and confirm: true removes that copy from the catalog; the master stays."
+    },
+    "lr_apply_snapshot (put back) 995935D6-F379-4DDE-A8DC-737465C4A52E": {
+      "uuid": "995935D6-F379-4DDE-A8DC-737465C4A52E",
+      "applied": {
+        "id": "F3D516CA-4C94-4179-AB49-DBD6BB5F634C",
+        "name": "AVG develop-check start 2026-12-24T03-55-13-773Z",
+        "id_global": "BBBFDE1F-58D4-4175-A65A-6CF0A30A2B2C"
+      },
+      "snapshot": {
+        "id": "13EC86F1-1EFC-4274-B820-A863D81D2680",
+        "name": "AVG pre-apply f9087c"
+      },
+      "names": "canonical",
+      "changed": {
+        "blacks": {
+          "before": 0,
+          "after": 10
+        },
+        "camera_profile": {
+          "before": "Adobe Color",
+          "after": "Adobe Landscape"
+        },
+        "clarity": {
+          "before": 0,
+          "after": 12
+        },
+        "contrast": {
+          "before": 0,
+          "after": 8
+        },
+        "exposure": {
+          "before": 0,
+          "after": 0.9
+        },
+        "grading.balance": {
+          "before": 0,
+          "after": 34
+        },
+        "grading.blending": {
+          "before": 50,
+          "after": 79
+        },
+        "grading.highlights.hue": {
+          "before": 0,
+          "after": 36
+        },
+        "grading.highlights.lum": {
+          "before": 0,
+          "after": -11
+        },
+        "grading.highlights.sat": {
+          "before": 0,
+          "after": 23
+        },
+        "grading.shadows.hue": {
+          "before": 0,
+          "after": 216
+        },
+        "grading.shadows.sat": {
+          "before": 0,
+          "after": 13
+        },
+        "highlights": {
+          "before": 0,
+          "after": -10
+        },
+        "hsl.orange.sat": {
+          "before": 0,
+          "after": -10
+        },
+        "hsl.red.hue": {
+          "before": 0,
+          "after": 10
+        },
+        "hsl.red.sat": {
+          "before": 0,
+          "after": -64
+        },
+        "lens.ca_remove": {
+          "before": 0,
+          "after": 1
+        },
+        "lens.profile_enable": {
+          "before": 0,
+          "after": 1
+        },
+        "noise.color": {
+          "before": 25,
+          "after": 0
+        },
+        "shadows": {
+          "before": 0,
+          "after": 40
+        },
+        "sharpening.amount": {
+          "before": 40,
+          "after": 15
+        },
+        "sharpening.masking": {
+          "before": 0,
+          "after": 15
+        },
+        "sharpening.radius": {
+          "before": 1,
+          "after": 2
+        },
+        "temperature": {
+          "before": 4750,
+          "after": 4500
+        },
+        "texture": {
+          "before": 0,
+          "after": 22
+        },
+        "vibrance": {
+          "before": 0,
+          "after": 20
+        },
+        "whites": {
+          "before": 0,
+          "after": 20
+        }
+      },
+      "masks": {
+        "before": 0,
+        "after": 7
+      },
+      "undo": "lr_apply_snapshot with snapshot_id \"13EC86F1-1EFC-4274-B820-A863D81D2680\" puts the photo back as it was."
+    },
+    "lr_apply_snapshot (put back) 4C1ADCA6-1BC5-442D-B5AE-4B2CCD7BCE67": {
+      "uuid": "4C1ADCA6-1BC5-442D-B5AE-4B2CCD7BCE67",
+      "applied": {
+        "id": "9B435258-515B-41A5-82D6-02A5AC956173",
+        "name": "AVG develop-check start 2026-12-24T03-55-13-773Z",
+        "id_global": "CF5B07F8-10FC-4B27-A62A-4CC5EA3C9813"
+      },
+      "snapshot": {
+        "id": "1677A76E-8D67-43A4-9B40-2D633E607B0C",
+        "name": "AVG pre-apply 8e1e76"
+      },
+      "names": "canonical",
+      "changed": {
+        "camera_profile": {
+          "before": "Adobe Color",
+          "after": "Camera Standard"
+        },
+        "clarity": {
+          "before": 0,
+          "after": 4
+        },
+        "lens.ca_remove": {
+          "before": 0,
+          "after": 1
+        },
+        "noise.color": {
+          "before": 25,
+          "after": 7
+        },
+        "noise.luminance": {
+          "before": 0,
+          "after": 2
+        },
+        "sharpening.radius": {
+          "before": 1,
+          "after": 2
+        },
+        "texture": {
+          "before": 0,
+          "after": 8
+        }
+      },
+      "undo": "lr_apply_snapshot with snapshot_id \"1677A76E-8D67-43A4-9B40-2D633E607B0C\" puts the photo back as it was."
+    }
+  },
+  "plugin_version": "1.10.0",
+  "lrc_version": "16.1",
+  "photos": [
+    {
+      "uuid": "995935D6-F379-4DDE-A8DC-737465C4A52E",
+      "filename": "20260110-_Z8A0138-DxO_DeepPRIME XD3.dng"
+    },
+    {
+      "uuid": "4C1ADCA6-1BC5-442D-B5AE-4B2CCD7BCE67",
+      "filename": "20260110-_Z8A0173.NEF"
+    }
+  ],
+  "put_back": {
+    "995935D6-F379-4DDE-A8DC-737465C4A52E": {
+      "names": "canonical",
+      "changed": {}
+    },
+    "4C1ADCA6-1BC5-442D-B5AE-4B2CCD7BCE67": {
+      "names": "canonical",
+      "changed": {}
+    }
+  },
+  "answers": [
+    "y",
+    "y",
+    "y"
+  ],
+  "lines": [
+    "YES lr_create_snapshot 995935D6-F379-4DDE-A8DC-737465C4A52E: ok (expected ok)",
+    "YES lr_create_snapshot 4C1ADCA6-1BC5-442D-B5AE-4B2CCD7BCE67: ok (expected ok)",
+    "YES lr_list_snapshots: listed (expected listed)",
+    "NO  lr_apply_auto tone + white balance: applied, failed (expected applied or unchanged)",
+    "YES lr_reset: reset, reset (expected reset)",
+    "YES lr_set_process_version 5: changed (expected changed)",
+    "YES lr_set_process_version 6: changed (expected changed)",
+    "YES lr_get_metadata raw: read (expected read)",
+    "YES lr_create_virtual_copies: copied (expected copied)",
+    "YES lr_apply_snapshot (put back) 995935D6-F379-4DDE-A8DC-737465C4A52E: ok (expected ok)",
+    "YES lr_apply_snapshot (put back) 4C1ADCA6-1BC5-442D-B5AE-4B2CCD7BCE67: ok (expected ok)",
+    "NO  lr_delete_snapshot \"AVG develop-check start 2026-12-24T03-55-13-773Z\": Lightroom still lists snapshot F3D516CA-4C94-4179-AB49-DBD6BB5F634C after deleting it (expected ok)",
+    "NO  lr_delete_snapshot \"AVG pre-auto f56d51\": Lightroom still lists snapshot 8944F52F-9A18-4D82-A0ED-4EA4C8DEC4A1 after deleting it (expected ok)",
+    "NO  lr_delete_snapshot \"AVG pre-reset f4d48a\": Lightroom still lists snapshot 86921CE2-E5AF-4832-B794-8A1D6E0E570E after deleting it (expected ok)",
+    "NO  lr_delete_snapshot \"AVG pre-process-version f5f9d1\": Lightroom still lists snapshot 8BE15590-FD7F-4CBB-AE58-5698932C2135 after deleting it (expected ok)",
+    "NO  lr_delete_snapshot \"AVG pre-process-version cf914e\": Lightroom still lists snapshot E2C15D63-01A9-4466-8871-2F9AE1658119 after deleting it (expected ok)",
+    "NO  lr_delete_snapshot \"AVG pre-apply f9087c\": Lightroom still lists snapshot 13EC86F1-1EFC-4274-B820-A863D81D2680 after deleting it (expected ok)",
+    "NO  lr_delete_snapshot \"AVG develop-check start 2026-12-24T03-55-13-773Z\": Lightroom still lists snapshot 9B435258-515B-41A5-82D6-02A5AC956173 after deleting it (expected ok)",
+    "NO  lr_delete_snapshot \"AVG pre-auto f56d51\": Lightroom still lists snapshot AA6605C1-970F-4124-B9AC-DCE7996F3C27 after deleting it (expected ok)",
+    "NO  lr_delete_snapshot \"AVG pre-reset f4d48a\": Lightroom still lists snapshot C7665AF9-54F3-4DB3-872F-803C281BEC22 after deleting it (expected ok)",
+    "NO  lr_delete_snapshot \"AVG pre-apply 8e1e76\": Lightroom still lists snapshot 1677A76E-8D67-43A4-9B40-2D633E607B0C after deleting it (expected ok)",
+    "YES the selection is as it was",
+    "YES both photos' Develop settings are back as they were",
+    "NO  the check's snapshots are deleted again",
+    "YES Jim's answer 1: y",
+    "YES Jim's answer 2: y",
+    "YES Jim's answer 3: y"
+  ],
+  "put_back_ok": true,
+  "steps": [
+    {
+      "step": "lr_create_snapshot 995935D6-F379-4DDE-A8DC-737465C4A52E",
+      "expect": [
+        "ok"
+      ],
+      "statuses": [
+        "ok"
+      ]
+    },
+    {
+      "step": "lr_create_snapshot 4C1ADCA6-1BC5-442D-B5AE-4B2CCD7BCE67",
+      "expect": [
+        "ok"
+      ],
+      "statuses": [
+        "ok"
+      ]
+    },
+    {
+      "step": "lr_list_snapshots",
+      "expect": [
+        "listed"
+      ],
+      "statuses": [
+        "listed"
+      ]
+    },
+    {
+      "step": "lr_apply_auto tone + white balance",
+      "expect": [
+        "applied",
+        "unchanged"
+      ],
+      "statuses": [
+        "applied",
+        "failed"
+      ]
+    },
+    {
+      "step": "lr_reset",
+      "expect": [
+        "reset"
+      ],
+      "statuses": [
+        "reset",
+        "reset"
+      ]
+    },
+    {
+      "step": "lr_set_process_version 5",
+      "expect": [
+        "changed"
+      ],
+      "statuses": [
+        "changed"
+      ]
+    },
+    {
+      "step": "lr_set_process_version 6",
+      "expect": [
+        "changed"
+      ],
+      "statuses": [
+        "changed"
+      ]
+    },
+    {
+      "step": "lr_get_metadata raw",
+      "expect": [
+        "read"
+      ],
+      "statuses": [
+        "read"
+      ]
+    },
+    {
+      "step": "lr_create_virtual_copies",
+      "expect": [
+        "copied"
+      ],
+      "statuses": [
+        "copied"
+      ]
+    },
+    {
+      "step": "lr_apply_snapshot (put back) 995935D6-F379-4DDE-A8DC-737465C4A52E",
+      "expect": [
+        "ok"
+      ],
+      "statuses": [
+        "ok"
+      ]
+    },
+    {
+      "step": "lr_apply_snapshot (put back) 4C1ADCA6-1BC5-442D-B5AE-4B2CCD7BCE67",
+      "expect": [
+        "ok"
+      ],
+      "statuses": [
+        "ok"
+      ]
+    },
+    {
+      "step": "lr_delete_snapshot \"AVG develop-check start 2026-12-24T03-55-13-773Z\"",
+      "expect": [
+        "ok"
+      ],
+      "statuses": [],
+      "error": "Lightroom still lists snapshot F3D516CA-4C94-4179-AB49-DBD6BB5F634C after deleting it"
+    },
+    {
+      "step": "lr_delete_snapshot \"AVG pre-auto f56d51\"",
+      "expect": [
+        "ok"
+      ],
+      "statuses": [],
+      "error": "Lightroom still lists snapshot 8944F52F-9A18-4D82-A0ED-4EA4C8DEC4A1 after deleting it"
+    },
+    {
+      "step": "lr_delete_snapshot \"AVG pre-reset f4d48a\"",
+      "expect": [
+        "ok"
+      ],
+      "statuses": [],
+      "error": "Lightroom still lists snapshot 86921CE2-E5AF-4832-B794-8A1D6E0E570E after deleting it"
+    },
+    {
+      "step": "lr_delete_snapshot \"AVG pre-process-version f5f9d1\"",
+      "expect": [
+        "ok"
+      ],
+      "statuses": [],
+      "error": "Lightroom still lists snapshot 8BE15590-FD7F-4CBB-AE58-5698932C2135 after deleting it"
+    },
+    {
+      "step": "lr_delete_snapshot \"AVG pre-process-version cf914e\"",
+      "expect": [
+        "ok"
+      ],
+      "statuses": [],
+      "error": "Lightroom still lists snapshot E2C15D63-01A9-4466-8871-2F9AE1658119 after deleting it"
+    },
+    {
+      "step": "lr_delete_snapshot \"AVG pre-apply f9087c\"",
+      "expect": [
+        "ok"
+      ],
+      "statuses": [],
+      "error": "Lightroom still lists snapshot 13EC86F1-1EFC-4274-B820-A863D81D2680 after deleting it"
+    },
+    {
+      "step": "lr_delete_snapshot \"AVG develop-check start 2026-12-24T03-55-13-773Z\"",
+      "expect": [
+        "ok"
+      ],
+      "statuses": [],
+      "error": "Lightroom still lists snapshot 9B435258-515B-41A5-82D6-02A5AC956173 after deleting it"
+    },
+    {
+      "step": "lr_delete_snapshot \"AVG pre-auto f56d51\"",
+      "expect": [
+        "ok"
+      ],
+      "statuses": [],
+      "error": "Lightroom still lists snapshot AA6605C1-970F-4124-B9AC-DCE7996F3C27 after deleting it"
+    },
+    {
+      "step": "lr_delete_snapshot \"AVG pre-reset f4d48a\"",
+      "expect": [
+        "ok"
+      ],
+      "statuses": [],
+      "error": "Lightroom still lists snapshot C7665AF9-54F3-4DB3-872F-803C281BEC22 after deleting it"
+    },
+    {
+      "step": "lr_delete_snapshot \"AVG pre-apply 8e1e76\"",
+      "expect": [
+        "ok"
+      ],
+      "statuses": [],
+      "error": "Lightroom still lists snapshot 1677A76E-8D67-43A4-9B40-2D633E607B0C after deleting it"
+    }
+  ],
+  "headline": "FAILED"
+}

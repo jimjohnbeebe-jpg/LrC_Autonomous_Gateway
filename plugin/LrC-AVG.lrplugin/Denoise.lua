@@ -6,7 +6,7 @@
 -- HandlerDevelop.lua]. So this command, under the selection lock (Catalog.exclusive):
 --   1. checks the Enhance calls exist, through Needs.lua (feature_unavailable otherwise; nothing changed);
 --   2. notes the module, the sources and the selection, switches to Develop and selects the photo alone
---      (through All Photographs when it is outside the current source);
+--      (through its own folder, then All Photographs, when it is outside the current source);
 --   3. waits for the Enhance panel; reads the photo's own Enhance digest, since right after a switch the
 --      panel may still describe the photo before [upstream claim: same PR];
 --   4. answers unchanged (Denoise on at that amount) or skipped (the panel says Denoise is not available)

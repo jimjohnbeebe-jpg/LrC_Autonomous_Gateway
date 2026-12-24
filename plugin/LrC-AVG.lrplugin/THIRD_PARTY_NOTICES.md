@@ -62,6 +62,16 @@ From upstream at `1040453` (decisions D1-D3 of GitHub epic #207; issues #214, #2
 | `DevelopTools.lua` (`setSettings`, `undoLastStep`) | `HandlerDevelop.lua` (`setDevelopSettings`), `HandlerUndo.lua` (`undoLastStep`) | Writing Develop settings by SDK key; one `LrUndo.undo()` behind `confirm`, answering `undone` and `can_undo`. |
 | `Remove.lua` | `HandlerRemoveFromCatalog.lua` (`removePhotos`, PR #424) | `LrSelection.removeFromCatalog` behind `confirm` and the 14.3 check, 100 photos at most, a master refused without all its virtual copies, the Library grid on All Photographs, the selection read back as exactly the photos before and the removal waited for after, the surviving selection put back. |
 
+From upstream commits up to `c1cda03` (v0.32.0; GitHub issue #286 and the December 2026 comparison), rewritten, not copied; the commits are listed in `engine\THIRD_PARTY_NOTICES.md`:
+
+| File in this plugin | Derived from | What was taken |
+|---|---|---|
+| `Folders.lua` (`of`), used by `DevelopSession.lua` and `Remove.lua` | `PhotoSources.lua`, `DevelopSession.lua` (`activate`) at `4a32e33` (PR #506); `HandlerRemoveFromCatalog.lua` at `4bb9dfe` (PR #481) | The photos' own folders as the source before All Photographs, refused when a folder is missing on disk; 3 s in the current source first. |
+| `DevelopTools.lua` (`reset`) | `HandlerDevelop.lua` at `9a658e6` (PR #545) | Reading the settings after a Reset instead of trusting a call that raised nothing. |
+| `DevelopTools.lua` (`currentVersion`) | `ProcessVersionLabel.lua` at `e508895` (PR #563) | The process version read from a label that is not English, and asked for in English. |
+
+The engine's derived files are listed in `engine\THIRD_PARTY_NOTICES.md`.
+
 The engine's derived files are listed in `engine\THIRD_PARTY_NOTICES.md`, among them the depth range version rule of `GuardedMaskWrite.lua` at `3f4bc5f` (#495; GitHub issue #297), which has no file in this plugin.
 
 ## Automaat/lightroom-mcp licence

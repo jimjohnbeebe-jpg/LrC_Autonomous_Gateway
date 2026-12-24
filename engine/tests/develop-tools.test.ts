@@ -12,7 +12,7 @@ import { ParamError } from "../src/params/index.js";
 import { checkProcessVersion } from "../src/params/pipeline.js";
 import { PreviewService } from "../src/preview/index.js";
 import type { LeftOpen } from "../src/session/index.js";
-import { installDevelop, type DevelopSim } from "./helpers/develop-sim.js";
+import { RESET_TONE, installDevelop, type DevelopSim } from "./helpers/develop-sim.js";
 import { client, logDir, lr, map, plugin, tmp, useSessionHarness, userDir } from "./helpers/session-harness.js";
 
 useSessionHarness();
@@ -98,6 +98,40 @@ describe("lr_reset", () => {
     const out = await tools.resetDevelop({ uuids: [lr.uuid], confirm: true });
     expect(sent("reset_develop")[0]).toMatchObject({ photo_uuid: lr.uuid, confirm: true, snapshot_name: expect.stringMatching(/^AVG pre-reset /) });
     expect(photos(out)[0]).toMatchObject({ status: "reset", changed: { exposure: { before: 1.2, after: 0 } }, masks: { before: 1, after: 0 } });
+  });
+
+  // Upstream PR #545: a Reset that raises nothing can leave the photo as it was. The plugin here answers "reset", as one before the check does.
+  const resetTo = (status: string, after: Record<string, unknown>) =>
+    plugin.handlers.set("reset_develop", (p) => ({ ok: true, payload: { uuid: p["photo_uuid"], status, read_back: { ...lr.settings, ...after }, ms: 5 } }));
+  const reset = async () => photos(await tools.resetDevelop({ uuids: [lr.uuid], confirm: true }))[0];
+
+  it("does not call a Reset that did nothing a reset, nor a photo at its defaults a failure", async () => {
+    Object.assign(lr.settings, { ...RESET_TONE, Contrast2012: 15, CropLeft: 0.1, MaskGroupBasedCorrections: [] });
+    resetTo("reset", {});
+    expect(await reset()).toMatchObject({ status: "unchanged", kept: ["CropLeft", "contrast"], changed: {}, reason: expect.stringMatching(/CropLeft, contrast.*defaults.*or Lightroom ignored/) });
+    Object.assign(lr.settings, { Contrast2012: 0, CropLeft: 0 });
+    resetTo("unchanged", {});
+    expect(await reset()).toMatchObject({ status: "unchanged", changed: {}, reason: expect.stringMatching(/already at their defaults/) });
+  });
+
+  it("calls a Reset that cleared only the crop or Transform a reset, and names what it cleared", async () => {
+    for (const [key, value, zero] of [["CropLeft", 0.1, 0], ["PerspectiveVertical", 20, 0]] as const) {
+      Object.assign(lr.settings, { ...RESET_TONE, Contrast2012: 0, CropLeft: 0, PerspectiveVertical: 0, MaskGroupBasedCorrections: [], [key]: value });
+      resetTo("reset", { [key]: zero });
+      const r = await reset();
+      expect(r).toMatchObject({ status: "reset", changed: { [key]: { before: value, after: zero } } });
+      expect(r).not.toHaveProperty("kept");
+    }
+  });
+
+  it("says what is as before when only part changed, fails when masks are left, and passes the plugin's own failure on", async () => {
+    Object.assign(lr.settings, { ...RESET_TONE, Exposure2012: 1, Contrast2012: 15, MaskGroupBasedCorrections: [] });
+    resetTo("reset", { Exposure2012: 0 });
+    expect(await reset()).toMatchObject({ status: "reset", kept: ["contrast"], reason: expect.stringMatching(/own defaults.*or Lightroom ignored/) });
+    lr.settings["MaskGroupBasedCorrections"] = [{ What: "Correction", CorrectionMasks: [] }];
+    expect(await reset()).toMatchObject({ status: "failed", kept: ["contrast", "masks"], reason: expect.stringMatching(/1 mask/) });
+    resetTo("failed", {});
+    expect((await reset())?.status).toBe("failed");
   });
 
   it("is destructive and refuses without confirm: true", () => {

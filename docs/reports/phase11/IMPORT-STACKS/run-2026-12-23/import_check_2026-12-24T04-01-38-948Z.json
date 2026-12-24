@@ -1,0 +1,227 @@
+{
+  "check": "import-check",
+  "started": "2026-12-24T04-01-38-948Z",
+  "node": "v24.11.1",
+  "engine_version": "1.10.0",
+  "args": {
+    "folder_template": "{yyyy}-{mm}-{dd}",
+    "name_template": "{yyyy}{mm}{dd}-{name}",
+    "stack_gap_seconds": 2
+  },
+  "results": {
+    "dry_run": {
+      "source": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\import-check\\card-2026-12-24T04-01-38-948Z",
+      "copied_to": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\import-check\\photos-2026-12-24T04-01-38-948Z",
+      "found": 4,
+      "skipped_sidecar_jpegs": 1,
+      "dry_run": true,
+      "planned": [
+        {
+          "source": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\import-check\\card-2026-12-24T04-01-38-948Z\\100NCZ_8\\_OZ80005.NEF",
+          "path": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\import-check\\photos-2026-12-24T04-01-38-948Z\\2026-09-06\\20260906-_OZ80005.NEF",
+          "capture_date": "2026-09-06 11:12:07"
+        },
+        {
+          "source": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\import-check\\card-2026-12-24T04-01-38-948Z\\100NCZ_8\\_OZ80006.NEF",
+          "path": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\import-check\\photos-2026-12-24T04-01-38-948Z\\2026-09-06\\20260906-_OZ80006.NEF",
+          "capture_date": "2026-09-06 11:12:07"
+        },
+        {
+          "source": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\import-check\\card-2026-12-24T04-01-38-948Z\\100NCZ_8\\_OZ80007.NEF",
+          "path": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\import-check\\photos-2026-12-24T04-01-38-948Z\\2026-09-06\\20260906-_OZ80007.NEF",
+          "capture_date": "2026-09-06 11:12:07"
+        },
+        {
+          "source": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\import-check\\card-2026-12-24T04-01-38-948Z\\100NCZ_8\\_Z8A0138.dng",
+          "path": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\import-check\\photos-2026-12-24T04-01-38-948Z\\2026-01-10\\20260110-_Z8A0138.dng",
+          "capture_date": "2026-01-10 06:48:53"
+        }
+      ],
+      "groups": [
+        [
+          "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\import-check\\card-2026-12-24T04-01-38-948Z\\100NCZ_8\\_OZ80005.NEF",
+          "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\import-check\\card-2026-12-24T04-01-38-948Z\\100NCZ_8\\_OZ80006.NEF",
+          "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\import-check\\card-2026-12-24T04-01-38-948Z\\100NCZ_8\\_OZ80007.NEF"
+        ]
+      ],
+      "failed": []
+    },
+    "lr_import_photos": {
+      "imported": [
+        {
+          "uuid": "B9CF56C0-9381-4940-8C77-783AAED6EB0B",
+          "filename": "20260906-_OZ80005.NEF",
+          "path": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\import-check\\photos-2026-12-24T04-01-38-948Z\\2026-09-06\\20260906-_OZ80005.NEF",
+          "source": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\import-check\\card-2026-12-24T04-01-38-948Z\\100NCZ_8\\_OZ80005.NEF",
+          "capture_time": "9/6/2026 11:12:07.000 AM"
+        },
+        {
+          "uuid": "E4F4CC5D-1048-4320-B59A-5E4BABDA6458",
+          "filename": "20260906-_OZ80006.NEF",
+          "path": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\import-check\\photos-2026-12-24T04-01-38-948Z\\2026-09-06\\20260906-_OZ80006.NEF",
+          "source": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\import-check\\card-2026-12-24T04-01-38-948Z\\100NCZ_8\\_OZ80006.NEF",
+          "capture_time": "9/6/2026 11:12:07.000 AM",
+          "stack": {
+            "top_uuid": "B9CF56C0-9381-4940-8C77-783AAED6EB0B",
+            "position": 2,
+            "count": 2
+          }
+        },
+        {
+          "uuid": "3A7160C9-EB73-4850-9B84-F63EE45DA510",
+          "filename": "20260906-_OZ80007.NEF",
+          "path": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\import-check\\photos-2026-12-24T04-01-38-948Z\\2026-09-06\\20260906-_OZ80007.NEF",
+          "source": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\import-check\\card-2026-12-24T04-01-38-948Z\\100NCZ_8\\_OZ80007.NEF",
+          "capture_time": "9/6/2026 11:12:07.000 AM",
+          "stack": {
+            "top_uuid": "B9CF56C0-9381-4940-8C77-783AAED6EB0B",
+            "position": 2,
+            "count": 3
+          }
+        },
+        {
+          "uuid": "EDC9341F-A70B-4B4A-A72A-740129B54714",
+          "filename": "20260110-_Z8A0138.dng",
+          "path": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\import-check\\photos-2026-12-24T04-01-38-948Z\\2026-01-10\\20260110-_Z8A0138.dng",
+          "source": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\import-check\\card-2026-12-24T04-01-38-948Z\\100NCZ_8\\_Z8A0138.dng",
+          "capture_time": "1/10/2026 6:48:53.179 AM"
+        }
+      ],
+      "already_in_catalog": [],
+      "failed": [],
+      "not_stacked": [],
+      "skipped_sidecar_jpegs": 1,
+      "calls": 1
+    },
+    "lr_remove_photos": {
+      "status": "removed",
+      "source": "folders",
+      "removed": [
+        "B9CF56C0-9381-4940-8C77-783AAED6EB0B",
+        "E4F4CC5D-1048-4320-B59A-5E4BABDA6458",
+        "3A7160C9-EB73-4850-9B84-F63EE45DA510",
+        "EDC9341F-A70B-4B4A-A72A-740129B54714"
+      ],
+      "not_removed": [],
+      "missing": [],
+      "note": "Removed from the catalog only: the files stay on disk, and lr_import_photos imports them again, but what only the catalog held (Develop settings, keywords, collections and other metadata not saved to the files) does not come back."
+    }
+  },
+  "plugin_version": "1.10.0",
+  "lrc_version": "16.1",
+  "sidecar_extensions": "JPG",
+  "steps": [
+    {
+      "step": "dry_run",
+      "expect": [
+        "planned 4",
+        "sidecar JPEGs 1",
+        "groups 3",
+        "paths as expected",
+        "nothing written"
+      ],
+      "statuses": [
+        "planned 4",
+        "sidecar JPEGs 1",
+        "groups 3",
+        "paths as expected",
+        "nothing written"
+      ]
+    },
+    {
+      "step": "the pair's JPEG alone is refused",
+      "expect": [
+        "PAIRED_JPEG"
+      ],
+      "statuses": [
+        "PAIRED_JPEG"
+      ]
+    },
+    {
+      "step": "lr_import_photos",
+      "expect": [
+        "imported 4",
+        "failed 0",
+        "not_stacked 0",
+        "sidecar JPEGs 1"
+      ],
+      "statuses": [
+        "imported 4",
+        "failed 0",
+        "not_stacked 0",
+        "sidecar JPEGs 1"
+      ]
+    },
+    {
+      "step": "the copies and the sidecar at the dated paths",
+      "expect": [
+        "yes"
+      ],
+      "statuses": [
+        "yes"
+      ]
+    },
+    {
+      "step": "the stack read back",
+      "expect": [
+        "one stack of 3"
+      ],
+      "statuses": [
+        "one stack of 3"
+      ]
+    },
+    {
+      "step": "the JPEG copied beside its raw's copy",
+      "expect": [
+        "yes"
+      ],
+      "statuses": [
+        "yes"
+      ]
+    },
+    {
+      "step": "Lightroom recorded the JPEG as the raw's sidecar",
+      "expect": [
+        "yes"
+      ],
+      "statuses": [
+        "yes"
+      ]
+    },
+    {
+      "step": "lr_remove_photos",
+      "expect": [
+        "removed"
+      ],
+      "statuses": [
+        "removed"
+      ]
+    },
+    {
+      "step": "the card and copy_to folders deleted",
+      "expect": [
+        "yes"
+      ],
+      "statuses": [
+        "yes"
+      ]
+    }
+  ],
+  "answers": [
+    "y"
+  ],
+  "lines": [
+    "YES dry_run: planned 4, sidecar JPEGs 1, groups 3, paths as expected, nothing written (expected planned 4, sidecar JPEGs 1, groups 3, paths as expected, nothing written)",
+    "YES the pair's JPEG alone is refused: PAIRED_JPEG (expected PAIRED_JPEG)",
+    "YES lr_import_photos: imported 4, failed 0, not_stacked 0, sidecar JPEGs 1 (expected imported 4, failed 0, not_stacked 0, sidecar JPEGs 1)",
+    "YES the copies and the sidecar at the dated paths: yes (expected yes)",
+    "YES the stack read back: one stack of 3 (expected one stack of 3)",
+    "YES the JPEG copied beside its raw's copy: yes (expected yes)",
+    "YES Lightroom recorded the JPEG as the raw's sidecar: yes (expected yes)",
+    "YES lr_remove_photos: removed (expected removed)",
+    "YES the card and copy_to folders deleted: yes (expected yes)",
+    "YES Jim's answer (one stack of 3 in the Library grid): y"
+  ],
+  "left_in_catalog": [],
+  "headline": "WORKED"
+}

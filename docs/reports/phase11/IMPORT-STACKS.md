@@ -1,7 +1,7 @@
 ---
 report: IMPORT-STACKS
 phase: "11"
-status: template
+status: observed
 authored_by: "Claude Code (Opus 5.5): purpose, harness, pre-run findings, steps, 2026-10-29. Jim: Observed (empty until he runs it)."
 date: 2026-10-29
 ---
@@ -70,6 +70,15 @@ Jim's answer (one stack of 3 in the Library grid):
 Positions read back (second NEF, third NEF): 
 
 Notes: 
+
+### Run of 2026-12-23, LrC 16.1, with a RAW+JPEG pair (issue #283): WORKED
+
+Recorded by Claude Code from the results file; run by Jim in a new throwaway catalog [stated: Jim, 2026-12-23, "Done with lightroom checks"]. Plugin and engine: PRs #310 to #313 together, 1.10.0 [handle: `docs\reports\phase11\IMPORT-STACKS\run-2026-12-23\import_check_2026-12-24T04-01-38-948Z.json`].
+
+- 4 photos imported from 3 NEFs, 1 DNG and 1 JPEG; the JPEG counted as a sidecar, refused as a source on its own, and copied beside its raw's copy.
+- **Lightroom recorded the JPEG as the raw's sidecar**: `sidecarExtensions` "JPG" for that raw in the catalog file.
+- One stack of 3 read back, and seen by Jim (y). Put back: YES.
+
 
 ## Numbers
 

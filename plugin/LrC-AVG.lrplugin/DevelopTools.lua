@@ -34,6 +34,11 @@ local SETTLE_SECONDS = 0.5
 -- Auto: settled once the settings changed and held still 1 s, at least 2 s after the call, within 8 s; a version
 -- change confirmed within 5 s [upstream claim: HandlerDevelop.lua autoOperation, AUTO_SETTLE_TIMEOUT_SECONDS, changeProcessVersion].
 local AUTO_MIN_SECONDS, AUTO_STABLE_SECONDS, AUTO_SETTLE_SECONDS, VERSION_SECONDS = 2, 1, 8, 5
+-- Reset: settled the same way with no minimum, within 5 s [inference: the figure; upstream polls 3 s, 9a658e6].
+local RESET_SETTLE_SECONDS = 5
+-- Settings that did change get this long to hold still: on LrC 16.1 an Auto Tone had changed eight of them and was
+-- answered "failed" at 8 s [handle: docs\reports\phase11\DEVELOP-PARITY\run3\, photo 4C1ADCA6; 20 s is inference].
+local CHANGED_SECONDS = 20
 
 local function fail(code, message, recoverable)
     return nil, { code = code, message = message, recoverable = recoverable == true }
@@ -84,9 +89,10 @@ local function run(name, payload, body)
     return result
 end
 
--- One Auto call, then the settings read until they settle. Returns "applied" | "unchanged" | "failed", reason.
-local function autoOnce(catalog, photo, call)
-    if moved(catalog, photo) then return "failed", "another photo became active in Develop before Auto ran; nothing was changed" end
+-- One Auto or Reset call (`what`), then the settings read until they settle: at least `least` seconds, at most `most`
+-- when nothing changes and CHANGED_SECONDS once something has. Returns "applied" | "unchanged" | "failed", reason; and true when they changed but did not hold in time.
+local function callAndSettle(catalog, photo, what, call, least, most)
+    if moved(catalog, photo) then return "failed", "another photo became active in Develop before " .. what .. " ran; nothing was changed" end
     local before = Develop.readSettings(catalog, photo)
     local ok, err = LrTasks.pcall(call)
     if not ok then return "failed", tostring(err) end
@@ -97,11 +103,12 @@ local function autoOnce(catalog, photo, call)
         if catalog:getTargetPhoto() ~= photo then return true end
         local now, t = Develop.readSettings(catalog, photo), LrDate.currentTime()
         if not same(now, last) then last, stableSince = now, t end
-        return t - t0 >= AUTO_MIN_SECONDS and t - stableSince >= AUTO_STABLE_SECONDS and not same(before, last)
-    end, AUTO_SETTLE_SECONDS)
-    if catalog:getTargetPhoto() ~= photo then return "failed", "another photo became active while Auto ran" end
+        if same(before, last) then return t - t0 >= most end
+        return t - t0 >= least and t - stableSince >= AUTO_STABLE_SECONDS
+    end, CHANGED_SECONDS)
+    if catalog:getTargetPhoto() ~= photo then return "failed", "another photo became active while " .. what .. " ran" end
     if same(before, last) then return "unchanged" end
-    if not settled then return "failed", "the settings did not settle within " .. AUTO_SETTLE_SECONDS .. " s; check this photo before trying again" end
+    if not settled then return "failed", "the settings did not settle within " .. CHANGED_SECONDS .. " s; check this photo before trying again", true end
     return "applied"
 end
 
@@ -117,7 +124,7 @@ function DevelopTools.applyAuto(payload)
         local parts, changed = {}, false
         for _, part in ipairs({ { tone, "tone", LrDevelopController.setAutoTone }, { wb, "white_balance", LrDevelopController.setAutoWhiteBalance } }) do
             if part[1] then
-                local status, reason = autoOnce(catalog, photo, part[3])
+                local status, reason = callAndSettle(catalog, photo, "Auto", part[3], AUTO_MIN_SECONDS, AUTO_SETTLE_SECONDS)
                 parts[part[2]] = status
                 if status == "failed" then return { status = "failed", reason = part[2] .. ": " .. reason, snapshot = snap, parts = parts } end
                 changed = changed or status == "applied"
@@ -128,7 +135,10 @@ function DevelopTools.applyAuto(payload)
 end
 
 -- reset_develop { photo_uuid, confirm = true, snapshot_name }: Lightroom's Reset, which also clears the crop and the
--- masks [upstream claim: Automaat PR #410, tool-contracts.ts reset_develop_adjustments].
+-- masks [upstream claim: Automaat PR #410, tool-contracts.ts reset_develop_adjustments]. Upstream
+-- saw a Reset that raised nothing and left the photo as it was [upstream claim: 9a658e6, PR #545], so the settings
+-- are read until they change and hold: "reset" when they changed, "unchanged" when they did not, which is also what a photo already at its defaults gives. Which settings still stand
+-- is the engine's to say (engine\src\params\reset-check.ts), since this side names no SDK key.
 function DevelopTools.reset(payload)
     if payload.confirm ~= true then return fail("bad_request", "confirm must be true: Reset discards every Develop adjustment") end
     local present, unavailable = Needs.check("Reset", "6.0", "LrDevelopController.", LrDevelopController, { "resetAllDevelopAdjustments", "stopTracking" })
@@ -136,30 +146,33 @@ function DevelopTools.reset(payload)
     return run("reset_develop", payload, function(catalog, photo, uuid, snapshotName)
         local snap, failed = snapshot(uuid, snapshotName)
         if not snap then return failed end
-        if moved(catalog, photo) then return { status = "failed", reason = "another photo became active in Develop before Reset; nothing was changed", snapshot = snap } end
-        local ok, err = LrTasks.pcall(LrDevelopController.resetAllDevelopAdjustments)
-        if not ok then return { status = "failed", reason = tostring(err), snapshot = snap } end
-        DevelopSession.flush()
-        LrTasks.sleep(SETTLE_SECONDS) -- before run() reads back [inference: the figure]
-        return { status = "reset", snapshot = snap }
+        local status, reason, late = callAndSettle(catalog, photo, "Reset", LrDevelopController.resetAllDevelopAdjustments, 0, RESET_SETTLE_SECONDS)
+        if late then status, reason = "applied", nil end -- it changed the photo; the engine judges the read-back
+        return { status = status == "applied" and "reset" or status, reason = reason, snapshot = snap }
     end)
 end
 
 -- "Version 1" .. "Version 6", the strings setProcessVersion takes [handle: LrDevelopController.html setProcessVersion].
 local function versionNumber(label)
-    return type(label) == "string" and tonumber(label:match("^Version (%d)$")) or nil
+    return type(label) == "string" and tonumber(label:match("^Version ([1-6])$")) or nil
 end
 
+-- The photo's version as "Version N". getProcessVersion answers in Lightroom's language ("版本 6" on a Chinese 16.0
+-- [upstream claim: Automaat e508895, PR #563]) while setProcessVersion takes the English string, so a label whose only
+-- digit is 1 to 6 is read as that version, whatever the words [inference: for the languages other than Chinese]; any
+-- other label is given back as it is, and refused below.
 local function currentVersion()
     local ok, v = LrTasks.pcall(LrDevelopController.getProcessVersion)
-    return ok and v or nil
+    if not ok then return nil end
+    local n = type(v) == "string" and v:match("^%D*([1-6])%D*$")
+    return n and ("Version " .. n) or v
 end
 
 -- set_process_version { photo_uuid, version = "Version N", masked, confirm = true, snapshot_name }: `masked` is the
 -- engine's reading of the photo's mask table; a downgrade on a masked photo is skipped [upstream claim: PR #411].
 function DevelopTools.setProcessVersion(payload)
     local want = versionNumber(payload.version)
-    if not want or want < 1 or want > 6 then return fail("bad_request", 'version must be "Version 1" to "Version 6"') end
+    if not want then return fail("bad_request", 'version must be "Version 1" to "Version 6"') end
     if payload.confirm ~= true then return fail("bad_request", "confirm must be true: a new process version can change how the photo looks") end
     local present, unavailable = Needs.check("Changing the process version", "6.0", "LrDevelopController.", LrDevelopController, { "getProcessVersion", "setProcessVersion" })
     if not present then return nil, unavailable end

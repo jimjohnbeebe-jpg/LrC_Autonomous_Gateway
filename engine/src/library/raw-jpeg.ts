@@ -2,7 +2,8 @@
 // @c01bb3c (PR #467), plugin/LightroomMCP.lrplugin/HandlerImport.lua. A camera shooting RAW+JPEG writes two files per
 // shot. Adding the raw also records the JPEG beside it as the raw's sidecar, so the JPEG is left out of the import; it
 // records none when the two names differ in case, or for a DNG, so those JPEGs are imported as photos of their own
-// [upstream claim: Automaat/lightroom-mcp PR #464, LrC 15.6; not yet observed here, on Windows and LrC 15.5.1].
+// [upstream claim: Automaat/lightroom-mcp PR #464, LrC 15.6]. Lightroom 16.1 on Windows recorded the JPEG for a NEF
+// [handle: docs\reports\phase11\IMPORT-STACKS.md, 2026-12-23].
 // The SDK does not expose Lightroom's preference "Treat JPEG files next to raw files as separate photos" [upstream
 // claim: the same PR], so separate_jpegs asks for it.
 

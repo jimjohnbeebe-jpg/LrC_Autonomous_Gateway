@@ -1,0 +1,100 @@
+2026-12-23 19:55:13.820 INFO  bridge: receive: engine connected
+2026-12-23 19:55:14.321 INFO  bridge: send: engine connected
+2026-12-23 19:55:14.322 INFO  bridge: hello 579b0fdb-0336-4067-84ac-a479ad1f69f5
+2026-12-23 19:55:14.325 INFO  bridge: get_selection a99818fb-5a50-4769-b2d0-c9e27477a12f
+2026-12-23 19:55:14.329 INFO  bridge: get_settings 2e2b3e72-4b2a-406a-94ef-9a47ff50e7a3
+2026-12-23 19:55:14.337 INFO  bridge: list_snapshots 53ee1509-15bc-4c0d-9e10-bd5a5037cdbf
+2026-12-23 19:55:14.342 INFO  bridge: get_settings 866bb984-0e00-41ca-a80b-a0b3a0003f91
+2026-12-23 19:55:14.349 INFO  bridge: list_snapshots 91aef8bc-bf09-4d83-a1de-464a025a2884
+2026-12-23 19:55:14.355 INFO  bridge: list_snapshots 90da1241-8813-4734-82aa-df7d8ff15390
+2026-12-23 19:55:14.358 INFO  bridge: create_snapshot b89d139b-df31-473a-9563-2da1c7501419
+2026-12-23 19:55:14.399 INFO  bridge: list_snapshots c027ec5a-a6fe-455d-adcb-45139defec03
+2026-12-23 19:55:14.404 INFO  bridge: create_snapshot a1f1f45d-7649-4624-b50f-aac4bf9677be
+2026-12-23 19:55:14.426 INFO  bridge: list_snapshots 8e4390f0-ee9a-4c5d-99d5-df9cb835cc03
+2026-12-23 19:55:14.434 INFO  bridge: get_settings 1a69f3dc-85fb-4d9e-b08d-12d73122d3e3
+2026-12-23 19:55:14.445 INFO  bridge: apply_auto ae0c5766-0a35-4659-8fa8-fda7fd250ee4
+2026-12-23 19:55:14.586 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 19:55:16.784 WARN  stall-diag: stall 2187 ms after idle
+2026-12-23 19:55:22.211 INFO  apply_auto: 995935D6-F379-4DDE-A8DC-737465C4A52E applied ()
+2026-12-23 19:55:22.224 INFO  bridge: get_settings c8403b12-35fc-4198-abb0-55bfe1ffbc0a
+2026-12-23 19:55:22.545 WARN  stall-diag: stall 1141 ms after idle
+2026-12-23 19:55:22.664 INFO  bridge: apply_auto a3a7b066-6bfa-421c-9a7b-bc25bfce543c
+2026-12-23 19:55:22.808 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 19:55:24.224 WARN  stall-diag: stall 1479 ms after idle
+2026-12-23 19:55:25.429 WARN  stall-diag: stall 1003 ms after idle
+2026-12-23 19:55:34.023 INFO  apply_auto: 4C1ADCA6-1BC5-442D-B5AE-4B2CCD7BCE67 failed (tone: the settings did not settle within 8 s; check this photo before trying again)
+2026-12-23 19:55:34.027 INFO  bridge: get_settings c3eddee7-2b00-4243-a0d8-a69c253c474a
+2026-12-23 19:55:34.416 WARN  stall-diag: stall 2008 ms after idle
+2026-12-23 19:55:34.451 INFO  bridge: reset_develop 2855e0d9-ec44-4b05-9e5f-037109ba2cc8
+2026-12-23 19:55:34.646 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 19:55:35.685 WARN  stall-diag: stall 1067 ms after idle
+2026-12-23 19:55:37.952 INFO  reset_develop: 995935D6-F379-4DDE-A8DC-737465C4A52E reset ()
+2026-12-23 19:55:37.963 INFO  bridge: get_settings 233c3d52-022a-466f-95a3-dc2f25dab05b
+2026-12-23 19:55:38.254 INFO  bridge: reset_develop dfc8cbef-9aee-4a63-95a2-52b8b869c054
+2026-12-23 19:55:38.446 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 19:55:39.841 WARN  stall-diag: stall 1380 ms after idle
+2026-12-23 19:55:43.062 INFO  reset_develop: 4C1ADCA6-1BC5-442D-B5AE-4B2CCD7BCE67 reset ()
+2026-12-23 19:55:43.182 INFO  bridge: get_settings 83637a1f-6790-4376-8f9f-52ab3146d2cf
+2026-12-23 19:55:43.208 WARN  stall-diag: stall 1438 ms after idle
+2026-12-23 19:55:43.512 INFO  bridge: set_process_version 9bdbd4bf-125c-40a0-80ea-3b2e6a54bb95
+2026-12-23 19:55:43.701 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 19:55:45.388 INFO  set_process_version: 995935D6-F379-4DDE-A8DC-737465C4A52E changed ()
+2026-12-23 19:55:45.400 INFO  bridge: get_settings 86a619b9-12de-469d-a619-77e6ec579608
+2026-12-23 19:55:45.446 INFO  bridge: set_process_version 31e272c4-d36c-426a-adaf-3811ec91dc16
+2026-12-23 19:55:45.880 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 19:55:46.665 WARN  stall-diag: stall 1029 ms after idle
+2026-12-23 19:55:47.472 INFO  set_process_version: 995935D6-F379-4DDE-A8DC-737465C4A52E changed ()
+2026-12-23 19:55:47.482 INFO  bridge: get_metadata 61f0935c-f6b1-41ba-8af1-568a3da8d401
+2026-12-23 19:55:47.882 WARN  stall-diag: stall 1016 ms after idle
+2026-12-23 19:55:47.906 INFO  bridge: get_settings a49adeb1-42fc-4df5-8bec-b7e5e969a4e6
+2026-12-23 19:55:47.942 INFO  bridge: copy_photo a52ab434-8f4f-4e03-90d7-eb78a5e982eb
+2026-12-23 19:55:48.288 INFO  copy_photo: 995935D6-F379-4DDE-A8DC-737465C4A52E copied ()
+2026-12-23 19:55:48.309 INFO  bridge: get_selection 5d4008a2-f320-4584-a250-9ebf84e81da8
+2026-12-23 19:55:48.316 INFO  bridge: list_snapshots c5b02c70-de45-460c-a7d7-6e3124c35469
+2026-12-23 19:55:48.324 INFO  bridge: get_settings 31287a1a-12b2-4d4f-aa96-65d42737a0a6
+2026-12-23 19:55:48.362 INFO  bridge: create_snapshot 334484cc-7f7e-4959-8678-9fb7d54a7be6
+2026-12-23 19:55:48.388 INFO  bridge: apply_snapshot 470abee9-4c23-4fd2-99f4-5c24ac335eab
+2026-12-23 19:55:48.522 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 19:55:50.633 INFO  bridge: get_settings 94959697-3653-4d0b-bee2-4202333cea41
+2026-12-23 19:55:50.894 INFO  bridge: list_snapshots e1c47270-2883-42b8-8220-960f664ebb12
+2026-12-23 19:55:50.914 WARN  stall-diag: stall 1368 ms after idle
+2026-12-23 19:55:51.374 INFO  bridge: get_settings e6883602-a8d8-4a2a-ba57-c371e3fe7554
+2026-12-23 19:55:51.408 INFO  bridge: create_snapshot 6203f6f5-5e6f-4835-8e0a-bbe7e627d761
+2026-12-23 19:55:51.421 INFO  bridge: apply_snapshot 821fca8c-457c-4063-bf95-090064f31703
+2026-12-23 19:55:51.547 INFO  develop: switched from library to develop in 0 ms
+2026-12-23 19:55:54.120 INFO  bridge: get_settings e366b985-8c89-4b59-b2bb-37b953063b46
+2026-12-23 19:55:54.218 INFO  bridge: list_snapshots 0721c36a-3ffd-4d73-b9d0-3faa7fde6ac8
+2026-12-23 19:55:54.241 WARN  stall-diag: stall 2662 ms after idle
+2026-12-23 19:55:54.630 INFO  bridge: list_snapshots d3e751ba-7d5c-44df-951c-6ac7df08264d
+2026-12-23 19:55:54.677 INFO  bridge: delete_snapshot 356c11bb-812a-41e2-84e0-af31eb19cd8c
+2026-12-23 19:55:59.720 WARN  bridge: delete_snapshot failed: delete_failed Lightroom still lists snapshot F3D516CA-4C94-4179-AB49-DBD6BB5F634C after deleting it
+2026-12-23 19:55:59.723 INFO  bridge: list_snapshots 95a204b1-fc79-4b09-81ba-1a63db17bac1
+2026-12-23 19:55:59.727 INFO  bridge: delete_snapshot bba05b9e-1571-4f53-8088-3fb7f992101c
+2026-12-23 19:56:04.752 WARN  bridge: delete_snapshot failed: delete_failed Lightroom still lists snapshot 8944F52F-9A18-4D82-A0ED-4EA4C8DEC4A1 after deleting it
+2026-12-23 19:56:04.753 INFO  bridge: list_snapshots bcd58b27-c8e0-41b8-9e1a-06af799fc5e4
+2026-12-23 19:56:04.758 INFO  bridge: delete_snapshot edae70de-117f-4822-890a-fa0ab573c79d
+2026-12-23 19:56:09.796 WARN  bridge: delete_snapshot failed: delete_failed Lightroom still lists snapshot 86921CE2-E5AF-4832-B794-8A1D6E0E570E after deleting it
+2026-12-23 19:56:09.798 INFO  bridge: list_snapshots bcd0d609-70c5-4861-b2c1-16421c9d0379
+2026-12-23 19:56:09.803 INFO  bridge: delete_snapshot 557b6599-c328-458d-8748-07fc1892bd31
+2026-12-23 19:56:14.827 WARN  bridge: delete_snapshot failed: delete_failed Lightroom still lists snapshot 8BE15590-FD7F-4CBB-AE58-5698932C2135 after deleting it
+2026-12-23 19:56:14.829 INFO  bridge: list_snapshots a2a003f9-6dff-42e8-ac5d-d443db38b9cf
+2026-12-23 19:56:14.833 INFO  bridge: delete_snapshot 5f6d64e8-485d-4f12-9c01-9723c07b32ea
+2026-12-23 19:56:19.866 WARN  bridge: delete_snapshot failed: delete_failed Lightroom still lists snapshot E2C15D63-01A9-4466-8871-2F9AE1658119 after deleting it
+2026-12-23 19:56:19.867 INFO  bridge: list_snapshots 9adcbc3e-050a-4b53-bd71-f0f5065438cd
+2026-12-23 19:56:19.871 INFO  bridge: delete_snapshot 37adfa3f-5716-47bb-894e-80522fb4e7b2
+2026-12-23 19:56:24.880 WARN  bridge: delete_snapshot failed: delete_failed Lightroom still lists snapshot 13EC86F1-1EFC-4274-B820-A863D81D2680 after deleting it
+2026-12-23 19:56:24.881 INFO  bridge: list_snapshots 5ae43392-7cc9-4c1f-a800-e61050b254e7
+2026-12-23 19:56:24.887 INFO  bridge: list_snapshots 99f6f016-9681-4d32-af4f-2daefbd75c18
+2026-12-23 19:56:24.892 INFO  bridge: list_snapshots c14fc03a-8522-428f-9233-e05414a9f98e
+2026-12-23 19:56:24.896 INFO  bridge: delete_snapshot 05405008-f93d-49b8-9fc0-bd3c27dc3612
+2026-12-23 19:56:29.905 WARN  bridge: delete_snapshot failed: delete_failed Lightroom still lists snapshot 9B435258-515B-41A5-82D6-02A5AC956173 after deleting it
+2026-12-23 19:56:29.907 INFO  bridge: list_snapshots 22938d12-5f02-4bfe-ab5f-31a9c8965d01
+2026-12-23 19:56:29.911 INFO  bridge: delete_snapshot 2c8028f7-f4ed-4bbf-aed5-a7526488648c
+2026-12-23 19:56:34.921 WARN  bridge: delete_snapshot failed: delete_failed Lightroom still lists snapshot AA6605C1-970F-4124-B9AC-DCE7996F3C27 after deleting it
+2026-12-23 19:56:34.923 INFO  bridge: list_snapshots fb2d176b-9933-43a5-8189-c42055760aea
+2026-12-23 19:56:34.928 INFO  bridge: delete_snapshot b3f62f08-c305-4d55-8f84-94be87c08753
+2026-12-23 19:56:39.965 WARN  bridge: delete_snapshot failed: delete_failed Lightroom still lists snapshot C7665AF9-54F3-4DB3-872F-803C281BEC22 after deleting it
+2026-12-23 19:56:39.967 INFO  bridge: list_snapshots a1041be7-ac7c-4de8-b5d9-4cc4e25cb137
+2026-12-23 19:56:39.971 INFO  bridge: delete_snapshot b7c6203b-16c7-422c-ab85-c6b98299b933
+2026-12-23 19:56:44.992 WARN  bridge: delete_snapshot failed: delete_failed Lightroom still lists snapshot 1677A76E-8D67-43A4-9B40-2D633E607B0C after deleting it
+2026-12-23 19:56:44.994 INFO  bridge: list_snapshots 86ede852-08b9-42ec-b050-4ac469e1008e

@@ -79,7 +79,7 @@ export const DEVELOP_DEFS: ToolDef[] = [
     title: "Reset Develop settings",
     description:
       "Lightroom's Reset on photos named by uuid: every Develop setting back to Lightroom's default, which also clears the crop and the masks. " +
-      `Ask the user first and pass confirm: true. Each photo's \`status\`: reset or failed. ${PER_PHOTO} ${TIMED}`,
+      `Ask the user first and pass confirm: true. Each photo's \`status\`: reset; unchanged (nothing changed, as on a photo already at its defaults); or failed (\`reason\`). \`kept\` names what is still as before: tell the user. ${PER_PHOTO} ${TIMED}`,
     schema: resetArgs,
     annotations: DESTRUCTIVE,
     run: (tools, args) => tools.resetDevelop(args as z.infer<typeof resetArgs>),
@@ -199,7 +199,7 @@ export const DEVELOP_DEFS: ToolDef[] = [
     description:
       "Remove photos named by uuid (1-100) from the Lightroom catalog (Lightroom Classic 14.3 or later, else FEATURE_UNAVAILABLE). Their catalog edits " +
       "and metadata are lost; the files stay on disk. Ask the user first and pass confirm: true. A master is refused unless every one of its virtual " +
-      "copies is named too (COPIES_NOT_INCLUDED, nothing removed). Lightroom shows the Library grid on All Photographs meanwhile, then its module, " +
+      "copies is named too (COPIES_NOT_INCLUDED, nothing removed). Lightroom shows the Library grid on the photos' folders (All Photographs if that fails; `source` says which) meanwhile, then its module, " +
       "folder or collection and the surviving selection are put back; if Lightroom has not removed them within 10 s (it may be asking the user to " +
       "confirm), `status` is failed and the grid stays on exactly those photos. Returns `removed`, `not_removed` and `missing` (uuids no photo has). " +
       "Not while a session is open, and a photo a stopped session left open is refused. Variants copies the user did not pick can be removed " +

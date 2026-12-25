@@ -71,7 +71,7 @@ describe("CatalogInfo.get", function()
         helper.load('Needs')
         local info = helper.load('CatalogInfo').get()
         assert.are.equal("D:\\Main.lrcat", info.path)
-        assert.are.equal(6, #info.features)
+        assert.are.equal(9, #info.features)
         local by = {}
         for _, f in ipairs(info.features) do by[f.feature] = f end
         assert.is_true(by["Deleting empty masks"].available)

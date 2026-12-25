@@ -100,10 +100,11 @@ Rewritten, not copied; same MIT licence and copyright as below. The plugin side 
 
 ### Issue #309 group 2, from upstream at `c1cda03` (v0.32.0)
 
-Rewritten, not copied; same MIT licence and copyright as below. The plugin side is in `plugin\LrC-AVG.lrplugin\THIRD_PARTY_NOTICES.md`.
+Rewritten, not copied; same MIT licence and copyright as below.
 
 | Upstream file | What was taken | Files here |
 |---|---|---|
+| `HandlerLensBlur.lua`, `HandlerMaskPointColors.lua` (the photo's own swatches), `HandlerSpots.lua` at `c1cda03` | The controller parameters and the stored field each fills, the focus range's four numbers, Lens Blur on before its values; judging a change by the stored settings; opacity on heal spots only | `src/params/develop-panels.ts`, `src/mcp/tools-develop-panels.ts`, `src/mcp/defs-develop-panels.ts`; plugin `LensBlur.lua`, `PointColors.lua`, `Spots.lua` |
 | `UprightGuides.lua`, `HandlerUpright.lua`, `server/src/tool-contracts.ts` (`set_upright_guides`) at `c1cda03` | The stored form of a guide and its key names, 2-4 guides at least 0.02 long, the read-back within 1e-6 | `src/params/upright.ts`, `src/mcp/tools-upright.ts`; plugin `Upright.lua` |
 
 ### Issue #297, from an upstream PR after the snapshot

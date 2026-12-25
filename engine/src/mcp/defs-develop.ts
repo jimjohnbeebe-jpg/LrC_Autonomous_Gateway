@@ -15,14 +15,14 @@ import { removePhotos } from "./tools-remove.js";
 import { setUprightGuides } from "./tools-upright.js";
 
 const distinct = (list: readonly unknown[]): boolean => new Set(list).size === list.length;
-const uuids = (max: number) =>
+export const uuids = (max: number) =>
   z
     .array(z.string().min(1))
     .min(1)
     .max(max)
     .refine(distinct, "uuids must differ")
     .describe(`the photos' uuids, 1-${max} (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)`);
-const uuid = z.string().min(1).describe("the photo's uuid (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)");
+export const uuid = z.string().min(1).describe("the photo's uuid (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)");
 const confirm = z.literal(true).describe("must be true: the user agreed to this change");
 const snapshotId = z.string().min(1).describe("the snapshot's id, from lr_list_snapshots");
 
@@ -68,7 +68,6 @@ const sameLine = (g: Line, h: Line): boolean => {
   const is = (x1: number, y1: number, x2: number, y2: number): boolean => g.x1 === x1 && g.y1 === y1 && g.x2 === x2 && g.y2 === y2;
   return is(h.x1, h.y1, h.x2, h.y2) || is(h.x2, h.y2, h.x1, h.y1);
 };
-
 const guidesArgs = z.object({
   uuid,
   guides: z
@@ -82,14 +81,13 @@ const guidesArgs = z.object({
     .refine((all) => all.every((g, i) => !all.slice(0, i).some((h) => sameLine(g, h))), "two guides are the same line: give each a different edge")
     .describe(`${UPRIGHT_LIMITS.min}-${UPRIGHT_LIMITS.max} lines, each from (x1, y1) to (x2, y2) in ${FRAME}, along an edge that should be exactly vertical or horizontal; long lines, far apart, work best`),
 });
-
-const PER_PHOTO =
+export const PER_PHOTO =
   "Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after each. " +
   "Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is " +
   "older than this engine reads), with the `snapshot` taken just before, which puts it back; `undo` says how. Not while a session is open, and a " +
   "photo a stopped session left open is refused.";
-const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } as const;
-const DESTRUCTIVE = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false } as const;
+export const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } as const;
+export const DESTRUCTIVE = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false } as const;
 
 export const DEVELOP_DEFS: ToolDef[] = [
   {

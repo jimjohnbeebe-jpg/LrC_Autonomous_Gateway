@@ -155,6 +155,9 @@ describe("mcp server", () => {
       "lr_rotate_photos",
       "lr_smart_previews",
       // Issue #309 group 2.
+      "lr_edit_point_colors",
+      "lr_set_lens_blur",
+      "lr_spots",
       "lr_set_upright_guides",
     ].sort());
     const sync = tools.find((t) => t.name === "lr_sync_series");

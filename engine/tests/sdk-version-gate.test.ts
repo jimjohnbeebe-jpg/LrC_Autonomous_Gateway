@@ -26,6 +26,10 @@ const GATES = [
   { feature: "Mask Point Color", version: "13.2", prefix: "LrDevelopController.", object: "LrDevelopController", names: ["getSelectedPointColorSwatchIndex", "selectPointColorSwatch", "addPointColorSwatch", "updateSelectedPointColorSwatch", "deletePointColorSwatch"], file: "MaskControl.lua" },
   // Decision D3 of epic #207 [handle: API Reference\modules\LrSelection.html:641-643, "First supported in version 14.3"].
   { feature: "Removing photos from the catalog", version: "14.3", prefix: "LrSelection.", object: "LrSelection", names: ["removeFromCatalog"], file: "Remove.lua" },
+  // Issue #309 group 2 [handle: API Reference\modules\LrDevelopController.html, setLensBlurBokeh "First supported in version 13.3", addPointColorSwatch 13.2, goToRemove and the spot calls 14.1].
+  { feature: "Lens Blur", version: "13.3", prefix: "LrDevelopController.", object: "LrDevelopController", names: ["getSelectedLensBlurBokeh", "setLensBlurBokeh"], file: "LensBlur.lua" },
+  { feature: "Point Color", version: "13.2", prefix: "LrDevelopController.", object: "LrDevelopController", names: ["getSelectedPointColorSwatchIndex", "selectPointColorSwatch", "addPointColorSwatch", "updateSelectedPointColorSwatch", "deletePointColorSwatch"], file: "PointColors.lua" },
+  { feature: "The Remove tool's spots", version: "14.1", prefix: "LrDevelopController.", object: "LrDevelopController", names: ["getAllSpots", "goToRemove", "getSelectedSpotIndex", "setSelectedSpotIndex", "getSelectedSpotParams", "setSelectedSpotParams", "deleteSelectedSpot"], file: "Spots.lua" },
 ] as const;
 const [AI_MASK, DENOISE] = GATES;
 

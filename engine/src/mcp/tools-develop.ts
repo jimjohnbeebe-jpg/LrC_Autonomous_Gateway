@@ -61,8 +61,8 @@ export function leftOpenOn(ctx: ToolContext, uuid: string): { session_id: string
 export const leftOpenReason = (sessionId: string): string =>
   `session ${sessionId} was left open on this photo by an engine that stopped; end it with lr_end_session first (lr_get_active_photo_context lists it)`;
 
-/** `compare`: SDK keys `changed` names as well (settingChanges `sdkKeys`). */
-type Answer = { uuid: string; status: string; reason?: string | undefined; snapshot?: { id: string; name: string } | undefined; read_back: SdkSettings; ms: number; compare?: string[] | undefined } & Record<string, unknown>;
+/** `compare`: SDK keys `changed` names as well (settingChanges `sdkKeys`). `decoded`: decoded parts of the settings that no canonical name reads, by name; those that differ go into `changed` too. */
+export type Answer = { uuid: string; status: string; reason?: string | undefined; snapshot?: { id: string; name: string } | undefined; read_back: SdkSettings; ms: number; compare?: string[] | undefined; decoded?: Changes["changed"] | undefined } & Record<string, unknown>;
 type Outcome = Record<string, unknown> & { uuid: string; status: string };
 
 /** Each photo in the budget: refused when a session was left open on it, else its settings read, `send`, and what changed. */
@@ -74,8 +74,10 @@ async function eachPhoto(ctx: ToolContext, uuids: string[], budget: Budget, send
     const before = (await ctx.deps.client.request("get_settings", { photo_uuid: uuid })).settings;
     ctx.deps.allowQuiet?.();
     try {
-      const { read_back, compare, ...answer } = await send(uuid, before);
-      photos.push({ ...answer, ...settingChanges(ctx.deps.map, before, read_back, compare) });
+      const { read_back, compare, decoded, ...answer } = await send(uuid, before);
+      const changes = settingChanges(ctx.deps.map, before, read_back, compare);
+      for (const [name, p] of Object.entries(decoded ?? {})) if (!isDeepStrictEqual(p.before, p.after)) changes.changed[name] = p;
+      photos.push({ ...answer, ...changes });
     } finally {
       ctx.deps.allowQuiet?.();
     }
@@ -94,7 +96,7 @@ async function eachPhoto(ctx: ToolContext, uuids: string[], budget: Budget, send
 const undoHint = (name: string): string =>
   `Each photo changed has the snapshot "${name}" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step.`;
 
-type Send = (uuid: string, before: SdkSettings, snapshotName: string) => Promise<Answer>;
+export type Send = (uuid: string, before: SdkSettings, snapshotName: string) => Promise<Answer>;
 const DRIVES = { plugin: DEVELOP_PLUGIN, why: "it drives the Develop module photo by photo" };
 
 /** What every tool here runs in (idle check, snapshot name, per-photo result); tools-upright.ts too. */
@@ -112,7 +114,7 @@ export async function developTool(ctx: ToolContext, tool: string, args: unknown,
 }
 
 export const realBudget = (): Budget => ({ now: () => performance.now(), ms: CALL_BUDGET_MS });
-const timeout = { timeoutMs: WRITE_TIMEOUT_MS };
+export const timeout = { timeoutMs: WRITE_TIMEOUT_MS };
 
 export function applyAuto(ctx: ToolContext, args: ApplyAutoArgs, budget: Budget = realBudget()): Promise<ToolOutput> {
   const [tone, wb] = [args.tone === true, args.white_balance === true];

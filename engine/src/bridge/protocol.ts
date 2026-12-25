@@ -67,10 +67,10 @@ export type CommandResult<N extends CommandName> = z.infer<(typeof COMMANDS)[N]>
  * What the plugin's AI-mask guard reads (plugin 0.16.0, Pending.lua): the entries asked for, by their
  * CorrectionID, and the table's field names, which only the engine's params hold (rule 03; params\mask-ops.ts aiWatch).
  */
-export type AiWatch = { ids: string[]; table: string; id: string; masks: string; digest: string; error: string };
+export type AiWatch = { ids: string[]; table: string; id: string; masks: string; digest: string; error: string; hold?: boolean };
 
 /** A Point Color change as MaskControl.lua makes it: "set" writes `list` back (an undo); `max` refuses an add over it. */
-export type SwatchOp = { param: string; action: "add" | "update" | "delete" | "clear" | "set"; index?: number; swatch?: Record<string, unknown>; list?: unknown[]; max?: number };
+export type SwatchOp = { param: string; action: "add" | "update" | "delete" | "clear" | "set"; index?: number; swatch?: Record<string, unknown>; list?: unknown[]; max?: number; tolerance?: number };
 
 /** What the plugin checks a photo found by uuid against (Photos.lua); each field optional. */
 export type PhotoExpect = { copy_name?: string; master_local_id?: number; is_virtual_copy?: boolean };
@@ -155,6 +155,8 @@ export type CommandPayloads = {
   /** Plugin 0.12.0: on the selected photo, refused with target_mismatch unless it is target_uuid's; waits up to wait_seconds (1-15, default 12) for the mask after createNewMask; switches Lightroom to Develop. */
   create_ai_mask_dc: { target_uuid: string; subtype: string; wait_seconds?: number };
   probe_write_gate: Record<string, never>;
+  /** Issue #309 (DevelopRange.lua): Lightroom's range and value per slider; switches to Develop, then puts the view back. */
+  get_develop_range: { photo_uuid: string; params: Array<{ name: string; candidates: string[] }> };
   clear_pending_ai: { photo_uuid: string };
   /** Plugin 1.1.0 (Denoise.lua): AI Denoise at `amount` 1-100 on the photo with that uuid, after a snapshot named snapshot_name ("AVG …"); switches Lightroom to Develop and selects the photo, then puts both back. */
   apply_denoise: { photo_uuid: string; amount: number; snapshot_name: string };
@@ -174,8 +176,17 @@ export type CommandPayloads = {
   copy_photo: { photo_uuid: string; copy_name?: string };
   /** Decision D1 of epic #207 (DevelopTools.lua): `settings` validated by params\sdk-passthrough.ts, written as history_name ("AVG …") on the photo made active in Develop. */
   set_develop_settings: { photo_uuid: string; settings: Record<string, unknown>; history_name: string; snapshot_name: string };
+  /** Issue #309 (LensBlur.lua): the controller writes in order, "on" first (params\develop-panels.ts lensBlurWrites). */
+  set_lens_blur: { photo_uuid: string; snapshot_name: string; writes: Array<{ param: string; value: unknown }>; bokeh?: string; off?: { param: string; value: unknown }; stored?: { key: string; fields: Record<string, unknown>; focal?: { field: string; near: number; far: number } } };
+  /** Issue #309 (PointColors.lua): the photo's own swatches; refused when Develop does not show `count` of them. */
+  edit_point_colors: { photo_uuid: string; snapshot_name: string; swatches: SwatchOp & { count: number } };
+  /** Issue #309 (Spots.lua). expect: spot `index` as list_spots gave it; set: the fields to change, left out to delete the spot. */
+  list_spots: { photo_uuid: string };
+  edit_spot: { photo_uuid: string; snapshot_name: string; index: number; expect: Record<string, unknown>; set?: Record<string, unknown> };
   /** Decision D2 (DevelopTools.lua): LrUndo.undo() once, when LrUndo.canUndo(); with photo_uuid, while that photo is active in Develop. */
   undo_last_step: { confirm: true; photo_uuid?: string };
+  /** Issue #309 (Upright.lua): `settings`, then `mode` through LrDevelopController, then the wait for a fresh `transform` (params\upright.ts uprightWrite). */
+  set_upright_guides: { photo_uuid: string; settings: Record<string, string | number>; mode: { param: string; value: number }; transform: string; history_name: string; snapshot_name: string };
   /** Decision D3 (Remove.lua): LrSelection.removeFromCatalog on exactly these photos (LrC 14.3+). */
   remove_photos: { photo_uuids: string[]; confirm: true };
   /** Issue #215 (Presets.lua): every preset Lightroom lists, and this plugin's checkpoints. */

@@ -36,6 +36,8 @@ local SETTLE_SECONDS = 0.5
 local AUTO_MIN_SECONDS, AUTO_STABLE_SECONDS, AUTO_SETTLE_SECONDS, VERSION_SECONDS = 2, 1, 8, 5
 -- Reset: settled the same way with no minimum, within 5 s [inference: the figure; upstream polls 3 s, 9a658e6].
 local RESET_SETTLE_SECONDS = 5
+-- Several controller calls: the last ones may be stored a little after the first [inference: the figure].
+local CONTROLLER_MIN_SECONDS = 2
 -- Settings that did change get this long to hold still: on LrC 16.1 an Auto Tone had changed eight of them and was
 -- answered "failed" at 8 s [handle: docs\reports\phase11\DEVELOP-PARITY\run3\, photo 4C1ADCA6; 20 s is inference].
 local CHANGED_SECONDS = 20
@@ -88,6 +90,8 @@ local function run(name, payload, body)
     Log.info(string.format("%s: %s %s (%s)", name, uuid, tostring(result.status), tostring(result.reason or "")))
     return result
 end
+-- Upright.lua (issue #309) runs its command the same way.
+DevelopTools.run, DevelopTools.snapshot, DevelopTools.moved = run, snapshot, moved
 
 -- One Auto or Reset call (`what`), then the settings read until they settle: at least `least` seconds, at most `most`
 -- when nothing changes and CHANGED_SECONDS once something has. Returns "applied" | "unchanged" | "failed", reason; and true when they changed but did not hold in time.
@@ -110,6 +114,27 @@ local function callAndSettle(catalog, photo, what, call, least, most)
     if same(before, last) then return "unchanged" end
     if not settled then return "failed", "the settings did not settle within " .. CHANGED_SECONDS .. " s; check this photo before trying again", true end
     return "applied"
+end
+
+-- A change made through several LrDevelopController calls (LensBlur.lua, PointColors.lua, Spots.lua; issue #309), on
+-- the photo active in Develop: `check()` first, whose reason, when it gives one, skips the photo before anything is
+-- written; then the snapshot; then `write(guard, read)`, which makes the calls and raises when one was not taken, runs
+-- guard() before each, and may read the stored settings with read(); then the stored settings read until they settle. "applied" says only that the stored settings
+-- changed: whether they are the ones asked for is the engine's to say from read_back, and so is the put-back.
+function DevelopTools.controller(name, payload, what, check, write)
+    return run(name, payload, function(catalog, photo, uuid, snapshotName)
+        local function guard()
+            if moved(catalog, photo) then error("another photo became active in Develop", 0) end
+        end
+        local refused = check(guard)
+        if refused then return { status = "skipped", reason = refused .. "; nothing was changed" } end
+        local snap, failed = snapshot(uuid, snapshotName)
+        if not snap then return failed end
+        local status, reason, late = callAndSettle(catalog, photo, what, function() write(guard, function() return Develop.readSettings(catalog, photo) end) end, CONTROLLER_MIN_SECONDS, RESET_SETTLE_SECONDS)
+        if late then status, reason = "applied", nil end
+        if status == "failed" then DevelopSession.flush() end -- a half-made change becomes a step now, before the engine puts the photo back
+        return { status = status, reason = reason, snapshot = snap }
+    end)
 end
 
 -- apply_auto { photo_uuid, tone, white_balance, snapshot_name }: Auto Tone, then Auto White Balance, as asked.

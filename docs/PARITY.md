@@ -3,7 +3,7 @@
 LrC-AVG started as a fork of [Automaat/lightroom-mcp](https://github.com/Automaat/lightroom-mcp) (MIT, Marcin Skalski) and is meant as a **complement** to it: the same reach into the Lightroom Classic catalog under `lr_*` names, plus a guarded, measured edit loop that upstream does not have (epic #207, decision D7: keep the `lr_*` names, offer no upstream aliases, and publish this table [stated: Jim, 2026-10-28, "Go with recommendations" on D6 and D7]).
 
 - Upstream compared: `Automaat/lightroom-mcp@c1cda03` (v0.32.0, 2026-12-22), **110 tools** [handle: `docs/parity/upstream-tools-c1cda03.txt`, extracted from upstream `server/src/tool-contracts.ts`].
-- LrC-AVG: engine 1.10.0 with issue #309 groups 1 and 2, **75 tools** [handle: `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/mcp-v1-client.test.ts` pins the count].
+- LrC-AVG: engine 1.10.0 with issue #309 groups 1 and 2, **81 tools** [handle: `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/mcp-v1-client.test.ts` pins the count].
 - **Profiles** (decision D6, issue #165): every `lr_*` tool on this page is in the `full` profile, the default. The `edit` profile (`LRC_AVG_TOOLS=edit`) has only the edit loop: `lr_help`, `lr_get_active_photo_context`, `lr_get_preview`, `lr_list_intents`, `lr_save_intent`, `lr_begin_session`, `lr_step`, `lr_set_regions`, `lr_approve_pass`, `lr_select_variant`, `lr_end_session`, `lr_crop` and the four mask tools. A row below whose LrC-AVG tool is not in that list needs `full` [handle: `EDIT_TOOLS` in `engine/src/mcp/profiles.ts`; README "Tool profiles"].
 - Kept current by `engine/tests/parity-map.test.ts`: it fails when a pinned upstream name has no row below, when a row names an `lr_` tool the server does not register, or when a registered tool is not named anywhere on this page. How to renew the pin: [`UPSTREAM_SYNC.md`](UPSTREAM_SYNC.md).
 
@@ -101,14 +101,14 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `preview_batch` | none | planned #309 | No dry run for a batch of writes |
 | `approve_batch` | `lr_set_develop_settings` | planned #309 | One settings object to up to 100 photos after a yes in chat; no bound proposal or per-photo values |
 | `set_develop_settings` | `lr_set_develop_settings`, `lr_step` (canonical names) | ours+ | Keys of the pinned dump only, the canonical ones range-checked; snapshot first, written in Develop, read back, put back when a key is not taken (D1). `lr_step` keeps the per-pass limits and clipping guard |
-| `get_point_colors` | `lr_get_metadata` | planned #309 | `raw: true` returns the stored global table, not decoded swatches |
-| `edit_point_colors` | none | planned #309 | Point Color editing is for masks only (`lr_edit_mask`) |
-| `get_lens_blur` | `lr_get_metadata` | planned #309 | `raw: true` returns the stored `LensBlur` table, not decoded |
-| `set_lens_blur` | none | planned #309 | `lr_set_develop_settings` refuses table keys |
-| `get_develop_range` | `lr_get_metadata` | planned #309 | Values only; our ranges are a static table, not read from Lightroom |
+| `get_point_colors` | `lr_get_metadata` | have | `raw: true`, `develop.point_colors`: the stored swatches, without opening Develop; a mask's are in `lr_list_masks` (#309) |
+| `edit_point_colors` | `lr_edit_point_colors` | have | Add, update, delete or clear; snapshot first, the stored list compared, put back when not taken (#309); [unverified] in Lightroom until the group check |
+| `get_lens_blur` | `lr_get_metadata` | have | `raw: true`, `develop.lens_blur`, without opening Develop; the bokeh as Lightroom's number, not its name (#309) |
+| `set_lens_blur` | `lr_set_lens_blur` | have | Up to 25 photos; snapshot first, the stored values compared, put back when not taken (#309); [unverified] in Lightroom until the group check |
+| `get_develop_range` | `lr_get_develop_range` | ours+ | Lightroom's range and value beside this engine's static one, differences flagged; [unverified] in Lightroom until the group check (#309) |
 | `set_process_version` | `lr_set_process_version` | have | `confirm: true`; a masked downgrade is skipped |
 | `set_crop` | `lr_crop` | have | Box, aspect and straighten angle in the uncropped upright frame, inside an edit session; the earlier crop comes back as `crop.before`. Mirrored photos are refused. Upstream frames edges after Transform; ours with Transform on is [unverified] |
-| `set_upright_guides` | none | planned #309 | No Guided Upright guides |
+| `set_upright_guides` | `lr_set_upright_guides` | have | 2-4 guides in the preview's frame, crop included; snapshot first, each key read back, put back when Lightroom did not take it. One photo per call; upstream's takes up to 50 [upstream claim: `tool-contracts.ts`]. Straightened a test chart in Lightroom 16.1, cropped too [handle: `reports/phase11/DEVELOP-309.md` "Run 1"] (#309) |
 | `create_virtual_copies` | `lr_create_virtual_copies` | have | |
 | `list_develop_snapshots` | `lr_list_snapshots` | ours+ | Marks LrC-AVG's snapshots and the session that needs one |
 | `create_develop_snapshot` | `lr_create_snapshot` | have | Named `AVG <name>` |
@@ -116,11 +116,11 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `delete_develop_snapshot` | `lr_delete_snapshot` | ours+ | Refuses a snapshot a session still needs |
 | `apply_auto_adjustments` | `lr_apply_auto` | have | Snapshot first |
 | `reset_develop_adjustments` | `lr_reset` | have | `confirm: true`, snapshot first |
-| `update_ai_settings` | `lr_apply_preset`, `lr_create_mask` | planned #309 | The AI update runs inside these; no tool updates chosen photos |
+| `update_ai_settings` | `lr_update_ai_settings`, `lr_apply_preset`, `lr_create_mask` | have | Snapshot first; every photo named is updated, only AI masks are detected and waited for; [unverified] in Lightroom until the group check (#309) |
 | `apply_denoise` | `lr_apply_denoise` | have | Ported in PR #191 |
-| `list_spots` | none | planned #309 | No Remove-tool support |
-| `update_spot` | none | planned #309 | No Remove-tool support |
-| `delete_spot` | none | planned #309 | No Remove-tool support |
+| `list_spots` | `lr_spots`, `lr_get_metadata` | have | Action `list`; `raw: true` gives the stored ones without opening Develop (#309); [unverified] in Lightroom until the group check |
+| `update_spot` | `lr_spots` | have | Action `set_opacity`, heal spots only, as upstream; refused when the spot is no longer the one listed (#309); [unverified] in Lightroom until the group check |
+| `delete_spot` | `lr_spots` | have | Action `delete`, `confirm: true`; snapshot first (#309); [unverified] in Lightroom until the group check |
 | `list_masks` | `lr_list_masks` | have | A colour range's stored `sample` {l, a, b} and a depth range's trapezoid (#210) |
 | `create_gradient_mask` | `lr_create_mask` | have | Linear and radial |
 | `update_gradient_mask` | `lr_edit_mask` | have | |
@@ -138,7 +138,7 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `edit_mask_point_colors` | `lr_edit_mask` | have | `point_colors` add, update, delete or clear, through `LrDevelopController` on the photo open in Develop (#217; the mask-table route did not show in Lightroom); in Lightroom [unverified] until `docs/reports/phase11/MASK-CONTROLLER.md` |
 | `combine_mask` | `lr_edit_mask` | have | `combine` add, subtract, intersect, in the forms checked in Lightroom |
 
-Count: 72 `have`, 10 `ours+`, 24 `planned` (all #309), 4 `not planned` [handle: `engine/tests/parity-map.test.ts` pins these counts].
+Count: 81 `have`, 11 `ours+`, 14 `planned` (all #309), 4 `not planned` [handle: `engine/tests/parity-map.test.ts` pins these counts].
 
 ## LrC-AVG tools with no upstream counterpart
 

@@ -9,7 +9,8 @@ import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { BridgeError } from "../bridge/index.js";
 import { CALL_BUDGET_MS } from "../library/index.js";
-import { ParamError, RESET_UNNAMED_KEYS, differingSettings, resetKept, sdkPassthrough, tableInfo, type ParamMap, type SdkSettings } from "../params/index.js";
+import { updateAiOnPhoto } from "../session/index.js";
+import { ParamError, RESET_UNNAMED_KEYS, aiCorrectionIds, differingSettings, resetKept, sdkPassthrough, tableInfo, type ParamMap, type SdkSettings } from "../params/index.js";
 import { WRITE_TIMEOUT_MS } from "../sync/target.js";
 import { ToolError } from "./errors.js";
 import { eachInBudget, type Budget } from "./tools-files.js";
@@ -60,8 +61,8 @@ export function leftOpenOn(ctx: ToolContext, uuid: string): { session_id: string
 export const leftOpenReason = (sessionId: string): string =>
   `session ${sessionId} was left open on this photo by an engine that stopped; end it with lr_end_session first (lr_get_active_photo_context lists it)`;
 
-/** `compare`: SDK keys `changed` names as well (settingChanges `sdkKeys`). */
-type Answer = { uuid: string; status: string; reason?: string | undefined; snapshot?: { id: string; name: string } | undefined; read_back: SdkSettings; ms: number; compare?: string[] | undefined } & Record<string, unknown>;
+/** `compare`: SDK keys `changed` names as well (settingChanges `sdkKeys`). `decoded`: decoded parts of the settings that no canonical name reads, by name; those that differ go into `changed` too. */
+export type Answer = { uuid: string; status: string; reason?: string | undefined; snapshot?: { id: string; name: string } | undefined; read_back: SdkSettings; ms: number; compare?: string[] | undefined; decoded?: Changes["changed"] | undefined } & Record<string, unknown>;
 type Outcome = Record<string, unknown> & { uuid: string; status: string };
 
 /** Each photo in the budget: refused when a session was left open on it, else its settings read, `send`, and what changed. */
@@ -73,8 +74,10 @@ async function eachPhoto(ctx: ToolContext, uuids: string[], budget: Budget, send
     const before = (await ctx.deps.client.request("get_settings", { photo_uuid: uuid })).settings;
     ctx.deps.allowQuiet?.();
     try {
-      const { read_back, compare, ...answer } = await send(uuid, before);
-      photos.push({ ...answer, ...settingChanges(ctx.deps.map, before, read_back, compare) });
+      const { read_back, compare, decoded, ...answer } = await send(uuid, before);
+      const changes = settingChanges(ctx.deps.map, before, read_back, compare);
+      for (const [name, p] of Object.entries(decoded ?? {})) if (!isDeepStrictEqual(p.before, p.after)) changes.changed[name] = p;
+      photos.push({ ...answer, ...changes });
     } finally {
       ctx.deps.allowQuiet?.();
     }
@@ -93,7 +96,7 @@ async function eachPhoto(ctx: ToolContext, uuids: string[], budget: Budget, send
 const undoHint = (name: string): string =>
   `Each photo changed has the snapshot "${name}" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step.`;
 
-type Send = (uuid: string, before: SdkSettings, snapshotName: string) => Promise<Answer>;
+export type Send = (uuid: string, before: SdkSettings, snapshotName: string) => Promise<Answer>;
 const DRIVES = { plugin: DEVELOP_PLUGIN, why: "it drives the Develop module photo by photo" };
 
 /** One Develop write on each photo in turn, for this file and tools-mask-batch.ts: between sessions only, left-open photos refused, the budget kept. */
@@ -110,8 +113,8 @@ export async function developTool(ctx: ToolContext, tool: string, args: unknown,
   });
 }
 
-const realBudget = (): Budget => ({ now: () => performance.now(), ms: CALL_BUDGET_MS });
-const timeout = { timeoutMs: WRITE_TIMEOUT_MS };
+export const realBudget = (): Budget => ({ now: () => performance.now(), ms: CALL_BUDGET_MS });
+export const timeout = { timeoutMs: WRITE_TIMEOUT_MS };
 
 export function applyAuto(ctx: ToolContext, args: ApplyAutoArgs, budget: Budget = realBudget()): Promise<ToolOutput> {
   const [tone, wb] = [args.tone === true, args.white_balance === true];
@@ -255,4 +258,36 @@ export function deleteEmptyMasks(ctx: ToolContext, args: DeleteEmptyMasksArgs, b
   const need = { plugin: MASK_PARITY_PLUGIN, why: "it has the delete_empty_masks command" };
   return developTool(ctx, "lr_delete_empty_masks", args, args.uuids, "pre-empty-masks", budget, (uuid, _before, name) =>
     ctx.deps.client.request("delete_empty_masks", { photo_uuid: uuid, snapshot_name: name }, timeout), need);
+}
+
+export type UpdateAiArgs = { uuids: string[] };
+
+/** No photo is started with less of the call budget left than this: a normal one needs two probes and the settle time [inference]. */
+const AI_PHOTO_MS = 15_000;
+
+/**
+ * Issue #309: Lightroom recomputes each photo's AI edits (session\ai-photo.ts), snapshot first. Every photo named is
+ * updated; only the AI masks of the stored table can be seen and waited for. No put-back: there is no value to
+ * compare, and nothing may be written under a computation still running (D16).
+ */
+export function updateAiSettings(ctx: ToolContext, args: UpdateAiArgs, budget: Budget = realBudget()): Promise<ToolOutput> {
+  const start = budget.now();
+  const timeUp = () => budget.now() - start >= budget.ms;
+  const need = { plugin: "0.16.0", why: "its AI update guards the photo while it computes" };
+  const starts: Budget = { now: budget.now, ms: budget.ms - AI_PHOTO_MS };
+  return developTool(ctx, "lr_update_ai_settings", args, args.uuids, "pre-ai-update", starts, async (uuid, before, name) => {
+    const t0 = performance.now();
+    const answer = (status: string, read_back: SdkSettings, extra: { reason?: string | undefined; snapshot?: { id: string; name: string } } = {}): Answer => ({ uuid, status, read_back, ms: Math.round(performance.now() - t0), ...extra });
+    const ids = aiCorrectionIds(before);
+    let snapshot: { id: string; name: string };
+    try {
+      snapshot = { id: (await ctx.deps.client.request("create_snapshot", { photo_uuid: uuid, name })).snapshot_id, name };
+    } catch (err) {
+      // An earlier update of this photo is still running or computing: the plugin refuses every write to it.
+      if (err instanceof BridgeError && err.code === "ai_compute_pending") return answer("pending", before, { reason: "Lightroom is still computing an AI update on this photo; nothing was written" });
+      throw err;
+    }
+    const r = await updateAiOnPhoto(ctx, uuid, before, ids, timeUp);
+    return answer(r.status, r.sdk ?? before, { reason: r.reason, snapshot });
+  }, need);
 }

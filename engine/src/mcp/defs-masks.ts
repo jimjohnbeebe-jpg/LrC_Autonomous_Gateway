@@ -62,7 +62,7 @@ const sliders = z
 const DEVELOP_NOTE = "Goes through Lightroom's Develop module: the session's photo must be selected and open in Develop (NOT_IN_DEVELOP otherwise: ask the user to press D in Lightroom). Not yet checked in Lightroom [unverified]: look at the result.";
 const edges = z.array(unit).length(4).describe("[a, b, c, d] in 0-1, each at least the one before: fully selected from b to c, fading to nothing at a and d");
 const shift = z.number().min(-1).max(1);
-const swatch = z
+export const swatch = z
   .object({
     src_hue: z.number().min(0).max(6).optional().describe("the source colour's hue, 0-6 (6 = all the way round)"),
     src_sat: unit.optional(),

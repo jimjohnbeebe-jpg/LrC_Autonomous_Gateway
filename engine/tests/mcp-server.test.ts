@@ -125,6 +125,8 @@ describe("mcp server", () => {
       "lr_set_iptc",
       "lr_set_keywords",
       "lr_set_process_version",
+      "lr_get_develop_range",
+      "lr_update_ai_settings",
       "lr_set_rating",
       "lr_set_regions",
       "lr_step",
@@ -153,6 +155,10 @@ describe("mcp server", () => {
       "lr_rotate_photos",
       "lr_smart_previews",
       // Issue #309 group 2.
+      "lr_edit_point_colors",
+      "lr_set_lens_blur",
+      "lr_spots",
+      "lr_set_upright_guides",
       "lr_create_mask_batch",
       "lr_summarize_develop_settings",
     ].sort());

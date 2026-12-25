@@ -79,6 +79,8 @@ export class SimMasks {
   readonly guard = new Map<string, string[]>();
   /** Writes the guard refused, by command name. */
   readonly refusedPending: string[] = [];
+  /** Photos whose last update was asked with `hold`: writes are refused while it runs. */
+  readonly holds = new Set<string>();
   /** tableRoute "late": computes the photo's waiting entries now. */
   finishLate: () => void = () => undefined;
 }
@@ -137,8 +139,10 @@ function updateAiSettings(sim: MaskSim, p: Record<string, unknown>): FakeReply {
   const rid = sm.foreignUpdate ? "another-request" : typeof p["request_id"] === "string" ? (p["request_id"] as string) : undefined;
   const rec = (state: string, error?: string) => ({ uuid, ...(rid ? { request_id: rid } : {}), state, ...(error ? { error } : {}) });
   if (sm.tableRoute === "unavailable") return fail("feature_unavailable", "Computing an AI mask needs Lightroom Classic 13.3 or later: photo:updateAISettings not found in this Lightroom Classic 13.1", true); // Needs.lua's wording
-  const ids = (p["watch"] as { ids?: unknown } | undefined)?.ids;
-  const guarded = Array.isArray(ids) && ids.length > 0;
+  const { ids, hold } = (p["watch"] ?? {}) as { ids?: unknown; hold?: boolean };
+  if (hold) sm.holds.add(uuid);
+  else sm.holds.delete(uuid);
+  const guarded = Array.isArray(ids) && (ids.length > 0 || hold === true);
   if (guarded) sm.guard.set(uuid, [...(sm.guard.get(uuid) ?? []), ...(ids as string[])]);
   const started = (ms: number): FakeReply => ({ ok: true, payload: { uuid, status: "started", state: "started", guarded, command_ms: ms } });
   if (sm.tableRoute === "failed" || sm.tableRoute === "abandoned") {
@@ -167,12 +171,14 @@ function updateAiSettings(sim: MaskSim, p: Record<string, unknown>): FakeReply {
 function refusal(sim: MaskSim, uuid: string): FakeReply | null {
   const ids = sim.masks.guard.get(uuid);
   if (!ids) return null;
+  const busy = fail("ai_compute_pending", "Lightroom is still computing an AI mask on this photo: wait, or restart Lightroom", false);
+  if (sim.masks.holds.has(uuid) && sim.masks.update?.uuid === uuid && sim.masks.update.state === "running") return busy;
   const waiting = table(sim.settingsOf(uuid)).some((e) => ids.includes(String(e[C.id])) && parts(e).some((m) => m[M.what] === WHAT.image && !computed(m) && aiError(m) === null));
   if (!waiting) {
     sim.masks.guard.delete(uuid);
     return null;
   }
-  return fail("ai_compute_pending", "Lightroom is still computing an AI mask on this photo: wait, or restart Lightroom", false);
+  return busy;
 }
 
 /** A Lightroom restart: a new process in hello; the guard, the update's record and a held gate gone (a new Lua state); the bridge dropped, so the engine connects again. */

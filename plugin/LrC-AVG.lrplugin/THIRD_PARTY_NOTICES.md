@@ -76,6 +76,7 @@ From upstream commits up to `c1cda03` (v0.32.0; GitHub issue #286 and the Decemb
 | `Rotate.lua`, `SmartPreviews.lua`, `CatalogInfo.lua` | `HandlerRotation.lua`, `HandlerSmartPreviews.lua`, `HandlerCatalog.lua` at `c1cda03` | One photo turned once and read back; a Smart Preview built or removed and read back, one at a time per original; the open catalog's path and the platform. |
 | `Publish.lua` | `HandlerPublish.lua` at `c1cda03` | The publish services, their collections and each photo's status, read only; SDK errors never passed on. |
 | `Audit.lua` | `HandlerAudit.lua` at `c1cda03` | Which facts a catalog audit reads per photo, in batches and with a time limit per page. |
+| `Writes.lua` | `OperationStatus.lua` at `c1cda03` | How the last writes went, kept in memory under their ids; a running one is never forgotten. |
 | `Upright.lua` | `HandlerUpright.lua` at `c1cda03` | Guided chosen through `LrDevelopController` after the guides are written with the matrix cleared; the waits (6, 7, 7 s) and the last try that writes them again. |
 | `Metadata.lua` (`capture_seconds`) | `HandlerPreview.lua` at `c1cda03` (`find_duplicate_groups`) | Capture times compared by `getRawMetadata("dateTimeOriginal")`. |
 

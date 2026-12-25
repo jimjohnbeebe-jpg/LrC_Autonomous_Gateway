@@ -3,7 +3,7 @@
 LrC-AVG started as a fork of [Automaat/lightroom-mcp](https://github.com/Automaat/lightroom-mcp) (MIT, Marcin Skalski) and is meant as a **complement** to it: the same reach into the Lightroom Classic catalog under `lr_*` names, plus a guarded, measured edit loop that upstream does not have (epic #207, decision D7: keep the `lr_*` names, offer no upstream aliases, and publish this table [stated: Jim, 2026-10-28, "Go with recommendations" on D6 and D7]).
 
 - Upstream compared: `Automaat/lightroom-mcp@c1cda03` (v0.32.0, 2026-12-22), **110 tools** [handle: `docs/parity/upstream-tools-c1cda03.txt`, extracted from upstream `server/src/tool-contracts.ts`].
-- LrC-AVG: engine 1.10.0 with issue #309 groups 1, 2 and 3 and the catalog audit of group 4, **87 tools** [handle: `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/mcp-v1-client.test.ts` pins the count].
+- LrC-AVG: engine 1.10.0 with issue #309 groups 1, 2 and 3 and group 4, **88 tools** [handle: `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/mcp-v1-client.test.ts` pins the count].
 - **Profiles** (decision D6, issue #165): every `lr_*` tool on this page is in the `full` profile, the default. The `edit` profile (`LRC_AVG_TOOLS=edit`) has only the edit loop: `lr_help`, `lr_get_active_photo_context`, `lr_get_preview`, `lr_list_intents`, `lr_save_intent`, `lr_begin_session`, `lr_step`, `lr_set_regions`, `lr_approve_pass`, `lr_select_variant`, `lr_end_session`, `lr_crop` and the four mask tools. A row below whose LrC-AVG tool is not in that list needs `full` [handle: `EDIT_TOOLS` in `engine/src/mcp/profiles.ts`; README "Tool profiles"].
 - Kept current by `engine/tests/parity-map.test.ts`: it fails when a pinned upstream name has no row below, when a row names an `lr_` tool the server does not register, or when a registered tool is not named anywhere on this page. How to renew the pin: [`UPSTREAM_SYNC.md`](UPSTREAM_SYNC.md).
 
@@ -55,7 +55,7 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `get_ai_metadata` | `lr_get_ai_metadata` | ours+ | Also the `avg_edit` stamp an accepted session writes (#218 row 9) |
 | `audit_catalog` | `lr_audit_catalog` | have | The same eight checks, as counts first and then the photos of one check by uuid and file name; alt text and GPS only when asked for; virtual copies do not count as duplicate names (#309); in Lightroom [unverified] |
 | `get_catalog_info` | `lr_get_catalog_info` | have | Path, name, platform, versions, and which release-dependent features work here (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
-| `get_operation_status` | none | planned #309 | A slow call answers `pending` and the same call returns the result; no operation id or status query |
+| `get_operation_status` | `lr_get_write_status` | have | Lists the latest calls that wrote to named photos, so no operation id has to be known beforehand, and tells photo by photo what is done, failed, in doubt or not started; kept in a local file, so it also answers after the engine or Lightroom restarted (#309); in Lightroom [unverified] |
 | `list_folders` | `lr_list_folders` | have | |
 | `get_folder_photos` | `lr_search_photos` | have | `folder` with `include_subfolders` |
 | `resolve_photo_ids` | `lr_search_photos` | have | `file_names`, up to 100 exact names: resolved, ambiguous, missing (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
@@ -93,7 +93,7 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `create_develop_preset` | `lr_create_checkpoint`, `lr_create_preset_from_active` | have | Checkpoint hidden from the Presets panel; the second one makes a visible preset |
 | `export_develop_preset` | `lr_export_preset` | have | |
 | `export_develop_settings` | `lr_export_metadata` | have | `develop`: all settings (SDK names too), or chosen canonical names, in the same JSON file; at most 500 photos a call, never over a file (#309); in Lightroom 16.1 [handle: `reports/phase11/DEVELOP-309.md`] |
-| `resume_operation` | `lr_sync_series` | planned #309 | A time-budget stop returns `not_yet`; no receipt that survives a restart |
+| `resume_operation` | `lr_get_write_status` | have | By another route: the original tool is called again with only the photos `not_started`, and those in doubt that turn out unwritten; for every tool that names photos, not only presets and copies. Nothing is written into the catalog [stated: Jim, 2026-12-25, decision D2, "A: status tool"]; in Lightroom [unverified] |
 | `apply_develop_preset` | `lr_apply_preset` | ours+ | Snapshot per photo first, before/after values (#215) |
 | `copy_develop_settings` | `lr_sync_series` | ours+ | Snapshot per photo, optional brightness matching; masks are not carried yet (#274) |
 | `match_photo_style` | `lr_get_metadata`, `lr_sync_series` | have | Two calls: read the reference's settings, then sync them as `settings` with a `parameter_mask` that leaves out `white_balance` and `lens`; a snapshot per target [inference: from the two tool schemas; not tried as a pair] |
@@ -138,7 +138,7 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `edit_mask_point_colors` | `lr_edit_mask` | have | `point_colors` add, update, delete or clear, through `LrDevelopController` on the photo open in Develop (#217; the mask-table route did not show in Lightroom); a swatch added in Lightroom 15.6 [handle: `reports/phase11/MASK-CONTROLLER.md`] |
 | `combine_mask` | `lr_edit_mask` | have | `combine` add, subtract, intersect, in the forms checked in Lightroom |
 
-Count: 92 `have`, 11 `ours+`, 2 `planned` (both #309), 5 `not planned` [handle: `engine/tests/parity-map.test.ts` pins these counts].
+Count: 94 `have`, 11 `ours+`, 0 `planned`, 5 `not planned` [handle: `engine/tests/parity-map.test.ts` pins these counts].
 
 ## LrC-AVG tools with no upstream counterpart
 

@@ -15,6 +15,8 @@ export {
   sessionLogSchema,
   writeJson,
 } from "./session-log.js";
+export { KEEP_OPERATIONS, WriteJournal, foldJournal, writeJournalPath } from "./write-journal.js";
+export type { Failure, JournalCommand, JournalOperation, JournalWriter } from "./write-journal.js";
 export { maskPassSchema } from "./mask-log.js";
 export type { AiTrace, MaskPassEntry } from "./mask-log.js";
 export type { ClientIdentity, EndedByEntry, GuardrailAction, HudEventEntry, PassEntry, ProbeEntry, Recipe, SessionLogData, VariantEntry } from "./session-log.js";

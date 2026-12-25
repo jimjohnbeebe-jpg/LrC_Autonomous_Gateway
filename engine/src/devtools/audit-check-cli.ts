@@ -1,10 +1,10 @@
-// `npm run audit:check` (GitHub issue #309 group 4): lr_audit_catalog in Lightroom, asking nothing (the steps are in
-// audit-check.ts). Run from the repo root with Lightroom open, the plugin of this build loaded and Claude Desktop quit (this
+// `npm run audit:check` (GitHub issue #309 group 4): lr_audit_catalog and lr_get_write_status in Lightroom, asking nothing
+// (the steps are in audit-check.ts and write-status-check.ts). Run from the repo root with Lightroom open, the plugin of this build loaded and Claude Desktop quit (this
 // takes the engine's instance lock). --build <commit> is required. Two ways:
 //   with nothing more: a catalog that `npm run catalog:throwaway` marked (or --i-know); it imports one raw and three JPEGs
 //   it draws from a folder of its own under %TEMP%\LrC-AVG\audit-check\, runs the steps, then removes every photo and
 //   virtual copy of this run from the catalog and deletes the folder.
-//   --read-only: any catalog. It sends only commands that read, and keeps counts and times, no photo's name.
+//   --read-only: any catalog, the audit only. It sends only commands that read, and keeps counts and times, no photo's name.
 
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -14,6 +14,7 @@ import { BridgeClient } from "../bridge/index.js";
 import { IntentLibrary } from "../intents/index.js";
 import { acquireInstanceLock, BridgeGate, devOverrides, ENGINE_VERSION, Tools } from "../mcp/index.js";
 import { SESSION_SILENCE_MS } from "../mcp/bridge-gate.js";
+import { WriteJournal } from "../log/index.js";
 import { loadDefaultParamMap } from "../params/index.js";
 import { PreviewService } from "../preview/index.js";
 import { readOnly, runSteps, type Photos } from "./audit-check.js";
@@ -22,6 +23,7 @@ import { call, verdict, type StepLog } from "./library-check.js";
 import { describeError } from "./phase1-check.js";
 import { redactHome } from "./phase2-check.js";
 import { requireThrowaway } from "./throwaway.js";
+import { runStatusSteps } from "./write-status-check.js";
 
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 const run = stamp.slice(5, 19);
@@ -53,6 +55,21 @@ async function makePhotos(tools: Tools, uuids: string[]): Promise<Photos> {
   return { one: at(path.join(a, `AVG${run}-one.NEF`)), sameA: at(path.join(a, name)), sameB: at(path.join(b, name)), lost: at(LOST) };
 }
 
+/** Drops the bridge `ms` after the nth command called `name` is sent, once, and connects again: a lost connection made to order. */
+function cutter(client: BridgeClient): (name: string, nth: number, ms: number) => void {
+  return (name, nth, ms) => {
+    const observe = client.observe;
+    let seen = 0;
+    client.observe = (id, sent, payload) => {
+      if (sent === name && ++seen === nth) {
+        client.observe = observe;
+        setTimeout(() => { client.stop(); client.start(); }, ms);
+      }
+      return observe?.(id, sent, payload);
+    };
+  };
+}
+
 /** This run's photos and their virtual copies out of the catalog, then their folder deleted; the files stay while a photo may still need them. */
 async function putBack(tools: Tools, uuids: string[]): Promise<{ ok: boolean; answer: unknown }> {
   const found = await call(tools, "lr_search_photos", { filename: `AVG${run}`, limit: 100 });
@@ -73,7 +90,7 @@ async function main(say: (l: string) => void): Promise<number> {
   const map = loadDefaultParamMap();
   const client = new BridgeClient({ engineVersion: ENGINE_VERSION, log: (m) => console.error(`  (${m})`), silenceAllowanceMs: () => SESSION_SILENCE_MS, ...dev.bridge });
   const gate = new BridgeGate(client, () => acquireInstanceLock(dev.lockPort));
-  const tools = new Tools({ client, map, previews: new PreviewService(client), intents: new IntentLibrary({ map }), sessionLogDir: mkdtempSync(path.join(os.tmpdir(), "lrc-avg-audit-check-")), engineVersion: ENGINE_VERSION, ensureBridge: (waitMs) => gate.ready(waitMs), hud: false });
+  const tools = new Tools({ client, map, previews: new PreviewService(client), intents: new IntentLibrary({ map }), sessionLogDir: mkdtempSync(path.join(os.tmpdir(), "lrc-avg-audit-check-")), engineVersion: ENGINE_VERSION, ensureBridge: (waitMs) => gate.ready(waitMs), hud: false, journal: new WriteJournal(path.join(OUT_DIR, "writes.jsonl")) });
   mkdirSync(OUT_DIR, { recursive: true });
   const c: StepLog = { tools, say, steps: [] };
   const r: Record<string, unknown> = { check: "audit-check", read_only: reads, build, started: stamp, node: process.version, engine_version: ENGINE_VERSION };
@@ -92,6 +109,7 @@ async function main(say: (l: string) => void): Promise<number> {
       say("Importing four photos: do not click in Lightroom until this window says WORKED or FAILED.");
       const photos = await makePhotos(tools, uuids);
       await runSteps({ ...c, photos, hide: () => rmSync(LOST) });
+      await runStatusSteps({ ...c, photos, cut: cutter(client) });
     }
   } catch (err) {
     r["errors"] = [describeError(err)];

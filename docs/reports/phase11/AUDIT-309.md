@@ -35,7 +35,8 @@ date: 2026-12-25
    | `unpublished_edits` | none |
    | `missing_alt_text` | both of the same name, lost |
    | `gps` | one |
-5. Puts back: removes its photos and the virtual copy from the catalog and deletes their folder.
+5. Runs the steps of `lr_get_write_status` ([WRITE-STATUS-309.md](WRITE-STATUS-309.md)).
+6. Puts back: removes its photos and the virtual copy from the catalog and deletes their folder.
 
 **Run B, `--read-only`, in Jim's own catalog:** the same audit to its end. It sends only `audit_photos` and `get_publish_status`, which write nothing, and keeps counts and times, no photo's name. Expected: every photo read, no call over 45 s (a call answers `pending` at 50 s [handle: `engine\src\mcp\deadline.ts` `CALL_DEADLINE_MS`]).
 

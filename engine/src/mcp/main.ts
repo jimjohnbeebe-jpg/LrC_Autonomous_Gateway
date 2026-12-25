@@ -32,7 +32,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { BridgeClient } from "../bridge/index.js";
 import { IntentLibrary } from "../intents/index.js";
 import { purgeExports } from "../library/files.js";
-import { ToolLog, defaultLogDir } from "../log/index.js";
+import { ToolLog, WriteJournal, defaultLogDir } from "../log/index.js";
 import { writeLastStart } from "../log/last-start.js";
 import { loadDefaultParamMap } from "../params/index.js";
 import { defaultPresetDir } from "../presets/index.js";
@@ -68,12 +68,14 @@ const client = new BridgeClient({
 });
 const previews = new PreviewService(client);
 const toolLog = new ToolLog(defaultLogDir());
+const journal = new WriteJournal();
 const settings = new PageSettings(client);
 const gate = new BridgeGate(client, () => acquireInstanceLock(dev.lockPort), {
   onAcquire: () => {
     say("took the Lightroom bridge lock");
     previews.purge();
     purgeExports();
+    journal.tidy();
     tools
       .deck()
       ?.open()
@@ -100,6 +102,7 @@ const tools = new Tools({
   engineVersion: ENGINE_VERSION,
   ensureBridge: (waitMs) => gate.ready(waitMs),
   log: toolLog,
+  journal,
   onCallStart: () => gate.beginUse(),
   onCallEnd: () => gate.endUse(),
   allowQuiet: () => {

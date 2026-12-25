@@ -1,10 +1,12 @@
-// The MCP definition of issue #309 group 4's lr_audit_catalog (tools-audit.ts). Upstream's name: audit_catalog
+// The MCP definitions of issue #309 group 4: lr_audit_catalog (tools-audit.ts) and lr_get_write_status
+// (tools-write-status.ts). Upstream's names: audit_catalog, get_operation_status
 // [upstream claim: Automaat/lightroom-mcp@c1cda03 server/src/tool-contracts.ts].
 
 import { z } from "zod";
 import { AUDIT_CHECKS } from "../library/index.js";
 import type { ToolDef } from "./defs-shared.js";
 import { DEFAULT_SHOWN, MAX_SHOWN, auditCatalog } from "./tools-audit.js";
+import { DEFAULT_LISTED, MAX_LISTED, getWriteStatus } from "./tools-write-status.js";
 
 const auditArgs = z
   .object({
@@ -16,6 +18,13 @@ const auditArgs = z
   })
   .refine((a) => a.audit_id === undefined || a.checks === undefined, "checks belong to a new audit: leave out checks or audit_id")
   .refine((a) => a.show !== undefined || (a.limit === undefined && a.offset === undefined), "limit and offset need show");
+
+const statusArgs = z
+  .object({
+    operation_id: z.string().min(1).optional().describe("one call of the list: its photos by uuid and its arguments"),
+    limit: z.number().int().min(1).max(MAX_LISTED).optional().describe(`without operation_id: how many calls to list, 1-${MAX_LISTED} (default ${DEFAULT_LISTED})`),
+  })
+  .refine((a) => a.operation_id === undefined || a.limit === undefined, "limit is for the list: leave out limit or operation_id");
 
 export const AUDIT_DEFS: ToolDef[] = [
   {
@@ -32,5 +41,19 @@ export const AUDIT_DEFS: ToolDef[] = [
     schema: auditArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (tools, args) => tools.call((ctx, a: z.infer<typeof auditArgs>) => auditCatalog(ctx, a), args as z.infer<typeof auditArgs>),
+  },
+  {
+    name: "lr_get_write_status",
+    title: "What an interrupted batch got done",
+    description:
+      "How the latest calls that wrote to photos named by uuid went, also after a timeout, a lost connection or a restarted client. Without arguments the latest calls, newest first, each with `tool`, " +
+      "`state` (running, finished, stopped by an `error`, or interrupted: it was cut off) and `counts`. With operation_id its photos: `done` (Lightroom answered every command without an error), `failed` with the code, " +
+      "`check` with `why` (in doubt), `not_started`, and `no_write` (the call had nothing to write for it). To go on with a stopped or interrupted call: look at each photo under `check` first " +
+      "(lr_get_metadata, lr_list_snapshots, lr_get_preview), then, once the user agrees, call the same `tool` with the same `args` but only the `not_started` photos, and those of `check` that turn out unwritten. " +
+      "Never repeat the whole call: turning, copies and exports would be done twice. Edit sessions (lr_step), imports and keyword or collection changes without uuids are not listed. The last " +
+      "calls are kept on this computer. Works while another call runs. Changes nothing. Not yet tried in Lightroom.",
+    schema: statusArgs,
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    run: (tools, args) => tools.call(getWriteStatus, args as z.infer<typeof statusArgs>),
   },
 ];

@@ -3,7 +3,7 @@
 LrC-AVG started as a fork of [Automaat/lightroom-mcp](https://github.com/Automaat/lightroom-mcp) (MIT, Marcin Skalski) and is meant as a **complement** to it: the same reach into the Lightroom Classic catalog under `lr_*` names, plus a guarded, measured edit loop that upstream does not have (epic #207, decision D7: keep the `lr_*` names, offer no upstream aliases, and publish this table [stated: Jim, 2026-10-28, "Go with recommendations" on D6 and D7]).
 
 - Upstream compared: `Automaat/lightroom-mcp@c1cda03` (v0.32.0, 2026-12-22), **110 tools** [handle: `docs/parity/upstream-tools-c1cda03.txt`, extracted from upstream `server/src/tool-contracts.ts`].
-- LrC-AVG: engine 1.10.0 with issue #309 groups 1 and 2, **81 tools** [handle: `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/mcp-v1-client.test.ts` pins the count].
+- LrC-AVG: engine 1.10.0 with issue #309 groups 1 and 2 and the culling tools of group 3, **83 tools** [handle: `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/mcp-v1-client.test.ts` pins the count].
 - **Profiles** (decision D6, issue #165): every `lr_*` tool on this page is in the `full` profile, the default. The `edit` profile (`LRC_AVG_TOOLS=edit`) has only the edit loop: `lr_help`, `lr_get_active_photo_context`, `lr_get_preview`, `lr_list_intents`, `lr_save_intent`, `lr_begin_session`, `lr_step`, `lr_set_regions`, `lr_approve_pass`, `lr_select_variant`, `lr_end_session`, `lr_crop` and the four mask tools. A row below whose LrC-AVG tool is not in that list needs `full` [handle: `EDIT_TOOLS` in `engine/src/mcp/profiles.ts`; README "Tool profiles"].
 - Kept current by `engine/tests/parity-map.test.ts`: it fails when a pinned upstream name has no row below, when a row names an `lr_` tool the server does not register, or when a registered tool is not named anywhere on this page. How to renew the pin: [`UPSTREAM_SYNC.md`](UPSTREAM_SYNC.md).
 
@@ -29,7 +29,7 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 |---|---|---|---|
 | `suggest_photo_metadata` | none | not planned | Upstream's local AI group: needs a local CLIP model run by a Python worker (rule 01) |
 | `apply_photo_suggestions` | none | not planned | Upstream's local AI group: needs a local CLIP model run by a Python worker (rule 01) |
-| `suggest_corrections` | none | planned #309 | No dust, horizon or vertical-line overlay; a straighten angle from the horizon alone is #272 |
+| `suggest_corrections` | `lr_suggest_corrections` | have | Dust, horizon and two verticals marked on one exact export; `lr_crop`'s box and angle and `lr_set_upright_guides`' guides ready to pass on. In Lightroom [unverified] (#309); straightening from the horizon without asking is #272 |
 | `update_visual_index` | none | not planned | Upstream's local AI group: needs a local CLIP model run by a Python worker (rule 01) |
 | `search_immich` | none | planned #309 | Sends a query to the user's Immich server, which conflicts with our no-network-egress rule (PRD NFR-4): porting it is Jim's call |
 | `search_visual_index` | none | not planned | Upstream's local AI group: needs a local CLIP model run by a Python worker (rule 01) |
@@ -42,9 +42,9 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `remove_smart_previews` | `lr_smart_previews` | have | `action: "remove"`, `confirm: true`; refused when the original is offline (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
 | `rotate_photos` | `lr_rotate_photos` | have | A quarter turn left or right, the orientation read before and after (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
 | `get_photo_preview` | `lr_get_preview` | ours+ | Exact export with metrics and region crops; `quality: "fast"` for Lightroom's cached preview (#216) |
-| `get_photo_previews` | `lr_get_contact_sheet`, `lr_get_preview` | planned #309 | A grid of up to 16; separate images are one call each; no save to a folder |
-| `get_culling_board` | `lr_get_contact_sheet` | planned #309 | Numbered grid with metrics, up to 16 (upstream 20); no suggested-keeper marks |
-| `find_duplicate_groups` | none | planned #309 | No hashing or grouping; the cull prompt judges bursts by eye |
+| `get_photo_previews` | `lr_get_contact_sheet`, `lr_get_preview` | planned #309 | A grid of up to 20; separate images are one call each; no save to a folder |
+| `get_culling_board` | `lr_get_contact_sheet` | have | Numbered grid with metrics, up to 20; `keepers` are marked KEEP (#309) |
+| `find_duplicate_groups` | `lr_find_duplicates` | have | 2-100 photos, picture hash and capture time, ranked by sharpness and clipping; no continuation token, the same call goes on; no face or eye detection (upstream's `local_focus` needs its AI model). In Lightroom [unverified] (#309) |
 | `get_photo_stats` | `lr_get_photo_stats`, `lr_get_metrics` | ours+ | 1-20 photos, sharpness included (#216) |
 | `set_gps` | `lr_set_gps` | have | |
 | `set_location` | `lr_set_iptc` | have | Sublocation, city, state, country, ISO country code (#218) |
@@ -138,13 +138,13 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `edit_mask_point_colors` | `lr_edit_mask` | have | `point_colors` add, update, delete or clear, through `LrDevelopController` on the photo open in Develop (#217; the mask-table route did not show in Lightroom); a swatch added in Lightroom 15.6 [handle: `reports/phase11/MASK-CONTROLLER.md`] |
 | `combine_mask` | `lr_edit_mask` | have | `combine` add, subtract, intersect, in the forms checked in Lightroom |
 
-Count: 81 `have`, 11 `ours+`, 14 `planned` (all #309), 4 `not planned` [handle: `engine/tests/parity-map.test.ts` pins these counts].
+Count: 84 `have`, 11 `ours+`, 11 `planned` (all #309), 4 `not planned` [handle: `engine/tests/parity-map.test.ts` pins these counts].
 
 ## LrC-AVG tools with no upstream counterpart
 
 The edit loop and its records: `lr_help`, `lr_begin_session`, `lr_step`, `lr_probe`, `lr_set_regions`, `lr_select_variant`, `lr_approve_pass`, `lr_end_session`, `lr_get_session_log`. The look library: `lr_list_intents`, `lr_get_intent`, `lr_save_intent`, `lr_delete_intent`. Upstream's nearest is a prompt-level skill with no pass cap, guardrails or session state [handle: `docs/reports/phase10/AUTOMAAT_COMPARE_2026-10-26.md` section 6.1].
 
-Looking through a shoot: `lr_get_contact_sheet`, up to 16 photos by uuid in one numbered grid image with each cell's metrics (issues #111, #112), which the MCP prompts `lrc-avg-cull`, `lrc-avg-keyword` and `lrc-avg-batch` chain with the catalog tools [handle: `engine/src/mcp/tools-sheet.ts`, `engine/src/mcp/prompts-shoot.ts`].
+Looking through a shoot: `lr_get_contact_sheet`, up to 20 photos by uuid in one numbered grid image with each cell's metrics (issues #111, #112), which the MCP prompts `lrc-avg-cull`, `lrc-avg-keyword` and `lrc-avg-batch` chain with the catalog tools [handle: `engine/src/mcp/tools-sheet.ts`, `engine/src/mcp/prompts-shoot.ts`].
 
 ## Using both servers
 

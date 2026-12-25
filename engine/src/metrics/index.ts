@@ -11,3 +11,6 @@ export { sampleColor } from "./pixel.js";
 export { LUMA_WEIGHTS, SHARPNESS_LONG_EDGE } from "./sharpness.js";
 export { boxProblem, boxToRect } from "./regions.js";
 export type { PixelRect, Region, RegionBox } from "./regions.js";
+export { dHash, hashDistance } from "./dhash.js";
+export { findCorrections } from "./correction-features.js";
+export type { Corrections, Line } from "./correction-features.js";

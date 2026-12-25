@@ -7,6 +7,7 @@
 // [handle: docs\reports\phase11\METRICS-PARITY.md, Numbers, "Fast preview caught up after the write"].
 
 import { NO_STACK_WRITE } from "../library/index.js";
+import { MAX_SHEET_CELLS } from "../preview/index.js";
 
 export const CULL_PROMPT = "lrc-avg-cull";
 export const KEYWORD_PROMPT = "lrc-avg-keyword";
@@ -38,7 +39,7 @@ export const SHOOT_PROMPTS = [
 const PROFILE_NOTE =
   "These steps need LrC-AVG's full tool profile. If a tool named here is missing, the server runs with LRC_AVG_TOOLS=edit: ask me to remove that setting from the client's lrc-avg entry and restart the client.";
 const SHEETS =
-  "Look through the photos with lr_get_contact_sheet, 16 uuids at a time in capture order; when a result has `not_yet`, call again with those uuids before the next 16. " +
+  `Look through the photos with lr_get_contact_sheet, ${MAX_SHEET_CELLS} uuids at a time in capture order; when a result has \`not_yet\`, call again with those uuids before the next ${MAX_SHEET_CELLS}. ` +
   "The number on a cell is the `n` of its entry in `cells` (a photo that failed is in `failed` and leaves a gap in the numbers); take the uuid from that entry. For a doubtful frame, call lr_get_preview with its uuid and a region.";
 const WAIT = "Write nothing until I answer yes to the table. Group the writes by value, at most 100 uuids a call.";
 
@@ -53,7 +54,7 @@ export function shootPromptText(name: string, request: string | undefined): stri
       PROFILE_NOTE,
       "1. lr_get_selected_photos with limit 500 for the uuids and capture times.",
       `2. ${SHEETS}`,
-      "3. Judge focus, eyes, exposure and bursts from the images and each cell's metrics; keep one pick per burst unless I said otherwise.",
+      "3. Judge focus, eyes, exposure and bursts from the images and each cell's metrics; keep one pick per burst unless I said otherwise. lr_find_duplicates groups a burst's frames and suggests the sharpest: check it on the sheet.",
       "4. lr_get_metadata on the photos for their current flags.",
       `5. Show a table (photo, current flag, proposed flag, why) and the counts ("N photos: K picks, R rejects"). ${WAIT}`,
       "6. lr_set_flag per flag value, then lr_set_ai_metadata with the reason for each photo.",

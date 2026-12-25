@@ -54,6 +54,8 @@ export const METADATA_RESULTS = {
   get_metadata: z.looseObject({
     // Issue #309: seconds since 2001-01-01 GMT, and the open catalog; an older plugin sends neither.
     last_edit: z.number().optional(),
+    // Issue #309 group 3: the capture time in the same seconds, false for none; an older plugin sends neither.
+    capture_seconds: z.union([z.number(), z.literal(false)]).optional(),
     catalog_path: z.string().optional(),
     label: z.string().optional(),
     rating: z.number().optional(),

@@ -7,7 +7,7 @@ import type { FakePlugin, FakeReply } from "./fake-plugin.js";
 import type { SimLibrary, SimLibraryPhoto } from "./lightroom-sim-library.js";
 
 type Stack = { position: number; count: number; collapsed: boolean; top_uuid: string };
-export type SimPhotoMetadata = { folder?: string; flag?: number; title?: string; caption?: string; headline?: string; stack?: Stack };
+export type SimPhotoMetadata = { folder?: string; flag?: number; title?: string; caption?: string; headline?: string; stack?: Stack; capture_seconds?: number };
 
 const TEXT = ["title", "caption", "headline"] as const;
 const ok = (payload: unknown): FakeReply => ({ ok: true, payload });
@@ -62,6 +62,7 @@ export class SimMetadata {
       filename: photo.filename,
       ...this.texts(photo),
       flag: photo.flag ?? 0,
+      capture_seconds: photo.capture_seconds ?? false,
       ...(this.keywordsError ? { errors: [`keywords: ${this.keywordsError}`] } : { keywords: [...photo.keywords] }),
       gps: photo.gps ?? false,
       stack: photo.stack ?? false,

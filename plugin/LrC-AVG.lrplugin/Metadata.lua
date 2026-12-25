@@ -39,6 +39,8 @@
 -- Issue #309: get_metadata adds last_edit, getRawMetadata("lastEditTime"), "seconds since midnight GMT January 1, 2001"
 -- [handle: LrPhoto.html getRawMetadata], and catalog_path; with `expect_catalog`, another catalog open is refused with
 -- wrong_catalog before the photo is looked up.
+-- Issue #309 group 3: capture_seconds, getRawMetadata("dateTimeOriginal"), counted the same way [handle: LrPhoto.html
+-- getRawMetadata], false for none; capture_time is text in the user's own date format. A photo without one is [unverified].
 
 local LrApplication = import 'LrApplication'
 local LrTasks = import 'LrTasks'
@@ -207,6 +209,7 @@ local function partsOneByOne(catalog, photo)
     end
     parts.path = readIn(catalog, function() return photo:getRawMetadata("path") end)
     parts.last_edit = readIn(catalog, function() return photo:getRawMetadata("lastEditTime") end)
+    take("capture_seconds", "dateTimeOriginal", readIn(catalog, function() return photo:getRawMetadata("dateTimeOriginal") or false end))
     take("text", "title, caption, headline", textOf(catalog, photo))
     take("flag", "pickStatus", flagOf(catalog, photo))
     take("label", "colorNameForLabel", labelOf(catalog, photo))
@@ -228,14 +231,14 @@ local STACK_KEYS = { "isInStackInFolder", "topOfStackInFolderContainingPhoto", "
 local function partsBatched(catalog, photo)
     local formattedKeys = { unpack(Metadata.TEXT_FIELDS) }
     if accessible() then for _, key in ipairs(Metadata.ACCESSIBILITY) do formattedKeys[#formattedKeys + 1] = key end end
-    local rawKeys = { "path", "lastEditTime", "pickStatus", "colorNameForLabel", "keywords", "gps", unpack(STACK_KEYS) }
+    local rawKeys = { "path", "lastEditTime", "dateTimeOriginal", "pickStatus", "colorNameForLabel", "keywords", "gps", unpack(STACK_KEYS) }
     local ok, raw, formatted = LrTasks.pcall(function()
         return (catalog:batchGetRawMetadata({ photo }, rawKeys) or {})[photo] or {},
             (catalog:batchGetFormattedMetadata({ photo }, formattedKeys) or {})[photo] or {}
     end)
     if not ok then return nil, tostring(raw) end
     if raw.path == nil then return nil, "no batch row with a path" end
-    local parts, errors = { path = raw.path, last_edit = raw.lastEditTime, text = {}, flag = raw.pickStatus or 0, label = Photos.labelName(raw.colorNameForLabel),
+    local parts, errors = { path = raw.path, last_edit = raw.lastEditTime, capture_seconds = raw.dateTimeOriginal or false, text = {}, flag = raw.pickStatus or 0, label = Photos.labelName(raw.colorNameForLabel),
         gps = Photos.position(raw.gps) or false, stack = false }, {}
     for _, key in ipairs(formattedKeys) do parts.text[key] = formatted[key] or "" end
     local keywords, keywordsErr = KeywordTree.listed(raw.keywords)
@@ -269,6 +272,7 @@ function Metadata.getMetadata(payload)
         parts, errors = partsOneByOne(catalog, photo)
     end
     out.path, out.last_edit, out.catalog_path = parts.path, parts.last_edit, catalogPath
+    out.capture_seconds = parts.capture_seconds
     for key, v in pairs(parts.text or {}) do out[key] = v end
     out.flag, out.label, out.keywords, out.gps, out.stack = parts.flag, parts.label, parts.keywords, parts.gps, parts.stack
     if #errors > 0 then out.errors = errors end

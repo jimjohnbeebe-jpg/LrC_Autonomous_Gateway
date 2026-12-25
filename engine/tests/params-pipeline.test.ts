@@ -39,7 +39,7 @@ describe("params: the pipeline", () => {
     expect(() => map.fromSdk({ ...jpg, Temperature: 5000 })).toThrow(/Temperature present, IncrementalTemperature present, CameraProfile "Embedded"/);
   });
 
-  it("reads a raw never edited as raw, without a white balance number (issue #309, DEVELOP-309.md run 1)", () => {
+  it("reads a raw Lightroom gives no temperature for as raw (just imported, or reset) (issue #309, DEVELOP-309.md run 1)", () => {
     const fresh = Object.fromEntries(Object.entries(nef).filter(([k]) => k !== "Temperature" && k !== "Tint"));
     expect(pipelineOf({ ...fresh, CameraProfile: "Adobe Standard" }).pipeline).toBe("raw");
     const view = map.fromSdk(fresh);

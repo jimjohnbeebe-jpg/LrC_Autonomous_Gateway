@@ -66,7 +66,7 @@ export function planStep(requested: Readonly<Record<string, unknown>>, current: 
       const why = name.startsWith("bw.")
         ? "the B&W mixer is there only on a black-and-white photo: set a monochrome camera_profile in an earlier step"
         : CUSTOM_WHITE_BALANCE_PARAMS.includes(name)
-          ? "Lightroom reports no white balance number for a raw photo never edited, or after a preset without one: end the session, set both with lr_set_develop_settings (e.g. Temperature 5200, Tint 10), then begin again"
+          ? "Lightroom reports no white balance number at times, for a raw just imported or after a reset or preset: end the session, set both with lr_set_develop_settings (e.g. Temperature 5200, Tint 10), then begin again"
           : "e.g. a monochrome profile drops the colour sliders";
       plan.refused.push({ name, by: "slider", reason: `${name} is not available on this photo now (${why})` });
       continue;

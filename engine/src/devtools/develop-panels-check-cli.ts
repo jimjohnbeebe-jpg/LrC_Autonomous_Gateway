@@ -4,7 +4,9 @@
 // the engine's instance lock). It imports copies of two fixtures NEFs and a chart it draws, from a folder of its own
 // under %TEMP%\LrC-AVG\develop-panels-check\, makes one virtual copy, asks Jim to paint two spots, runs the steps,
 // removes its photos from the catalog and deletes the folder. Results and renders stay in run-<time>\ there.
-// -- --skip upright,ranges leaves out groups that an earlier run already passed.
+// -- --skip upright,ranges leaves out groups that an earlier run already passed. --build <commit> is required: another
+// build in this folder is refused before anything is sent. --probe (`npm run develop-panels:probe`) runs
+// develop-panels-probe.ts's steps in place of the check's, without a question.
 
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -17,6 +19,7 @@ import { loadDefaultParamMap } from "../params/index.js";
 import { PreviewService } from "../preview/index.js";
 import { chart } from "./develop-panels-chart.js";
 import { runSteps, skipped, type Check, type Photos } from "./develop-panels-check.js";
+import { requireBuild, runProbe } from "./develop-panels-probe.js";
 import { call, verdict } from "./library-check.js";
 import { ask } from "./mask-carry-probe.js";
 import { describeError } from "./phase1-check.js";
@@ -65,7 +68,10 @@ async function putBack(tools: Tools, uuids: string[]): Promise<{ ok: boolean; an
 }
 
 async function main(say: (l: string) => void): Promise<number> {
-  const skip = skipped(process.argv.slice(2));
+  const argv = process.argv.slice(2);
+  const [build, skip, probe] = [requireBuild(argv), skipped(argv), argv.includes("--probe")];
+  const title = probe ? "Develop panels probe" : "Develop panels check";
+  say(`${title}, build ${build.slice(0, 7)}`);
   const dev = devOverrides();
   const map = loadDefaultParamMap();
   const client = new BridgeClient({ engineVersion: ENGINE_VERSION, log: (m) => console.error(`  (${m})`), silenceAllowanceMs: () => SESSION_SILENCE_MS, ...dev.bridge });
@@ -73,7 +79,7 @@ async function main(say: (l: string) => void): Promise<number> {
   const previews = new PreviewService(client);
   const tools = new Tools({ client, map, previews, intents: new IntentLibrary({ map }), sessionLogDir: mkdtempSync(path.join(os.tmpdir(), "lrc-avg-develop-panels-check-")), engineVersion: ENGINE_VERSION, ensureBridge: (waitMs) => gate.ready(waitMs), hud: false });
   mkdirSync(OUT_DIR, { recursive: true });
-  const r: Record<string, unknown> = { check: "develop-panels-check", started: stamp, node: process.version, engine_version: ENGINE_VERSION, skipped: skip };
+  const r: Record<string, unknown> = { check: probe ? "develop-panels-probe" : "develop-panels-check", build, started: stamp, node: process.version, engine_version: ENGINE_VERSION, skipped: skip };
   const uuids: string[] = [];
   const steps: Check["steps"] = [];
   const answers: string[] = [];
@@ -90,11 +96,11 @@ async function main(say: (l: string) => void): Promise<number> {
     connected = true;
     const hello = client.hello();
     Object.assign(r, { plugin_version: hello?.plugin_version, lrc_version: hello?.lrc_version });
-    say("Importing three photos: do not click in Lightroom until the question comes.");
+    say(`Importing three photos: do not click in Lightroom until ${probe ? "this window says WORKED or FAILED" : "the question comes"}.`);
     const photos = await makePhotos(tools, uuids);
     // An older plugin does not know list_spots; anything else it answers is the steps' business.
     if ((await call(tools, "lr_spots", { uuid: photos.rocks, action: "list" }))["code"] === "FEATURE_UNAVAILABLE") throw new Error(NEW_TOOLS);
-    await runSteps({
+    const c: Check = {
       tools, photos, outDir: OUT_DIR, render, say, steps, answers,
       select: (uuid) => client.request("select_photo", { uuid, in_develop: true }, { timeoutMs: 60_000 }),
       ask: async (q) => {
@@ -102,7 +108,9 @@ async function main(say: (l: string) => void): Promise<number> {
         say("Thank you. The rest runs by itself: do not click in Lightroom until this window says WORKED or FAILED.");
         return a;
       },
-    }, skip);
+    };
+    if (probe) Object.assign(r, await runProbe(c));
+    else await runSteps(c, skip);
   } catch (err) {
     r["errors"] = [describeError(err)];
     say(`Stopped: ${describeError(err)}`);
@@ -115,6 +123,7 @@ async function main(say: (l: string) => void): Promise<number> {
   }
   const v = verdict(steps, answers, back.ok);
   if (skip.length > 0) v.lines.push(`left out, asked with --skip: ${skip.join(", ")}`);
+  for (const s of (r["not_run"] as string[] | undefined) ?? []) v.lines.push(`--  ${s}: not run`);
   const worked = v.worked && r["errors"] === undefined;
   Object.assign(r, { steps, answers, put_back: back, lines: v.lines, headline: worked ? "WORKED" : "FAILED" });
   const file = path.join(OUT_DIR, "develop_panels_check.json");
@@ -122,7 +131,7 @@ async function main(say: (l: string) => void): Promise<number> {
   say("");
   for (const line of v.lines) say(`  ${line}`);
   say("");
-  say(`Develop panels check: ${worked ? "WORKED" : "FAILED"}`);
+  say(`${title}: ${worked ? "WORKED" : "FAILED"}`);
   say(`put back: ${back.ok || !connected ? "YES" : "NO"}`);
   if (connected && !back.ok) say(`  Photos whose names start with AVG${run} may still be in the catalog: select them in the Library grid, Photo > Remove Photos..., Remove from Lightroom.`);
   say(`Results saved automatically: ${redactHome(file, os.homedir())}`);
@@ -132,6 +141,10 @@ async function main(say: (l: string) => void): Promise<number> {
 
 // exitCode, not process.exit(): exiting at once can cut off the last lines of output on Windows
 // [inference from a Phase 1 dry run on 2026-09-26; phase1-check-cli.ts].
-main((line) => console.log(line)).then((code) => {
-  process.exitCode = code;
-});
+main((line) => console.log(line)).then(
+  (code) => { process.exitCode = code; },
+  (err: unknown) => {
+    console.error(describeError(err)); // a wrong build or --skip name: nothing was sent
+    process.exitCode = 1;
+  },
+);

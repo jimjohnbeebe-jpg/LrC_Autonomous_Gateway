@@ -1,7 +1,7 @@
 ---
 report: DEVELOP-309
 phase: "11"
-status: template  # run 1 FAILED (recorded below); run 2 is still to do
+status: template  # runs 1 and 2 FAILED (recorded below); the probe comes next, then run 3
 authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, 2026-12-24. Jim: runs it (Observed)."
 date: 2026-12-24
 ---
@@ -45,12 +45,18 @@ What it does, in order:
 
 ## Steps for Jim
 
+**The probe comes first** (Jim, 2026-12-24, after run 2: "You have the go to build the probe"). `npm run develop-panels:probe` (`engine\src\devtools\develop-panels-probe.ts`) tries what the full check takes for granted, on raws just imported, and asks nothing: a fresh raw is read; Lightroom takes an edit on it and the snapshot takes it back; the photo opens in Develop; an edit session; Lens Blur; Point Color; the ranges of a raw; one Sky mask on two photos; a Water mask where there is none. Each step prints what is expected and what another result would mean. After a failure in one of the first three it stops, since the rest depends on them. The full check is not run until the probe has worked, and its steps are then changed only by what the probe saw.
+
+Both commands need `--build <commit>` and refuse any other build, or changed files, before anything is sent to Lightroom.
+
+The steps for the full check:
+
 1. Quit Claude Desktop (tray icon > Quit). Use a separate PowerShell 7 window, not the terminal inside Claude.
 2. In Lightroom Classic: File > Open Catalog, `D:\LrC-AVG-Checks-16\LrC-AVG-Checks-16.lrcat`. Lightroom restarts, which also loads the new plugin: no Reload Plug-in is needed.
 3. In PowerShell:
    ```powershell
    Set-Location D:\Developer\LrC_Autonomous_Gateway
-   npm run develop-panels:check -- --skip upright
+   npm run develop-panels:check -- --skip upright --build <commit>
    ```
 4. Do not click in Lightroom until the question comes. Do what it says (two clicks with the Heal tool), then type y and press Enter.
 5. Leave Lightroom alone until the window says "Develop panels check: WORKED" (or FAILED).
@@ -74,13 +80,23 @@ Lightroom 16.1, plugin and engine 1.10.0, combined build `2e0944d`. 11 of 16 lin
 
 **Failed, three causes:**
 
-1. **A raw never edited was refused: a product bug.** Both NEFs had `WhiteBalance` "As Shot", `CameraProfile` "Adobe Standard" and no `Temperature` or `Tint`, so the engine answered PIPELINE_UNKNOWN: Lens Blur (3 lines), Point Color, the ranges, both mask batches and the summary/export line. They still had none about 85 s after the import, after exports and an AI update in Develop. The shared settings map refused them, so `lr_begin_session`, `lr_sync_series` and the other edit tools would refuse such a photo too [handle: `engine\tests\never-edited-raw.test.ts`, which fails without the fix]. Fixed in `engine\src\params\pipeline.ts`: neither temperature key and a profile other than "Embedded" is raw. Temperature then counts as absent: `lr_step` refuses a relative change to it and names the way to set one.
+1. **A raw without a temperature was refused: a product bug.** Both NEFs had `WhiteBalance` "As Shot", `CameraProfile` "Adobe Standard" and no `Temperature` or `Tint`, so the engine answered PIPELINE_UNKNOWN: Lens Blur (3 lines), Point Color, the ranges, both mask batches and the summary/export line. They still had none about 85 s after the import, after exports and an AI update in Develop. The shared settings map refused them, so `lr_begin_session`, `lr_sync_series` and the other edit tools would refuse such a photo too [handle: `engine\tests\never-edited-raw.test.ts`, which fails without the fix]. Fixed in `engine\src\params\pipeline.ts`: neither temperature key and a profile other than "Embedded" is raw. Temperature then counts as absent: `lr_step` refuses a relative change to it and names the way to set one.
 2. **The check could not select its photos.** `select_photo` selects within the source Lightroom shows, and the imported photos were not in it ("active photo nil, 0 selected"): spots and the mask part stopped. The Develop tools worked because they go through the photo's own folder. Fixed for the check: `select_photo` with `in_develop` does the same and leaves the photo open in Develop.
 3. **`lr_update_ai_settings` answered "sent"**, which is right for a photo without an AI mask: none had been made, because of cause 1. The tool is unchanged.
 
 **Changed for run 2 besides:** the mask part runs on the hills, with the guardrails open: simulated on run 1's render of the rocks, the -3 EV mask clips 12 % of the pixels, and the session's limit is 1 % [handle: `run-2026-12-25T00-39-20-957Z\sky-after-1.jpg`, measured with sharp, 2026-12-24]. A mask batch that runs out of time is called again for the photos left. Run 2 also records whether Lightroom adds the temperature with the first edit (`never_edited`, `edited`).
 
-### Run 2
+**Corrected after run 2, from outside sources.** The missing temperature is a known Adobe bug, reported since Lightroom 12.2: `getDevelopSettings()` leaves out `Temperature` and `Tint`, or gives -999999, for photos it has not worked out again, after an import, a Reset or a preset. An edit is reported to bring them back [community: https://community.adobe.com/bug-reports-674/p-sdk-photo-getdevelopsettings-sometimes-returns-nil-for-temperature-and-tint-664106, https://community.adobe.com/bug-reports-674/p-photo-getdevelopsettings-does-not-always-return-all-valid-values-664177]. So "never edited" was too narrow: an edited photo can be in this state too. Upstream has no issue about it (searched 2026-12-24). Upstream did meet cause 2, and selects through the photo's own folder as we now do [upstream claim: https://github.com/Automaat/lightroom-mcp/issues/462, https://github.com/Automaat/lightroom-mcp/pull/506].
+
+### Run 2, 2026-12-24 16:55 local: FAILED, the same build as run 1
+
+The main checkout was still on `2e0944d`; the fixes above were not in it, and nothing in the check said so. Every line is the same as in run 1 but for the photos' ids, put back YES [handle: `%TEMP%\LrC-AVG\develop-panels-check\run-2026-12-25T00-55-29-096Z\develop_panels_check.json`, compared with run 1's `lines`]. It says nothing about the fixes. The guided Upright steps worked a second time.
+
+The method was at fault, not only the code: the simulator starts from a raw that has a temperature, so no test could show cause 1, and the full check was the first contact with Lightroom for what all its steps rest on. Hence the probe, the build guard, and Lightroom's own settings of a raw just imported as test data (`engine\tests\fixtures\fresh-raw-nef.json`).
+
+### Probe
+
+### Run 3
 
 ## Numbers
 

@@ -65,6 +65,12 @@ local function accessible()
     return Needs.release("Accessibility text", 13, 2)
 end
 
+-- The alt text's key, or nil on a Lightroom without it (Audit.lua).
+function Metadata.altTextKey()
+    if accessible() then return Metadata.ACCESSIBILITY[1] end
+    return nil
+end
+
 local function fail(code, message, recoverable)
     return nil, { code = code, message = message, recoverable = recoverable == true }
 end

@@ -3,7 +3,7 @@
 LrC-AVG started as a fork of [Automaat/lightroom-mcp](https://github.com/Automaat/lightroom-mcp) (MIT, Marcin Skalski) and is meant as a **complement** to it: the same reach into the Lightroom Classic catalog under `lr_*` names, plus a guarded, measured edit loop that upstream does not have (epic #207, decision D7: keep the `lr_*` names, offer no upstream aliases, and publish this table [stated: Jim, 2026-10-28, "Go with recommendations" on D6 and D7]).
 
 - Upstream compared: `Automaat/lightroom-mcp@c1cda03` (v0.32.0, 2026-12-22), **110 tools** [handle: `docs/parity/upstream-tools-c1cda03.txt`, extracted from upstream `server/src/tool-contracts.ts`].
-- LrC-AVG: engine 1.10.0 with issue #309 groups 1, 2 and 3, **86 tools** [handle: `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/mcp-v1-client.test.ts` pins the count].
+- LrC-AVG: engine 1.10.0 with issue #309 groups 1, 2 and 3 and the catalog audit of group 4, **87 tools** [handle: `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/mcp-v1-client.test.ts` pins the count].
 - **Profiles** (decision D6, issue #165): every `lr_*` tool on this page is in the `full` profile, the default. The `edit` profile (`LRC_AVG_TOOLS=edit`) has only the edit loop: `lr_help`, `lr_get_active_photo_context`, `lr_get_preview`, `lr_list_intents`, `lr_save_intent`, `lr_begin_session`, `lr_step`, `lr_set_regions`, `lr_approve_pass`, `lr_select_variant`, `lr_end_session`, `lr_crop` and the four mask tools. A row below whose LrC-AVG tool is not in that list needs `full` [handle: `EDIT_TOOLS` in `engine/src/mcp/profiles.ts`; README "Tool profiles"].
 - Kept current by `engine/tests/parity-map.test.ts`: it fails when a pinned upstream name has no row below, when a row names an `lr_` tool the server does not register, or when a registered tool is not named anywhere on this page. How to renew the pin: [`UPSTREAM_SYNC.md`](UPSTREAM_SYNC.md).
 
@@ -19,7 +19,7 @@ Checked in Lightroom, each group on one PC: the catalog, Develop, preset and sta
 | `ours+` | Ours reaches it and adds something (snapshot first, measurements, guardrails, before/after) |
 | `planned #nnn` | Not there yet, or only in part; the GitHub issue that plans it |
 | `decision Dn` | Waits for Jim's decision Dn in epic #207; not decided here |
-| `not planned` | Left out: upstream's local AI group, whose setup uses Python (rule 01) [stated: Jim, 2026-12-23, "Go with your recommendations"] |
+| `not planned` | Left out: upstream's local AI group, whose setup uses Python (rule 01) [stated: Jim, 2026-12-23, "Go with your recommendations"]; the Immich search, which needs the network [stated: Jim, 2026-12-25, decision D1, "Not planned"] |
 
 Every `lr_*` write tool runs only when no edit session is open, and returns the earlier values or names the snapshot that undoes it [handle: `whenIdle` in `engine/src/session/manager.ts`; the builders' notes of #214-#218 in each child issue]. The mask tools are the exception the other way round: ours work inside an edit session (`session_id`), upstream's on any photo [handle: `engine/src/mcp/defs-masks.ts:54`].
 
@@ -31,7 +31,7 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `apply_photo_suggestions` | none | not planned | Upstream's local AI group: needs a local CLIP model run by a Python worker (rule 01) |
 | `suggest_corrections` | `lr_suggest_corrections` | have | Dust, horizon and two verticals marked on one exact export; `lr_crop`'s box and angle and `lr_set_upright_guides`' guides ready to pass on (#309); straightening from the horizon without asking is #272 |
 | `update_visual_index` | none | not planned | Upstream's local AI group: needs a local CLIP model run by a Python worker (rule 01) |
-| `search_immich` | none | planned #309 | Sends a query to the user's Immich server, which conflicts with our no-network-egress rule (PRD NFR-4): porting it is Jim's call |
+| `search_immich` | none | not planned | Sends a query to the user's Immich server, which conflicts with our no-network-egress rule (PRD NFR-4) |
 | `search_visual_index` | none | not planned | Upstream's local AI group: needs a local CLIP model run by a Python worker (rule 01) |
 | `search_photos` | `lr_search_photos` | have | Camera, lens, ISO, focal length, flag, colour label, edited and file type filters added (#218) |
 | `get_selected_photos` | `lr_get_selected_photos` | have | |
@@ -53,7 +53,7 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `apply_metadata_preset` | `lr_apply_metadata_preset` | have | `confirm: true`; answers each photo's fields that changed, before and after (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
 | `set_ai_metadata` | `lr_set_ai_metadata` | have | |
 | `get_ai_metadata` | `lr_get_ai_metadata` | ours+ | Also the `avg_edit` stamp an accepted session writes (#218 row 9) |
-| `audit_catalog` | none | planned #309 | No catalog audit |
+| `audit_catalog` | `lr_audit_catalog` | have | The same eight checks, as counts first and then the photos of one check by uuid and file name; alt text and GPS only when asked for; virtual copies do not count as duplicate names (#309); in Lightroom [unverified] |
 | `get_catalog_info` | `lr_get_catalog_info` | have | Path, name, platform, versions, and which release-dependent features work here (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
 | `get_operation_status` | none | planned #309 | A slow call answers `pending` and the same call returns the result; no operation id or status query |
 | `list_folders` | `lr_list_folders` | have | |
@@ -138,7 +138,7 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `edit_mask_point_colors` | `lr_edit_mask` | have | `point_colors` add, update, delete or clear, through `LrDevelopController` on the photo open in Develop (#217; the mask-table route did not show in Lightroom); a swatch added in Lightroom 15.6 [handle: `reports/phase11/MASK-CONTROLLER.md`] |
 | `combine_mask` | `lr_edit_mask` | have | `combine` add, subtract, intersect, in the forms checked in Lightroom |
 
-Count: 91 `have`, 11 `ours+`, 4 `planned` (all #309), 4 `not planned` [handle: `engine/tests/parity-map.test.ts` pins these counts].
+Count: 92 `have`, 11 `ours+`, 2 `planned` (both #309), 5 `not planned` [handle: `engine/tests/parity-map.test.ts` pins these counts].
 
 ## LrC-AVG tools with no upstream counterpart
 

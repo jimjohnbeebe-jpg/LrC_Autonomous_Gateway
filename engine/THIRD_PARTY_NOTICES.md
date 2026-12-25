@@ -120,6 +120,14 @@ Rewritten, not copied; same MIT licence and copyright as below.
 | `HandlerCompareEdits.lua`, `server/src/comparison.ts`, `server/src/reference-jpeg.ts` at `c1cda03` | Variants on temporary virtual copies removed again, a photo with AI masks refused, a local reference JPEG | `src/mcp/tools-compare-edits.ts`, `src/mcp/compare-copies.ts`, `src/preview/reference.ts` |
 | `BatchReview.lua`, `server/src/batch-review.ts` at `c1cda03` | A dry run per photo, and an approval bound to it and good once | `src/mcp/tools-develop-review.ts` |
 
+### Issue #309 group 4, from upstream at `c1cda03` (v0.32.0)
+
+Rewritten, not copied; same MIT licence and copyright as below.
+
+| Upstream file | What was taken | Files here |
+|---|---|---|
+| `HandlerAudit.lua` at `c1cda03` | The eight checks; paging with a kept scan and a time limit; saying which checks could not run | `src/library/audit.ts`, `src/mcp/tools-audit.ts`; plugin `Audit.lua` |
+
 ### Issue #297, from an upstream PR after the snapshot
 
 Rewritten, not copied; same MIT licence and copyright as below.

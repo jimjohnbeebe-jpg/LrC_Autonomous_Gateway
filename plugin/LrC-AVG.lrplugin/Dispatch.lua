@@ -10,6 +10,7 @@
 
 local LrTasks = import 'LrTasks'
 
+local Audit = require 'Audit'
 local Catalog = require 'Catalog'
 local CatalogInfo = require 'CatalogInfo'
 local CollectionEdit = require 'CollectionEdit'
@@ -126,6 +127,7 @@ function Dispatch.handlers(hello)
         smart_preview = SmartPreviews.run,
         get_catalog_info = CatalogInfo.get,
         get_publish_status = Publish.status,
+        audit_photos = Audit.photos,
     }
     return HANDLERS
 end

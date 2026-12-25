@@ -125,6 +125,8 @@ describe("mcp server", () => {
       "lr_set_iptc",
       "lr_set_keywords",
       "lr_set_process_version",
+      "lr_get_develop_range",
+      "lr_update_ai_settings",
       "lr_set_rating",
       "lr_set_regions",
       "lr_step",
@@ -156,6 +158,7 @@ describe("mcp server", () => {
       "lr_edit_point_colors",
       "lr_set_lens_blur",
       "lr_spots",
+      "lr_set_upright_guides",
     ].sort());
     const sync = tools.find((t) => t.name === "lr_sync_series");
     expect(sync?.inputSchema.required).toEqual(["source", "targets", "adaptive_exposure"]);

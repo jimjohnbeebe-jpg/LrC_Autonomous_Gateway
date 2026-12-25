@@ -3843,6 +3843,68 @@
     }
   },
   {
+    "name": "lr_set_upright_guides",
+    "title": "Set Guided Upright guides",
+    "description": "Straighten converging or tilted lines with Lightroom's Guided Upright (Transform panel) on one photo named by uuid, from 2-4 guides read off its preview (lr_get_preview): two verticals fix leaning buildings, two horizontals a wall seen at an angle. Look at a new preview afterwards. Read the guides from a preview with Transform off: with it on, that preview is already warped and the result carries `warnings`, as it does when Lightroom's correction comes out as none. The new guides replace any the photo has, and Lightroom may set the Vertical, Horizontal and Rotate sliders to 0. `status`: set; unchanged (it already has these guides); not_taken when Lightroom did not take a setting or compute the correction (`not_taken` names it), and the photo was then put back from the snapshot (`reason` says if that failed); or failed. To turn it off: lr_set_develop_settings with {\"PerspectiveUpright\": 0}. Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after each. Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is older than this engine reads), with the `snapshot` taken just before, which puts it back; `undo` says how. Not while a session is open, and a photo a stopped session left open is refused.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string",
+          "minLength": 1,
+          "description": "the photo's uuid (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)"
+        },
+        "guides": {
+          "minItems": 2,
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "x1": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "y1": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "x2": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "y2": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "x1",
+              "y1",
+              "x2",
+              "y2"
+            ]
+          },
+          "description": "2-4 lines, each from (x1, y1) to (x2, y2) in 0-1 of the preview you see (the photo as cropped in Lightroom, upright), from its top-left corner, along an edge that should be exactly vertical or horizontal; long lines, far apart, work best"
+        }
+      },
+      "required": [
+        "uuid",
+        "guides"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "lr_undo_last_step",
     "title": "Undo Lightroom's last step",
     "description": "Undo exactly one step of Lightroom's own history (Edit > Undo). The history is Lightroom's, shared with the user and other plug-ins: this undoes whatever is last, which may not be an LrC-AVG change, and does not say what it was. Ask the user first and pass confirm: true. Refused while an edit session is open or one was left open (end it with lr_end_session; to undo a pass, use the session's own revert). Right after this engine's lr_set_develop_settings call, it instead puts that photo back from the write's \"AVG pre-set\" snapshot (`via`: \"snapshot\") and reads it back: `last_write` says whether that write is undone (`reverted`), and when it is not, which settings still differ. If the photo was edited after that write, nothing is undone (`changed_since` names the edits). Returns `undone` and, for Edit > Undo, `can_undo` (whether Lightroom has another step to undo).",
@@ -3857,6 +3919,63 @@
       },
       "required": [
         "confirm"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_get_develop_range",
+    "title": "Get slider ranges from Lightroom",
+    "description": "Read Lightroom's own minimum, maximum and value of a photo's Develop sliders (selected photo, or `uuid`), beside this engine's ranges: `ours` and `differ` mark where they are not the same, `unknown` names sliders Lightroom gave no value for (such as B&W sliders on a colour photo). Changes nothing; Lightroom shows the photo in Develop meanwhile, then its module and selection are put back. Not while a session is open. Not yet tried in Lightroom.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "description": "the photo's uuid; omitted, the selected photo",
+          "type": "string",
+          "minLength": 1
+        },
+        "params": {
+          "description": "slider names as lr_step takes them (exposure, temperature, hsl.orange.sat); omitted, every numeric one",
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_update_ai_settings",
+    "title": "Update AI masks",
+    "description": "Have Lightroom update the AI settings of photos named by uuid, as Develop's Update AI Settings does (such as after copying settings between photos). Each photo gets a snapshot first. Only AI masks can be checked. `status`: updated (a mask's data changed), unchanged (finished, the masks read as before), sent (no AI mask on the photo: Denoise, Remove and other AI edits are not seen), not_found (a mask found nothing to mask), failed (`reason`) or pending (still running when the time ran out: writes to that photo are refused while Lightroom's update runs or a mask has no result; call again later). Lightroom may show a dialog: tell the user to click OK. Not while a session is open. Not yet tried in Lightroom. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuids": {
+          "minItems": 1,
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "the photos' uuids, 1-100 (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)"
+        }
+      },
+      "required": [
+        "uuids"
       ]
     },
     "annotations": {

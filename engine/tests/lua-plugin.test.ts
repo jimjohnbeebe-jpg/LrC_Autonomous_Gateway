@@ -18,13 +18,13 @@ describe("lua: every plugin file", () => {
   it("finds the LrC-AVG plugin files", () => {
     const names = files.filter((f) => f.startsWith(avgPlugin)).map((f) => path.basename(f)).sort();
     expect(names).toEqual([
-      "Bridge.lua", "Catalog.lua", "CatalogInfo.lua", "CollectionEdit.lua", "CollectionTree.lua", "Copies.lua", "Denoise.lua", "Develop.lua", "DevelopSession.lua", "DevelopTools.lua",
+      "Bridge.lua", "Catalog.lua", "CatalogInfo.lua", "CollectionEdit.lua", "CollectionTree.lua", "Copies.lua", "Denoise.lua", "Develop.lua", "DevelopRange.lua", "DevelopSession.lua", "DevelopTools.lua",
       "Dispatch.lua", "Endpoint.lua", "Events.lua", "Folders.lua", "Gate.lua", "Hud.lua", "HudClick.lua", "HudSelection.lua", "HudState.lua", "HudText.lua",
       "HudView.lua", "Info.lua", "Json.lua", "KeywordEdit.lua", "KeywordTree.lua", "LensBlur.lua", "Library.lua", "Log.lua", "MaskClean.lua", "MaskControl.lua", "MaskProbe.lua",
       "MaskSwatches.lua", "Masks.lua", "MenuAbort.lua", "MenuAccept.lua", "MenuApprove.lua", "MenuHud.lua", "MenuPickA.lua", "MenuPickB.lua", "MenuPickC.lua", "MenuStatus.lua",
       "Metadata.lua", "MetadataDefinition.lua", "MetadataPresets.lua", "Needs.lua", "Pending.lua", "Photos.lua", "PluginDisable.lua", "PluginEnable.lua", "PluginInfoProvider.lua", "PluginInit.lua",
       "PluginMetadata.lua", "PluginShutdown.lua", "PointColors.lua", "Prefs.lua", "Presets.lua", "Preview.lua", "Remove.lua", "Rotate.lua", "SmartPreviews.lua", "Snapshots.lua", "Sockets.lua",
-      "Spots.lua", "Stall.lua", "Transfer.lua",
+      "Spots.lua", "Stall.lua", "Transfer.lua", "Upright.lua",
     ]);
   });
 
@@ -136,7 +136,7 @@ describe("lua: LrC-AVG.lrplugin", () => {
       expect(body, fn).toMatch(/= writeTarget\(payload\)[\s\S]*Gate\.write/);
     }
     const masks = read("Masks.lua");
-    expect(masks).toMatch(/local guard = Pending\.start\(found\.uuid, rec\.request_id, payload\.watch\)\s+LrTasks\.startAsyncTask/);
+    expect(masks).toMatch(/local guard = Pending\.start\(found\.uuid, rec\.request_id, payload\.watch, rec\)\s+LrTasks\.startAsyncTask/);
     expect(masks).toMatch(/if rec\.state == "" or rec\.state == "" then Pending\.clear\(found\.uuid, guard\) end/);
     expect(masks).toMatch(/local refused = Pending\.refusal\(ctx\.catalog, ctx\.photo, ctx\.uuid\)\s+if refused then return nil, refused end\s+MaskProbe\.openMasking\(ctx\)/);
     expect(read("HudClick.lua")).toMatch(/local notDevelop = Develop\.toDevelop\(\)\s+if notDevelop then return nil, PB_REASON\.not_in_develop, notDevelop\.message end\s+if not sameEdit\(sid\) then return nil, PB_REASON\.newer, "" end\s+local refused = Pending\.refusal\(catalog, photo, pb\.photo_uuid\)\s+if refused then return nil, PB_REASON\.computing, refused\.message end\s+local stale = false\s+local gated, busy = Gate\.write/);

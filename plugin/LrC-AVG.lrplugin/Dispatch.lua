@@ -17,6 +17,7 @@ local CollectionTree = require 'CollectionTree'
 local Copies = require 'Copies'
 local Denoise = require 'Denoise'
 local Develop = require 'Develop'
+local DevelopRange = require 'DevelopRange'
 local DevelopTools = require 'DevelopTools'
 local Folders = require 'Folders'
 local Hud = require 'Hud'
@@ -42,6 +43,7 @@ local SmartPreviews = require 'SmartPreviews'
 local Snapshots = require 'Snapshots'
 local Spots = require 'Spots'
 local Transfer = require 'Transfer'
+local Upright = require 'Upright'
 
 local Dispatch = {}
 
@@ -92,6 +94,8 @@ function Dispatch.handlers(hello)
         list_spots = Spots.list,
         edit_spot = Spots.edit,
         undo_last_step = DevelopTools.undoLastStep,
+        get_develop_range = DevelopRange.get,
+        set_upright_guides = Upright.setGuides,
         remove_photos = Remove.photos,
         list_snapshots = Snapshots.list,
         delete_snapshot = Snapshots.delete,

@@ -97,7 +97,7 @@ export function cropFrame(sdk: SdkSettings, size: { width: number; height: numbe
   return (MIRRORED as readonly string[]).includes(turn) ? { ...f, refused: mirrorWhy(turn) } : f;
 }
 
-/** `f` with a mirrored photo's refusal lifted, for `npm run masks:verify` only (issue #210); any other frame as is. */
+/** `f` with a mirrored photo's refusal lifted, for `npm run masks:verify` (issue #210) and Upright guides (upright.ts), which are points only; any other frame as is. */
 export const withMirrorMapping = (f: CropFrame): CropFrame => (f.refused !== null && f.refused === mirrorWhy(f.turn) ? { ...f, refused: null } : f);
 
 /** The crop in stored pixels with width `k` = aspect and height 1: its top-left corner, its sides and its axes. */

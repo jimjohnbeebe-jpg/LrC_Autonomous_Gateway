@@ -90,6 +90,8 @@ local function run(name, payload, body)
     Log.info(string.format("%s: %s %s (%s)", name, uuid, tostring(result.status), tostring(result.reason or "")))
     return result
 end
+-- Upright.lua (issue #309) runs its command the same way.
+DevelopTools.run, DevelopTools.snapshot, DevelopTools.moved = run, snapshot, moved
 
 -- One Auto or Reset call (`what`), then the settings read until they settle: at least `least` seconds, at most `most`
 -- when nothing changes and CHANGED_SECONDS once something has. Returns "applied" | "unchanged" | "failed", reason; and true when they changed but did not hold in time.

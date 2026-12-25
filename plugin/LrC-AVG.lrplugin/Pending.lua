@@ -14,6 +14,9 @@
 --     create_ai_mask_dc; HudClick.lua Put back): in the command's own task, before its write gate, the table
 --     read; while an entry listed has neither result the write is refused with ai_compute_pending; once the
 --     read shows every result (or the entry is gone), the record is cleared and the write goes ahead.
+--   - `watch.hold` (lr_update_ai_settings, issue #309): an out-of-date mask already has its digest, so writes are
+--     also refused while the update's own record says started or running, and for DONE_HOLD_SECONDS after done;
+--     `ids` may then be empty. Whether Lightroom still computes such a mask after that is [unverified].
 --   - Pending.clear: an update Lightroom reported failed, or dropped (abandoned), computes nothing.
 --   - Pending.clearPhoto (bridge command clear_pending_ai, plugin 0.20.0): the engine abandoned the session.
 -- The records live on _G (rule 03: they survive a Reload Plug-in running this module again). A Lightroom
@@ -29,6 +32,9 @@ local records = _G.LrCAVG_PendingAi
 Pending.REFUSED = { code = "ai_compute_pending", recoverable = false,
     message = "Lightroom is still computing an AI mask on this photo: wait, or restart Lightroom" }
 
+-- The engine's settleMs (session\ai-timings.ts).
+local DONE_HOLD_SECONDS = 2
+
 local FIELDS = { "table", "id", "masks", "digest", "error" }
 -- Plugin 0.21.0 (GitHub issue #131): the field and the value that tell an AI part (engine\src\params\mask-ops.ts
 -- aiWatch), as an AI part may be any part of a combined mask. A watch without them (an engine before 0.30.0)
@@ -37,7 +43,7 @@ local AI_FIELDS = { "what", "image" }
 
 -- `w` as the engine sends it, or nil when it is not one.
 local function checked(w)
-    if type(w) ~= "table" or type(w.ids) ~= "table" or #w.ids == 0 then return nil end
+    if type(w) ~= "table" or type(w.ids) ~= "table" or (#w.ids == 0 and w.hold ~= true) then return nil end
     for _, id in ipairs(w.ids) do
         if type(id) ~= "string" then return nil end
     end
@@ -51,15 +57,16 @@ local function checked(w)
 end
 
 -- Records the update of photo `uuid`; the ids of a record still there are kept with the new ones. Returns
--- the record, or nil when `watch` is missing or malformed (then nothing is guarded).
-function Pending.start(uuid, requestId, watch)
+-- the record, or nil when `watch` is missing or malformed (then nothing is guarded). `update`: Masks.lua's own
+-- record of this update, whose state it changes as the update runs.
+function Pending.start(uuid, requestId, watch, update)
     local w = checked(watch)
     if not w then return nil end
     local old = records[uuid]
     if old then
         for _, id in ipairs(old.watch.ids) do w.ids[#w.ids + 1] = id end
     end
-    local rec = { request_id = requestId, watch = w, since = os.date("!%Y-%m-%dT%H:%M:%SZ") }
+    local rec = { request_id = requestId, watch = w, update = update, since = os.date("!%Y-%m-%dT%H:%M:%SZ") }
     records[uuid] = rec
     return rec
 end
@@ -116,10 +123,18 @@ function Pending.clearPhoto(payload)
     return { photo_uuid = uuid, cleared = had }
 end
 
+-- Whether the update `u` is running, or was done too recently to trust what the table shows.
+local function running(u)
+    if type(u) ~= "table" then return false end
+    if u.state == "started" or u.state == "running" then return true end
+    return u.state == "done" and u.done_at ~= nil and os.time() - u.done_at < DONE_HOLD_SECONDS
+end
+
 -- Runs in the write's task, before its gate. nil when the write may go ahead, else the error table.
 function Pending.refusal(catalog, photo, uuid)
     local rec = records[uuid]
     if not rec then return nil end
+    if rec.watch.hold and running(rec.update) then return Pending.REFUSED end
     local settings
     catalog:withReadAccessDo(function() settings = photo:getDevelopSettings() end)
     if computing(settings, rec.watch) then return Pending.REFUSED end

@@ -7,9 +7,12 @@
 // lightroom-mcp 1040453, server\src\tool-contracts.ts].
 
 import { z } from "zod";
-import { TIMED, type ToolDef } from "./defs-shared.js";
-import { deleteEmptyMasks, setDevelopSettings, undoLastStep } from "./tools-develop.js";
+import { deleteEmptyMasks, setDevelopSettings, undoLastStep, updateAiSettings } from "./tools-develop.js";
+import { getDevelopRange } from "./tools-develop-range.js";
+import { UPRIGHT_LIMITS } from "../params/index.js";
+import { FRAME, TIMED, type ToolDef } from "./defs-shared.js";
 import { removePhotos } from "./tools-remove.js";
+import { setUprightGuides } from "./tools-upright.js";
 
 const distinct = (list: readonly unknown[]): boolean => new Set(list).size === list.length;
 export const uuids = (max: number) =>
@@ -48,12 +51,36 @@ const sdkSettingsArgs = z.object({
     .describe('Lightroom SDK key -> the value to set, absolute (e.g. {"Exposure2012": 0.5, "LensManualDistortionAmount": 10}); a point curve as [x0, y0, x1, y1, ...]'),
 });
 const undoArgs = z.object({ confirm: z.literal(true).describe("must be true: the user agreed to undo whatever Lightroom's last step is") });
+const rangeArgs = z.object({
+  uuid: z.string().min(1).optional().describe("the photo's uuid; omitted, the selected photo"),
+  params: z.array(z.string().min(1)).min(1).refine(distinct, "params must differ").optional().describe("slider names as lr_step takes them (exposure, temperature, hsl.orange.sat); omitted, every numeric one"),
+});
+const updateAiArgs = z.object({ uuids: uuids(100) });
 const removeArgs = z.object({ uuids: uuids(100), confirm: z.literal(true).describe("must be true: the user agreed to remove these photos from the catalog") });
 const copiesArgs = z.object({
   uuids: uuids(25),
   copy_name: z.string().trim().min(1).max(200).optional().describe("the name of each new copy (Lightroom's Copy Name); omitted, Lightroom names it"),
 });
 
+const unit = z.number().min(0).max(1);
+type Line = { x1: number; y1: number; x2: number; y2: number };
+const sameLine = (g: Line, h: Line): boolean => {
+  const is = (x1: number, y1: number, x2: number, y2: number): boolean => g.x1 === x1 && g.y1 === y1 && g.x2 === x2 && g.y2 === y2;
+  return is(h.x1, h.y1, h.x2, h.y2) || is(h.x2, h.y2, h.x1, h.y1);
+};
+const guidesArgs = z.object({
+  uuid,
+  guides: z
+    .array(
+      z
+        .object({ x1: unit, y1: unit, x2: unit, y2: unit })
+        .refine((g) => Math.hypot(g.x2 - g.x1, g.y2 - g.y1) >= UPRIGHT_LIMITS.length, `a guide must be at least ${UPRIGHT_LIMITS.length} long: draw it along a longer stretch of the edge`),
+    )
+    .min(UPRIGHT_LIMITS.min)
+    .max(UPRIGHT_LIMITS.max)
+    .refine((all) => all.every((g, i) => !all.slice(0, i).some((h) => sameLine(g, h))), "two guides are the same line: give each a different edge")
+    .describe(`${UPRIGHT_LIMITS.min}-${UPRIGHT_LIMITS.max} lines, each from (x1, y1) to (x2, y2) in ${FRAME}, along an edge that should be exactly vertical or horizontal; long lines, far apart, work best`),
+});
 export const PER_PHOTO =
   "Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after each. " +
   "Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is " +
@@ -179,6 +206,23 @@ export const DEVELOP_DEFS: ToolDef[] = [
     annotations: WRITE,
     run: (tools, args) => tools.call(setDevelopSettings, args as z.infer<typeof sdkSettingsArgs>),
   },
+  // What Guided does to the sliders, and the lens profile's shift, are upstream's findings [upstream claim: Automaat/lightroom-mcp@c1cda03,
+  // tool-contracts.ts set_upright_guides]; turning it off: PerspectiveUpright is a pinned number (tests\upright-guides.test.ts).
+  {
+    name: "lr_set_upright_guides",
+    title: "Set Guided Upright guides",
+    description:
+      "Straighten converging or tilted lines with Lightroom's Guided Upright (Transform panel) on one photo named by uuid, from 2-4 guides read off its " +
+      "preview (lr_get_preview): two verticals fix leaning buildings, two horizontals a wall seen at an angle. Look at a new preview " +
+      "afterwards. Read the guides from a preview with Transform off: " +
+      "with it on, that preview is already warped and the result carries `warnings`, as it does when Lightroom's correction comes out as none. The new guides replace any the photo has, and Lightroom may set the " +
+      "Vertical, Horizontal and Rotate sliders to 0. `status`: set; unchanged (it already has these guides); not_taken when Lightroom did not take a setting " +
+      "or compute the correction (`not_taken` names it), and the photo was then put back from the snapshot (`reason` says if that failed); or failed. To turn it " +
+      `off: lr_set_develop_settings with {"PerspectiveUpright": 0}. ${PER_PHOTO}`,
+    schema: guidesArgs,
+    annotations: WRITE,
+    run: (tools, args) => tools.call(setUprightGuides, args as z.infer<typeof guidesArgs>),
+  },
   {
     name: "lr_undo_last_step",
     title: "Undo Lightroom's last step",
@@ -192,6 +236,33 @@ export const DEVELOP_DEFS: ToolDef[] = [
     schema: undoArgs,
     annotations: DESTRUCTIVE,
     run: (tools, args) => tools.call(undoLastStep, args as z.infer<typeof undoArgs>),
+  },
+  // Issue #309; upstream's get_develop_range and update_ai_settings [upstream claim: Automaat/lightroom-mcp c1cda03, tool-contracts.ts].
+  {
+    name: "lr_get_develop_range",
+    title: "Get slider ranges from Lightroom",
+    description:
+      "Read Lightroom's own minimum, maximum and value of a photo's Develop sliders (selected photo, or `uuid`), beside this engine's ranges: " +
+      "`ours` and `differ` mark where they are not the same, `unknown` names sliders Lightroom gave no value for (such as B&W sliders on a colour photo). " +
+      "Changes nothing; Lightroom shows the photo in Develop meanwhile, then its module and selection are put back. Not while a session is open. " +
+      "Not yet tried in Lightroom.",
+    schema: rangeArgs,
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    run: (tools, args) => tools.call(getDevelopRange, args as z.infer<typeof rangeArgs>),
+  },
+  {
+    name: "lr_update_ai_settings",
+    title: "Update AI masks",
+    description:
+      "Have Lightroom update the AI settings of photos named by uuid, as Develop's Update AI Settings does (such as after copying settings between photos). " +
+      "Each photo gets a snapshot first. Only AI masks can be checked. `status`: updated (a mask's data changed), unchanged (finished, the masks read as " +
+      "before), sent (no AI mask on the photo: Denoise, Remove and other AI edits are not seen), not_found (a mask found nothing to mask), failed (`reason`) " +
+      "or pending (still running when the time ran out: writes to that photo are refused while Lightroom's update runs or a mask has no result; call " +
+      "again later). Lightroom may show a dialog: tell the user to click OK. " +
+      `Not while a session is open. Not yet tried in Lightroom. ${TIMED}`,
+    schema: updateAiArgs,
+    annotations: DESTRUCTIVE,
+    run: (tools, args) => tools.call(updateAiSettings, args as z.infer<typeof updateAiArgs>),
   },
   {
     name: "lr_remove_photos",

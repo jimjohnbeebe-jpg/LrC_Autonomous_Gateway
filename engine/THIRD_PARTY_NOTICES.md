@@ -6,6 +6,7 @@ Parts of the engine are derived from **Automaat/lightroom-mcp** (https://github.
 |---|---|---|
 | `src/bridge/client.ts` | `server/src/plugin-socket.ts`, `server/src/dispatcher.ts` | The TCP client to the plugin's two listeners, with reconnect; the id-correlated table of pending requests, with per-request timeouts. |
 | `src/mcp/main.ts` | `server/src/index.ts` | Exiting when stdin ends, so an orphaned engine does not keep the plugin's sockets. |
+| `src/params/develop-range.ts` | `plugin/LightroomMCP.lrplugin/HandlerDevelopRange.lua` at `c1cda03` | Trying a slider name with and without the `2012` suffix. |
 
 The plugin's derived files are listed in `plugin\LrC-AVG.lrplugin\THIRD_PARTY_NOTICES.md`.
 
@@ -104,6 +105,7 @@ Rewritten, not copied; same MIT licence and copyright as below.
 | Upstream file | What was taken | Files here |
 |---|---|---|
 | `HandlerLensBlur.lua`, `HandlerMaskPointColors.lua` (the photo's own swatches), `HandlerSpots.lua` at `c1cda03` | The controller parameters and the stored field each fills, the focus range's four numbers, Lens Blur on before its values; judging a change by the stored settings; opacity on heal spots only | `src/params/develop-panels.ts`, `src/mcp/tools-develop-panels.ts`, `src/mcp/defs-develop-panels.ts`; plugin `LensBlur.lua`, `PointColors.lua`, `Spots.lua` |
+| `UprightGuides.lua`, `HandlerUpright.lua`, `server/src/tool-contracts.ts` (`set_upright_guides`) at `c1cda03` | The stored form of a guide and its key names, 2-4 guides at least 0.02 long, the read-back within 1e-6 | `src/params/upright.ts`, `src/mcp/tools-upright.ts`; plugin `Upright.lua` |
 
 ### Issue #297, from an upstream PR after the snapshot
 

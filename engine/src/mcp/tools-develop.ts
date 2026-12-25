@@ -9,7 +9,8 @@ import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { BridgeError } from "../bridge/index.js";
 import { CALL_BUDGET_MS } from "../library/index.js";
-import { ParamError, RESET_UNNAMED_KEYS, differingSettings, resetKept, sdkPassthrough, tableInfo, type ParamMap, type SdkSettings } from "../params/index.js";
+import { updateAiOnPhoto } from "../session/index.js";
+import { ParamError, RESET_UNNAMED_KEYS, aiCorrectionIds, differingSettings, resetKept, sdkPassthrough, tableInfo, type ParamMap, type SdkSettings } from "../params/index.js";
 import { WRITE_TIMEOUT_MS } from "../sync/target.js";
 import { ToolError } from "./errors.js";
 import { eachInBudget, type Budget } from "./tools-files.js";
@@ -98,6 +99,7 @@ const undoHint = (name: string): string =>
 export type Send = (uuid: string, before: SdkSettings, snapshotName: string) => Promise<Answer>;
 const DRIVES = { plugin: DEVELOP_PLUGIN, why: "it drives the Develop module photo by photo" };
 
+/** What every tool here runs in (idle check, snapshot name, per-photo result); tools-upright.ts too. */
 export async function developTool(ctx: ToolContext, tool: string, args: unknown, uuids: string[], prefix: string, budget: Budget, send: Send, need = DRIVES): Promise<ToolOutput> {
   return run(ctx, tool, args, async () => {
     const sessions = sessionTools(ctx);
@@ -256,4 +258,36 @@ export function deleteEmptyMasks(ctx: ToolContext, args: DeleteEmptyMasksArgs, b
   const need = { plugin: MASK_PARITY_PLUGIN, why: "it has the delete_empty_masks command" };
   return developTool(ctx, "lr_delete_empty_masks", args, args.uuids, "pre-empty-masks", budget, (uuid, _before, name) =>
     ctx.deps.client.request("delete_empty_masks", { photo_uuid: uuid, snapshot_name: name }, timeout), need);
+}
+
+export type UpdateAiArgs = { uuids: string[] };
+
+/** No photo is started with less of the call budget left than this: a normal one needs two probes and the settle time [inference]. */
+const AI_PHOTO_MS = 15_000;
+
+/**
+ * Issue #309: Lightroom recomputes each photo's AI edits (session\ai-photo.ts), snapshot first. Every photo named is
+ * updated; only the AI masks of the stored table can be seen and waited for. No put-back: there is no value to
+ * compare, and nothing may be written under a computation still running (D16).
+ */
+export function updateAiSettings(ctx: ToolContext, args: UpdateAiArgs, budget: Budget = realBudget()): Promise<ToolOutput> {
+  const start = budget.now();
+  const timeUp = () => budget.now() - start >= budget.ms;
+  const need = { plugin: "0.16.0", why: "its AI update guards the photo while it computes" };
+  const starts: Budget = { now: budget.now, ms: budget.ms - AI_PHOTO_MS };
+  return developTool(ctx, "lr_update_ai_settings", args, args.uuids, "pre-ai-update", starts, async (uuid, before, name) => {
+    const t0 = performance.now();
+    const answer = (status: string, read_back: SdkSettings, extra: { reason?: string | undefined; snapshot?: { id: string; name: string } } = {}): Answer => ({ uuid, status, read_back, ms: Math.round(performance.now() - t0), ...extra });
+    const ids = aiCorrectionIds(before);
+    let snapshot: { id: string; name: string };
+    try {
+      snapshot = { id: (await ctx.deps.client.request("create_snapshot", { photo_uuid: uuid, name })).snapshot_id, name };
+    } catch (err) {
+      // An earlier update of this photo is still running or computing: the plugin refuses every write to it.
+      if (err instanceof BridgeError && err.code === "ai_compute_pending") return answer("pending", before, { reason: "Lightroom is still computing an AI update on this photo; nothing was written" });
+      throw err;
+    }
+    const r = await updateAiOnPhoto(ctx, uuid, before, ids, timeUp);
+    return answer(r.status, r.sdk ?? before, { reason: r.reason, snapshot });
+  }, need);
 }

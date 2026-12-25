@@ -137,7 +137,7 @@ LrC-AVG is a standard MCP server, so other MCP clients can start it as well: Cla
 
 ## Tool profiles
 
-LrC-AVG has 76 tools. A long tool list costs the AI context and makes a wrong pick likelier, above all for smaller models (issue #165). So the engine offers two profiles:
+LrC-AVG has 79 tools. A long tool list costs the AI context and makes a wrong pick likelier, above all for smaller models (issue #165). So the engine offers two profiles:
 
 | Profile | Tools the AI sees |
 |---|---|
@@ -157,7 +157,7 @@ and start Claude Desktop again. `--tools full` goes back. Running the setup agai
 
 ## LrC-AVG and Automaat/lightroom-mcp
 
-LrC-AVG began as a fork of [Automaat/lightroom-mcp](https://github.com/Automaat/lightroom-mcp) and is meant to complement it, not replace it. Of the 110 tools upstream has at commit `c1cda03` (v0.32.0), 85 have an `lr_*` equivalent here, 21 are planned or only partly there, and 4 (its local AI tools, which need Python) are not planned. On top of that, LrC-AVG adds the measured, guarded edit loop, the looks, the HUD and the provenance logs. The tool-by-tool map, and how to run both servers side by side (they use different plug-in ids and ports), are in [`docs/PARITY.md`](docs/PARITY.md) (section "Using both servers"). How we follow upstream's changes: [`docs/UPSTREAM_SYNC.md`](docs/UPSTREAM_SYNC.md). Code taken from upstream is credited in each half's `THIRD_PARTY_NOTICES.md`.
+LrC-AVG began as a fork of [Automaat/lightroom-mcp](https://github.com/Automaat/lightroom-mcp) and is meant to complement it, not replace it. Of the 110 tools upstream has at commit `c1cda03` (v0.32.0), 88 have an `lr_*` equivalent here, 18 are planned or only partly there, and 4 (its local AI tools, which need Python) are not planned. On top of that, LrC-AVG adds the measured, guarded edit loop, the looks, the HUD and the provenance logs. The tool-by-tool map, and how to run both servers side by side (they use different plug-in ids and ports), are in [`docs/PARITY.md`](docs/PARITY.md) (section "Using both servers"). How we follow upstream's changes: [`docs/UPSTREAM_SYNC.md`](docs/UPSTREAM_SYNC.md). Code taken from upstream is credited in each half's `THIRD_PARTY_NOTICES.md`.
 
 ## Your first session
 
@@ -480,9 +480,9 @@ The evidence behind the behaviour this page describes. Paths are in this reposit
 | Known limitations | Plug-in Manager pauses; the 60 s allowance untested; Desktop's hold untested | [handle: `PHASE5.md` "Consequences" item 2]; both [unverified] |
 | Known limitations | A call still working at 50 s answers `pending` and hands the result to the same call made again | [handle: `engine/src/mcp/deadline.ts` `CALL_DEADLINE_MS`, `createDeadline`; `engine/tests/mcp-deadline.test.ts`, against the simulated plugin]; that every client's model calls again [unverified] until `npm run clients:check` |
 | Known limitations | Undo line after a disconnect; Tab, Space and Enter; a long note cut with "..." | [handle: `HudText.lua:72-73`; `HudView.lua:76-81`]; all three in Lightroom 15.6 [handle: `docs/reports/phase6/hud-p1-check/check.txt` section 3] |
-| Tool profiles | 76 tools, 16 under `edit` | [handle: `engine/tests/mcp-v1-client.test.ts` pins 76; `EDIT_TOOLS` in `engine/src/mcp/profiles.ts` lists 16] |
+| Tool profiles | 79 tools, 16 under `edit` | [handle: `engine/tests/mcp-v1-client.test.ts` pins 79; `EDIT_TOOLS` in `engine/src/mcp/profiles.ts` lists 16] |
 | Tool profiles | `full` by default, `edit` the 16 named tools, LRC_AVG_TOOLS, the setup's `--tools` kept on a rerun, the .mcpb setting | [handle: `engine/src/mcp/profiles.ts`, `engine/src/mcp/server.ts` `createServer`, `engine/src/setup/desktop-config.ts` `keepProfile`, `engine/src/devtools/mcpb-manifest.ts`; `engine/tests/tool-profiles.test.ts`; the setup-cli.js path: `hud/src-tauri/windows/hooks.nsh:26`]; in Claude Desktop [unverified] |
-| LrC-AVG and Automaat/lightroom-mcp | 110 upstream tools at `c1cda03`, 85 with an equivalent; plug-in ids and ports | [handle: `docs/parity/upstream-tools-c1cda03.txt`; `docs/PARITY.md` "Count" and "Using both servers", checked by `engine/tests/parity-map.test.ts`]; both plug-ins installed together [unverified] |
+| LrC-AVG and Automaat/lightroom-mcp | 110 upstream tools at `c1cda03`, 88 with an equivalent; plug-in ids and ports | [handle: `docs/parity/upstream-tools-c1cda03.txt`; `docs/PARITY.md` "Count" and "Using both servers", checked by `engine/tests/parity-map.test.ts`]; both plug-ins installed together [unverified] |
 | What else you can ask | Collections renamed and moved, metadata presets, rights, synonyms, rotate, Smart Previews, exact file names | [handle: `docs/reports/phase11/LIBRARY-309.md`, WORKED on Lightroom 16.1, 2026-12-24; its "Consequences" lists what stays [unverified]] |
 | What else you can ask | Lens Blur, Point Color and Remove spots | [handle: `engine/src/mcp/defs-develop-panels.ts`; `engine/tests/develop-panels.test.ts`, against the simulated plugin]; Heal only [upstream claim: Automaat `HandlerSpots.lua` at `c1cda03`]; in Lightroom [unverified] |
 | What else you can ask | Smart collections refused by `lr_add_to_collection`; the 1.5.0 tools | [handle: `engine/src/mcp/defs-files.ts:98`; `engine/src/mcp/defs-organize.ts`, `defs-develop.ts`, `defs-presets.ts`]; in Lightroom [unverified] until `docs/reports/phase11/PARITY-BATCH1-CHECKS.md` is run |

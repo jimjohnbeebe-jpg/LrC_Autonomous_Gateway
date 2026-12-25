@@ -167,8 +167,9 @@ async function variant(job: Job, plan: Plan, n: number): Promise<{ row: Row; pre
   if (differs.length > 0) throw new ToolError("COPY_DIFFERS", `The copy does not have the settings the photo had when this call started (${differs.join(", ")}), so this variant would not compare.`, true);
   ctx.deps.allowQuiet?.();
   const name = `AVG compare ${job.tag} ${n}`;
-  const r = await client.request("set_develop_settings", { photo_uuid: copy.uuid, settings: plan.sdk, history_name: name, snapshot_name: name }, { timeoutMs: timing.writeMs });
-  if (r.status !== "set") throw new ToolError("WRITE_FAILED", `Lightroom did not write the settings on the copy: ${r.reason ?? r.status}`, true);
+  // Not set_develop_settings: it takes a snapshot, and one taken on a copy stays on the master after the copy is gone
+  // [handle: docs\reports\phase11\DEVELOP-PARITY.md, run 4].
+  const r = await client.request("apply_settings", { photo_uuid: copy.uuid, settings: plan.sdk, history_name: name }, { timeoutMs: timing.writeMs });
   const not_taken = map.verifyReadback(plan.sdk, r.read_back);
   if (not_taken.length > 0) return { row: { label: plan.label, status: "not_taken", not_taken, reason: `Lightroom did not take ${not_taken.map((m) => m.sdk_key).join(", ")} as written, so this variant is not shown` } };
   cancelled();

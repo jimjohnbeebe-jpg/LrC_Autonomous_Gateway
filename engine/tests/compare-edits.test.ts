@@ -63,7 +63,9 @@ const untouched = (): void => {
   for (const u of users) expect(lr.copies.has(u)).toBe(true);
   expect(JSON.stringify(lr.settings)).toBe(original);
   for (const p of sent("remove_photos")) for (const u of p["photo_uuids"] as string[]) expect([...users, lr.uuid]).not.toContain(u);
-  expect(sent("set_develop_settings").map((p) => p["photo_uuid"])).not.toContain(lr.uuid);
+  expect(sent("apply_settings").map((p) => p["photo_uuid"])).not.toContain(lr.uuid);
+  // A snapshot on a copy would stay on the photo itself once the copy is removed.
+  expect([...sent("create_snapshot"), ...sent("set_develop_settings")]).toEqual([]);
 };
 
 describe("lr_compare_edits", () => {
@@ -203,7 +205,7 @@ describe("lr_compare_edits: a variant that fails after its copy", () => {
     onlyTheUsers();
     plugin.handlers.set("export_preview", render);
 
-    plugin.handlers.set("set_develop_settings", () => "silent");
+    plugin.handlers.set("apply_settings", () => "silent");
     out = await compare();
     expect(rows(out)).toMatchObject([{ status: "failed", code: "BRIDGE_TIMEOUT" }, { status: "not_compared" }]);
     expect(out.json).not.toHaveProperty("left_behind");
@@ -217,12 +219,12 @@ describe("lr_compare_edits: a variant that fails after its copy", () => {
       return r;
     });
     expect(rows(await compare({ variants: [two[0]!] }))[0]).toMatchObject({ status: "failed", code: "COPY_DIFFERS", reason: expect.stringContaining("contrast") });
-    expect(sent("set_develop_settings")).toEqual([]);
+    expect(sent("apply_settings")).toEqual([]);
     onlyTheUsers();
   });
 
   it("cancelled, at each step of the first variant: no later step, and the copy is removed", async () => {
-    for (const step of ["copy_photo", "set_develop_settings", "export_preview"]) {
+    for (const step of ["copy_photo", "apply_settings", "export_preview"]) {
       const cancel = new AbortController();
       const real = plugin.handlers.get(step)!;
       wrap(step, (r, n, p, id) => {
@@ -301,7 +303,7 @@ describe("lr_compare_edits: a removal that fails", () => {
   });
 
   it("the connection lost during a write: removes the copies once Lightroom is back", async () => {
-    wrap("set_develop_settings", (real, n, p, id) => (n === 0 ? (plugin.dropEventClient(), "silent" as const) : real(p, id)));
+    wrap("apply_settings", (real, n, p, id) => (n === 0 ? (plugin.dropEventClient(), "silent" as const) : real(p, id)));
     const out = await compare({}, { lateMs: 3000 });
     expect(rows(out)[0]).toMatchObject({ status: "failed", code: "BRIDGE_DISCONNECTED" });
     expect(out.json).not.toHaveProperty("left_behind");

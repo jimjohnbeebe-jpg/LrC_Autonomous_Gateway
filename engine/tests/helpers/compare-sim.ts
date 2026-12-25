@@ -1,4 +1,4 @@
-// copy_photo, set_develop_settings, search_photos and remove_photos (plugin Copies.lua, DevelopTools.lua, Library.lua, Remove.lua)
+// copy_photo, apply_settings, set_develop_settings, search_photos and remove_photos (plugin Copies.lua, DevelopTools.lua, Library.lua, Remove.lua)
 // on LightroomSim's own copies, for compare-edits.test.ts and develop-review.test.ts. Each fault replaces a handler or
 // wraps it, so what is in the simulated catalog afterwards is what the engine left there.
 
@@ -31,6 +31,8 @@ export function installCompare(plugin: FakePlugin, lr: LightroomSim): void {
     for (const [k, v] of Object.entries(p["settings"] as Record<string, unknown>)) if (v !== REFUSED) s[k] = v;
     return ok({ uuid: u, status: "set", snapshot: { id: snap.payload.snapshot_id, name: p["snapshot_name"] }, read_back: luaize(s), ms: 5 });
   });
+  const apply = plugin.handlers.get("apply_settings")!;
+  plugin.handlers.set("apply_settings", (p, id) => apply({ ...p, settings: Object.fromEntries(Object.entries(p["settings"] as Record<string, unknown>).filter(([, v]) => v !== REFUSED)) }, id));
   plugin.handlers.set("search_photos", () => {
     const photos = [lr.uuid, ...lr.copies.keys()].map((u) => ({ ...describePhoto(lr, u), filename: lr.filename }));
     return ok({ count: photos.length, photos });

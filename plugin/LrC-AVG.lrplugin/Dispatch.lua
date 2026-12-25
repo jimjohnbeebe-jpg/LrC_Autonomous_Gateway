@@ -17,6 +17,7 @@ local CollectionTree = require 'CollectionTree'
 local Copies = require 'Copies'
 local Denoise = require 'Denoise'
 local Develop = require 'Develop'
+local DevelopSession = require 'DevelopSession'
 local DevelopTools = require 'DevelopTools'
 local Folders = require 'Folders'
 local Hud = require 'Hud'
@@ -55,7 +56,7 @@ function Dispatch.handlers(hello)
         export_preview = Preview.exportPreview,
         thumbnail_preview = Preview.thumbnailPreview,
         create_virtual_copies = Catalog.createVirtualCopies,
-        select_photo = Catalog.selectPhoto,
+        select_photo = DevelopSession.selectPhoto,
         get_selection = Catalog.getSelection,
         search_photos = Library.searchPhotos,
         list_collections = Library.listCollections,

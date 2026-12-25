@@ -98,8 +98,8 @@ export type CommandPayloads = {
   apply_snapshot: Target & { snapshot_id: string; restore_view?: boolean };
   /** target_uuid is required here: the selected photo must be the master (PRD section 6.6 step 1). 2-4 names, each "AVG …". */
   create_virtual_copies: { target_uuid: string; names: string[] };
-  /** Refused with identity_mismatch when the photo found differs from a field given in `expect`. */
-  select_photo: { uuid: string; expect?: PhotoExpect };
+  /** Refused with identity_mismatch when the photo found differs from a field given in `expect`. in_develop (issue #309, DevelopSession.selectPhoto): opened in Develop, through its own folder when the source shown does not hold it; for the checks. */
+  select_photo: { uuid: string; expect?: PhotoExpect; in_develop?: true };
   /** max: how many photos to describe, 1-500 (the plugin's default 100). Refused with no_target_photo when none is selected. */
   get_selection: { max?: number };
   /** The criteria intersected; with `collection_id`, only that collection's photos; with `folder` (plugin 0.22.0, a full path), only that folder's. limit 1-500. */

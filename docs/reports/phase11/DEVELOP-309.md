@@ -1,7 +1,7 @@
 ---
 report: DEVELOP-309
 phase: "11"
-status: template
+status: template  # run 1 FAILED (recorded below); run 2 is still to do
 authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, 2026-12-24. Jim: runs it (Observed)."
 date: 2026-12-24
 ---
@@ -24,14 +24,16 @@ What it does, in order:
 
 1. Refuses a catalog that `npm run catalog:throwaway` did not mark (unless `-- --i-know`), and a plugin without these commands.
 2. Imports copies of `fixtures\20260906-_OZ80005.NEF` (hills) and `fixtures\20260907-_OZ80093.NEF` (rocks), and a chart it draws: two lines that should be vertical and two that should be horizontal, each leaning 2 to 7.5 degrees. Makes one virtual copy of the chart.
-3. **Spots (Jim's one task):** no tool can make a spot, so Jim clicks two Heal spots on the rocks. Then: listed and compared with the stored ones, one faded to half, a wrong id and an unconfirmed delete refused, one deleted.
+3. **Spots (Jim's one task):** no tool can make a spot, so the check opens the rocks in Develop and Jim clicks two Heal spots on the rocks. Then: listed and compared with the stored ones, one faded to half, a wrong id and an unconfirmed delete refused, one deleted.
 4. **Lens Blur** on the hills: on with every slider and a focus range, each of the five bokeh shapes, off, and put back from the snapshot. The render must change, and come back.
 5. **Point Color** on the hills: a swatch added, changed, a second added, the first deleted, all cleared.
 6. **Ranges** of a raw and a JPEG.
 7. **Guided Upright** on the chart: four guides, off, two guides, and four guides on the cropped virtual copy. The lines are measured in the render and must come out within 0.4 degrees of straight; the keys are read back.
-8. **AI masks:** Sky on two photos in one call (both skies darker), Snow where there is none (taken out again), the AI update.
-9. **One mask part hidden and shown** in a session on the rocks, measured in the render; a Point Color swatch on that mask; the session reverted.
+8. **AI masks** (runs after 9): Sky on two photos (both skies darker; called again for a photo left for lack of time), then water, snow or architecture on the rocks until Lightroom finds none (taken out again), the AI update.
+9. **One mask part hidden and shown** in a session on the hills (the rocks are so dark that the test mask would trip the clipping guardrail), measured in the render; a Point Color swatch on that mask; the session reverted.
 10. **Summary and export** of the Develop settings, with exposures it set itself.
+`-- --skip upright` (or any of spots, lensBlur, pointColor, ranges, maskPart, upright, aiMasks, readOut, comma separated) leaves out what an earlier run passed.
+
 11. Puts back: removes its photos from the catalog and deletes their folder. The renders and results stay.
 
 ## Pre-run findings (Claude Code)
@@ -48,7 +50,7 @@ What it does, in order:
 3. In PowerShell:
    ```powershell
    Set-Location D:\Developer\LrC_Autonomous_Gateway
-   npm run develop-panels:check
+   npm run develop-panels:check -- --skip upright
    ```
 4. Do not click in Lightroom until the question comes. Do what it says (two clicks with the Heal tool), then type y and press Enter.
 5. Leave Lightroom alone until the window says "Develop panels check: WORKED" (or FAILED).
@@ -64,13 +66,29 @@ What it does, in order:
 
 ## Observed (Jim)
 
+### Run 1, 2026-12-24 16:39 local: FAILED
+
+Lightroom 16.1, plugin and engine 1.10.0, combined build `2e0944d`. 11 of 16 lines NO, no question reached, put back YES (4 photos removed). Jim: "Done, I think it failed" [stated: Jim, 2026-12-24, relayed by the session "Upstream 2026-12 handover"]. Everything below is read from the run file and the plugin log by Claude Code [handle: `docs\reports\phase11\DEVELOP-309\run1\develop_panels_check.json`].
+
+**Worked:** the three `lr_set_upright_guides` steps, each at the first attempt. `UprightFourSegments_1`, `_2` and `_3` read back exactly as written ("0.750000000,0.100000000,0.680000000,0.900000000", "0.100000000,0.200000000,0.900000000,0.250000000", "0.100000000,0.800000000,0.900000000,0.760000000"), which settles the candidate names of "Purpose". Also `lr_spots` `list` on a photo with no spots. The fifth YES, "the snapshot puts Lens Blur back", says nothing: no Lens Blur had been applied.
+
+**Failed, three causes:**
+
+1. **A raw never edited was refused: a product bug.** Both NEFs had `WhiteBalance` "As Shot", `CameraProfile` "Adobe Standard" and no `Temperature` or `Tint`, so the engine answered PIPELINE_UNKNOWN: Lens Blur (3 lines), Point Color, the ranges, both mask batches and the summary/export line. They still had none about 85 s after the import, after exports and an AI update in Develop. The shared settings map refused them, so `lr_begin_session`, `lr_sync_series` and the other edit tools would refuse such a photo too [handle: `engine\tests\never-edited-raw.test.ts`, which fails without the fix]. Fixed in `engine\src\params\pipeline.ts`: neither temperature key and a profile other than "Embedded" is raw. Temperature then counts as absent: `lr_step` refuses a relative change to it and names the way to set one.
+2. **The check could not select its photos.** `select_photo` selects within the source Lightroom shows, and the imported photos were not in it ("active photo nil, 0 selected"): spots and the mask part stopped. The Develop tools worked because they go through the photo's own folder. Fixed for the check: `select_photo` with `in_develop` does the same and leaves the photo open in Develop.
+3. **`lr_update_ai_settings` answered "sent"**, which is right for a photo without an AI mask: none had been made, because of cause 1. The tool is unchanged.
+
+**Changed for run 2 besides:** the mask part runs on the hills, with the guardrails open: simulated on run 1's render of the rocks, the -3 EV mask clips 12 % of the pixels, and the session's limit is 1 % [handle: `run-2026-12-25T00-39-20-957Z\sky-after-1.jpg`, measured with sharp, 2026-12-24]. A mask batch that runs out of time is called again for the photos left. Run 2 also records whether Lightroom adds the temperature with the first edit (`never_edited`, `edited`).
+
+### Run 2
+
 ## Numbers
 
 | Field | Value | Source |
 |---|---|---|
-| Steps YES | | `steps` |
-| `UprightFourSegments_1` to `_3` read back | | step "four guides", `keys` |
-| Lean of the four lines before and after | | step "four guides", `start`, `now` |
+| Steps YES | run 1: 5 of 16, of which 4 tested something | `steps` |
+| `UprightFourSegments_1` to `_3` read back | as written (run 1) | step "four guides", `keys` |
+| Lean of the four lines before and after | 7.47, -7.47, 2.39, -1.91 to 0.03, 0.01, -0.02, -0.01 degrees (run 1) | step "four guides", `start`, `now` |
 | Which end of the focus range is near | | step "lr_set_lens_blur on", `detail_kept_pct` |
 | What each bokeh shape stores | | step "each bokeh shape" |
 | Slider ranges that differ from ours | | step "lr_get_develop_range", `differ` |

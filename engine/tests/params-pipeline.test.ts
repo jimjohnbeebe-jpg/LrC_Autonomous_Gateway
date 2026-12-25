@@ -39,6 +39,16 @@ describe("params: the pipeline", () => {
     expect(() => map.fromSdk({ ...jpg, Temperature: 5000 })).toThrow(/Temperature present, IncrementalTemperature present, CameraProfile "Embedded"/);
   });
 
+  it("reads a raw never edited as raw, without a white balance number (issue #309, DEVELOP-309.md run 1)", () => {
+    const fresh = Object.fromEntries(Object.entries(nef).filter(([k]) => k !== "Temperature" && k !== "Tint"));
+    expect(pipelineOf({ ...fresh, CameraProfile: "Adobe Standard" }).pipeline).toBe("raw");
+    const view = map.fromSdk(fresh);
+    expect(view.pipeline).toBe("raw");
+    expect(view.settings).not.toHaveProperty("temperature");
+    expect(view.settings["exposure"]).toBe(nef["Exposure2012"]);
+    for (const odd of [{ ...fresh, CameraProfile: "Embedded" }, { ...fresh, CameraProfile: undefined }]) expect(pipelineOf(odd).pipeline).toBe("unknown");
+  });
+
   it("reads a rendered photo: relative white balance, its profile, no unpinned white balance key", () => {
     const view = map.fromSdk(jpg);
     expect(view).toMatchObject({ pipeline: "rendered", process_version: "15.4", camera_profile: { name: "Color", camera_profile: "Embedded" } });

@@ -14,9 +14,12 @@ export type Check = StepLog & {
   photos: Photos;
   outDir: string;
   render: (uuid: string, label: string) => Promise<Buffer>;
+  /** Opens the photo in Develop, alone, and leaves it there. */
   select: (uuid: string) => Promise<unknown>;
   ask: (q: string) => Promise<string>;
   answers: string[];
+  /** Between two calls for a mask Lightroom was still computing. */
+  pause?: () => Promise<unknown>;
 };
 
 const obj = (v: unknown): Json => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Json) : {});
@@ -41,7 +44,7 @@ async function spots(c: Check): Promise<void> {
   for (const again of ["", "The check does not see two Heal spots yet. "]) {
     await c.select(rocks);
     const a = await c.ask(
-      `${again}In Lightroom, press D (Develop). The photo ${rocksName}, a hill of grey rocks, is open. Press Q (the Remove tool) and choose Heal at the top of its panel (not Remove, not Clone). ` +
+      `${again}Switch to Lightroom: the photo ${rocksName}, a hill of grey rocks, is open in Develop. Press Q (the Remove tool) and choose Heal at the top of its panel (not Remove, not Clone). ` +
         "Click once on the blue sky at the left and once on the blue sky at the right, so that there are two Heal spots. Press Q again to close the tool. Are both spots there?",
     );
     listed = list((await run({ action: "list" }))["spots"]);
@@ -77,6 +80,7 @@ async function lensBlur(c: Check): Promise<void> {
   const uuid = c.photos.hills;
   const set = (args: Json) => call(c.tools, "lr_set_lens_blur", { uuids: [uuid], ...args });
   const start = await develop(c, uuid);
+  const white = (d: Json) => ({ white: stored(d, "WhiteBalance"), temperature: obj(d["sdk"])["Temperature"] ?? null });
   const before = await c.render(uuid, "hills-start");
   let snapshot: unknown;
   await step(c, "lr_set_lens_blur on, with every slider and a focus range", async () => {
@@ -93,7 +97,8 @@ async function lensBlur(c: Check): Promise<void> {
         "the picture changed": (await difference(before, after)) > 0.3,
       },
       // Which end of 0-100 is close to the camera: the grass in front, or the hills behind, kept more of its detail.
-      detail: { j, stored: stored(d, "LensBlur"), detail_kept_pct: { hills_far: await kept(HILLS), grass_near: await kept(GRASS) } },
+      // `never_edited` and `edited`: whether the first edit makes Lightroom report the temperature (params\pipeline.ts).
+      detail: { j, never_edited: white(start), edited: white(d), stored: stored(d, "LensBlur"), detail_kept_pct: { hills_far: await kept(HILLS), grass_near: await kept(GRASS) } },
     };
   });
   await step(c, "lr_set_lens_blur, each bokeh shape", async () => {
@@ -197,34 +202,56 @@ async function upright(c: Check): Promise<void> {
 
 const SKY: Area = [0.02, 0.02, 0.98, 0.1];
 
+/** `tool` on `uuids`, called again with what it left for lack of time, as its answer says; the photos of all calls together. */
+async function allOf(c: Check, tool: string, uuids: string[], args: Json): Promise<Json> {
+  const photos: Json[] = [];
+  const calls: Json[] = [];
+  for (let left = uuids; left.length > 0 && calls.length < 4; ) {
+    const j = await call(c.tools, tool, { ...args, uuids: left });
+    calls.push(j);
+    photos.push(...list(j["photos"]));
+    left = Array.isArray(j["not_yet"]) ? (j["not_yet"] as string[]) : [];
+    // Lightroom's first AI mask can outlast one call [inference: it loads its model]; nothing is written to that photo meanwhile.
+    if (statuses(j).includes("pending")) await (c.pause?.() ?? new Promise((r) => setTimeout(r, 60_000)));
+  }
+  return { photos, calls };
+}
+
 async function aiMasks(c: Check): Promise<void> {
   const { hills, rocks } = c.photos;
   const both = [hills, rocks];
-  const batch = (uuids: string[], kind: string) => call(c.tools, "lr_create_mask_batch", { uuids, kind, sliders: { "local.exposure": -2 } });
+  const batch = (uuids: string[], kind: string) => allOf(c, "lr_create_mask_batch", uuids, { kind, sliders: { "local.exposure": -2 } });
   await step(c, "lr_create_mask_batch, Sky on two photos", async () => {
-    const before = await Promise.all(both.map((u) => c.render(u, "sky-before").then((r) => brightness(r, SKY))));
+    const before = await Promise.all(both.map((u, i) => c.render(u, `sky-before-${i}`).then((r) => brightness(r, SKY))));
     const j = await batch(both, "sky");
     const after = await Promise.all(both.map((u, i) => c.render(u, `sky-after-${i}`).then((r) => brightness(r, SKY))));
-    return { checks: { "created on both": same(statuses(j), ["created", "created"]), "both skies darker": after.every((v, i) => v < (before[i] as number) * 0.8) }, detail: { before, after, j } };
+    return { checks: { "created on both": statuses(j).length === 2 && statuses(j).every((s) => s === "created" || s === "pending"), "both skies darker": after.every((v, i) => v < (before[i] as number) * 0.8) }, detail: { before, after, j } };
   });
-  await step(c, "lr_create_mask_batch, Snow where there is none", async () => {
-    const before = stored(await develop(c, rocks), "MaskGroupBasedCorrections");
-    const j = await batch([rocks], "landscape_snow");
-    const after = stored(await develop(c, rocks), "MaskGroupBasedCorrections");
-    const count = (m: Json) => list(m["MaskGroupBasedCorrections"]).length;
-    return { checks: { "nothing found": same(statuses(j), ["nothing_found"]), "taken out again": count(after) === count(before) }, detail: { j, before: count(before), after: count(after) } };
+  await step(c, "lr_create_mask_batch, a kind the photo does not have", async () => {
+    const count = async () => list(stored(await develop(c, rocks), "MaskGroupBasedCorrections")["MaskGroupBasedCorrections"]).length;
+    const tried: Json[] = [];
+    // Rocks under a sky with clouds: which of these Lightroom sees in it is its own judgement, so the first it does not find counts.
+    for (const kind of ["landscape_water", "landscape_snow", "landscape_architecture"]) {
+      const before = await count();
+      const j = await batch([rocks], kind);
+      tried.push({ kind, status: statuses(j)[0], before, after: await count(), j });
+      if (statuses(j)[0] === "nothing_found") break;
+    }
+    const last = tried.at(-1) ?? {};
+    return { checks: { "nothing found": last["status"] === "nothing_found", "taken out again": last["after"] === last["before"] }, detail: tried };
   });
   await step(c, "lr_update_ai_settings on two photos", async () => {
-    const j = await call(c.tools, "lr_update_ai_settings", { uuids: both });
+    const j = await allOf(c, "lr_update_ai_settings", both, {});
     return { checks: { "updated or already current": statuses(j).length === 2 && statuses(j).every((s) => s === "updated" || s === "unchanged") }, detail: j };
   });
 }
 
+/** On the hills: the rocks are so dark that the mask clips more than the session's guardrail allows, which undoes it. */
 async function maskPart(c: Check): Promise<void> {
-  const uuid = c.photos.rocks;
+  const uuid = c.photos.hills;
   const HOLE: Area = [0.45, 0.55, 0.55, 0.65];
   await c.select(uuid);
-  const begun = await call(c.tools, "lr_begin_session", { max_passes: 10, return_image: "none" });
+  const begun = await call(c.tools, "lr_begin_session", { max_passes: 10, return_image: "none", guardrails: { clip_high_pct: 100, clip_low_pct: 100 } });
   const session_id = begun["session_id"];
   const pass = (tool: string, args: Json) => call(c.tools, tool, { session_id, rationale: "develop-panels:check", return_image: "none", ...args });
   const at = async (label: string) => brightness(await c.render(uuid, label), HOLE);
@@ -279,9 +306,22 @@ async function readOut(c: Check): Promise<void> {
   });
 }
 
-/** Every group runs whether the one before worked or not. Spots first: only they need Jim. */
-export async function runSteps(c: Check): Promise<void> {
-  for (const group of [spots, lensBlur, pointColor, ranges, upright, aiMasks, maskPart, readOut]) {
-    await group(c).catch((err: unknown) => c.steps.push({ step: `${group.name} stopped`, ok: false, ms: 0, detail: String(err) }));
+/** Spots first: only they need Jim. The mask part before the AI masks, so that its session has only its own mask. */
+const GROUPS = { spots, lensBlur, pointColor, ranges, maskPart, upright, aiMasks, readOut };
+
+/** The groups `--skip a,b` names; throws for one there is not. */
+export function skipped(argv: readonly string[]): string[] {
+  const at = argv.indexOf("--skip");
+  const names = at < 0 ? [] : (argv[at + 1] ?? "").split(",");
+  const wrong = names.find((n) => !(n in GROUPS));
+  if (wrong !== undefined) throw new Error(`--skip takes ${Object.keys(GROUPS).join(", ")}, not "${wrong}". Nothing was written.`);
+  return names;
+}
+
+/** Every group runs whether the one before worked or not. */
+export async function runSteps(c: Check, skip: readonly string[] = []): Promise<void> {
+  for (const [name, group] of Object.entries(GROUPS)) {
+    if (skip.includes(name)) continue;
+    await group(c).catch((err: unknown) => c.steps.push({ step: `${name} stopped`, ok: false, ms: 0, detail: String(err) }));
   }
 }

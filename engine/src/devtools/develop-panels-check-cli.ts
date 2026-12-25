@@ -4,6 +4,7 @@
 // the engine's instance lock). It imports copies of two fixtures NEFs and a chart it draws, from a folder of its own
 // under %TEMP%\LrC-AVG\develop-panels-check\, makes one virtual copy, asks Jim to paint two spots, runs the steps,
 // removes its photos from the catalog and deletes the folder. Results and renders stay in run-<time>\ there.
+// -- --skip upright,ranges leaves out groups that an earlier run already passed.
 
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -15,7 +16,7 @@ import { SESSION_SILENCE_MS } from "../mcp/bridge-gate.js";
 import { loadDefaultParamMap } from "../params/index.js";
 import { PreviewService } from "../preview/index.js";
 import { chart } from "./develop-panels-chart.js";
-import { runSteps, type Check, type Photos } from "./develop-panels-check.js";
+import { runSteps, skipped, type Check, type Photos } from "./develop-panels-check.js";
 import { call, verdict } from "./library-check.js";
 import { ask } from "./mask-carry-probe.js";
 import { describeError } from "./phase1-check.js";
@@ -64,6 +65,7 @@ async function putBack(tools: Tools, uuids: string[]): Promise<{ ok: boolean; an
 }
 
 async function main(say: (l: string) => void): Promise<number> {
+  const skip = skipped(process.argv.slice(2));
   const dev = devOverrides();
   const map = loadDefaultParamMap();
   const client = new BridgeClient({ engineVersion: ENGINE_VERSION, log: (m) => console.error(`  (${m})`), silenceAllowanceMs: () => SESSION_SILENCE_MS, ...dev.bridge });
@@ -71,7 +73,7 @@ async function main(say: (l: string) => void): Promise<number> {
   const previews = new PreviewService(client);
   const tools = new Tools({ client, map, previews, intents: new IntentLibrary({ map }), sessionLogDir: mkdtempSync(path.join(os.tmpdir(), "lrc-avg-develop-panels-check-")), engineVersion: ENGINE_VERSION, ensureBridge: (waitMs) => gate.ready(waitMs), hud: false });
   mkdirSync(OUT_DIR, { recursive: true });
-  const r: Record<string, unknown> = { check: "develop-panels-check", started: stamp, node: process.version, engine_version: ENGINE_VERSION };
+  const r: Record<string, unknown> = { check: "develop-panels-check", started: stamp, node: process.version, engine_version: ENGINE_VERSION, skipped: skip };
   const uuids: string[] = [];
   const steps: Check["steps"] = [];
   const answers: string[] = [];
@@ -93,13 +95,14 @@ async function main(say: (l: string) => void): Promise<number> {
     // An older plugin does not know list_spots; anything else it answers is the steps' business.
     if ((await call(tools, "lr_spots", { uuid: photos.rocks, action: "list" }))["code"] === "FEATURE_UNAVAILABLE") throw new Error(NEW_TOOLS);
     await runSteps({
-      tools, photos, outDir: OUT_DIR, render, select: (uuid) => client.request("select_photo", { uuid }), say, steps, answers,
+      tools, photos, outDir: OUT_DIR, render, say, steps, answers,
+      select: (uuid) => client.request("select_photo", { uuid, in_develop: true }, { timeoutMs: 60_000 }),
       ask: async (q) => {
         const a = await ask(q);
         say("Thank you. The rest runs by itself: do not click in Lightroom until this window says WORKED or FAILED.");
         return a;
       },
-    });
+    }, skip);
   } catch (err) {
     r["errors"] = [describeError(err)];
     say(`Stopped: ${describeError(err)}`);
@@ -111,6 +114,7 @@ async function main(say: (l: string) => void): Promise<number> {
     await gate.release();
   }
   const v = verdict(steps, answers, back.ok);
+  if (skip.length > 0) v.lines.push(`left out, asked with --skip: ${skip.join(", ")}`);
   const worked = v.worked && r["errors"] === undefined;
   Object.assign(r, { steps, answers, put_back: back, lines: v.lines, headline: worked ? "WORKED" : "FAILED" });
   const file = path.join(OUT_DIR, "develop_panels_check.json");

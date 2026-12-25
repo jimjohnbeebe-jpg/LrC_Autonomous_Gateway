@@ -1,0 +1,1369 @@
+{
+  "check": "develop-panels-check",
+  "started": "2026-12-25T00-39-20-957Z",
+  "node": "v24.11.1",
+  "engine_version": "1.10.0",
+  "plugin_version": "1.10.0",
+  "lrc_version": "16.1",
+  "steps": [
+    {
+      "step": "lr_spots list on a photo with no spots",
+      "ok": true,
+      "ms": 4498,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "uuid": "461F4A26-641C-4346-A14A-5C72AA62F319",
+          "count": 0,
+          "spots": []
+        }
+      }
+    },
+    {
+      "step": "spots stopped",
+      "ok": false,
+      "ms": 0,
+      "detail": "BridgeError: Lightroom did not select photo 1401 (active photo nil, 0 selected)"
+    },
+    {
+      "step": "lr_set_lens_blur on, with every slider and a focus range",
+      "ok": false,
+      "ms": 1893,
+      "detail": {
+        "wrong": [
+          "applied",
+          "stored as asked",
+          "the picture changed"
+        ],
+        "seen": {
+          "j": {
+            "photos": [],
+            "counts": {
+              "failed": 1
+            },
+            "failed": [
+              {
+                "uuid": "45B8E17A-70FA-4995-9078-B20963E19051",
+                "code": "PIPELINE_UNKNOWN",
+                "message": "This photo's settings match neither the raw nor the rendered pipeline (Temperature absent, IncrementalTemperature absent, CameraProfile \"Adobe Standard\"), so the engine does not edit it."
+              }
+            ],
+            "undo": "Each photo changed has the snapshot \"AVG pre-lens-blur 5f539a\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+          },
+          "stored": {
+            "LensBlur": []
+          },
+          "detail_kept_pct": {
+            "hills_far": 100,
+            "grass_near": 100
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_set_lens_blur, each bokeh shape",
+      "ok": false,
+      "ms": 78,
+      "detail": {
+        "wrong": [
+          "Ring",
+          "SoapBubble",
+          "Blade",
+          "Anamorphic",
+          "Circle"
+        ],
+        "seen": {
+          "Ring": {
+            "answer": {
+              "photos": [],
+              "counts": {
+                "failed": 1
+              },
+              "failed": [
+                {
+                  "uuid": "45B8E17A-70FA-4995-9078-B20963E19051",
+                  "code": "PIPELINE_UNKNOWN",
+                  "message": "This photo's settings match neither the raw nor the rendered pipeline (Temperature absent, IncrementalTemperature absent, CameraProfile \"Adobe Standard\"), so the engine does not edit it."
+                }
+              ],
+              "undo": "Each photo changed has the snapshot \"AVG pre-lens-blur 684b50\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+            },
+            "stored": {
+              "LensBlur": []
+            }
+          },
+          "SoapBubble": {
+            "answer": {
+              "photos": [],
+              "counts": {
+                "failed": 1
+              },
+              "failed": [
+                {
+                  "uuid": "45B8E17A-70FA-4995-9078-B20963E19051",
+                  "code": "PIPELINE_UNKNOWN",
+                  "message": "This photo's settings match neither the raw nor the rendered pipeline (Temperature absent, IncrementalTemperature absent, CameraProfile \"Adobe Standard\"), so the engine does not edit it."
+                }
+              ],
+              "undo": "Each photo changed has the snapshot \"AVG pre-lens-blur 35ac83\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+            },
+            "stored": {
+              "LensBlur": []
+            }
+          },
+          "Blade": {
+            "answer": {
+              "photos": [],
+              "counts": {
+                "failed": 1
+              },
+              "failed": [
+                {
+                  "uuid": "45B8E17A-70FA-4995-9078-B20963E19051",
+                  "code": "PIPELINE_UNKNOWN",
+                  "message": "This photo's settings match neither the raw nor the rendered pipeline (Temperature absent, IncrementalTemperature absent, CameraProfile \"Adobe Standard\"), so the engine does not edit it."
+                }
+              ],
+              "undo": "Each photo changed has the snapshot \"AVG pre-lens-blur e2f6a0\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+            },
+            "stored": {
+              "LensBlur": []
+            }
+          },
+          "Anamorphic": {
+            "answer": {
+              "photos": [],
+              "counts": {
+                "failed": 1
+              },
+              "failed": [
+                {
+                  "uuid": "45B8E17A-70FA-4995-9078-B20963E19051",
+                  "code": "PIPELINE_UNKNOWN",
+                  "message": "This photo's settings match neither the raw nor the rendered pipeline (Temperature absent, IncrementalTemperature absent, CameraProfile \"Adobe Standard\"), so the engine does not edit it."
+                }
+              ],
+              "undo": "Each photo changed has the snapshot \"AVG pre-lens-blur 496b95\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+            },
+            "stored": {
+              "LensBlur": []
+            }
+          },
+          "Circle": {
+            "answer": {
+              "photos": [],
+              "counts": {
+                "failed": 1
+              },
+              "failed": [
+                {
+                  "uuid": "45B8E17A-70FA-4995-9078-B20963E19051",
+                  "code": "PIPELINE_UNKNOWN",
+                  "message": "This photo's settings match neither the raw nor the rendered pipeline (Temperature absent, IncrementalTemperature absent, CameraProfile \"Adobe Standard\"), so the engine does not edit it."
+                }
+              ],
+              "undo": "Each photo changed has the snapshot \"AVG pre-lens-blur cf015d\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+            },
+            "stored": {
+              "LensBlur": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_set_lens_blur off",
+      "ok": false,
+      "ms": 16,
+      "detail": {
+        "wrong": [
+          "applied",
+          "off, the amount kept"
+        ],
+        "seen": {
+          "photos": [],
+          "counts": {
+            "failed": 1
+          },
+          "failed": [
+            {
+              "uuid": "45B8E17A-70FA-4995-9078-B20963E19051",
+              "code": "PIPELINE_UNKNOWN",
+              "message": "This photo's settings match neither the raw nor the rendered pipeline (Temperature absent, IncrementalTemperature absent, CameraProfile \"Adobe Standard\"), so the engine does not edit it."
+            }
+          ],
+          "undo": "Each photo changed has the snapshot \"AVG pre-lens-blur 8ae2e2\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+        }
+      }
+    },
+    {
+      "step": "the snapshot puts Lens Blur back",
+      "ok": true,
+      "ms": 1767,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "j": {
+            "code": "INTERNAL_ERROR",
+            "message": "[\n  {\n    \"expected\": \"string\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"snapshot_id\"\n    ],\n    \"message\": \"Invalid input: expected string, received undefined\"\n  }\n]"
+          },
+          "start": null,
+          "now": null
+        }
+      }
+    },
+    {
+      "step": "lr_edit_point_colors add, update, delete, clear",
+      "ok": false,
+      "ms": 3510,
+      "detail": {
+        "wrong": [
+          "added",
+          "the picture changed",
+          "updated",
+          "a second one added",
+          "the first deleted",
+          "cleared"
+        ],
+        "seen": {
+          "shown": 0,
+          "add": {
+            "photos": [],
+            "counts": {
+              "failed": 1
+            },
+            "failed": [
+              {
+                "uuid": "45B8E17A-70FA-4995-9078-B20963E19051",
+                "code": "PIPELINE_UNKNOWN",
+                "message": "This photo's settings match neither the raw nor the rendered pipeline (Temperature absent, IncrementalTemperature absent, CameraProfile \"Adobe Standard\"), so the engine does not edit it."
+              }
+            ],
+            "undo": "Each photo changed has the snapshot \"AVG pre-point-color 9a4091\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+          },
+          "one": [],
+          "update": {
+            "photos": [],
+            "counts": {
+              "failed": 1
+            },
+            "failed": [
+              {
+                "uuid": "45B8E17A-70FA-4995-9078-B20963E19051",
+                "code": "PIPELINE_UNKNOWN",
+                "message": "This photo's settings match neither the raw nor the rendered pipeline (Temperature absent, IncrementalTemperature absent, CameraProfile \"Adobe Standard\"), so the engine does not edit it."
+              }
+            ],
+            "undo": "Each photo changed has the snapshot \"AVG pre-point-color 895765\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+          },
+          "changed": [],
+          "second": {
+            "photos": [],
+            "counts": {
+              "failed": 1
+            },
+            "failed": [
+              {
+                "uuid": "45B8E17A-70FA-4995-9078-B20963E19051",
+                "code": "PIPELINE_UNKNOWN",
+                "message": "This photo's settings match neither the raw nor the rendered pipeline (Temperature absent, IncrementalTemperature absent, CameraProfile \"Adobe Standard\"), so the engine does not edit it."
+              }
+            ],
+            "undo": "Each photo changed has the snapshot \"AVG pre-point-color c904bd\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+          },
+          "two": [],
+          "del": {
+            "photos": [],
+            "counts": {
+              "failed": 1
+            },
+            "failed": [
+              {
+                "uuid": "45B8E17A-70FA-4995-9078-B20963E19051",
+                "code": "PIPELINE_UNKNOWN",
+                "message": "This photo's settings match neither the raw nor the rendered pipeline (Temperature absent, IncrementalTemperature absent, CameraProfile \"Adobe Standard\"), so the engine does not edit it."
+              }
+            ],
+            "undo": "Each photo changed has the snapshot \"AVG pre-point-color db7769\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+          },
+          "left": [],
+          "clear": {
+            "photos": [],
+            "counts": {
+              "failed": 1
+            },
+            "failed": [
+              {
+                "uuid": "45B8E17A-70FA-4995-9078-B20963E19051",
+                "code": "PIPELINE_UNKNOWN",
+                "message": "This photo's settings match neither the raw nor the rendered pipeline (Temperature absent, IncrementalTemperature absent, CameraProfile \"Adobe Standard\"), so the engine does not edit it."
+              }
+            ],
+            "undo": "Each photo changed has the snapshot \"AVG pre-point-color 0c9103\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+          },
+          "none": []
+        }
+      }
+    },
+    {
+      "step": "lr_get_develop_range, a raw and a JPEG",
+      "ok": false,
+      "ms": 5108,
+      "detail": {
+        "wrong": [
+          "exposure -5 to 5 on both",
+          "at least 30 sliders on both"
+        ],
+        "seen": {
+          "raw": {
+            "code": "PIPELINE_UNKNOWN",
+            "message": "This photo is neither a raw nor a rendered photo as this engine knows them, so it has no ranges to compare."
+          },
+          "jpeg": {
+            "uuid": "722578B5-02F2-486E-9682-63E081D90526",
+            "pipeline": "rendered",
+            "ranges": {
+              "exposure": {
+                "min": -5,
+                "max": 5,
+                "value": 0
+              },
+              "contrast": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "highlights": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "shadows": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "whites": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "blacks": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "texture": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "clarity": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "dehaze": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "vibrance": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "saturation": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "temperature": {
+                "min": -150,
+                "max": 100,
+                "value": 0,
+                "ours": [
+                  -100,
+                  100
+                ]
+              },
+              "tint": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "grading.shadows.hue": {
+                "min": 0,
+                "max": 360,
+                "value": 0
+              },
+              "grading.shadows.sat": {
+                "min": 0,
+                "max": 100,
+                "value": 0
+              },
+              "grading.shadows.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "grading.midtones.hue": {
+                "min": 0,
+                "max": 360,
+                "value": 0
+              },
+              "grading.midtones.sat": {
+                "min": 0,
+                "max": 100,
+                "value": 0
+              },
+              "grading.midtones.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "grading.highlights.hue": {
+                "min": 0,
+                "max": 360,
+                "value": 0
+              },
+              "grading.highlights.sat": {
+                "min": 0,
+                "max": 100,
+                "value": 0
+              },
+              "grading.highlights.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "grading.global.hue": {
+                "min": 0,
+                "max": 360,
+                "value": 0
+              },
+              "grading.global.sat": {
+                "min": 0,
+                "max": 100,
+                "value": 0
+              },
+              "grading.global.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "grading.blending": {
+                "min": 0,
+                "max": 100,
+                "value": 50
+              },
+              "grading.balance": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "calibration.shadow_tint": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "calibration.red.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "calibration.red.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "calibration.green.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "calibration.green.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "calibration.blue.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "calibration.blue.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "sharpening.amount": {
+                "min": 0,
+                "max": 150,
+                "value": 0
+              },
+              "sharpening.radius": {
+                "min": 0.5,
+                "max": 3,
+                "value": 1
+              },
+              "sharpening.detail": {
+                "min": 0,
+                "max": 100,
+                "value": 25
+              },
+              "sharpening.masking": {
+                "min": 0,
+                "max": 100,
+                "value": 0
+              },
+              "noise.luminance": {
+                "min": 0,
+                "max": 100,
+                "value": 0
+              },
+              "noise.color": {
+                "min": 0,
+                "max": 100,
+                "value": 0
+              },
+              "vignette.amount": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "vignette.midpoint": {
+                "min": 0,
+                "max": 100,
+                "value": 50
+              },
+              "vignette.roundness": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "vignette.feather": {
+                "min": 0,
+                "max": 100,
+                "value": 50
+              },
+              "vignette.highlight_contrast": {
+                "min": 0,
+                "max": 100,
+                "value": 0
+              },
+              "vignette.style": {
+                "min": 1,
+                "max": 3,
+                "value": 1
+              },
+              "grain.amount": {
+                "min": 0,
+                "max": 100,
+                "value": 0
+              },
+              "grain.size": {
+                "min": 0,
+                "max": 100,
+                "value": 25
+              },
+              "grain.frequency": {
+                "min": 0,
+                "max": 100,
+                "value": 50
+              },
+              "hsl.red.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.red.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.red.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.orange.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.orange.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.orange.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.yellow.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.yellow.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.yellow.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.green.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.green.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.green.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.aqua.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.aqua.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.aqua.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.blue.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.blue.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.blue.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.purple.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.purple.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.purple.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.magenta.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.magenta.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.magenta.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "bw.red": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "bw.orange": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "bw.yellow": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "bw.green": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "bw.aqua": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "bw.blue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "bw.purple": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "bw.magenta": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              }
+            },
+            "differ": [
+              "temperature"
+            ],
+            "unknown": {}
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_set_upright_guides, four guides",
+      "ok": true,
+      "ms": 8120,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "start": {
+            "red": 7.47,
+            "blue": -7.47,
+            "green": 2.39,
+            "yellow": -1.91
+          },
+          "now": {
+            "red": 0.03,
+            "blue": 0.01,
+            "green": -0.02,
+            "yellow": -0.01
+          },
+          "j": {
+            "photos": [
+              {
+                "uuid": "722578B5-02F2-486E-9682-63E081D90526",
+                "snapshot": {
+                  "id": "00B9B66D-669E-4414-95D5-468E6130BFBA",
+                  "name": "AVG pre-upright 366592"
+                },
+                "ms": 7325,
+                "status": "set",
+                "attempts": 1,
+                "names": "canonical",
+                "changed": {
+                  "PerspectiveUpright": {
+                    "before": 0,
+                    "after": 5
+                  },
+                  "UprightFourSegmentsCount": {
+                    "before": 0,
+                    "after": 4
+                  },
+                  "UprightFourSegments_0": {
+                    "before": null,
+                    "after": "0.250000000,0.100000000,0.320000000,0.900000000"
+                  },
+                  "UprightFourSegments_1": {
+                    "before": null,
+                    "after": "0.750000000,0.100000000,0.680000000,0.900000000"
+                  },
+                  "UprightFourSegments_2": {
+                    "before": null,
+                    "after": "0.100000000,0.200000000,0.900000000,0.250000000"
+                  },
+                  "UprightFourSegments_3": {
+                    "before": null,
+                    "after": "0.100000000,0.800000000,0.900000000,0.760000000"
+                  },
+                  "UprightTransform_5": {
+                    "before": null,
+                    "after": "0.611112312,-0.145202898,0.123829557,-0.066969119,0.682247900,0.000000000,-0.153401043,-0.312226877,1.000000000"
+                  }
+                }
+              }
+            ],
+            "counts": {
+              "set": 1
+            },
+            "failed": [],
+            "undo": "Each photo changed has the snapshot \"AVG pre-upright 366592\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+          },
+          "keys": {
+            "UprightFourSegments_0": "0.250000000,0.100000000,0.320000000,0.900000000",
+            "UprightFourSegments_2": "0.100000000,0.200000000,0.900000000,0.250000000",
+            "PerspectiveAspect": 0,
+            "UprightTransformCount": 6,
+            "PerspectiveUpright": 5,
+            "PerspectiveHorizontal": 0,
+            "UprightFourSegmentsCount": 4,
+            "PerspectiveVertical": 0,
+            "UprightTransform_5": "0.611112312,-0.145202898,0.123829557,-0.066969119,0.682247900,0.000000000,-0.153401043,-0.312226877,1.000000000",
+            "PerspectiveX": 0,
+            "PerspectiveRotate": 0,
+            "PerspectiveScale": 100,
+            "UprightFourSegments_1": "0.750000000,0.100000000,0.680000000,0.900000000",
+            "UprightFourSegments_3": "0.100000000,0.800000000,0.900000000,0.760000000",
+            "PerspectiveY": 0
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_set_upright_guides, two guides, then off",
+      "ok": true,
+      "ms": 19111,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "flat": {
+            "red": 7.47,
+            "blue": -7.47,
+            "green": 2.39,
+            "yellow": -1.91
+          },
+          "now": {
+            "red": -0.01,
+            "blue": 0.01,
+            "green": 2.5,
+            "yellow": -2.24
+          },
+          "off1": {
+            "photos": [
+              {
+                "uuid": "722578B5-02F2-486E-9682-63E081D90526",
+                "snapshot": {
+                  "id": "DAF71946-5AD3-4646-BCC7-4AB82268A17C",
+                  "name": "AVG pre-set 6d3e75"
+                },
+                "ms": 5177,
+                "status": "set",
+                "history_name": "AVG set develop settings 6d3e75",
+                "unranged": [
+                  "PerspectiveUpright"
+                ],
+                "names": "canonical",
+                "changed": {
+                  "PerspectiveUpright": {
+                    "before": 5,
+                    "after": 0
+                  }
+                }
+              }
+            ],
+            "counts": {
+              "set": 1
+            },
+            "failed": [],
+            "undo": "Each photo changed has the snapshot \"AVG pre-set 6d3e75\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+          },
+          "j": {
+            "photos": [
+              {
+                "uuid": "722578B5-02F2-486E-9682-63E081D90526",
+                "snapshot": {
+                  "id": "776109A6-FB45-46AF-8110-348BB7EB1900",
+                  "name": "AVG pre-upright d7264e"
+                },
+                "ms": 7330,
+                "status": "set",
+                "attempts": 1,
+                "names": "canonical",
+                "changed": {
+                  "PerspectiveUpright": {
+                    "before": 0,
+                    "after": 5
+                  },
+                  "UprightFourSegmentsCount": {
+                    "before": 4,
+                    "after": 2
+                  },
+                  "UprightFourSegments_2": {
+                    "before": "0.100000000,0.200000000,0.900000000,0.250000000",
+                    "after": null
+                  },
+                  "UprightFourSegments_3": {
+                    "before": "0.100000000,0.800000000,0.900000000,0.760000000",
+                    "after": null
+                  },
+                  "UprightTransform_5": {
+                    "before": "0.611112312,-0.145202898,0.123829557,-0.066969119,0.682247900,0.000000000,-0.153401043,-0.312226877,1.000000000",
+                    "after": "0.684957147,-0.169082126,0.157521427,0.000000000,0.661835749,-0.000000000,0.000000000,-0.338164251,1.000000000"
+                  }
+                }
+              }
+            ],
+            "counts": {
+              "set": 1
+            },
+            "failed": [],
+            "undo": "Each photo changed has the snapshot \"AVG pre-upright d7264e\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+          },
+          "keys": {
+            "UprightFourSegments_0": "0.250000000,0.100000000,0.320000000,0.900000000",
+            "UprightFourSegmentsCount": 2,
+            "UprightFourSegments_1": "0.750000000,0.100000000,0.680000000,0.900000000"
+          },
+          "off2": {
+            "photos": [
+              {
+                "uuid": "722578B5-02F2-486E-9682-63E081D90526",
+                "snapshot": {
+                  "id": "2A669C43-D661-40C8-B2E3-FE025AEE6151",
+                  "name": "AVG pre-set 847390"
+                },
+                "ms": 5077,
+                "status": "set",
+                "history_name": "AVG set develop settings 847390",
+                "unranged": [
+                  "PerspectiveUpright"
+                ],
+                "names": "canonical",
+                "changed": {
+                  "PerspectiveUpright": {
+                    "before": 5,
+                    "after": 0
+                  }
+                }
+              }
+            ],
+            "counts": {
+              "set": 1
+            },
+            "failed": [],
+            "undo": "Each photo changed has the snapshot \"AVG pre-set 847390\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_set_upright_guides on a cropped virtual copy",
+      "ok": true,
+      "ms": 14187,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "crop": {
+            "photos": [
+              {
+                "uuid": "F6A753D0-7289-47CA-AFE9-9AEFDBE71940",
+                "snapshot": {
+                  "id": "407451B9-7461-497F-87F7-1364F27E140B",
+                  "name": "AVG pre-set 68ee2f"
+                },
+                "ms": 5145,
+                "status": "set",
+                "history_name": "AVG set develop settings 68ee2f",
+                "unranged": [
+                  "CropLeft",
+                  "CropTop",
+                  "CropRight",
+                  "CropBottom"
+                ],
+                "names": "canonical",
+                "changed": {
+                  "CropBottom": {
+                    "before": 1,
+                    "after": 0.9
+                  },
+                  "CropLeft": {
+                    "before": 0,
+                    "after": 0.1
+                  },
+                  "CropRight": {
+                    "before": 1,
+                    "after": 0.95
+                  },
+                  "CropTop": {
+                    "before": 0,
+                    "after": 0.1
+                  }
+                }
+              }
+            ],
+            "counts": {
+              "set": 1
+            },
+            "failed": [],
+            "undo": "Each photo changed has the snapshot \"AVG pre-set 68ee2f\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+          },
+          "cropped": {
+            "red": 7.48,
+            "blue": -7.48,
+            "green": 2.38,
+            "yellow": -1.91
+          },
+          "now": {
+            "red": 0,
+            "blue": -0.02,
+            "green": -0.02,
+            "yellow": -0.02
+          },
+          "j": {
+            "photos": [
+              {
+                "uuid": "F6A753D0-7289-47CA-AFE9-9AEFDBE71940",
+                "snapshot": {
+                  "id": "0D700B2B-088D-4852-90E9-9AA3EBC36AFF",
+                  "name": "AVG pre-upright f8f18c"
+                },
+                "ms": 7433,
+                "status": "set",
+                "attempts": 1,
+                "names": "canonical",
+                "changed": {
+                  "PerspectiveUpright": {
+                    "before": 0,
+                    "after": 5
+                  },
+                  "UprightFourSegmentsCount": {
+                    "before": 0,
+                    "after": 4
+                  },
+                  "UprightFourSegments_0": {
+                    "before": null,
+                    "after": "0.250000000,0.100000000,0.320000000,0.900000000"
+                  },
+                  "UprightFourSegments_1": {
+                    "before": null,
+                    "after": "0.750000000,0.100000000,0.680000000,0.900000000"
+                  },
+                  "UprightFourSegments_2": {
+                    "before": null,
+                    "after": "0.100000000,0.200000000,0.900000000,0.250000000"
+                  },
+                  "UprightFourSegments_3": {
+                    "before": null,
+                    "after": "0.100000000,0.800000000,0.900000000,0.760000000"
+                  },
+                  "UprightTransform_5": {
+                    "before": null,
+                    "after": "0.611112312,-0.145202898,0.123829557,-0.066969119,0.682247900,0.000000000,-0.153401043,-0.312226877,1.000000000"
+                  }
+                }
+              }
+            ],
+            "counts": {
+              "set": 1
+            },
+            "failed": [],
+            "undo": "Each photo changed has the snapshot \"AVG pre-upright f8f18c\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+          },
+          "crop_after": {
+            "CropBottom": 0.9,
+            "CropConstrainToWarp": 0,
+            "CropConstrainToUnitSquare": 1,
+            "CropTop": 0.1,
+            "CropAngle": 0,
+            "CropRight": 0.95,
+            "CropLeft": 0.1
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_create_mask_batch, Sky on two photos",
+      "ok": false,
+      "ms": 4693,
+      "detail": {
+        "wrong": [
+          "created on both",
+          "both skies darker"
+        ],
+        "seen": {
+          "before": [
+            161.7291363856589,
+            199.92224594234497
+          ],
+          "after": [
+            161.7291363856589,
+            199.92224594234497
+          ],
+          "j": {
+            "photos": [],
+            "counts": {
+              "failed": 2
+            },
+            "failed": [
+              {
+                "uuid": "45B8E17A-70FA-4995-9078-B20963E19051",
+                "code": "PIPELINE_UNKNOWN",
+                "message": "This photo's settings match neither the raw nor the rendered pipeline (Temperature absent, IncrementalTemperature absent, CameraProfile \"Adobe Standard\"), so the engine does not edit it."
+              },
+              {
+                "uuid": "461F4A26-641C-4346-A14A-5C72AA62F319",
+                "code": "PIPELINE_UNKNOWN",
+                "message": "This photo's settings match neither the raw nor the rendered pipeline (Temperature absent, IncrementalTemperature absent, CameraProfile \"Adobe Standard\"), so the engine does not edit it."
+              }
+            ],
+            "undo": "Each photo changed has the snapshot \"AVG pre-mask-batch 873b22\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_create_mask_batch, Snow where there is none",
+      "ok": false,
+      "ms": 27,
+      "detail": {
+        "wrong": [
+          "nothing found"
+        ],
+        "seen": {
+          "j": {
+            "photos": [],
+            "counts": {
+              "failed": 1
+            },
+            "failed": [
+              {
+                "uuid": "461F4A26-641C-4346-A14A-5C72AA62F319",
+                "code": "PIPELINE_UNKNOWN",
+                "message": "This photo's settings match neither the raw nor the rendered pipeline (Temperature absent, IncrementalTemperature absent, CameraProfile \"Adobe Standard\"), so the engine does not edit it."
+              }
+            ],
+            "undo": "Each photo changed has the snapshot \"AVG pre-mask-batch 428dc5\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+          },
+          "before": 0,
+          "after": 0
+        }
+      }
+    },
+    {
+      "step": "lr_update_ai_settings on two photos",
+      "ok": false,
+      "ms": 8730,
+      "detail": {
+        "wrong": [
+          "updated or already current"
+        ],
+        "seen": {
+          "photos": [
+            {
+              "uuid": "45B8E17A-70FA-4995-9078-B20963E19051",
+              "status": "sent",
+              "ms": 4351,
+              "reason": "Lightroom ran the update. The photo has no AI mask, so whether another AI edit changed is not seen here",
+              "snapshot": {
+                "id": "0E6EA4D1-F629-4706-9730-23E5AA8BE314",
+                "name": "AVG pre-ai-update 5b7932"
+              },
+              "names": "sdk",
+              "changed": {}
+            },
+            {
+              "uuid": "461F4A26-641C-4346-A14A-5C72AA62F319",
+              "status": "sent",
+              "ms": 4367,
+              "reason": "Lightroom ran the update. The photo has no AI mask, so whether another AI edit changed is not seen here",
+              "snapshot": {
+                "id": "04C48BF5-DB5D-477F-9F7B-C623368AE094",
+                "name": "AVG pre-ai-update 5b7932"
+              },
+              "names": "sdk",
+              "changed": {}
+            }
+          ],
+          "counts": {
+            "sent": 2
+          },
+          "failed": [],
+          "undo": "Each photo changed has the snapshot \"AVG pre-ai-update 5b7932\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+        }
+      }
+    },
+    {
+      "step": "maskPart stopped",
+      "ok": false,
+      "ms": 0,
+      "detail": "BridgeError: Lightroom did not select photo 1401 (active photo nil, 0 selected)"
+    },
+    {
+      "step": "lr_summarize_develop_settings and lr_export_metadata with Develop settings",
+      "ok": false,
+      "ms": 82,
+      "detail": {
+        "wrong": [
+          "all three read",
+          "0.5 and 1.5 in the raws' exposure",
+          "the export has only the two settings"
+        ],
+        "seen": {
+          "set": [
+            {
+              "photos": [],
+              "counts": {
+                "failed": 1
+              },
+              "failed": [
+                {
+                  "uuid": "45B8E17A-70FA-4995-9078-B20963E19051",
+                  "code": "PIPELINE_UNKNOWN",
+                  "message": "This photo's settings match neither the raw nor the rendered pipeline (Temperature absent, IncrementalTemperature absent, CameraProfile \"Adobe Standard\"), so the engine does not edit it."
+                }
+              ],
+              "undo": "Each photo changed has the snapshot \"AVG pre-set 0b0d64\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+            },
+            {
+              "photos": [],
+              "counts": {
+                "failed": 1
+              },
+              "failed": [
+                {
+                  "uuid": "461F4A26-641C-4346-A14A-5C72AA62F319",
+                  "code": "PIPELINE_UNKNOWN",
+                  "message": "This photo's settings match neither the raw nor the rendered pipeline (Temperature absent, IncrementalTemperature absent, CameraProfile \"Adobe Standard\"), so the engine does not edit it."
+                }
+              ],
+              "undo": "Each photo changed has the snapshot \"AVG pre-set 3ee993\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+            }
+          ],
+          "s": {
+            "matched": 3,
+            "read": 1,
+            "truncated": true,
+            "note": "These numbers cover 1 of 3 photos, not all of them: 2 could not be read (`failed`).",
+            "groups": [
+              {
+                "camera": null,
+                "pipeline": "rendered",
+                "iso": "unknown",
+                "photos": 1,
+                "settings": {
+                  "grading.blending": {
+                    "median": 50,
+                    "min": 50,
+                    "max": 50,
+                    "count": 1
+                  },
+                  "sharpening.radius": {
+                    "median": 1,
+                    "min": 1,
+                    "max": 1,
+                    "count": 1
+                  },
+                  "sharpening.detail": {
+                    "median": 25,
+                    "min": 25,
+                    "max": 25,
+                    "count": 1
+                  },
+                  "vignette.midpoint": {
+                    "median": 50,
+                    "min": 50,
+                    "max": 50,
+                    "count": 1
+                  },
+                  "vignette.feather": {
+                    "median": 50,
+                    "min": 50,
+                    "max": 50,
+                    "count": 1
+                  },
+                  "vignette.style": {
+                    "median": 1,
+                    "min": 1,
+                    "max": 1,
+                    "count": 1
+                  },
+                  "grain.size": {
+                    "median": 25,
+                    "min": 25,
+                    "max": 25,
+                    "count": 1
+                  },
+                  "grain.frequency": {
+                    "median": 50,
+                    "min": 50,
+                    "max": 50,
+                    "count": 1
+                  }
+                }
+              }
+            ],
+            "failed": [
+              {
+                "uuid": "45B8E17A-70FA-4995-9078-B20963E19051",
+                "code": "PIPELINE_UNKNOWN",
+                "message": "This photo's settings match neither the raw nor the rendered pipeline (Temperature absent, IncrementalTemperature absent, CameraProfile \"Adobe Standard\"), so the engine does not edit it."
+              },
+              {
+                "uuid": "461F4A26-641C-4346-A14A-5C72AA62F319",
+                "code": "PIPELINE_UNKNOWN",
+                "message": "This photo's settings match neither the raw nor the rendered pipeline (Temperature absent, IncrementalTemperature absent, CameraProfile \"Adobe Standard\"), so the engine does not edit it."
+              }
+            ]
+          },
+          "some": {
+            "file": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\develop-panels-check\\run-2026-12-25T00-39-20-957Z\\lrc-avg-metadata-2026-12-25T00-40-48-353Z.json",
+            "exported": 2,
+            "failed": []
+          },
+          "all": {
+            "file": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\develop-panels-check\\run-2026-12-25T00-39-20-957Z\\lrc-avg-metadata-2026-12-25T00-40-48-364Z.json",
+            "exported": 1,
+            "failed": []
+          }
+        }
+      }
+    }
+  ],
+  "answers": [],
+  "put_back": {
+    "ok": true,
+    "answer": {
+      "status": "removed",
+      "source": "folders",
+      "removed": [
+        "45B8E17A-70FA-4995-9078-B20963E19051",
+        "461F4A26-641C-4346-A14A-5C72AA62F319",
+        "722578B5-02F2-486E-9682-63E081D90526",
+        "F6A753D0-7289-47CA-AFE9-9AEFDBE71940"
+      ],
+      "not_removed": [],
+      "missing": [],
+      "note": "Removed from the catalog only: the files stay on disk, and lr_import_photos imports them again, but what only the catalog held (Develop settings, keywords, collections and other metadata not saved to the files) does not come back."
+    }
+  },
+  "lines": [
+    "YES lr_spots list on a photo with no spots",
+    "NO  spots stopped: BridgeError: Lightroom did not select photo 1401 (active photo nil, 0 selected)",
+    "NO  lr_set_lens_blur on, with every slider and a focus range: applied; stored as asked; the picture changed",
+    "NO  lr_set_lens_blur, each bokeh shape: Ring; SoapBubble; Blade; Anamorphic; Circle",
+    "NO  lr_set_lens_blur off: applied; off, the amount kept",
+    "YES the snapshot puts Lens Blur back",
+    "NO  lr_edit_point_colors add, update, delete, clear: added; the picture changed; updated; a second one added; the first deleted; cleared",
+    "NO  lr_get_develop_range, a raw and a JPEG: exposure -5 to 5 on both; at least 30 sliders on both",
+    "YES lr_set_upright_guides, four guides",
+    "YES lr_set_upright_guides, two guides, then off",
+    "YES lr_set_upright_guides on a cropped virtual copy",
+    "NO  lr_create_mask_batch, Sky on two photos: created on both; both skies darker",
+    "NO  lr_create_mask_batch, Snow where there is none: nothing found",
+    "NO  lr_update_ai_settings on two photos: updated or already current",
+    "NO  maskPart stopped: BridgeError: Lightroom did not select photo 1401 (active photo nil, 0 selected)",
+    "NO  lr_summarize_develop_settings and lr_export_metadata with Develop settings: all three read; 0.5 and 1.5 in the raws' exposure; the export has only the two settings"
+  ],
+  "headline": "FAILED"
+}

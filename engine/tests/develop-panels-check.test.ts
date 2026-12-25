@@ -5,7 +5,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { expect, it } from "vitest";
 import { LINES, brightness, chart, detail, difference, inCrop, leans } from "../src/devtools/develop-panels-chart.js";
-import { runSteps, type Check } from "../src/devtools/develop-panels-check.js";
+import { runSteps, skipped, type Check } from "../src/devtools/develop-panels-check.js";
 import { IntentLibrary } from "../src/intents/index.js";
 import { Tools } from "../src/mcp/index.js";
 import { PreviewService } from "../src/preview/index.js";
@@ -61,6 +61,7 @@ it("passes no step when every tool fails, and still ends", async () => {
 // Greptile on PR #319: the mask steps named a slider `exposure`, which the schemas let through and the tools refuse.
 it("sends no argument or name the tools refuse, against the simulated Lightroom", async () => {
   installDevelop(plugin, lr);
+  for (const k of ["Temperature", "Tint"]) delete lr.settings[k]; // raws never edited, as the check imports them
   await client.request("create_virtual_copies", { target_uuid: lr.uuid, names: ["AVG a", "AVG b", "AVG c"] });
   const [hills, chartUuid, chartCopy] = [...lr.copies.keys()] as [string, string, string];
   const outDir = path.join(tmp, "check");
@@ -73,5 +74,15 @@ it("sends no argument or name the tools refuse, against the simulated Lightroom"
   await runSteps(c);
   if (process.env["DUMP"]) writeFileSync(process.env["DUMP"], JSON.stringify(c.steps, null, 1));
   const said = JSON.stringify(c.steps);
-  expect(said).not.toMatch(/UNKNOWN_PARAMETER|OUT_OF_RANGE|UNKNOWN_SDK_KEY|invalid_value|too_big|too_small|unrecognized_keys/);
+  expect(said).not.toMatch(/UNKNOWN_PARAMETER|OUT_OF_RANGE|UNKNOWN_SDK_KEY|invalid_value|too_big|too_small|unrecognized_keys|PIPELINE_UNKNOWN/);
 }, 60_000);
+
+it("leaves out the groups --skip names, and refuses one there is not", async () => {
+  expect(skipped([])).toEqual([]);
+  expect(skipped(["--skip", "upright,ranges"])).toEqual(["upright", "ranges"]);
+  expect(() => skipped(["--skip", "uprigth"])).toThrow(/uprigth/);
+  expect(() => skipped(["--skip"])).toThrow(/takes spots/);
+  const c = { steps: [], answers: [], photos: {}, render: () => Promise.reject(new Error("none")), select: () => Promise.reject(new Error("none")) } as unknown as Check;
+  await runSteps(c, ["spots", "lensBlur", "pointColor", "upright", "aiMasks", "readOut", "ranges"]);
+  expect(c.steps.map((s) => s.step)).toEqual(["maskPart stopped"]);
+});

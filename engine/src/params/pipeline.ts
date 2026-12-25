@@ -8,8 +8,13 @@
 // photos, 13 raw and 18 rendered, none unknown; engine/src/params/sdk-keys.lrc15.rendered.json, whose 18
 // rendered dumps carry IncrementalTemperature and no Temperature, the raw pin the reverse]:
 //   - raw: the Kelvin Temperature key, and no IncrementalTemperature;
+//   - raw too: neither key, and a CameraProfile other than "Embedded". A raw imported and never edited has WhiteBalance
+//     "As Shot" and no Temperature or Tint, also after an export, a visit to Develop and an AI update [handle:
+//     docs\reports\phase11\DEVELOP-309.md "Run 1": both NEFs, LrC 16.1, 2026-12-24]. No rendered photo seen lacks
+//     IncrementalTemperature, the census's 18 or the freshly imported JPEG of that run. When Lightroom adds the
+//     numbers is [unverified]; until then temperature and tint are absent, as after a preset without them (map.ts LR_UNSET);
 //   - rendered: IncrementalTemperature, no Temperature, and CameraProfile "Embedded".
-// The camera profile is not a raw signal: raw DNGs also took "Embedded" [handle: LR_SDK_NOTES
+// "Embedded" alone does not mean rendered: raw DNGs also took "Embedded" [handle: LR_SDK_NOTES
 // "Recorded in Phase 8"; PHASE8_PLAN row 2 cell, item 6]. Anything else is "unknown" and refused by
 // the map (PIPELINE_UNKNOWN), never guessed (rule 03). Spike S10's census rule (devtools\s10-config.ts
 // pipelineOf) read a raw photo with "Embedded" as unknown; reading it as raw follows that finding [inference].
@@ -40,7 +45,8 @@ export function pipelineOf(sdk: Readonly<Record<string, unknown>>): { pipeline: 
     incremental_temperature: typeof sdk[RENDERED_TEMPERATURE_KEY] === "number",
     camera_profile: typeof profile === "string" ? profile : null,
   };
-  const raw = signals.kelvin_temperature && !signals.incremental_temperature;
+  const neverEdited = signals.camera_profile !== null && signals.camera_profile !== EMBEDDED_PROFILE;
+  const raw = !signals.incremental_temperature && (signals.kelvin_temperature || neverEdited);
   const rendered = !signals.kelvin_temperature && signals.incremental_temperature && signals.camera_profile === EMBEDDED_PROFILE;
   return { pipeline: raw ? "raw" : rendered ? "rendered" : "unknown", signals };
 }

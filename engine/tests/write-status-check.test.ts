@@ -29,7 +29,7 @@ async function steps(forgets: boolean): Promise<Array<{ ok: boolean; wrong: stri
     did.add(id);
     return { ok: true as const, payload: { uuid, filename: "x", original: "online", before, ...(p["action"] === "status" ? {} : { after: state() }) } };
   });
-  plugin.handlers.set("write_status", (p) => ({ ok: true as const, payload: { commands: (p["ids"] as string[]).filter((id) => !forgets && did.has(id)).map((id) => ({ id, name: "smart_preview", state: "done" })) } }));
+  plugin.handlers.set("write_status", (p) => ({ ok: true as const, payload: { commands: (p["ids"] as string[]).filter((id) => !forgets && did.has(id)).map((id) => ({ id, name: "smart_preview", state: "answered" })) } }));
   const c: CutCheck = {
     tools, say: () => undefined, steps: [], settleMs: 400, photos: { one: "ONE", sameA: "SA", sameB: "SB", lost: "LOST" },
     cut: (name, nth, ms) => {

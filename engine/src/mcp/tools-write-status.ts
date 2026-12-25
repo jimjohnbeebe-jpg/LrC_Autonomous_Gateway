@@ -5,10 +5,10 @@
 // A photo is `done` only when nothing speaks against it. When a call did not end by itself, the photo it was at goes to
 // `check` even if every command so far was answered, since the tool may have had more to send for it.
 
-import type { CommandResult } from "../bridge/index.js";
 import type { Failure, JournalCommand, JournalOperation } from "../log/index.js";
 import { ToolError, toToolError } from "./errors.js";
 import { run, type ToolContext, type ToolOutput } from "./tools-shared.js";
+import { problemOf } from "./write-record.js";
 
 export const DEFAULT_LISTED = 5;
 export const MAX_LISTED = 20;
@@ -20,7 +20,7 @@ const MAX_ASKED = 200;
 const MAX_ARGS_CHARS = 20_000;
 
 export type WriteStatusArgs = { operation_id?: string | undefined; limit?: number | undefined };
-type Known = CommandResult<"write_status">["commands"][number];
+type Known = { state: "running" | "done" | "failed"; code?: string | undefined };
 export type PhotoStates = { done: string[]; failed: Failure[]; check: Array<{ uuid: string; why: string }>; not_started: string[]; no_write: string[] };
 
 const open = (c: JournalCommand): boolean => c.state === "sent" || c.state === "unanswered";
@@ -54,8 +54,10 @@ async function ask(ctx: ToolContext, ops: readonly JournalOperation[]): Promise<
   try {
     await ctx.deps.ensureBridge(ASK_MS);
     for (const c of (await ctx.deps.client.request("write_status", { ids: [...waiting.keys()] }, { timeoutMs: ASK_MS })).commands) {
-      known.set(c.id, c);
-      if (c.state !== "running") ctx.deps.journal?.settle(waiting.get(c.id) as string, c.id, c.state, c.code);
+      const code = c.state === "failed" ? (c.code ?? "FAILED") : c.state === "answered" ? problemOf(c) : undefined;
+      const state = c.state === "running" ? "running" : code !== undefined ? "failed" : "done";
+      known.set(c.id, { state, code });
+      if (state !== "running") ctx.deps.journal?.settle(waiting.get(c.id) as string, c.id, state, code);
     }
     return { known };
   } catch (err) {
@@ -74,10 +76,14 @@ export function getWriteStatus(ctx: ToolContext, args: WriteStatusArgs): Promise
   return run(ctx, "lr_get_write_status", args, async () => {
     const { journal } = ctx.deps;
     if (!journal) throw new ToolError("INTERNAL_ERROR", "This engine was started without a write journal.", false);
-    const all = journal.read().reverse();
-    const ops = args.operation_id === undefined ? all.slice(0, args.limit ?? DEFAULT_LISTED) : all.filter((o) => o.op === args.operation_id);
+    let all = journal.read().reverse();
+    let ops = args.operation_id === undefined ? all.slice(0, args.limit ?? DEFAULT_LISTED) : all.filter((o) => o.op === args.operation_id);
     if (args.operation_id !== undefined && ops.length === 0) throw new ToolError("UNKNOWN_OPERATION", "No call with this operation_id is kept. Call lr_get_write_status without it for the latest ones.", false);
     const { known, notice } = await ask(ctx, ops);
+    // Read again: a running call went on, or ended, while Lightroom was asked, and `running` below is of now.
+    const asked = new Set(ops.map((o) => o.op));
+    all = journal.read().reverse();
+    ops = all.filter((o) => asked.has(o.op));
     const states = ops.map((o) => ({ o, head: head(ctx, o), photos: photoStates(o, journal.running.has(o.op), known) }));
     const notes = notice !== undefined ? { notice } : {};
     const one = args.operation_id !== undefined ? states[0] : undefined;

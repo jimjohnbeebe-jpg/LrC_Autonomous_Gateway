@@ -6,7 +6,7 @@ import { beforeEach, expect, it } from "vitest";
 import { IntentLibrary } from "../src/intents/index.js";
 import { KEEP_OPERATIONS, WriteJournal, foldJournal } from "../src/log/index.js";
 import { TOOL_DEFS, Tools, toToolError } from "../src/mcp/index.js";
-import { photosOf } from "../src/mcp/write-record.js";
+import { observeCommand, photosOf, problemOf, recordWrites } from "../src/mcp/write-record.js";
 import { PreviewService } from "../src/preview/index.js";
 import { client, logDir, map, plugin, tmp, useSessionHarness, userDir } from "./helpers/session-harness.js";
 
@@ -17,7 +17,7 @@ let file: string;
 let journal: WriteJournal;
 let tools: Tools;
 /** What the plugin remembers, by command id. */
-let remembered: Map<string, { state: string; code?: string }>;
+let remembered: Map<string, { state: string; code?: string; status?: string }>;
 /** How the next set_rating of a photo goes; done when not named. */
 let fate: Map<string, "refused" | "silent" | "gate">;
 
@@ -36,7 +36,7 @@ beforeEach(() => {
     const how = fate.get(uuid);
     if (how === "silent") return "silent";
     if (how === "refused") return { ok: false as const, error: { code: "unknown_photo", message: "no photo", recoverable: false } };
-    remembered.set(id, { state: "done" });
+    remembered.set(id, { state: "answered" });
     return { ok: true as const, payload: { uuid, filename: `${uuid}.NEF`, before: 0, after: p["rating"], ...(how === "gate" ? { write_error: "busy" } : {}) } };
   });
   plugin.handlers.set("write_status", (p) => ({ ok: true as const, payload: { commands: (p["ids"] as string[]).flatMap((id) => (remembered.has(id) ? [{ id, name: "set_rating", ...remembered.get(id) }] : [])) } }));
@@ -81,16 +81,59 @@ it("puts a photo without an answer in doubt until the plugin says how it went, a
 
 it("tells after a restart what an engine that ended half way had done", async () => {
   await rate("A", "B", "C");
-  cut(4); // start, A sent, A answered, B sent
+  cut(5); // the blank line before a call, start, A sent, A answered, B sent
   appendFileSync(file, '{"t":"answer","op":"cut o');
   engine();
   expect(await latest()).toMatchObject({ state: "interrupted", done: ["A"], check: [{ uuid: "B", why: expect.stringContaining("may have had more to do") }], not_started: ["C"] });
   expect((await call("lr_get_write_status"))["operations"]).toMatchObject([{ state: "interrupted", counts: { done: 1, failed: 0, check: 1, not_started: 1, no_write: 0 } }]);
+  // The next call is not lost to the line cut off before it.
+  await rate("D");
+  expect((await call("lr_get_write_status"))["operations"]).toMatchObject([{ state: "finished", counts: { done: 1 } }, { state: "interrupted" }]);
+});
+
+it("does not call a photo done when an answer without an error says otherwise", async () => {
+  fate = new Map([["B", "silent"]]);
+  const running = rate("A", "B").catch(() => undefined);
+  await expect.poll(() => existsSync(file) && foldJournal(readFileSync(file, "utf8"))[0]?.commands.length).toBe(2);
+  plugin.dropEventClient();
+  await running;
+  await client.waitConnected(5000);
+  remembered.set(lastId(), { state: "answered", status: "failed" });
+  expect(await latest()).toMatchObject({ done: ["A"], failed: [{ uuid: "B", code: "FAILED" }], check: [] });
+
+  expect([{ status: "failed" }, { status: "skipped" }, { status: "changed_since" }, { status: "failed", code: "busy" }, { status: "a new word" }].map(problemOf)).toEqual(["FAILED", "SKIPPED", "CHANGED_SINCE", "BUSY", "A NEW WORD"]);
+  expect([{ status: "set" }, { status: "unchanged" }, {}, null].map(problemOf)).toEqual([undefined, undefined, undefined, undefined]);
+
+  // What the tool itself says of a photo counts too: read back and not taken, skipped, or in a list.
+  await recordWrites(journal, "t", { uuids: ["A", "B", "C", "D"] }, () => new Date(), async () => {
+    for (const uuid of ["A", "B", "C", "D"]) observeCommand(uuid, "set_develop_settings", { photo_uuid: uuid })?.({ status: "set" });
+    return { json: { photos: [{ uuid: "A", status: "set" }, { uuid: "B", status: "not_taken" }], skipped: [{ uuid: "C", code: "VIDEO_NOT_SUPPORTED" }], not_found: ["D"] } };
+  });
+  expect(await latest()).toMatchObject({ done: ["A"], failed: [{ uuid: "B", code: "NOT_TAKEN" }, { uuid: "C", code: "VIDEO_NOT_SUPPORTED" }, { uuid: "D", code: "NOT_FOUND" }] });
+});
+
+it("sees a call that ends while Lightroom is asked", async () => {
+  let release = (): void => undefined;
+  const held = new Promise<void>((r) => (release = r));
+  const rating = plugin.handlers.get("set_rating");
+  plugin.handlers.set("set_rating", async (p, id) => {
+    if (p["photo_uuid"] === "B") await held;
+    return rating?.(p, id) ?? "silent";
+  });
+  const running = rate("A", "B", "C");
+  await expect.poll(() => existsSync(file) && foldJournal(readFileSync(file, "utf8"))[0]?.commands.length).toBe(2);
+  plugin.handlers.set("write_status", async () => {
+    release();
+    await running;
+    return { ok: true as const, payload: { commands: [] } };
+  });
+  // The very call that asked: a second one would find the batch ended anyway.
+  expect((await call("lr_get_write_status"))["operations"]).toMatchObject([{ state: "finished", counts: { done: 3, check: 0, not_started: 0 } }]);
 });
 
 it("answers from the journal when Lightroom cannot be reached", async () => {
   await rate("A", "B");
-  cut(2);
+  cut(3);
   engine(() => Promise.reject(new Error("no Lightroom")));
   expect(await latest()).toMatchObject({ state: "interrupted", check: [{ uuid: "A" }], not_started: ["B"], notice: expect.stringContaining("could not be asked") });
 });

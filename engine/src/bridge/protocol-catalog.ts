@@ -174,6 +174,6 @@ export const CATALOG_RESULTS = {
       .optional(),
   }),
   /** Only the commands the plugin still remembers: it forgets them when Lightroom restarts. */
-  write_status: z.object({ commands: z.array(z.object({ id: z.string(), name: z.string(), state: z.enum(["running", "done", "failed"]), code: z.string().optional() })) }),
+  write_status: z.object({ commands: z.array(z.object({ id: z.string(), name: z.string(), state: z.enum(["running", "answered", "failed"]), code: z.string().optional(), write_error: z.string().optional(), refused: z.string().optional(), status: z.string().optional() })) }),
   audit_photos: z.object({ catalog_path: z.string(), count: z.number(), photos: z.array(auditPhoto) }),
 } as const;

@@ -4,10 +4,11 @@
 -- remembers nothing, and nothing is written into the catalog. The idea is upstream's OperationStatus.lua [upstream claim:
 -- Automaat/lightroom-mcp@c1cda03 plugin\LightroomMCP.lrplugin\OperationStatus.lua], written anew.
 --
--- write_status { ids } -> { commands = { { id, name, state = "running" | "done" | "failed", code } } }: those it remembers.
---   done    the handler answered without an error
---   failed  it refused or raised (code), or answered that its write gate raised (write_error; code WRITE_FAILED)
---           or that it did not try (refused, the code; SmartPreviews.lua)
+-- write_status { ids } -> { commands = { { id, name, state, code, write_error, refused, status } } }: those it remembers.
+--   running   the handler has not come back
+--   failed    it refused or raised (code)
+--   answered  it answered; write_error, refused, status and code are the answer's own, if it had them. Whether they mean
+--             that the photo was written, the engine decides (engine\src\mcp\write-record.ts problemOf).
 
 local Writes = {}
 
@@ -31,12 +32,12 @@ function Writes.finish(id, ok, result, err)
         w.state, w.code = "failed", "PLUGIN_ERROR"
     elseif result == nil then
         w.state, w.code = "failed", string.upper(tostring(type(err) == "table" and err.code or "plugin_error"))
-    elseif type(result) == "table" and result.write_error ~= nil then
-        w.state, w.code = "failed", "WRITE_FAILED"
-    elseif type(result) == "table" and type(result.refused) == "string" then
-        w.state, w.code = "failed", string.upper(result.refused)
     else
-        w.state = "done"
+        w.state = "answered"
+        for _, key in ipairs({ "write_error", "refused", "status", "code" }) do
+            local v = type(result) == "table" and result[key]
+            if v then w[key] = tostring(v) end
+        end
     end
     kept.order[#kept.order + 1] = id
     if #kept.order > Writes.LIMIT then kept.byId[table.remove(kept.order, 1)] = nil end

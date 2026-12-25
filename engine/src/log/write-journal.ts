@@ -139,7 +139,8 @@ export class WriteJournal {
     if (l.t === "end") this.running.delete(l.op);
     try {
       mkdirSync(path.dirname(this.file), { recursive: true });
-      appendFileSync(this.file, JSON.stringify(l) + "\n");
+      // A call starts on a line of its own: a crash may have left the file without its last line break.
+      appendFileSync(this.file, (l.t === "start" ? "\n" : "") + JSON.stringify(l) + "\n");
     } catch (err) {
       this.failed(err);
     }

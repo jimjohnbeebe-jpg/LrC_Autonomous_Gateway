@@ -9,6 +9,7 @@ describe("Writes", function()
         refuse = function() return nil, { code = "unknown_photo", message = "no", recoverable = false } end,
         boom = function() error("it broke") end,
         gate = function() return { write_error = "busy" } end,
+        said = function() return { status = "failed" } end,
         not_tried = function() return { refused = "original_offline" } end,
     }
 
@@ -24,7 +25,7 @@ describe("Writes", function()
     end
     local function states(ids)
         local out = {}
-        for _, c in ipairs(Writes.status({ ids = ids }).commands) do out[#out + 1] = c.id .. " " .. c.state .. " " .. tostring(c.code) end
+        for _, c in ipairs(Writes.status({ ids = ids }).commands) do out[#out + 1] = c.id .. " " .. c.state .. " " .. tostring(c.code or c.write_error or c.refused or c.status) end
         return out
     end
 
@@ -35,9 +36,10 @@ describe("Writes", function()
         run("d", "gate", true)
         run("e", "good", nil)
         run("g", "not_tried", true)
+        run("h", "said", true)
         run("f", "good", true, "wrong token")
-        assert.are.same({ "a done nil", "b failed UNKNOWN_PHOTO", "c failed PLUGIN_ERROR", "d failed WRITE_FAILED", "g failed ORIGINAL_OFFLINE" },
-            states({ "a", "b", "c", "d", "e", "f", "g" }))
+        assert.are.same({ "a answered nil", "b failed UNKNOWN_PHOTO", "c failed PLUGIN_ERROR", "d answered busy", "g answered original_offline", "h answered failed" },
+            states({ "a", "b", "c", "d", "e", "f", "g", "h" }))
     end)
 
     it("says running while the handler runs, and survives a reload of the module", function()
@@ -47,7 +49,7 @@ describe("Writes", function()
         end
         run("s", "slow", true)
         Writes = helper.load('Writes', {})
-        assert.are.same({ "s done nil" }, states({ "s" }))
+        assert.are.same({ "s answered nil" }, states({ "s" }))
     end)
 
     it("forgets the oldest finished command over the limit, never a running one", function()
@@ -57,7 +59,7 @@ describe("Writes", function()
             Writes.begin(id, "good")
             Writes.finish(id, true, {}, nil)
         end
-        assert.are.same({ "r running nil", "2 done nil", "3 done nil" }, states({ "r", "1", "2", "3" }))
+        assert.are.same({ "r running nil", "2 answered nil", "3 answered nil" }, states({ "r", "1", "2", "3" }))
     end)
 
     it("refuses anything but a short list of ids", function()

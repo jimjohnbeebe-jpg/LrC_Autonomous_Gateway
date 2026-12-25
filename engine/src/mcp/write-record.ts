@@ -30,13 +30,30 @@ export function photosOf(args: unknown): string[] {
   return [...new Set([...strings(a["uuids"]), ...strings([a["uuid"]]), ...items, ...strings(fields(a["targets"])["uuids"])])];
 }
 
+/** The `status` words, of a command or of a tool's photo, that say the photo is as asked. Any other word counts as not done, a new one too. */
+const AS_ASKED = new Set(["applied", "amount_changed", "unchanged", "set", "reset", "changed", "deleted", "removed", "copied", "imported", "already", "created", "updated", "started", "sent", "done"]);
+
+/** What an answer without an error still says went wrong, as a code: the write gate raised, the write was not tried, or its `status`. */
+export function problemOf(answer: unknown): string | undefined {
+  const { write_error, refused, status, code } = fields(answer);
+  if (write_error !== undefined) return "WRITE_FAILED";
+  if (typeof refused === "string") return refused.toUpperCase();
+  if (typeof status !== "string" || AS_ASKED.has(status)) return undefined;
+  return (typeof code === "string" ? code : status).toUpperCase();
+}
+
+/** Lists of bare uuids in a tool's answer that say the photo was not changed as asked. */
+const LISTS = ["not_found", "missing", "not_removed", "not_taken"] as const;
+
 /** The photos a tool's own answer, or its error's details, lists as failed and as not reached. */
 function told(answer: unknown): { failed: Failure[]; not_started: string[] } {
   const a = fields(answer);
-  const failed = (Array.isArray(a["failed"]) ? a["failed"].map(fields) : []).flatMap((f) => {
-    const uuid = f["uuid"] ?? f["item"];
-    return typeof uuid === "string" ? [{ uuid, code: String(f["code"] ?? "FAILED") }] : [];
-  });
+  const rows = (key: string): Fields[] => (Array.isArray(a[key]) ? a[key].map(fields) : []);
+  const failed = [
+    ...[...rows("failed"), ...rows("skipped")].map((f) => ({ uuid: f["uuid"] ?? f["item"], code: String(f["code"] ?? "FAILED") })),
+    ...rows("photos").map((p) => ({ uuid: p["uuid"], code: problemOf(p) })),
+    ...LISTS.flatMap((key) => strings(a[key]).map((uuid) => ({ uuid, code: key.toUpperCase() }))),
+  ].filter((f): f is Failure => typeof f.uuid === "string" && f.code !== undefined);
   return { failed, not_started: [...strings(a["not_yet"]), ...strings(a["not_sent"]), ...strings(a["not_started"])] };
 }
 
@@ -64,9 +81,7 @@ export const observeCommand: CommandObserver = (cmd, name, payload) => {
   writer.sent(cmd, name, [...new Set([...strings([p["photo_uuid"], p["target_uuid"]]), ...strings(p["uuids"]), ...strings(p["photo_uuids"])])]);
   return (result, err) => {
     if (err === undefined) {
-      // Answered, but the write gate raised (library\write.ts PhotoWrite), or the write was not tried (SmartPreviews.lua `refused`).
-      const { write_error: raised, refused } = fields(result);
-      const code = raised !== undefined ? "WRITE_FAILED" : typeof refused === "string" ? refused.toUpperCase() : undefined;
+      const code = problemOf(result);
       writer.answer(cmd, code !== undefined ? "failed" : "done", code);
     } else {
       const { code } = toToolError(err);

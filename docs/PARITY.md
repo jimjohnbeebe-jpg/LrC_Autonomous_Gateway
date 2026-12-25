@@ -53,7 +53,7 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `apply_metadata_preset` | `lr_apply_metadata_preset` | have | `confirm: true`; answers each photo's fields that changed, before and after (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
 | `set_ai_metadata` | `lr_set_ai_metadata` | have | |
 | `get_ai_metadata` | `lr_get_ai_metadata` | ours+ | Also the `avg_edit` stamp an accepted session writes (#218 row 9) |
-| `audit_catalog` | `lr_audit_catalog` | have | The same eight checks, as counts first and then the photos of one check by uuid and file name; alt text and GPS only when asked for; virtual copies do not count as duplicate names (#309); in Lightroom [unverified] |
+| `audit_catalog` | `lr_audit_catalog` | have | The same eight checks, as counts first and then the photos of one check by uuid and file name; alt text and GPS only when asked for; virtual copies do not count as duplicate names (#309) [handle: `docs\reports\phase11\AUDIT-309.md`] |
 | `get_catalog_info` | `lr_get_catalog_info` | have | Path, name, platform, versions, and which release-dependent features work here (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
 | `get_operation_status` | none | planned #309 | A slow call answers `pending` and the same call returns the result; no operation id or status query |
 | `list_folders` | `lr_list_folders` | have | |

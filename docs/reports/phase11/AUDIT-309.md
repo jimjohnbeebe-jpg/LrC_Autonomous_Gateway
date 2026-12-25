@@ -1,8 +1,8 @@
 ---
 report: AUDIT-309
 phase: "11"
-status: pending
-authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, 2026-12-25. Observed (Jim): nothing yet, the check asks nothing."
+status: observed
+authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, runs 1 to 3, 2026-12-25. Observed (Jim): nothing, the check asks nothing."
 date: 2026-12-25
 ---
 
@@ -66,6 +66,7 @@ date: 2026-12-25
 
 ### If something goes wrong
 
+- If Lightroom asks "Enable address lookup?": click Disable, then do what the line under "put back: NO" says, and step 3 again.
 - If it says "unknown command audit_photos": File > Plug-in Manager, LrC-AVG, Reload Plug-in, then the same command again.
 - If it says "is not marked as a throwaway catalog": do step 2 again, then step 3.
 - If Lightroom asks whether to remove the photos: click Remove.
@@ -73,16 +74,41 @@ date: 2026-12-25
 
 ## Observed (Jim)
 
-Not run yet.
+All runs on 2026-12-25 by Claude Code, not by Jim [stated: Jim, 2026-12-25, "Run the full check"]. Claude Code opened the throwaway catalog by computer use and reopened Jim's catalog afterwards; none of it is Jim's observation. LrC 16.1, plugin and engine 1.10.0, build 09bfa4b (PR #323, which holds this PR's code). Claude Desktop stayed open; no other LrC-AVG call was made.
+
+### Run 1, 09:35 local, run A: FAILED, put back NO
+
+Lightroom showed "Enable address lookup?" (Confirm, buttons Enable and Disable) right after `set_gps`, the first GPS position in that catalog. The plugin wrote nothing to its log from then until the question was answered, 235 s later, so the connection was dropped after 60 s and every later step failed for that reason [handle: AUDIT-309\run1\audit_check.json; `%TEMP%\LrC-AVG\bridge.log`, "stall 235474 ms after idle", 09:39:25]. Claude Code clicked Disable and removed the four photos of the run with `lr_remove_photos`; the catalog then held no photo.
+
+### Run 2, 09:40 local, run A: WORKED, 4 of 4 steps YES, put back YES
+
+[handle: AUDIT-309\run2\audit_check.json]. Lightroom did not ask again. Two of the four steps belong to [WRITE-STATUS-309.md](WRITE-STATUS-309.md).
+
+### Run 3, 09:42 local, run B in Jim's catalog: WORKED
+
+Only `hello`, 19 `audit_photos` and 3 `get_publish_status` were sent [handle: `%TEMP%\LrC-AVG\bridge.log`, 09:42:37 on]. What was found in Jim's catalog is not in this public repository.
 
 ## Numbers
 
-Not run yet.
+| Field | Value | Source |
+|---|---|---|
+| Checks whose list was right in the check catalog | 8 of 8 | run 2, "names exactly the check's photos" |
+| Photos read in Jim's catalog | 18,902 of 18,902 | run 3, `scanned` |
+| Photos a check could not judge | 0 in each of the 8 checks | run 3, `not_checked` |
+| Whole audit, all eight checks | 69.6 s | run 3, `ms` |
+| Calls, and the time of each | 3: 31.6, 34.0 and 4.0 s | run 3, `calls_ms` |
 
 ## Analysis
 
-Not run yet.
+- Run 1 failed on Lightroom's question, not on the audit: the audit was not reached.
+- The guess in the pre-run findings was wrong: reading the AI masks of the whole catalog took about a minute, not minutes.
 
-## Consequences
+## Verdict
 
-Not run yet.
+Suggested by Claude Code: **go**. By the go rule, runs 2 and 3 say WORKED and run 2 put everything back. The verdict is Jim's.
+
+## Consequences / open questions
+
+- `lr_set_gps` now says in its text that the first position in a catalog can bring up Lightroom's question. Whether Lightroom asks once per catalog is [inference]: it did not ask again in run 2.
+- An edited published photo was not there to find in either catalog: that check's list is [unverified] beyond its empty answer.
+- The README and the tool's own text no longer say "not yet tried in Lightroom".

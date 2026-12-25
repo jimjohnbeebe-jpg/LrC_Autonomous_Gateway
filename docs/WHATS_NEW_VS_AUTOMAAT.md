@@ -124,7 +124,7 @@ Each session writes a log of what was changed and why, and each accepted session
 | Smart Previews, metadata presets, renaming and moving collections | `lr_smart_previews`, `lr_apply_metadata_preset`, `lr_edit_collection` (`docs/reports/phase11/LIBRARY-309.md`, Lightroom 16.1) |
 | Duplicate groups, a culling board, suggested corrections | `lr_find_duplicates`, `lr_get_contact_sheet`, `lr_suggest_corrections` |
 | Export presets, publish status | `lr_list_export_presets`, `lr_get_publish_status` (`docs/reports/phase11/REVIEW-309.md`) |
-| Catalog audit | `lr_audit_catalog` (in Lightroom `[unverified]`) |
+| Catalog audit | `lr_audit_catalog` |
 | Search on an Immich photo server | Not planned: LrC-AVG does not use the network |
 | Local AI keyword suggestions and visual search (needs Python) | Not planned |
 

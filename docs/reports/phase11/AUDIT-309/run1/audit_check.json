@@ -1,0 +1,223 @@
+{
+  "check": "audit-check",
+  "read_only": false,
+  "build": "09bfa4b35f0251c0a74a51e2dad9b73b4773316d",
+  "started": "2026-12-25T17-35-24-098Z",
+  "node": "v24.11.1",
+  "engine_version": "1.10.0",
+  "plugin_version": "1.10.0",
+  "lrc_version": "16.1",
+  "steps": [
+    {
+      "step": "one photo gets rights, alt text, a position, a Smart Preview and a virtual copy; one loses its file",
+      "ok": false,
+      "ms": 90695,
+      "detail": {
+        "wrong": [
+          "position written",
+          "Smart Preview built",
+          "copy made"
+        ],
+        "seen": {
+          "iptc": {
+            "written": {
+              "copyright": "AVG audit check",
+              "alt_text": "A hill"
+            },
+            "undo": "To put a photo back, call lr_set_iptc on it with the `before` value of each field written.",
+            "changed": 1,
+            "photos": [
+              {
+                "uuid": "00803502-A2C2-42AB-BEB9-6AE08C229B49",
+                "filename": "AVG12-25T17-35-24-one.NEF",
+                "before": {
+                  "title": "",
+                  "caption": "",
+                  "headline": "",
+                  "creator": "",
+                  "copyright": "ALL RIGHTS RESERVED",
+                  "sublocation": "",
+                  "city": "",
+                  "state": "",
+                  "country": "",
+                  "iso_country_code": "",
+                  "rights_usage_terms": "",
+                  "copyright_info_url": "",
+                  "creator_website": "",
+                  "alt_text": "",
+                  "extended_description": ""
+                },
+                "after": {
+                  "title": "",
+                  "caption": "",
+                  "headline": "",
+                  "creator": "",
+                  "copyright": "AVG audit check",
+                  "sublocation": "",
+                  "city": "",
+                  "state": "",
+                  "country": "",
+                  "iso_country_code": "",
+                  "rights_usage_terms": "",
+                  "copyright_info_url": "",
+                  "creator_website": "",
+                  "alt_text": "A hill",
+                  "extended_description": ""
+                },
+                "changed": true
+              }
+            ],
+            "failed": []
+          },
+          "gps": {
+            "code": "BRIDGE_DISCONNECTED",
+            "message": "Lightroom is not connected. Lightroom Classic must be open with the LrC-AVG plugin enabled (File > Plug-in Manager). (bridge dropped: heartbeat: no message from the plugin for 60636 ms) Lightroom may still write the GPS position of 00803502-A2C2-42AB-BEB9-6AE08C229B49.",
+            "details": {
+              "maybe_written": "00803502-A2C2-42AB-BEB9-6AE08C229B49",
+              "written": [],
+              "failed": [],
+              "not_sent": []
+            }
+          },
+          "smart": {
+            "code": "BRIDGE_DISCONNECTED",
+            "message": "Lightroom is not connected. Lightroom Classic must be open with the LrC-AVG plugin enabled (File > Plug-in Manager). (Lightroom plugin not connected within 15000 ms; last error: heartbeat: no message from the plugin for 60636 ms)"
+          },
+          "made": {
+            "code": "BRIDGE_DISCONNECTED",
+            "message": "Lightroom is not connected. Lightroom Classic must be open with the LrC-AVG plugin enabled (File > Plug-in Manager). (Lightroom plugin not connected within 15000 ms; last error: heartbeat: no message from the plugin for 60636 ms)"
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_audit_catalog names exactly the check's photos it should",
+      "ok": false,
+      "ms": 30004,
+      "detail": {
+        "wrong": [
+          "ran to its end"
+        ],
+        "seen": "Error: offline_original: no list"
+      }
+    },
+    {
+      "step": "lr_get_write_status tells a finished batch",
+      "ok": false,
+      "ms": 19026,
+      "detail": {
+        "wrong": [
+          "tool and state",
+          "both done"
+        ],
+        "seen": {
+          "j": {
+            "code": "BRIDGE_DISCONNECTED",
+            "message": "Lightroom is not connected. Lightroom Classic must be open with the LrC-AVG plugin enabled (File > Plug-in Manager). (Lightroom plugin not connected within 15000 ms; last error: heartbeat: no message from the plugin for 60636 ms)"
+          },
+          "s": {
+            "ok": true,
+            "operation_id": "720c7445-f482-4eb0-8300-6b40d9599033",
+            "tool": "lr_set_gps",
+            "started": "2026-12-25T17:35:30.357Z",
+            "state": "stopped",
+            "error": "BRIDGE_DISCONNECTED",
+            "done": [],
+            "failed": [],
+            "check": [
+              {
+                "uuid": "00803502-A2C2-42AB-BEB9-6AE08C229B49",
+                "why": "No answer to set_gps is known: Lightroom may or may not have done it."
+              }
+            ],
+            "not_started": [],
+            "no_write": [],
+            "args": {
+              "uuids": [
+                "00803502-A2C2-42AB-BEB9-6AE08C229B49"
+              ],
+              "position": {
+                "latitude": 47.6,
+                "longitude": -122.3
+              }
+            },
+            "notice": "Lightroom could not be asked about the commands without an answer (BRIDGE_DISCONNECTED): they are under `check`. Call again when Lightroom is connected."
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_get_write_status after the connection was lost in the middle of a batch",
+      "ok": false,
+      "ms": 64046,
+      "detail": {
+        "wrong": [
+          "first done, second to check, third not started",
+          "Lightroom told that it finished the second",
+          "and that is so",
+          "gone on with the third"
+        ],
+        "seen": {
+          "removed": {
+            "code": "BRIDGE_DISCONNECTED",
+            "message": "Lightroom is not connected. Lightroom Classic must be open with the LrC-AVG plugin enabled (File > Plug-in Manager). (Lightroom plugin not connected within 15000 ms; last error: heartbeat: no message from the plugin for 60636 ms)"
+          },
+          "batch": {
+            "code": "BRIDGE_DISCONNECTED",
+            "message": "Lightroom is not connected. Lightroom Classic must be open with the LrC-AVG plugin enabled (File > Plug-in Manager). (Lightroom plugin not connected within 15000 ms; last error: heartbeat: no message from the plugin for 60636 ms)"
+          },
+          "s": {
+            "ok": true,
+            "operation_id": "720c7445-f482-4eb0-8300-6b40d9599033",
+            "tool": "lr_set_gps",
+            "started": "2026-12-25T17:35:30.357Z",
+            "state": "stopped",
+            "error": "BRIDGE_DISCONNECTED",
+            "done": [],
+            "failed": [],
+            "check": [
+              {
+                "uuid": "00803502-A2C2-42AB-BEB9-6AE08C229B49",
+                "why": "No answer to set_gps is known: Lightroom may or may not have done it."
+              }
+            ],
+            "not_started": [],
+            "no_write": [],
+            "args": {
+              "uuids": [
+                "00803502-A2C2-42AB-BEB9-6AE08C229B49"
+              ],
+              "position": {
+                "latitude": 47.6,
+                "longitude": -122.3
+              }
+            },
+            "notice": "Lightroom could not be asked about the commands without an answer (BRIDGE_DISCONNECTED): they are under `check`. Call again when Lightroom is connected."
+          },
+          "now": {
+            "code": "BRIDGE_DISCONNECTED",
+            "message": "Lightroom is not connected. Lightroom Classic must be open with the LrC-AVG plugin enabled (File > Plug-in Manager). (Lightroom plugin not connected within 15000 ms; last error: heartbeat: no message from the plugin for 60636 ms)"
+          },
+          "rest": {
+            "code": "INTERNAL_ERROR",
+            "message": "[\n  {\n    \"origin\": \"array\",\n    \"code\": \"too_small\",\n    \"minimum\": 1,\n    \"inclusive\": true,\n    \"path\": [\n      \"uuids\"\n    ],\n    \"message\": \"Too small: expected array to have >=1 items\"\n  }\n]"
+          }
+        }
+      }
+    }
+  ],
+  "put_back": {
+    "ok": false,
+    "answer": {
+      "code": "BRIDGE_DISCONNECTED",
+      "message": "Lightroom is not connected. Lightroom Classic must be open with the LrC-AVG plugin enabled (File > Plug-in Manager). (Lightroom plugin not connected within 15000 ms; last error: heartbeat: no message from the plugin for 60636 ms)"
+    }
+  },
+  "lines": [
+    "NO  one photo gets rights, alt text, a position, a Smart Preview and a virtual copy; one loses its file: position written; Smart Preview built; copy made",
+    "NO  lr_audit_catalog names exactly the check's photos it should: ran to its end",
+    "NO  lr_get_write_status tells a finished batch: tool and state; both done",
+    "NO  lr_get_write_status after the connection was lost in the middle of a batch: first done, second to check, third not started; Lightroom told that it finished the second; and that is so; gone on with the third"
+  ],
+  "headline": "FAILED"
+}

@@ -159,6 +159,8 @@ describe("mcp server", () => {
       "lr_set_lens_blur",
       "lr_spots",
       "lr_set_upright_guides",
+      "lr_create_mask_batch",
+      "lr_summarize_develop_settings",
     ].sort());
     const sync = tools.find((t) => t.name === "lr_sync_series");
     expect(sync?.inputSchema.required).toEqual(["source", "targets", "adaptive_exposure"]);

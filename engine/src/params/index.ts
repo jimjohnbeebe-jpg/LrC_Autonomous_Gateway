@@ -10,7 +10,7 @@ import { parsePresetFormat, type PresetFormat } from "./preset-format.js";
 import { loadSdkKeys, type SdkKeyMap } from "./sdk-keys.js";
 
 export { CAMERA_PROFILE_PARAM, CANONICAL_PARAMS, RENDERED_PARAMS, SUPPORTED_PROCESS_VERSIONS } from "./canonical.js";
-export { EMBEDDED_PROFILE, PIPELINES, WHITE_BALANCE_UNITS, pipelineOf, processVersionLabel } from "./pipeline.js";
+export { EMBEDDED_PROFILE, LOAD_WATCH, PIPELINES, WHITE_BALANCE_UNITS, pipelineOf, processVersionLabel } from "./pipeline.js";
 export type { Pipeline } from "./pipeline.js";
 export type { ParamSpec } from "./canonical.js";
 export { lightroomLabel } from "./labels.js";
@@ -39,6 +39,7 @@ export { CUSTOM_WHITE_BALANCE_PARAMS, ParamError, ParamMap, READBACK_TOLERANCE, 
 export type { CanonicalSettings, CanonicalValue, FromSdkResult, ReadbackMismatch, SdkSettings, WriteContext } from "./map.js";
 export { companionsBack, type CompanionsBack } from "./put-back.js";
 export { SdkKeyMap, UnknownSdkKeyError } from "./sdk-keys.js";
+export { summarizeSettings, type SettingsRecord, type SettingsGroup } from "./settings-summary.js";
 export { RESET_UNNAMED_KEYS, resetKept } from "./reset-check.js";
 export { BOKEH, GLOBAL_POINT_COLORS_KEY, LENS_BLUR_KEY, OPACITY_SPOT_TYPE, bokehMoved, depthLayerOf, focalByHand, globalPointColorsOf, globalSwatchRequest, lensBlurMissing, lensBlurOf, lensBlurStored, lensBlurWrites, pointColorsTook, spotOpacity, spotsOf, spotsTook, storedSpots, unstamped } from "./develop-panels.js";
 export type { LensBlurRequest, Spot } from "./develop-panels.js";

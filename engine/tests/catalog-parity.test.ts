@@ -247,6 +247,26 @@ describe("row 8: lr_export_metadata", () => {
     expect((await fails(tools.call(exportMetadata, { folder: "relative\\x" }))).code).toBe("BAD_ARGUMENTS");
   });
 
+  it("adds the Develop settings, all or only the names asked for, and refuses an unknown name with no file (issue #309)", async () => {
+    const folder = path.join(tmp, "dev");
+    type Dev = { process_version: string; settings: Record<string, unknown>; sdk?: Record<string, unknown> };
+    const develop = async (d: boolean | string[], at: string): Promise<Dev | undefined> => {
+      vi.useFakeTimers({ now: Date.parse(at), toFake: ["Date"] });
+      const out = await tools.call(exportMetadata, { uuids: ["SIM-UUID"], folder, develop: d });
+      vi.useRealTimers();
+      return (JSON.parse(readFileSync(out.json["file"] as string, "utf8")) as { photos: Array<{ develop?: Dev }> }).photos[0]?.develop;
+    };
+    const all = await develop(true, "2026-12-24T12:00:00Z");
+    expect(all?.sdk?.["Exposure2012"]).toBe(lr.settings["Exposure2012"]);
+    expect(Object.keys(all?.settings ?? {}).length).toBeGreaterThan(20);
+    const some = await develop(["exposure"], "2026-12-24T12:00:01Z");
+    expect(some).toEqual({ process_version: all?.process_version, pipeline: "raw", settings: { exposure: lr.settings["Exposure2012"] } });
+    expect(await develop(false, "2026-12-24T12:00:02Z")).toBeUndefined();
+    const nowhere = path.join(tmp, "none");
+    expect(await fails(tools.call(exportMetadata, { uuids: ["SIM-UUID"], folder: nowhere, develop: ["exposure", "Exposure2012"] }))).toMatchObject({ code: "UNKNOWN_PARAMETER", details: { parameters: ["Exposure2012"] } });
+    expect(existsSync(nowhere)).toBe(false);
+  });
+
   it("exports the selection when no uuid is named, and lists photos past the budget in not_yet", async () => {
     photoKeywords("SIM-LIB-3", []);
     const out = await tools.call((ctx, a: { folder: string }) => exportMetadata(ctx, a, -1), { folder: path.join(tmp, "sel") });

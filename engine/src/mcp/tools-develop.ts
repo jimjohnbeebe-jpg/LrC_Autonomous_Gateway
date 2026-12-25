@@ -99,7 +99,7 @@ const undoHint = (name: string): string =>
 export type Send = (uuid: string, before: SdkSettings, snapshotName: string) => Promise<Answer>;
 const DRIVES = { plugin: DEVELOP_PLUGIN, why: "it drives the Develop module photo by photo" };
 
-/** What every tool here runs in (idle check, snapshot name, per-photo result); tools-upright.ts too. */
+/** One Develop write on each photo in turn, for this file and tools-mask-batch.ts: between sessions only, left-open photos refused, the budget kept. */
 export async function developTool(ctx: ToolContext, tool: string, args: unknown, uuids: string[], prefix: string, budget: Budget, send: Send, need = DRIVES): Promise<ToolOutput> {
   return run(ctx, tool, args, async () => {
     const sessions = sessionTools(ctx);

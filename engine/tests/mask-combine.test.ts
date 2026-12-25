@@ -141,6 +141,27 @@ describe("mask combine: the gate", () => {
   });
 });
 
+describe("hide one part (issue #309)", () => {
+  it("switches only the named part, needs no verified part edit, and shows it in the summary", () => {
+    const two = edit(linear(), { combine: { mode: "subtract", kind: "radial", geometry: BOX } }).entries[0] as Correction;
+    const r = edit(two, { part: 2, active: false });
+    const e = r.entries[0] as Correction;
+    expect([e[C.active], ...parts(e).map((m) => m[M.active])]).toEqual([true, true, false]);
+    expect(r.after?.parts?.map((p) => p.active)).toEqual([undefined, false]);
+    expect(uncaptured([e])).toBeNull();
+    expect(edit(e, { part: 2, active: true }).entries[0]).toEqual(two);
+    expect(parts(edit(two, { active: false }).entries[0]).map((m) => m[M.active])).toEqual([true, true]); // without part: the whole mask
+  });
+
+  it("hides the only part of a one-part mask, which then lists its parts, and takes one change per call", () => {
+    const r = edit(radial(), { part: 1, active: false });
+    expect(r.entries[0]?.[C.active]).toBe(true);
+    expect(r.after).toMatchObject({ active: true, components: 1, parts: [{ kind: "radial", active: false }] });
+    expect(fail(() => edit(radial(), { part: 1, active: false, inverted: true })).code).toBe("INVALID_ARGUMENTS");
+    expect(fail(() => edit(radial(), { part: 2, active: false })).code).toBe("INVALID_ARGUMENTS");
+  });
+});
+
 describe("mask combine: the AI part and the table check", () => {
   const sky = (digest?: string, error?: number): Component => ({ [M.what]: WHAT.image, [IMAGE.subType]: 2, ...(digest ? { [IMAGE.digest]: digest } : {}), ...(error !== undefined ? { [IMAGE.errorReason]: error } : {}) });
   it("reads the AI part wherever it is: the one still computing, else one with an ErrorReason, else the first AI part", () => {

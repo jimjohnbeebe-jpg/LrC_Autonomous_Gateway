@@ -15,7 +15,7 @@ import { isEmptyLook, type CameraProfiles, type ProfileIdentity } from "./camera
 import { CAMERA_PROFILE_PARAM, CANONICAL_PARAMS, RENDERED_PARAMS, type ParamSpec } from "./canonical.js";
 import { tableInfo } from "./mask-table.js";
 import { ParamError } from "./param-error.js";
-import { PIPELINES, checkProcessVersion, describeSignals, pipelineOf, type Pipeline } from "./pipeline.js";
+import { LR_UNSET, PIPELINES, checkProcessVersion, describeSignals, pipelineOf, type Pipeline } from "./pipeline.js";
 import { COMPANION_KEYS, CUSTOM_WHITE_BALANCE, WHITE_BALANCE_KEY } from "./preset-keys.js";
 import type { SdkKeyEntry, SdkKeyMap } from "./sdk-keys.js";
 import { EXPECTED_SDK_TYPE, describe, validate } from "./validate.js";
@@ -36,7 +36,6 @@ export type WriteContext = { processVersion: string; pipeline: Pipeline; hdr?: b
  * the four with the extended keys [handle: grep of docs\reports\phase8\S10\census\*.json, 2026-10-25].
  */
 const HDR_EDIT_MODE_KEY = "HDREditMode";
-const LR_UNSET = -999999;
 
 /** The SDK key a spec writes and reads: a point curve's extended key on a photo in HDR edit mode. */
 function keyOf(spec: ParamSpec, hdr: boolean): string {

@@ -18,6 +18,7 @@ local Copies = require 'Copies'
 local Denoise = require 'Denoise'
 local Develop = require 'Develop'
 local DevelopRange = require 'DevelopRange'
+local DevelopSession = require 'DevelopSession'
 local DevelopTools = require 'DevelopTools'
 local Folders = require 'Folders'
 local Hud = require 'Hud'
@@ -50,7 +51,7 @@ local Dispatch = {}
 -- `hello` answers with the bridge's ports, so Bridge.lua passes it in.
 function Dispatch.handlers(hello)
     local HANDLERS = {
-        hello = hello,
+        hello = function(payload) Develop.watchLoads(payload.load_watch); return hello() end,
         ping = function(payload) return { pong = true, nonce = payload.nonce } end,
         get_context = Develop.getContext,
         get_settings = Develop.getSettings,
@@ -60,7 +61,7 @@ function Dispatch.handlers(hello)
         export_preview = Preview.exportPreview,
         thumbnail_preview = Preview.thumbnailPreview,
         create_virtual_copies = Catalog.createVirtualCopies,
-        select_photo = Catalog.selectPhoto,
+        select_photo = DevelopSession.selectPhoto,
         get_selection = Catalog.getSelection,
         search_photos = Library.searchPhotos,
         list_collections = Library.listCollections,

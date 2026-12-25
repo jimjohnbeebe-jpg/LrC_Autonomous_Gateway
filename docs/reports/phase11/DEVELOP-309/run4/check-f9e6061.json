@@ -1,0 +1,5429 @@
+{
+  "check": "develop-panels-check",
+  "build": "f9e6061909859f3d6a78fdce8dbd0142acf09ced",
+  "started": "2026-12-25T03-24-50-245Z",
+  "node": "v24.11.1",
+  "engine_version": "1.10.0",
+  "skipped": [
+    "spots"
+  ],
+  "plugin_version": "1.10.0",
+  "lrc_version": "16.1",
+  "steps": [
+    {
+      "step": "lr_set_lens_blur on, with every slider and a focus range",
+      "ok": true,
+      "ms": 26816,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "j": {
+            "photos": [
+              {
+                "uuid": "FF9D2485-9E0C-49C0-BCCE-3711A6830146",
+                "snapshot": {
+                  "id": "AA98B91C-5C98-4FA1-9709-F7CE61D052C9",
+                  "name": "AVG pre-lens-blur bce2e0"
+                },
+                "ms": 18672,
+                "status": "applied",
+                "bokeh": "Circle",
+                "lens_blur": {
+                  "before": null,
+                  "after": {
+                    "active": true,
+                    "amount": 90,
+                    "cat_eye": 20,
+                    "highlights_boost": 30,
+                    "focal_range": {
+                      "near": 0,
+                      "far": 20
+                    },
+                    "bokeh_shape": 0
+                  }
+                },
+                "names": "canonical",
+                "changed": {
+                  "lens_blur": {
+                    "before": null,
+                    "after": {
+                      "active": true,
+                      "amount": 90,
+                      "cat_eye": 20,
+                      "highlights_boost": 30,
+                      "focal_range": {
+                        "near": 0,
+                        "far": 20
+                      },
+                      "bokeh_shape": 0
+                    }
+                  }
+                }
+              }
+            ],
+            "counts": {
+              "applied": 1
+            },
+            "failed": [],
+            "undo": "Each photo changed has the snapshot \"AVG pre-lens-blur bce2e0\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+          },
+          "never_edited": {
+            "white": {
+              "WhiteBalance": "As Shot"
+            },
+            "temperature": 4600
+          },
+          "edited": {
+            "white": {
+              "WhiteBalance": "As Shot"
+            },
+            "temperature": 4600
+          },
+          "stored": {
+            "LensBlur": {
+              "HighlightsBoost": 30,
+              "Active": true,
+              "BokehAspect": 0,
+              "BokehRotation": 0,
+              "BokehShape": 0,
+              "BlurAmount": 90,
+              "SphericalAberration": 0,
+              "ImageOrientation": 0,
+              "FocalRangeSource": 3,
+              "HighlightsThreshold": 50,
+              "SampledArea": "-0.124913 -0.870126 1.875087 1.129874",
+              "SubjectRange": "0 28",
+              "FocalRange": "-80 0 20 100",
+              "BokehShapeDetail": 0,
+              "Version": 1,
+              "SampledRange": "0 28",
+              "CatEyeScale": 100,
+              "CatEyeAmount": 20
+            }
+          },
+          "detail_kept_pct": {
+            "hills_far": 16,
+            "grass_near": 91
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_set_lens_blur, each bokeh shape",
+      "ok": true,
+      "ms": 70742,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "Ring": {
+            "answer": {
+              "photos": [
+                {
+                  "uuid": "FF9D2485-9E0C-49C0-BCCE-3711A6830146",
+                  "snapshot": {
+                    "id": "CF25A99A-79BF-40B2-B918-F1F76F218376",
+                    "name": "AVG pre-lens-blur 2fedbf"
+                  },
+                  "ms": 13981,
+                  "status": "applied",
+                  "bokeh_before": "Circle",
+                  "bokeh": "Ring",
+                  "lens_blur": {
+                    "before": {
+                      "active": true,
+                      "amount": 90,
+                      "cat_eye": 20,
+                      "highlights_boost": 30,
+                      "focal_range": {
+                        "near": 0,
+                        "far": 20
+                      },
+                      "bokeh_shape": 0
+                    },
+                    "after": {
+                      "active": true,
+                      "amount": 90,
+                      "cat_eye": 20,
+                      "highlights_boost": 30,
+                      "focal_range": {
+                        "near": 0,
+                        "far": 20
+                      },
+                      "bokeh_shape": 1
+                    }
+                  },
+                  "names": "canonical",
+                  "changed": {
+                    "lens_blur": {
+                      "before": {
+                        "active": true,
+                        "amount": 90,
+                        "cat_eye": 20,
+                        "highlights_boost": 30,
+                        "focal_range": {
+                          "near": 0,
+                          "far": 20
+                        },
+                        "bokeh_shape": 0
+                      },
+                      "after": {
+                        "active": true,
+                        "amount": 90,
+                        "cat_eye": 20,
+                        "highlights_boost": 30,
+                        "focal_range": {
+                          "near": 0,
+                          "far": 20
+                        },
+                        "bokeh_shape": 1
+                      }
+                    }
+                  }
+                }
+              ],
+              "counts": {
+                "applied": 1
+              },
+              "failed": [],
+              "undo": "Each photo changed has the snapshot \"AVG pre-lens-blur 2fedbf\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+            },
+            "stored": {
+              "LensBlur": {
+                "HighlightsBoost": 30,
+                "Active": true,
+                "BokehAspect": 0,
+                "BokehRotation": 0,
+                "BokehShape": 1,
+                "BlurAmount": 90,
+                "SphericalAberration": 25,
+                "ImageOrientation": 0,
+                "FocalRangeSource": 3,
+                "HighlightsThreshold": 50,
+                "SampledArea": "-0.124913 -0.870126 1.875087 1.129874",
+                "SubjectRange": "0 28",
+                "FocalRange": "-80 0 20 100",
+                "BokehShapeDetail": 3,
+                "Version": 1,
+                "SampledRange": "0 28",
+                "CatEyeScale": 100,
+                "CatEyeAmount": 20
+              }
+            }
+          },
+          "SoapBubble": {
+            "answer": {
+              "photos": [
+                {
+                  "uuid": "FF9D2485-9E0C-49C0-BCCE-3711A6830146",
+                  "snapshot": {
+                    "id": "B0CA9C44-F16F-4027-9938-36446E0EDA0A",
+                    "name": "AVG pre-lens-blur 3b3b8e"
+                  },
+                  "ms": 13717,
+                  "status": "applied",
+                  "bokeh_before": "Ring",
+                  "bokeh": "SoapBubble",
+                  "lens_blur": {
+                    "before": {
+                      "active": true,
+                      "amount": 90,
+                      "cat_eye": 20,
+                      "highlights_boost": 30,
+                      "focal_range": {
+                        "near": 0,
+                        "far": 20
+                      },
+                      "bokeh_shape": 1
+                    },
+                    "after": {
+                      "active": true,
+                      "amount": 90,
+                      "cat_eye": 20,
+                      "highlights_boost": 30,
+                      "focal_range": {
+                        "near": 0,
+                        "far": 20
+                      },
+                      "bokeh_shape": 0
+                    }
+                  },
+                  "names": "canonical",
+                  "changed": {
+                    "lens_blur": {
+                      "before": {
+                        "active": true,
+                        "amount": 90,
+                        "cat_eye": 20,
+                        "highlights_boost": 30,
+                        "focal_range": {
+                          "near": 0,
+                          "far": 20
+                        },
+                        "bokeh_shape": 1
+                      },
+                      "after": {
+                        "active": true,
+                        "amount": 90,
+                        "cat_eye": 20,
+                        "highlights_boost": 30,
+                        "focal_range": {
+                          "near": 0,
+                          "far": 20
+                        },
+                        "bokeh_shape": 0
+                      }
+                    }
+                  }
+                }
+              ],
+              "counts": {
+                "applied": 1
+              },
+              "failed": [],
+              "undo": "Each photo changed has the snapshot \"AVG pre-lens-blur 3b3b8e\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+            },
+            "stored": {
+              "LensBlur": {
+                "HighlightsBoost": 30,
+                "Active": true,
+                "BokehAspect": 0,
+                "BokehRotation": 0,
+                "BokehShape": 0,
+                "BlurAmount": 90,
+                "SphericalAberration": 80,
+                "ImageOrientation": 0,
+                "FocalRangeSource": 3,
+                "HighlightsThreshold": 50,
+                "SampledArea": "-0.124913 -0.870126 1.875087 1.129874",
+                "SubjectRange": "0 28",
+                "FocalRange": "-80 0 20 100",
+                "BokehShapeDetail": 0,
+                "Version": 1,
+                "SampledRange": "0 28",
+                "CatEyeScale": 100,
+                "CatEyeAmount": 20
+              }
+            }
+          },
+          "Blade": {
+            "answer": {
+              "photos": [
+                {
+                  "uuid": "FF9D2485-9E0C-49C0-BCCE-3711A6830146",
+                  "snapshot": {
+                    "id": "14C0D6DB-78D9-428A-947E-E16D6B3E9182",
+                    "name": "AVG pre-lens-blur bbb6c8"
+                  },
+                  "ms": 13703,
+                  "status": "applied",
+                  "bokeh_before": "SoapBubble",
+                  "bokeh": "Blade",
+                  "lens_blur": {
+                    "before": {
+                      "active": true,
+                      "amount": 90,
+                      "cat_eye": 20,
+                      "highlights_boost": 30,
+                      "focal_range": {
+                        "near": 0,
+                        "far": 20
+                      },
+                      "bokeh_shape": 0
+                    },
+                    "after": {
+                      "active": true,
+                      "amount": 90,
+                      "cat_eye": 20,
+                      "highlights_boost": 30,
+                      "focal_range": {
+                        "near": 0,
+                        "far": 20
+                      },
+                      "bokeh_shape": 0
+                    }
+                  },
+                  "names": "canonical",
+                  "changed": {}
+                }
+              ],
+              "counts": {
+                "applied": 1
+              },
+              "failed": [],
+              "undo": "Each photo changed has the snapshot \"AVG pre-lens-blur bbb6c8\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+            },
+            "stored": {
+              "LensBlur": {
+                "HighlightsBoost": 30,
+                "Active": true,
+                "BokehAspect": 0,
+                "BokehRotation": 50,
+                "BokehShape": 0,
+                "BlurAmount": 90,
+                "SphericalAberration": 0,
+                "ImageOrientation": 0,
+                "FocalRangeSource": 3,
+                "HighlightsThreshold": 50,
+                "SampledArea": "-0.124913 -0.870126 1.875087 1.129874",
+                "SubjectRange": "0 28",
+                "FocalRange": "-80 0 20 100",
+                "BokehShapeDetail": 1,
+                "Version": 1,
+                "SampledRange": "0 28",
+                "CatEyeScale": 100,
+                "CatEyeAmount": 20
+              }
+            }
+          },
+          "Anamorphic": {
+            "answer": {
+              "photos": [
+                {
+                  "uuid": "FF9D2485-9E0C-49C0-BCCE-3711A6830146",
+                  "snapshot": {
+                    "id": "A3E0FBD8-50A2-404C-9EFA-8A588D579BC3",
+                    "name": "AVG pre-lens-blur 238115"
+                  },
+                  "ms": 13828,
+                  "status": "applied",
+                  "bokeh_before": "Blade",
+                  "bokeh": "Anamorphic",
+                  "lens_blur": {
+                    "before": {
+                      "active": true,
+                      "amount": 90,
+                      "cat_eye": 20,
+                      "highlights_boost": 30,
+                      "focal_range": {
+                        "near": 0,
+                        "far": 20
+                      },
+                      "bokeh_shape": 0
+                    },
+                    "after": {
+                      "active": true,
+                      "amount": 90,
+                      "cat_eye": 20,
+                      "highlights_boost": 30,
+                      "focal_range": {
+                        "near": 0,
+                        "far": 20
+                      },
+                      "bokeh_shape": 0
+                    }
+                  },
+                  "names": "canonical",
+                  "changed": {}
+                }
+              ],
+              "counts": {
+                "applied": 1
+              },
+              "failed": [],
+              "undo": "Each photo changed has the snapshot \"AVG pre-lens-blur 238115\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+            },
+            "stored": {
+              "LensBlur": {
+                "HighlightsBoost": 30,
+                "Active": true,
+                "BokehAspect": -100,
+                "BokehRotation": 0,
+                "BokehShape": 0,
+                "BlurAmount": 90,
+                "SphericalAberration": 0,
+                "ImageOrientation": 0,
+                "FocalRangeSource": 3,
+                "HighlightsThreshold": 50,
+                "SampledArea": "-0.124913 -0.870126 1.875087 1.129874",
+                "SubjectRange": "0 28",
+                "FocalRange": "-80 0 20 100",
+                "BokehShapeDetail": 0,
+                "Version": 1,
+                "SampledRange": "0 28",
+                "CatEyeScale": 100,
+                "CatEyeAmount": 20
+              }
+            }
+          },
+          "Circle": {
+            "answer": {
+              "photos": [
+                {
+                  "uuid": "FF9D2485-9E0C-49C0-BCCE-3711A6830146",
+                  "snapshot": {
+                    "id": "E6C25BDB-9104-440B-9D61-1BA2FA5DD41F",
+                    "name": "AVG pre-lens-blur 9f7cc0"
+                  },
+                  "ms": 13658,
+                  "status": "applied",
+                  "bokeh_before": "Anamorphic",
+                  "bokeh": "Circle",
+                  "lens_blur": {
+                    "before": {
+                      "active": true,
+                      "amount": 90,
+                      "cat_eye": 20,
+                      "highlights_boost": 30,
+                      "focal_range": {
+                        "near": 0,
+                        "far": 20
+                      },
+                      "bokeh_shape": 0
+                    },
+                    "after": {
+                      "active": true,
+                      "amount": 90,
+                      "cat_eye": 20,
+                      "highlights_boost": 30,
+                      "focal_range": {
+                        "near": 0,
+                        "far": 20
+                      },
+                      "bokeh_shape": 0
+                    }
+                  },
+                  "names": "canonical",
+                  "changed": {}
+                }
+              ],
+              "counts": {
+                "applied": 1
+              },
+              "failed": [],
+              "undo": "Each photo changed has the snapshot \"AVG pre-lens-blur 9f7cc0\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+            },
+            "stored": {
+              "LensBlur": {
+                "HighlightsBoost": 30,
+                "Active": true,
+                "BokehAspect": 0,
+                "BokehRotation": 0,
+                "BokehShape": 0,
+                "BlurAmount": 90,
+                "SphericalAberration": 0,
+                "ImageOrientation": 0,
+                "FocalRangeSource": 3,
+                "HighlightsThreshold": 50,
+                "SampledArea": "-0.124913 -0.870126 1.875087 1.129874",
+                "SubjectRange": "0 28",
+                "FocalRange": "-80 0 20 100",
+                "BokehShapeDetail": 0,
+                "Version": 1,
+                "SampledRange": "0 28",
+                "CatEyeScale": 100,
+                "CatEyeAmount": 20
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_set_lens_blur off",
+      "ok": true,
+      "ms": 13806,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "photos": [
+            {
+              "uuid": "FF9D2485-9E0C-49C0-BCCE-3711A6830146",
+              "snapshot": {
+                "id": "50FF9970-A579-4949-8808-DF28150D9032",
+                "name": "AVG pre-lens-blur 778d72"
+              },
+              "ms": 13337,
+              "status": "applied",
+              "bokeh_before": "Circle",
+              "lens_blur": {
+                "before": {
+                  "active": true,
+                  "amount": 90,
+                  "cat_eye": 20,
+                  "highlights_boost": 30,
+                  "focal_range": {
+                    "near": 0,
+                    "far": 20
+                  },
+                  "bokeh_shape": 0
+                },
+                "after": {
+                  "active": false,
+                  "amount": 90,
+                  "cat_eye": 20,
+                  "highlights_boost": 30,
+                  "focal_range": {
+                    "near": 0,
+                    "far": 20
+                  },
+                  "bokeh_shape": 0
+                }
+              },
+              "names": "canonical",
+              "changed": {
+                "lens_blur": {
+                  "before": {
+                    "active": true,
+                    "amount": 90,
+                    "cat_eye": 20,
+                    "highlights_boost": 30,
+                    "focal_range": {
+                      "near": 0,
+                      "far": 20
+                    },
+                    "bokeh_shape": 0
+                  },
+                  "after": {
+                    "active": false,
+                    "amount": 90,
+                    "cat_eye": 20,
+                    "highlights_boost": 30,
+                    "focal_range": {
+                      "near": 0,
+                      "far": 20
+                    },
+                    "bokeh_shape": 0
+                  }
+                }
+              }
+            }
+          ],
+          "counts": {
+            "applied": 1
+          },
+          "failed": [],
+          "undo": "Each photo changed has the snapshot \"AVG pre-lens-blur 778d72\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+        }
+      }
+    },
+    {
+      "step": "the snapshot puts Lens Blur back",
+      "ok": true,
+      "ms": 13689,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "j": {
+            "uuid": "FF9D2485-9E0C-49C0-BCCE-3711A6830146",
+            "applied": {
+              "id": "AA98B91C-5C98-4FA1-9709-F7CE61D052C9",
+              "name": "AVG pre-lens-blur bce2e0",
+              "id_global": "E50D3BE3-AC9F-4E42-905E-BD55B910B762"
+            },
+            "snapshot": {
+              "id": "065E7282-3114-4BB5-93D9-8D04F2A2CEB9",
+              "name": "AVG pre-apply c1ad33"
+            },
+            "names": "canonical",
+            "changed": {},
+            "undo": "lr_apply_snapshot with snapshot_id \"065E7282-3114-4BB5-93D9-8D04F2A2CEB9\" puts the photo back as it was."
+          },
+          "start": null,
+          "now": null
+        }
+      }
+    },
+    {
+      "step": "lr_edit_point_colors add, update, delete, clear",
+      "ok": true,
+      "ms": 71332,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "shown": 1.9359828959700094,
+          "add": {
+            "photos": [
+              {
+                "uuid": "FF9D2485-9E0C-49C0-BCCE-3711A6830146",
+                "snapshot": {
+                  "id": "C7B30A5C-DCCC-4B22-89EA-F670132DD9F1",
+                  "name": "AVG pre-point-color b8fab4"
+                },
+                "ms": 12962,
+                "status": "applied",
+                "point_colors": {
+                  "before": [],
+                  "after": [
+                    {
+                      "src_hue": 0.1,
+                      "src_sat": 0.35,
+                      "src_lum": 0.4,
+                      "hue_shift": 1,
+                      "sat_scale": 0.5,
+                      "lum_scale": 0,
+                      "range_amount": 1,
+                      "hue_range": [
+                        0,
+                        0.33,
+                        0.67,
+                        1
+                      ],
+                      "sat_range": [
+                        0,
+                        0.17,
+                        0.53,
+                        1
+                      ],
+                      "lum_range": [
+                        0,
+                        0.49,
+                        0.85,
+                        1
+                      ]
+                    }
+                  ]
+                },
+                "names": "canonical",
+                "changed": {
+                  "point_colors": {
+                    "before": [],
+                    "after": [
+                      {
+                        "src_hue": 0.1,
+                        "src_sat": 0.35,
+                        "src_lum": 0.4,
+                        "hue_shift": 1,
+                        "sat_scale": 0.5,
+                        "lum_scale": 0,
+                        "range_amount": 1,
+                        "hue_range": [
+                          0,
+                          0.33,
+                          0.67,
+                          1
+                        ],
+                        "sat_range": [
+                          0,
+                          0.17,
+                          0.53,
+                          1
+                        ],
+                        "lum_range": [
+                          0,
+                          0.49,
+                          0.85,
+                          1
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            ],
+            "counts": {
+              "applied": 1
+            },
+            "failed": [],
+            "undo": "Each photo changed has the snapshot \"AVG pre-point-color b8fab4\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+          },
+          "one": [
+            {
+              "src_hue": 0.1,
+              "src_sat": 0.35,
+              "src_lum": 0.4,
+              "hue_shift": 1,
+              "sat_scale": 0.5,
+              "lum_scale": 0,
+              "range_amount": 1,
+              "hue_range": [
+                0,
+                0.33,
+                0.67,
+                1
+              ],
+              "sat_range": [
+                0,
+                0.17,
+                0.53,
+                1
+              ],
+              "lum_range": [
+                0,
+                0.49,
+                0.85,
+                1
+              ]
+            }
+          ],
+          "update": {
+            "photos": [
+              {
+                "uuid": "FF9D2485-9E0C-49C0-BCCE-3711A6830146",
+                "snapshot": {
+                  "id": "3D1C7689-CB59-42A8-8EC8-AA8457141F79",
+                  "name": "AVG pre-point-color 2f21f6"
+                },
+                "ms": 13224,
+                "status": "applied",
+                "point_colors": {
+                  "before": [
+                    {
+                      "src_hue": 0.1,
+                      "src_sat": 0.35,
+                      "src_lum": 0.4,
+                      "hue_shift": 1,
+                      "sat_scale": 0.5,
+                      "lum_scale": 0,
+                      "range_amount": 1,
+                      "hue_range": [
+                        0,
+                        0.33,
+                        0.67,
+                        1
+                      ],
+                      "sat_range": [
+                        0,
+                        0.17,
+                        0.53,
+                        1
+                      ],
+                      "lum_range": [
+                        0,
+                        0.49,
+                        0.85,
+                        1
+                      ]
+                    }
+                  ],
+                  "after": [
+                    {
+                      "src_hue": 0.1,
+                      "src_sat": 0.35,
+                      "src_lum": 0.4,
+                      "hue_shift": -0.5,
+                      "sat_scale": 0.5,
+                      "lum_scale": 0,
+                      "range_amount": 1,
+                      "hue_range": [
+                        0,
+                        0.33,
+                        0.67,
+                        1
+                      ],
+                      "sat_range": [
+                        0,
+                        0.17,
+                        0.53,
+                        1
+                      ],
+                      "lum_range": [
+                        0,
+                        0.49,
+                        0.85,
+                        1
+                      ]
+                    }
+                  ]
+                },
+                "names": "canonical",
+                "changed": {
+                  "point_colors": {
+                    "before": [
+                      {
+                        "src_hue": 0.1,
+                        "src_sat": 0.35,
+                        "src_lum": 0.4,
+                        "hue_shift": 1,
+                        "sat_scale": 0.5,
+                        "lum_scale": 0,
+                        "range_amount": 1,
+                        "hue_range": [
+                          0,
+                          0.33,
+                          0.67,
+                          1
+                        ],
+                        "sat_range": [
+                          0,
+                          0.17,
+                          0.53,
+                          1
+                        ],
+                        "lum_range": [
+                          0,
+                          0.49,
+                          0.85,
+                          1
+                        ]
+                      }
+                    ],
+                    "after": [
+                      {
+                        "src_hue": 0.1,
+                        "src_sat": 0.35,
+                        "src_lum": 0.4,
+                        "hue_shift": -0.5,
+                        "sat_scale": 0.5,
+                        "lum_scale": 0,
+                        "range_amount": 1,
+                        "hue_range": [
+                          0,
+                          0.33,
+                          0.67,
+                          1
+                        ],
+                        "sat_range": [
+                          0,
+                          0.17,
+                          0.53,
+                          1
+                        ],
+                        "lum_range": [
+                          0,
+                          0.49,
+                          0.85,
+                          1
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            ],
+            "counts": {
+              "applied": 1
+            },
+            "failed": [],
+            "undo": "Each photo changed has the snapshot \"AVG pre-point-color 2f21f6\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+          },
+          "changed": [
+            {
+              "src_hue": 0.1,
+              "src_sat": 0.35,
+              "src_lum": 0.4,
+              "hue_shift": -0.5,
+              "sat_scale": 0.5,
+              "lum_scale": 0,
+              "range_amount": 1,
+              "hue_range": [
+                0,
+                0.33,
+                0.67,
+                1
+              ],
+              "sat_range": [
+                0,
+                0.17,
+                0.53,
+                1
+              ],
+              "lum_range": [
+                0,
+                0.49,
+                0.85,
+                1
+              ]
+            }
+          ],
+          "second": {
+            "photos": [
+              {
+                "uuid": "FF9D2485-9E0C-49C0-BCCE-3711A6830146",
+                "snapshot": {
+                  "id": "97B1CD03-CB72-48C7-A247-EC80FE6119C8",
+                  "name": "AVG pre-point-color 390a39"
+                },
+                "ms": 13085,
+                "status": "applied",
+                "point_colors": {
+                  "before": [
+                    {
+                      "src_hue": 0.1,
+                      "src_sat": 0.35,
+                      "src_lum": 0.4,
+                      "hue_shift": -0.5,
+                      "sat_scale": 0.5,
+                      "lum_scale": 0,
+                      "range_amount": 1,
+                      "hue_range": [
+                        0,
+                        0.33,
+                        0.67,
+                        1
+                      ],
+                      "sat_range": [
+                        0,
+                        0.17,
+                        0.53,
+                        1
+                      ],
+                      "lum_range": [
+                        0,
+                        0.49,
+                        0.85,
+                        1
+                      ]
+                    }
+                  ],
+                  "after": [
+                    {
+                      "src_hue": 0.1,
+                      "src_sat": 0.35,
+                      "src_lum": 0.4,
+                      "hue_shift": -0.5,
+                      "sat_scale": 0.5,
+                      "lum_scale": 0,
+                      "range_amount": 1,
+                      "hue_range": [
+                        0,
+                        0.33,
+                        0.67,
+                        1
+                      ],
+                      "sat_range": [
+                        0,
+                        0.17,
+                        0.53,
+                        1
+                      ],
+                      "lum_range": [
+                        0,
+                        0.49,
+                        0.85,
+                        1
+                      ]
+                    },
+                    {
+                      "src_hue": 3.5,
+                      "src_sat": 0.4,
+                      "src_lum": 0.6,
+                      "hue_shift": 0,
+                      "sat_scale": 0,
+                      "lum_scale": 0,
+                      "range_amount": 0.5,
+                      "hue_range": [
+                        0,
+                        0.33,
+                        0.67,
+                        1
+                      ],
+                      "sat_range": [
+                        0,
+                        0.22,
+                        0.58,
+                        1
+                      ],
+                      "lum_range": [
+                        0.07,
+                        0.62,
+                        0.98,
+                        1
+                      ]
+                    }
+                  ]
+                },
+                "names": "canonical",
+                "changed": {
+                  "point_colors": {
+                    "before": [
+                      {
+                        "src_hue": 0.1,
+                        "src_sat": 0.35,
+                        "src_lum": 0.4,
+                        "hue_shift": -0.5,
+                        "sat_scale": 0.5,
+                        "lum_scale": 0,
+                        "range_amount": 1,
+                        "hue_range": [
+                          0,
+                          0.33,
+                          0.67,
+                          1
+                        ],
+                        "sat_range": [
+                          0,
+                          0.17,
+                          0.53,
+                          1
+                        ],
+                        "lum_range": [
+                          0,
+                          0.49,
+                          0.85,
+                          1
+                        ]
+                      }
+                    ],
+                    "after": [
+                      {
+                        "src_hue": 0.1,
+                        "src_sat": 0.35,
+                        "src_lum": 0.4,
+                        "hue_shift": -0.5,
+                        "sat_scale": 0.5,
+                        "lum_scale": 0,
+                        "range_amount": 1,
+                        "hue_range": [
+                          0,
+                          0.33,
+                          0.67,
+                          1
+                        ],
+                        "sat_range": [
+                          0,
+                          0.17,
+                          0.53,
+                          1
+                        ],
+                        "lum_range": [
+                          0,
+                          0.49,
+                          0.85,
+                          1
+                        ]
+                      },
+                      {
+                        "src_hue": 3.5,
+                        "src_sat": 0.4,
+                        "src_lum": 0.6,
+                        "hue_shift": 0,
+                        "sat_scale": 0,
+                        "lum_scale": 0,
+                        "range_amount": 0.5,
+                        "hue_range": [
+                          0,
+                          0.33,
+                          0.67,
+                          1
+                        ],
+                        "sat_range": [
+                          0,
+                          0.22,
+                          0.58,
+                          1
+                        ],
+                        "lum_range": [
+                          0.07,
+                          0.62,
+                          0.98,
+                          1
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            ],
+            "counts": {
+              "applied": 1
+            },
+            "failed": [],
+            "undo": "Each photo changed has the snapshot \"AVG pre-point-color 390a39\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+          },
+          "two": [
+            {
+              "src_hue": 0.1,
+              "src_sat": 0.35,
+              "src_lum": 0.4,
+              "hue_shift": -0.5,
+              "sat_scale": 0.5,
+              "lum_scale": 0,
+              "range_amount": 1,
+              "hue_range": [
+                0,
+                0.33,
+                0.67,
+                1
+              ],
+              "sat_range": [
+                0,
+                0.17,
+                0.53,
+                1
+              ],
+              "lum_range": [
+                0,
+                0.49,
+                0.85,
+                1
+              ]
+            },
+            {
+              "src_hue": 3.5,
+              "src_sat": 0.4,
+              "src_lum": 0.6,
+              "hue_shift": 0,
+              "sat_scale": 0,
+              "lum_scale": 0,
+              "range_amount": 0.5,
+              "hue_range": [
+                0,
+                0.33,
+                0.67,
+                1
+              ],
+              "sat_range": [
+                0,
+                0.22,
+                0.58,
+                1
+              ],
+              "lum_range": [
+                0.07,
+                0.62,
+                0.98,
+                1
+              ]
+            }
+          ],
+          "del": {
+            "photos": [
+              {
+                "uuid": "FF9D2485-9E0C-49C0-BCCE-3711A6830146",
+                "snapshot": {
+                  "id": "9E865E7C-B24A-40C9-9FC0-B504D8EF3353",
+                  "name": "AVG pre-point-color 203631"
+                },
+                "ms": 13151,
+                "status": "applied",
+                "point_colors": {
+                  "before": [
+                    {
+                      "src_hue": 0.1,
+                      "src_sat": 0.35,
+                      "src_lum": 0.4,
+                      "hue_shift": -0.5,
+                      "sat_scale": 0.5,
+                      "lum_scale": 0,
+                      "range_amount": 1,
+                      "hue_range": [
+                        0,
+                        0.33,
+                        0.67,
+                        1
+                      ],
+                      "sat_range": [
+                        0,
+                        0.17,
+                        0.53,
+                        1
+                      ],
+                      "lum_range": [
+                        0,
+                        0.49,
+                        0.85,
+                        1
+                      ]
+                    },
+                    {
+                      "src_hue": 3.5,
+                      "src_sat": 0.4,
+                      "src_lum": 0.6,
+                      "hue_shift": 0,
+                      "sat_scale": 0,
+                      "lum_scale": 0,
+                      "range_amount": 0.5,
+                      "hue_range": [
+                        0,
+                        0.33,
+                        0.67,
+                        1
+                      ],
+                      "sat_range": [
+                        0,
+                        0.22,
+                        0.58,
+                        1
+                      ],
+                      "lum_range": [
+                        0.07,
+                        0.62,
+                        0.98,
+                        1
+                      ]
+                    }
+                  ],
+                  "after": [
+                    {
+                      "src_hue": 3.5,
+                      "src_sat": 0.4,
+                      "src_lum": 0.6,
+                      "hue_shift": 0,
+                      "sat_scale": 0,
+                      "lum_scale": 0,
+                      "range_amount": 0.5,
+                      "hue_range": [
+                        0,
+                        0.33,
+                        0.67,
+                        1
+                      ],
+                      "sat_range": [
+                        0,
+                        0.22,
+                        0.58,
+                        1
+                      ],
+                      "lum_range": [
+                        0.07,
+                        0.62,
+                        0.98,
+                        1
+                      ]
+                    }
+                  ]
+                },
+                "names": "canonical",
+                "changed": {
+                  "point_colors": {
+                    "before": [
+                      {
+                        "src_hue": 0.1,
+                        "src_sat": 0.35,
+                        "src_lum": 0.4,
+                        "hue_shift": -0.5,
+                        "sat_scale": 0.5,
+                        "lum_scale": 0,
+                        "range_amount": 1,
+                        "hue_range": [
+                          0,
+                          0.33,
+                          0.67,
+                          1
+                        ],
+                        "sat_range": [
+                          0,
+                          0.17,
+                          0.53,
+                          1
+                        ],
+                        "lum_range": [
+                          0,
+                          0.49,
+                          0.85,
+                          1
+                        ]
+                      },
+                      {
+                        "src_hue": 3.5,
+                        "src_sat": 0.4,
+                        "src_lum": 0.6,
+                        "hue_shift": 0,
+                        "sat_scale": 0,
+                        "lum_scale": 0,
+                        "range_amount": 0.5,
+                        "hue_range": [
+                          0,
+                          0.33,
+                          0.67,
+                          1
+                        ],
+                        "sat_range": [
+                          0,
+                          0.22,
+                          0.58,
+                          1
+                        ],
+                        "lum_range": [
+                          0.07,
+                          0.62,
+                          0.98,
+                          1
+                        ]
+                      }
+                    ],
+                    "after": [
+                      {
+                        "src_hue": 3.5,
+                        "src_sat": 0.4,
+                        "src_lum": 0.6,
+                        "hue_shift": 0,
+                        "sat_scale": 0,
+                        "lum_scale": 0,
+                        "range_amount": 0.5,
+                        "hue_range": [
+                          0,
+                          0.33,
+                          0.67,
+                          1
+                        ],
+                        "sat_range": [
+                          0,
+                          0.22,
+                          0.58,
+                          1
+                        ],
+                        "lum_range": [
+                          0.07,
+                          0.62,
+                          0.98,
+                          1
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            ],
+            "counts": {
+              "applied": 1
+            },
+            "failed": [],
+            "undo": "Each photo changed has the snapshot \"AVG pre-point-color 203631\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+          },
+          "left": [
+            {
+              "src_hue": 3.5,
+              "src_sat": 0.4,
+              "src_lum": 0.6,
+              "hue_shift": 0,
+              "sat_scale": 0,
+              "lum_scale": 0,
+              "range_amount": 0.5,
+              "hue_range": [
+                0,
+                0.33,
+                0.67,
+                1
+              ],
+              "sat_range": [
+                0,
+                0.22,
+                0.58,
+                1
+              ],
+              "lum_range": [
+                0.07,
+                0.62,
+                0.98,
+                1
+              ]
+            }
+          ],
+          "clear": {
+            "photos": [
+              {
+                "uuid": "FF9D2485-9E0C-49C0-BCCE-3711A6830146",
+                "snapshot": {
+                  "id": "2EE9972A-0268-4D9A-BB5A-8960FE57CE47",
+                  "name": "AVG pre-point-color a6dcc1"
+                },
+                "ms": 13067,
+                "status": "applied",
+                "point_colors": {
+                  "before": [
+                    {
+                      "src_hue": 3.5,
+                      "src_sat": 0.4,
+                      "src_lum": 0.6,
+                      "hue_shift": 0,
+                      "sat_scale": 0,
+                      "lum_scale": 0,
+                      "range_amount": 0.5,
+                      "hue_range": [
+                        0,
+                        0.33,
+                        0.67,
+                        1
+                      ],
+                      "sat_range": [
+                        0,
+                        0.22,
+                        0.58,
+                        1
+                      ],
+                      "lum_range": [
+                        0.07,
+                        0.62,
+                        0.98,
+                        1
+                      ]
+                    }
+                  ],
+                  "after": []
+                },
+                "names": "canonical",
+                "changed": {
+                  "point_colors": {
+                    "before": [
+                      {
+                        "src_hue": 3.5,
+                        "src_sat": 0.4,
+                        "src_lum": 0.6,
+                        "hue_shift": 0,
+                        "sat_scale": 0,
+                        "lum_scale": 0,
+                        "range_amount": 0.5,
+                        "hue_range": [
+                          0,
+                          0.33,
+                          0.67,
+                          1
+                        ],
+                        "sat_range": [
+                          0,
+                          0.22,
+                          0.58,
+                          1
+                        ],
+                        "lum_range": [
+                          0.07,
+                          0.62,
+                          0.98,
+                          1
+                        ]
+                      }
+                    ],
+                    "after": []
+                  }
+                }
+              }
+            ],
+            "counts": {
+              "applied": 1
+            },
+            "failed": [],
+            "undo": "Each photo changed has the snapshot \"AVG pre-point-color a6dcc1\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+          },
+          "none": []
+        }
+      }
+    },
+    {
+      "step": "lr_get_develop_range, a raw and a JPEG",
+      "ok": true,
+      "ms": 27260,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "raw": {
+            "uuid": "FF9D2485-9E0C-49C0-BCCE-3711A6830146",
+            "pipeline": "raw",
+            "ranges": {
+              "exposure": {
+                "min": -5,
+                "max": 5,
+                "value": 0
+              },
+              "contrast": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "highlights": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "shadows": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "whites": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "blacks": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "texture": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "clarity": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "dehaze": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "vibrance": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "saturation": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "temperature": {
+                "min": 1500,
+                "max": 50000,
+                "value": 4600,
+                "ours": [
+                  2000,
+                  50000
+                ]
+              },
+              "tint": {
+                "min": -150,
+                "max": 150,
+                "value": 12
+              },
+              "grading.shadows.hue": {
+                "min": 0,
+                "max": 360,
+                "value": 0
+              },
+              "grading.shadows.sat": {
+                "min": 0,
+                "max": 100,
+                "value": 0
+              },
+              "grading.shadows.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "grading.midtones.hue": {
+                "min": 0,
+                "max": 360,
+                "value": 0
+              },
+              "grading.midtones.sat": {
+                "min": 0,
+                "max": 100,
+                "value": 0
+              },
+              "grading.midtones.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "grading.highlights.hue": {
+                "min": 0,
+                "max": 360,
+                "value": 0
+              },
+              "grading.highlights.sat": {
+                "min": 0,
+                "max": 100,
+                "value": 0
+              },
+              "grading.highlights.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "grading.global.hue": {
+                "min": 0,
+                "max": 360,
+                "value": 0
+              },
+              "grading.global.sat": {
+                "min": 0,
+                "max": 100,
+                "value": 0
+              },
+              "grading.global.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "grading.blending": {
+                "min": 0,
+                "max": 100,
+                "value": 50
+              },
+              "grading.balance": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "calibration.shadow_tint": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "calibration.red.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "calibration.red.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "calibration.green.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "calibration.green.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "calibration.blue.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "calibration.blue.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "sharpening.amount": {
+                "min": 0,
+                "max": 150,
+                "value": 40
+              },
+              "sharpening.radius": {
+                "min": 0.5,
+                "max": 3,
+                "value": 1
+              },
+              "sharpening.detail": {
+                "min": 0,
+                "max": 100,
+                "value": 25
+              },
+              "sharpening.masking": {
+                "min": 0,
+                "max": 100,
+                "value": 0
+              },
+              "noise.luminance": {
+                "min": 0,
+                "max": 100,
+                "value": 0
+              },
+              "noise.color": {
+                "min": 0,
+                "max": 100,
+                "value": 25
+              },
+              "vignette.amount": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "vignette.midpoint": {
+                "min": 0,
+                "max": 100,
+                "value": 50
+              },
+              "vignette.roundness": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "vignette.feather": {
+                "min": 0,
+                "max": 100,
+                "value": 50
+              },
+              "vignette.highlight_contrast": {
+                "min": 0,
+                "max": 100,
+                "value": 0
+              },
+              "vignette.style": {
+                "min": 1,
+                "max": 3,
+                "value": 1
+              },
+              "grain.amount": {
+                "min": 0,
+                "max": 100,
+                "value": 0
+              },
+              "grain.size": {
+                "min": 0,
+                "max": 100,
+                "value": 25
+              },
+              "grain.frequency": {
+                "min": 0,
+                "max": 100,
+                "value": 50
+              },
+              "hsl.red.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.red.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.red.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.orange.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.orange.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.orange.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.yellow.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.yellow.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.yellow.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.green.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.green.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.green.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.aqua.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.aqua.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.aqua.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.blue.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.blue.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.blue.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.purple.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.purple.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.purple.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.magenta.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.magenta.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.magenta.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "bw.red": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "bw.orange": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "bw.yellow": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "bw.green": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "bw.aqua": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "bw.blue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "bw.purple": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "bw.magenta": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              }
+            },
+            "differ": [
+              "temperature"
+            ],
+            "unknown": {}
+          },
+          "jpeg": {
+            "uuid": "02BD9486-AFB5-49A4-AC13-84F366602030",
+            "pipeline": "rendered",
+            "ranges": {
+              "exposure": {
+                "min": -5,
+                "max": 5,
+                "value": 0
+              },
+              "contrast": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "highlights": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "shadows": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "whites": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "blacks": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "texture": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "clarity": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "dehaze": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "vibrance": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "saturation": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "temperature": {
+                "min": -150,
+                "max": 100,
+                "value": 0,
+                "ours": [
+                  -100,
+                  100
+                ]
+              },
+              "tint": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "grading.shadows.hue": {
+                "min": 0,
+                "max": 360,
+                "value": 0
+              },
+              "grading.shadows.sat": {
+                "min": 0,
+                "max": 100,
+                "value": 0
+              },
+              "grading.shadows.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "grading.midtones.hue": {
+                "min": 0,
+                "max": 360,
+                "value": 0
+              },
+              "grading.midtones.sat": {
+                "min": 0,
+                "max": 100,
+                "value": 0
+              },
+              "grading.midtones.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "grading.highlights.hue": {
+                "min": 0,
+                "max": 360,
+                "value": 0
+              },
+              "grading.highlights.sat": {
+                "min": 0,
+                "max": 100,
+                "value": 0
+              },
+              "grading.highlights.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "grading.global.hue": {
+                "min": 0,
+                "max": 360,
+                "value": 0
+              },
+              "grading.global.sat": {
+                "min": 0,
+                "max": 100,
+                "value": 0
+              },
+              "grading.global.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "grading.blending": {
+                "min": 0,
+                "max": 100,
+                "value": 50
+              },
+              "grading.balance": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "calibration.shadow_tint": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "calibration.red.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "calibration.red.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "calibration.green.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "calibration.green.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "calibration.blue.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "calibration.blue.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "sharpening.amount": {
+                "min": 0,
+                "max": 150,
+                "value": 0
+              },
+              "sharpening.radius": {
+                "min": 0.5,
+                "max": 3,
+                "value": 1
+              },
+              "sharpening.detail": {
+                "min": 0,
+                "max": 100,
+                "value": 25
+              },
+              "sharpening.masking": {
+                "min": 0,
+                "max": 100,
+                "value": 0
+              },
+              "noise.luminance": {
+                "min": 0,
+                "max": 100,
+                "value": 0
+              },
+              "noise.color": {
+                "min": 0,
+                "max": 100,
+                "value": 0
+              },
+              "vignette.amount": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "vignette.midpoint": {
+                "min": 0,
+                "max": 100,
+                "value": 50
+              },
+              "vignette.roundness": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "vignette.feather": {
+                "min": 0,
+                "max": 100,
+                "value": 50
+              },
+              "vignette.highlight_contrast": {
+                "min": 0,
+                "max": 100,
+                "value": 0
+              },
+              "vignette.style": {
+                "min": 1,
+                "max": 3,
+                "value": 1
+              },
+              "grain.amount": {
+                "min": 0,
+                "max": 100,
+                "value": 0
+              },
+              "grain.size": {
+                "min": 0,
+                "max": 100,
+                "value": 25
+              },
+              "grain.frequency": {
+                "min": 0,
+                "max": 100,
+                "value": 50
+              },
+              "hsl.red.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.red.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.red.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.orange.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.orange.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.orange.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.yellow.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.yellow.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.yellow.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.green.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.green.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.green.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.aqua.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.aqua.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.aqua.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.blue.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.blue.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.blue.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.purple.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.purple.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.purple.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.magenta.hue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.magenta.sat": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "hsl.magenta.lum": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "bw.red": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "bw.orange": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "bw.yellow": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "bw.green": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "bw.aqua": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "bw.blue": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "bw.purple": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              },
+              "bw.magenta": {
+                "min": -100,
+                "max": 100,
+                "value": 0
+              }
+            },
+            "differ": [
+              "temperature"
+            ],
+            "unknown": {}
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_edit_mask hides one part, and shows it again",
+      "ok": true,
+      "ms": 18016,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "plain": 84.33358644859813,
+          "hole": 84.3232476635514,
+          "hidden": 5.408703271028037,
+          "shown": 84.3232476635514,
+          "begun": {
+            "ok": true,
+            "session_id": "0bc22a82-5524-48d0-af94-71f7ab44db95",
+            "mode": "converge",
+            "target": {
+              "uuid": "FF9D2485-9E0C-49C0-BCCE-3711A6830146",
+              "local_id": 11636,
+              "filename": "AVG12-25T03-24-50-1-hills.NEF",
+              "copy_name": null,
+              "process_version": "15.4",
+              "pipeline": "raw",
+              "hdr": false,
+              "camera_profile": "Adobe Color",
+              "white_balance_unit": "kelvin",
+              "exif": {
+                "iso": 64,
+                "shutter": 0.010000001315418,
+                "aperture": 7.1,
+                "focal_length": 69,
+                "lens": "TAMRON 35-150mm F/2-2.8 Di III VXD A058Z",
+                "camera": "NIKON Z 8"
+              }
+            },
+            "intent": {
+              "id": "none",
+              "label": "No intent",
+              "source": "none"
+            },
+            "intent_brief": {
+              "brief": "No intent: edit as the user's request asks.",
+              "convergence_hints": [],
+              "regions_expected": [],
+              "allow_probe": false,
+              "tone_mode": "set"
+            },
+            "guardrails": {
+              "clip_high_pct": 100,
+              "clip_low_pct": 100
+            },
+            "clip_baseline": false,
+            "max_passes": 10,
+            "session_settings": {
+              "approval": "autonomous",
+              "long_edge": 1600,
+              "measure_long_edge": null,
+              "quality": 75,
+              "from": {
+                "approval": "page",
+                "max_passes": "argument",
+                "variant_count": "page",
+                "long_edge": "page",
+                "measure_long_edge": "default",
+                "quality": "page",
+                "clip_high_pct": "argument",
+                "clip_low_pct": "argument",
+                "decay": "page"
+              },
+              "page": {
+                "read": true,
+                "note": null,
+                "problems": []
+              },
+              "decay": [
+                1,
+                0.6,
+                0.4,
+                0.25
+              ]
+            },
+            "snapshot": {
+              "name": "AVG pre-session 2026-12-25T03:29:28.218Z",
+              "id": "8EC593F5-8069-4159-B14F-1EBA59EBD274"
+            },
+            "log_path": "%USERPROFILE%\\AppData\\Local\\Temp\\lrc-avg-develop-panels-check-DCGz2H\\20261224-0bc22a.json",
+            "start_off_zero": {},
+            "pass": "0/10",
+            "history_names": [],
+            "pass0_applied": [],
+            "guardrail_actions": [],
+            "settings": {
+              "exposure": 0,
+              "contrast": 0,
+              "highlights": 0,
+              "shadows": 0,
+              "whites": 0,
+              "blacks": 0,
+              "texture": 0,
+              "clarity": 0,
+              "dehaze": 0,
+              "vibrance": 0,
+              "saturation": 0,
+              "temperature": 4600,
+              "tint": 12,
+              "grading.shadows.hue": 0,
+              "grading.shadows.sat": 0,
+              "grading.shadows.lum": 0,
+              "grading.midtones.hue": 0,
+              "grading.midtones.sat": 0,
+              "grading.midtones.lum": 0,
+              "grading.highlights.hue": 0,
+              "grading.highlights.sat": 0,
+              "grading.highlights.lum": 0,
+              "grading.global.hue": 0,
+              "grading.global.sat": 0,
+              "grading.global.lum": 0,
+              "grading.blending": 50,
+              "grading.balance": 0,
+              "calibration.shadow_tint": 0,
+              "calibration.red.hue": 0,
+              "calibration.red.sat": 0,
+              "calibration.green.hue": 0,
+              "calibration.green.sat": 0,
+              "calibration.blue.hue": 0,
+              "calibration.blue.sat": 0,
+              "sharpening.amount": 40,
+              "sharpening.radius": 1,
+              "sharpening.detail": 25,
+              "sharpening.masking": 0,
+              "noise.luminance": 0,
+              "noise.color": 25,
+              "lens.corrections_enable": true,
+              "lens.profile_enable": 1,
+              "lens.ca_remove": 0,
+              "vignette.amount": 0,
+              "vignette.midpoint": 50,
+              "vignette.roundness": 0,
+              "vignette.feather": 50,
+              "vignette.highlight_contrast": 0,
+              "vignette.style": 1,
+              "grain.amount": 0,
+              "grain.size": 25,
+              "grain.frequency": 50,
+              "tone_curve.master": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "tone_curve.red": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "tone_curve.green": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "tone_curve.blue": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "hsl.red.hue": 0,
+              "hsl.red.sat": 0,
+              "hsl.red.lum": 0,
+              "hsl.orange.hue": 0,
+              "hsl.orange.sat": 0,
+              "hsl.orange.lum": 0,
+              "hsl.yellow.hue": 0,
+              "hsl.yellow.sat": 0,
+              "hsl.yellow.lum": 0,
+              "hsl.green.hue": 0,
+              "hsl.green.sat": 0,
+              "hsl.green.lum": 0,
+              "hsl.aqua.hue": 0,
+              "hsl.aqua.sat": 0,
+              "hsl.aqua.lum": 0,
+              "hsl.blue.hue": 0,
+              "hsl.blue.sat": 0,
+              "hsl.blue.lum": 0,
+              "hsl.purple.hue": 0,
+              "hsl.purple.sat": 0,
+              "hsl.purple.lum": 0,
+              "hsl.magenta.hue": 0,
+              "hsl.magenta.sat": 0,
+              "hsl.magenta.lum": 0,
+              "camera_profile": "Adobe Color"
+            },
+            "metrics": {
+              "luma_mean": 106.234,
+              "luma_std": 40.453,
+              "luma_percentiles": {
+                "p1": 41,
+                "p5": 48,
+                "p50": 104,
+                "p95": 180,
+                "p99": 217
+              },
+              "dynamic_range": 0.6902,
+              "channel_mean": {
+                "r": 111.938,
+                "g": 104.837,
+                "b": 103.278
+              },
+              "rb_ratio": 1.0839,
+              "clip_high_pct": 0.0085,
+              "clip_high_tone_pct": 0.0019,
+              "clip_low_pct": 0,
+              "clip_high_pct_by_channel": {
+                "r": 0.0009,
+                "g": 0.0021,
+                "b": 0.0082
+              },
+              "clip_low_pct_by_channel": {
+                "r": 0,
+                "g": 0,
+                "b": 0
+              },
+              "saturation_mean": 23.013,
+              "chromatic_pct": 94.684,
+              "hue_mean": 16.04,
+              "hue_histogram": [
+                20.1953,
+                56.1687,
+                0.713,
+                0.0039,
+                0.0002,
+                0,
+                0.0022,
+                21.7694,
+                0.9184,
+                0.0033,
+                0.0027,
+                0.2229
+              ],
+              "sharpness": 405.222,
+              "regions": [],
+              "perceptual": {
+                "L": {
+                  "p2": 18.1,
+                  "p5": 20.4,
+                  "p20": 28.6,
+                  "p50": 44.3,
+                  "p80": 57.9,
+                  "p95": 73.4,
+                  "p98": 79.9
+                },
+                "zones": [
+                  0,
+                  0,
+                  7.1,
+                  20.5,
+                  21.5,
+                  27.8,
+                  14.4,
+                  6.4,
+                  1.6,
+                  0.6,
+                  0.1
+                ],
+                "cast": {
+                  "sh": {
+                    "a": 6.7,
+                    "b": 4.6,
+                    "C": 8.1,
+                    "h": 34,
+                    "wheel": 17
+                  },
+                  "mid": {
+                    "a": 2.1,
+                    "b": 2.8,
+                    "C": 3.5,
+                    "h": 54,
+                    "wheel": 34
+                  },
+                  "hi": {
+                    "a": -2.1,
+                    "b": -10.4,
+                    "C": 10.6,
+                    "h": 259,
+                    "wheel": 224
+                  }
+                },
+                "bands": {
+                  "red": 11.8,
+                  "orange": 58,
+                  "yellow": 7.4,
+                  "green": 0,
+                  "aqua": 0,
+                  "blue": 22.7,
+                  "purple": 0,
+                  "magenta": 0
+                },
+                "cf": 28.1,
+                "rms": 0.162
+              }
+            },
+            "delta_metrics": {
+              "luma_mean": 0,
+              "luma_std": 0,
+              "luma_percentiles": {
+                "p1": 0,
+                "p5": 0,
+                "p50": 0,
+                "p95": 0,
+                "p99": 0
+              },
+              "dynamic_range": 0,
+              "channel_mean": {
+                "r": 0,
+                "g": 0,
+                "b": 0
+              },
+              "rb_ratio": 0,
+              "clip_high_pct": 0,
+              "clip_high_tone_pct": 0,
+              "clip_low_pct": 0,
+              "clip_high_pct_by_channel": {
+                "r": 0,
+                "g": 0,
+                "b": 0
+              },
+              "clip_low_pct_by_channel": {
+                "r": 0,
+                "g": 0,
+                "b": 0
+              },
+              "saturation_mean": 0,
+              "chromatic_pct": 0,
+              "hue_mean": 0,
+              "sharpness": 0,
+              "regions": [],
+              "perceptual": {
+                "L": {
+                  "p2": 0,
+                  "p5": 0,
+                  "p20": 0,
+                  "p50": 0,
+                  "p80": 0,
+                  "p95": 0,
+                  "p98": 0
+                },
+                "zones": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "cast": {
+                  "sh": {
+                    "a": 0,
+                    "b": 0,
+                    "C": 0,
+                    "h": 0,
+                    "wheel": 0
+                  },
+                  "mid": {
+                    "a": 0,
+                    "b": 0,
+                    "C": 0,
+                    "h": 0,
+                    "wheel": 0
+                  },
+                  "hi": {
+                    "a": 0,
+                    "b": 0,
+                    "C": 0,
+                    "h": 0,
+                    "wheel": 0
+                  }
+                },
+                "bands": {
+                  "red": 0,
+                  "orange": 0,
+                  "yellow": 0,
+                  "green": 0,
+                  "aqua": 0,
+                  "blue": 0,
+                  "purple": 0,
+                  "magenta": 0
+                },
+                "cf": 0,
+                "rms": 0
+              }
+            },
+            "preview_source": "export",
+            "preview_hash": "40ec21aa32a90e8134f078161b6f30dedd585e5da7058cbf3b4c6130115bcf7c",
+            "width": 1600,
+            "height": 1067,
+            "timings": {
+              "total_ms": 2006.1
+            }
+          },
+          "made": {
+            "ok": true,
+            "session_id": "0bc22a82-5524-48d0-af94-71f7ab44db95",
+            "target": "master",
+            "pass": "1/10",
+            "op": "create",
+            "mask": {
+              "id": "910FCEEB-0DA1-4254-A4AB-241E5EEB0641",
+              "name": "AVG Radial Gradient",
+              "kind": "radial",
+              "active": true,
+              "inverted": false,
+              "components": 1,
+              "sliders": {
+                "local.exposure": -3
+              },
+              "geometry": {
+                "left": 0.2,
+                "top": 0.3,
+                "right": 0.8,
+                "bottom": 0.9,
+                "feather": 10
+              }
+            },
+            "masks": [
+              {
+                "id": "910FCEEB-0DA1-4254-A4AB-241E5EEB0641",
+                "name": "AVG Radial Gradient",
+                "kind": "radial",
+                "active": true,
+                "inverted": false,
+                "components": 1,
+                "sliders": {
+                  "local.exposure": -3
+                },
+                "geometry": {
+                  "left": 0.2,
+                  "top": 0.3,
+                  "right": 0.8,
+                  "bottom": 0.9,
+                  "feather": 10
+                }
+              }
+            ],
+            "warnings": [
+              "Masks were checked in Lightroom Classic 15.6 only, and this is 16.1: look at the mask in Lightroom."
+            ],
+            "history_names": [
+              "AVG 0bc22a pass 1/10 mask create"
+            ],
+            "guardrail_actions": [],
+            "metrics": {
+              "luma_mean": 83.288,
+              "luma_std": 59.042,
+              "luma_percentiles": {
+                "p1": 0,
+                "p5": 1,
+                "p50": 85,
+                "p95": 180,
+                "p99": 217
+              },
+              "dynamic_range": 0.851,
+              "channel_mean": {
+                "r": 85.855,
+                "g": 82.579,
+                "b": 82.759
+              },
+              "rb_ratio": 1.0374,
+              "clip_high_pct": 0.0095,
+              "clip_high_tone_pct": 0.0017,
+              "clip_low_pct": 4.8529,
+              "clip_high_pct_by_channel": {
+                "r": 0.0008,
+                "g": 0.0022,
+                "b": 0.009
+              },
+              "clip_low_pct_by_channel": {
+                "r": 4.8544,
+                "g": 9.4341,
+                "b": 10.469
+              },
+              "saturation_mean": 31.568,
+              "chromatic_pct": 69.5045,
+              "hue_mean": 15.18,
+              "hue_histogram": [
+                13.8781,
+                54.3775,
+                0.5356,
+                0.0008,
+                0.0002,
+                0,
+                0.0029,
+                29.6493,
+                1.2585,
+                0.0048,
+                0.0036,
+                0.2887
+              ],
+              "sharpness": 287.106,
+              "regions": [],
+              "perceptual": {
+                "L": {
+                  "p2": 0,
+                  "p5": 0.2,
+                  "p20": 3.5,
+                  "p50": 36.3,
+                  "p80": 57.3,
+                  "p95": 73.4,
+                  "p98": 79.9
+                },
+                "zones": [
+                  17.4,
+                  9.8,
+                  5,
+                  13.5,
+                  14.7,
+                  17.8,
+                  13.2,
+                  6.4,
+                  1.6,
+                  0.6,
+                  0.1
+                ],
+                "cast": {
+                  "sh": {
+                    "a": 4.8,
+                    "b": 3.9,
+                    "C": 6.2,
+                    "h": 39,
+                    "wheel": 20
+                  },
+                  "mid": {
+                    "a": 1.3,
+                    "b": 0.7,
+                    "C": 1.5,
+                    "h": 30,
+                    "wheel": 18
+                  },
+                  "hi": {
+                    "a": -2.1,
+                    "b": -10.4,
+                    "C": 10.6,
+                    "h": 259,
+                    "wheel": 224
+                  }
+                },
+                "bands": {
+                  "red": 8.3,
+                  "orange": 53.1,
+                  "yellow": 7.6,
+                  "green": 0,
+                  "aqua": 0,
+                  "blue": 30.9,
+                  "purple": 0,
+                  "magenta": 0
+                },
+                "cf": 24.2,
+                "rms": 0.246
+              }
+            },
+            "delta_metrics": {
+              "luma_mean": -22.946,
+              "luma_std": 18.589,
+              "luma_percentiles": {
+                "p1": -41,
+                "p5": -47,
+                "p50": -19,
+                "p95": 0,
+                "p99": 0
+              },
+              "dynamic_range": 0.1608,
+              "channel_mean": {
+                "r": -26.083,
+                "g": -22.258,
+                "b": -20.519
+              },
+              "rb_ratio": -0.0465,
+              "clip_high_pct": 0.001,
+              "clip_high_tone_pct": -0.0002,
+              "clip_low_pct": 4.8529,
+              "clip_high_pct_by_channel": {
+                "r": -0.0001,
+                "g": 0.0001,
+                "b": 0.0008
+              },
+              "clip_low_pct_by_channel": {
+                "r": 4.8544,
+                "g": 9.4341,
+                "b": 10.469
+              },
+              "saturation_mean": 8.555,
+              "chromatic_pct": -25.1795,
+              "hue_mean": -0.86,
+              "sharpness": -118.116,
+              "regions": [],
+              "perceptual": {
+                "L": {
+                  "p2": -18.1,
+                  "p5": -20.2,
+                  "p20": -25.1,
+                  "p50": -8,
+                  "p80": -0.6,
+                  "p95": 0,
+                  "p98": 0
+                },
+                "zones": [
+                  17.4,
+                  9.8,
+                  -2.1,
+                  -7,
+                  -6.8,
+                  -10,
+                  -1.2,
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "cast": {
+                  "sh": {
+                    "a": -1.9,
+                    "b": -0.7,
+                    "C": -1.9,
+                    "h": 5,
+                    "wheel": 3
+                  },
+                  "mid": {
+                    "a": -0.8,
+                    "b": -2.1,
+                    "C": -2,
+                    "h": -24,
+                    "wheel": -16
+                  },
+                  "hi": {
+                    "a": 0,
+                    "b": 0,
+                    "C": 0,
+                    "h": 0,
+                    "wheel": 0
+                  }
+                },
+                "bands": {
+                  "red": -3.5,
+                  "orange": -4.9,
+                  "yellow": 0.2,
+                  "green": 0,
+                  "aqua": 0,
+                  "blue": 8.2,
+                  "purple": 0,
+                  "magenta": 0
+                },
+                "cf": -3.9,
+                "rms": 0.084
+              }
+            },
+            "converged_by_metrics": false,
+            "cap_reached": false,
+            "passes_left": 9,
+            "preview_source": "export",
+            "preview_hash": "e4fbfe1b7d0ecfece0cd2643715d8a760d289cf3ad9e303dbe12825001775eb8",
+            "width": 1600,
+            "height": 1067,
+            "timings": {
+              "total_ms": 3403.5
+            }
+          },
+          "cut": {
+            "ok": true,
+            "session_id": "0bc22a82-5524-48d0-af94-71f7ab44db95",
+            "target": "master",
+            "pass": "2/10",
+            "op": "edit",
+            "mask": {
+              "id": "910FCEEB-0DA1-4254-A4AB-241E5EEB0641",
+              "name": "AVG Radial Gradient",
+              "kind": "radial",
+              "active": true,
+              "inverted": false,
+              "components": 2,
+              "sliders": {
+                "local.exposure": -3
+              },
+              "parts": [
+                {
+                  "kind": "radial",
+                  "inverted": false,
+                  "geometry": {
+                    "left": 0.2,
+                    "top": 0.3,
+                    "right": 0.8,
+                    "bottom": 0.9,
+                    "feather": 10
+                  }
+                },
+                {
+                  "kind": "radial",
+                  "mode": "subtract",
+                  "inverted": false,
+                  "geometry": {
+                    "left": 0.35,
+                    "top": 0.45,
+                    "right": 0.65,
+                    "bottom": 0.75,
+                    "feather": 10
+                  }
+                }
+              ]
+            },
+            "masks": [
+              {
+                "id": "910FCEEB-0DA1-4254-A4AB-241E5EEB0641",
+                "name": "AVG Radial Gradient",
+                "kind": "radial",
+                "active": true,
+                "inverted": false,
+                "components": 2,
+                "sliders": {
+                  "local.exposure": -3
+                },
+                "parts": [
+                  {
+                    "kind": "radial",
+                    "inverted": false,
+                    "geometry": {
+                      "left": 0.2,
+                      "top": 0.3,
+                      "right": 0.8,
+                      "bottom": 0.9,
+                      "feather": 10
+                    }
+                  },
+                  {
+                    "kind": "radial",
+                    "mode": "subtract",
+                    "inverted": false,
+                    "geometry": {
+                      "left": 0.35,
+                      "top": 0.45,
+                      "right": 0.65,
+                      "bottom": 0.75,
+                      "feather": 10
+                    }
+                  }
+                ]
+              }
+            ],
+            "warnings": [
+              "Masks were checked in Lightroom Classic 15.6 only, and this is 16.1: look at the mask in Lightroom."
+            ],
+            "history_names": [
+              "AVG 0bc22a pass 2/10 mask edit"
+            ],
+            "guardrail_actions": [],
+            "metrics": {
+              "luma_mean": 88.912,
+              "luma_std": 55.486,
+              "luma_percentiles": {
+                "p1": 0,
+                "p5": 2,
+                "p50": 91,
+                "p95": 180,
+                "p99": 217
+              },
+              "dynamic_range": 0.851,
+              "channel_mean": {
+                "r": 92.426,
+                "g": 87.993,
+                "b": 87.666
+              },
+              "rb_ratio": 1.0543,
+              "clip_high_pct": 0.0095,
+              "clip_high_tone_pct": 0.0017,
+              "clip_low_pct": 3.1064,
+              "clip_high_pct_by_channel": {
+                "r": 0.0008,
+                "g": 0.0022,
+                "b": 0.009
+              },
+              "clip_low_pct_by_channel": {
+                "r": 3.1073,
+                "g": 6.2709,
+                "b": 6.9823
+              },
+              "saturation_mean": 28.94,
+              "chromatic_pct": 76.8836,
+              "hue_mean": 15.61,
+              "hue_histogram": [
+                16.2019,
+                54.9657,
+                0.6105,
+                0.005,
+                0.0002,
+                0,
+                0.0026,
+                26.8036,
+                1.1378,
+                0.0045,
+                0.0037,
+                0.2646
+              ],
+              "sharpness": 311.958,
+              "regions": [],
+              "perceptual": {
+                "L": {
+                  "p2": 0.1,
+                  "p5": 0.5,
+                  "p20": 11.7,
+                  "p50": 38.6,
+                  "p80": 57.5,
+                  "p95": 73.4,
+                  "p98": 79.9
+                },
+                "zones": [
+                  12,
+                  8.1,
+                  6.1,
+                  15.4,
+                  16.7,
+                  19.7,
+                  13.4,
+                  6.4,
+                  1.6,
+                  0.6,
+                  0.1
+                ],
+                "cast": {
+                  "sh": {
+                    "a": 5.3,
+                    "b": 4.3,
+                    "C": 6.8,
+                    "h": 39,
+                    "wheel": 20
+                  },
+                  "mid": {
+                    "a": 1.6,
+                    "b": 1.4,
+                    "C": 2.1,
+                    "h": 41,
+                    "wheel": 26
+                  },
+                  "hi": {
+                    "a": -2.1,
+                    "b": -10.4,
+                    "C": 10.6,
+                    "h": 259,
+                    "wheel": 224
+                  }
+                },
+                "bands": {
+                  "red": 9,
+                  "orange": 55.6,
+                  "yellow": 7.4,
+                  "green": 0,
+                  "aqua": 0,
+                  "blue": 27.9,
+                  "purple": 0,
+                  "magenta": 0
+                },
+                "cf": 25.6,
+                "rms": 0.231
+              }
+            },
+            "delta_metrics": {
+              "luma_mean": 5.624,
+              "luma_std": -3.556,
+              "luma_percentiles": {
+                "p1": 0,
+                "p5": 1,
+                "p50": 6,
+                "p95": 0,
+                "p99": 0
+              },
+              "dynamic_range": 0,
+              "channel_mean": {
+                "r": 6.571,
+                "g": 5.414,
+                "b": 4.907
+              },
+              "rb_ratio": 0.0169,
+              "clip_high_pct": 0,
+              "clip_high_tone_pct": 0,
+              "clip_low_pct": -1.7465,
+              "clip_high_pct_by_channel": {
+                "r": 0,
+                "g": 0,
+                "b": 0
+              },
+              "clip_low_pct_by_channel": {
+                "r": -1.7471,
+                "g": -3.1632,
+                "b": -3.4867
+              },
+              "saturation_mean": -2.628,
+              "chromatic_pct": 7.3791,
+              "hue_mean": 0.43,
+              "sharpness": 24.852,
+              "regions": [],
+              "perceptual": {
+                "L": {
+                  "p2": 0.1,
+                  "p5": 0.3,
+                  "p20": 8.2,
+                  "p50": 2.3,
+                  "p80": 0.2,
+                  "p95": 0,
+                  "p98": 0
+                },
+                "zones": [
+                  -5.4,
+                  -1.7,
+                  1.1,
+                  1.9,
+                  2,
+                  1.9,
+                  0.2,
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "cast": {
+                  "sh": {
+                    "a": 0.5,
+                    "b": 0.4,
+                    "C": 0.6,
+                    "h": 0,
+                    "wheel": 0
+                  },
+                  "mid": {
+                    "a": 0.3,
+                    "b": 0.7,
+                    "C": 0.6,
+                    "h": 11,
+                    "wheel": 8
+                  },
+                  "hi": {
+                    "a": 0,
+                    "b": 0,
+                    "C": 0,
+                    "h": 0,
+                    "wheel": 0
+                  }
+                },
+                "bands": {
+                  "red": 0.7,
+                  "orange": 2.5,
+                  "yellow": -0.2,
+                  "green": 0,
+                  "aqua": 0,
+                  "blue": -3,
+                  "purple": 0,
+                  "magenta": 0
+                },
+                "cf": 1.4,
+                "rms": -0.015
+              }
+            },
+            "converged_by_metrics": false,
+            "cap_reached": false,
+            "passes_left": 8,
+            "preview_source": "export",
+            "preview_hash": "7e2a0eedace6a457bb5e599473716b97eb733d7f0d7356d1f8394a4b532e556b",
+            "width": 1600,
+            "height": 1067,
+            "timings": {
+              "total_ms": 2438.6
+            }
+          },
+          "hide": {
+            "ok": true,
+            "session_id": "0bc22a82-5524-48d0-af94-71f7ab44db95",
+            "target": "master",
+            "pass": "3/10",
+            "op": "edit",
+            "mask": {
+              "id": "910FCEEB-0DA1-4254-A4AB-241E5EEB0641",
+              "name": "AVG Radial Gradient",
+              "kind": "radial",
+              "active": true,
+              "inverted": false,
+              "components": 2,
+              "sliders": {
+                "local.exposure": -3
+              },
+              "parts": [
+                {
+                  "kind": "radial",
+                  "inverted": false,
+                  "geometry": {
+                    "left": 0.2,
+                    "top": 0.3,
+                    "right": 0.8,
+                    "bottom": 0.9,
+                    "feather": 10
+                  }
+                },
+                {
+                  "kind": "radial",
+                  "mode": "subtract",
+                  "active": false,
+                  "inverted": false,
+                  "geometry": {
+                    "left": 0.35,
+                    "top": 0.45,
+                    "right": 0.65,
+                    "bottom": 0.75,
+                    "feather": 10
+                  }
+                }
+              ]
+            },
+            "masks": [
+              {
+                "id": "910FCEEB-0DA1-4254-A4AB-241E5EEB0641",
+                "name": "AVG Radial Gradient",
+                "kind": "radial",
+                "active": true,
+                "inverted": false,
+                "components": 2,
+                "sliders": {
+                  "local.exposure": -3
+                },
+                "parts": [
+                  {
+                    "kind": "radial",
+                    "inverted": false,
+                    "geometry": {
+                      "left": 0.2,
+                      "top": 0.3,
+                      "right": 0.8,
+                      "bottom": 0.9,
+                      "feather": 10
+                    }
+                  },
+                  {
+                    "kind": "radial",
+                    "mode": "subtract",
+                    "active": false,
+                    "inverted": false,
+                    "geometry": {
+                      "left": 0.35,
+                      "top": 0.45,
+                      "right": 0.65,
+                      "bottom": 0.75,
+                      "feather": 10
+                    }
+                  }
+                ]
+              }
+            ],
+            "warnings": [
+              "Masks were checked in Lightroom Classic 15.6 only, and this is 16.1: look at the mask in Lightroom."
+            ],
+            "history_names": [
+              "AVG 0bc22a pass 3/10 mask edit"
+            ],
+            "guardrail_actions": [],
+            "metrics": {
+              "luma_mean": 83.288,
+              "luma_std": 59.042,
+              "luma_percentiles": {
+                "p1": 0,
+                "p5": 1,
+                "p50": 85,
+                "p95": 180,
+                "p99": 217
+              },
+              "dynamic_range": 0.851,
+              "channel_mean": {
+                "r": 85.855,
+                "g": 82.579,
+                "b": 82.759
+              },
+              "rb_ratio": 1.0374,
+              "clip_high_pct": 0.0095,
+              "clip_high_tone_pct": 0.0017,
+              "clip_low_pct": 4.8529,
+              "clip_high_pct_by_channel": {
+                "r": 0.0008,
+                "g": 0.0022,
+                "b": 0.009
+              },
+              "clip_low_pct_by_channel": {
+                "r": 4.8544,
+                "g": 9.4341,
+                "b": 10.469
+              },
+              "saturation_mean": 31.568,
+              "chromatic_pct": 69.5045,
+              "hue_mean": 15.18,
+              "hue_histogram": [
+                13.8781,
+                54.3775,
+                0.5356,
+                0.0008,
+                0.0002,
+                0,
+                0.0029,
+                29.6493,
+                1.2585,
+                0.0048,
+                0.0036,
+                0.2887
+              ],
+              "sharpness": 287.106,
+              "regions": [],
+              "perceptual": {
+                "L": {
+                  "p2": 0,
+                  "p5": 0.2,
+                  "p20": 3.5,
+                  "p50": 36.3,
+                  "p80": 57.3,
+                  "p95": 73.4,
+                  "p98": 79.9
+                },
+                "zones": [
+                  17.4,
+                  9.8,
+                  5,
+                  13.5,
+                  14.7,
+                  17.8,
+                  13.2,
+                  6.4,
+                  1.6,
+                  0.6,
+                  0.1
+                ],
+                "cast": {
+                  "sh": {
+                    "a": 4.8,
+                    "b": 3.9,
+                    "C": 6.2,
+                    "h": 39,
+                    "wheel": 20
+                  },
+                  "mid": {
+                    "a": 1.3,
+                    "b": 0.7,
+                    "C": 1.5,
+                    "h": 30,
+                    "wheel": 18
+                  },
+                  "hi": {
+                    "a": -2.1,
+                    "b": -10.4,
+                    "C": 10.6,
+                    "h": 259,
+                    "wheel": 224
+                  }
+                },
+                "bands": {
+                  "red": 8.3,
+                  "orange": 53.1,
+                  "yellow": 7.6,
+                  "green": 0,
+                  "aqua": 0,
+                  "blue": 30.9,
+                  "purple": 0,
+                  "magenta": 0
+                },
+                "cf": 24.2,
+                "rms": 0.246
+              }
+            },
+            "delta_metrics": {
+              "luma_mean": -5.624,
+              "luma_std": 3.556,
+              "luma_percentiles": {
+                "p1": 0,
+                "p5": -1,
+                "p50": -6,
+                "p95": 0,
+                "p99": 0
+              },
+              "dynamic_range": 0,
+              "channel_mean": {
+                "r": -6.571,
+                "g": -5.414,
+                "b": -4.907
+              },
+              "rb_ratio": -0.0169,
+              "clip_high_pct": 0,
+              "clip_high_tone_pct": 0,
+              "clip_low_pct": 1.7465,
+              "clip_high_pct_by_channel": {
+                "r": 0,
+                "g": 0,
+                "b": 0
+              },
+              "clip_low_pct_by_channel": {
+                "r": 1.7471,
+                "g": 3.1632,
+                "b": 3.4867
+              },
+              "saturation_mean": 2.628,
+              "chromatic_pct": -7.3791,
+              "hue_mean": -0.43,
+              "sharpness": -24.852,
+              "regions": [],
+              "perceptual": {
+                "L": {
+                  "p2": -0.1,
+                  "p5": -0.3,
+                  "p20": -8.2,
+                  "p50": -2.3,
+                  "p80": -0.2,
+                  "p95": 0,
+                  "p98": 0
+                },
+                "zones": [
+                  5.4,
+                  1.7,
+                  -1.1,
+                  -1.9,
+                  -2,
+                  -1.9,
+                  -0.2,
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "cast": {
+                  "sh": {
+                    "a": -0.5,
+                    "b": -0.4,
+                    "C": -0.6,
+                    "h": 0,
+                    "wheel": 0
+                  },
+                  "mid": {
+                    "a": -0.3,
+                    "b": -0.7,
+                    "C": -0.6,
+                    "h": -11,
+                    "wheel": -8
+                  },
+                  "hi": {
+                    "a": 0,
+                    "b": 0,
+                    "C": 0,
+                    "h": 0,
+                    "wheel": 0
+                  }
+                },
+                "bands": {
+                  "red": -0.7,
+                  "orange": -2.5,
+                  "yellow": 0.2,
+                  "green": 0,
+                  "aqua": 0,
+                  "blue": 3,
+                  "purple": 0,
+                  "magenta": 0
+                },
+                "cf": -1.4,
+                "rms": 0.015
+              }
+            },
+            "converged_by_metrics": false,
+            "cap_reached": false,
+            "passes_left": 7,
+            "preview_source": "export",
+            "preview_hash": "f46601ab7ca25655ec78423d5d9fa7d93aa16f2e9a3f5dadaac19deea7775343",
+            "width": 1600,
+            "height": 1067,
+            "timings": {
+              "total_ms": 2465.9
+            }
+          },
+          "show": {
+            "ok": true,
+            "session_id": "0bc22a82-5524-48d0-af94-71f7ab44db95",
+            "target": "master",
+            "pass": "4/10",
+            "op": "edit",
+            "mask": {
+              "id": "910FCEEB-0DA1-4254-A4AB-241E5EEB0641",
+              "name": "AVG Radial Gradient",
+              "kind": "radial",
+              "active": true,
+              "inverted": false,
+              "components": 2,
+              "sliders": {
+                "local.exposure": -3
+              },
+              "parts": [
+                {
+                  "kind": "radial",
+                  "inverted": false,
+                  "geometry": {
+                    "left": 0.2,
+                    "top": 0.3,
+                    "right": 0.8,
+                    "bottom": 0.9,
+                    "feather": 10
+                  }
+                },
+                {
+                  "kind": "radial",
+                  "mode": "subtract",
+                  "inverted": false,
+                  "geometry": {
+                    "left": 0.35,
+                    "top": 0.45,
+                    "right": 0.65,
+                    "bottom": 0.75,
+                    "feather": 10
+                  }
+                }
+              ]
+            },
+            "masks": [
+              {
+                "id": "910FCEEB-0DA1-4254-A4AB-241E5EEB0641",
+                "name": "AVG Radial Gradient",
+                "kind": "radial",
+                "active": true,
+                "inverted": false,
+                "components": 2,
+                "sliders": {
+                  "local.exposure": -3
+                },
+                "parts": [
+                  {
+                    "kind": "radial",
+                    "inverted": false,
+                    "geometry": {
+                      "left": 0.2,
+                      "top": 0.3,
+                      "right": 0.8,
+                      "bottom": 0.9,
+                      "feather": 10
+                    }
+                  },
+                  {
+                    "kind": "radial",
+                    "mode": "subtract",
+                    "inverted": false,
+                    "geometry": {
+                      "left": 0.35,
+                      "top": 0.45,
+                      "right": 0.65,
+                      "bottom": 0.75,
+                      "feather": 10
+                    }
+                  }
+                ]
+              }
+            ],
+            "warnings": [
+              "Masks were checked in Lightroom Classic 15.6 only, and this is 16.1: look at the mask in Lightroom."
+            ],
+            "history_names": [
+              "AVG 0bc22a pass 4/10 mask edit"
+            ],
+            "guardrail_actions": [],
+            "metrics": {
+              "luma_mean": 88.912,
+              "luma_std": 55.486,
+              "luma_percentiles": {
+                "p1": 0,
+                "p5": 2,
+                "p50": 91,
+                "p95": 180,
+                "p99": 217
+              },
+              "dynamic_range": 0.851,
+              "channel_mean": {
+                "r": 92.426,
+                "g": 87.993,
+                "b": 87.666
+              },
+              "rb_ratio": 1.0543,
+              "clip_high_pct": 0.0095,
+              "clip_high_tone_pct": 0.0017,
+              "clip_low_pct": 3.1064,
+              "clip_high_pct_by_channel": {
+                "r": 0.0008,
+                "g": 0.0022,
+                "b": 0.009
+              },
+              "clip_low_pct_by_channel": {
+                "r": 3.1073,
+                "g": 6.2709,
+                "b": 6.9823
+              },
+              "saturation_mean": 28.94,
+              "chromatic_pct": 76.8836,
+              "hue_mean": 15.61,
+              "hue_histogram": [
+                16.2019,
+                54.9657,
+                0.6105,
+                0.005,
+                0.0002,
+                0,
+                0.0026,
+                26.8036,
+                1.1378,
+                0.0045,
+                0.0037,
+                0.2646
+              ],
+              "sharpness": 311.958,
+              "regions": [],
+              "perceptual": {
+                "L": {
+                  "p2": 0.1,
+                  "p5": 0.5,
+                  "p20": 11.7,
+                  "p50": 38.6,
+                  "p80": 57.5,
+                  "p95": 73.4,
+                  "p98": 79.9
+                },
+                "zones": [
+                  12,
+                  8.1,
+                  6.1,
+                  15.4,
+                  16.7,
+                  19.7,
+                  13.4,
+                  6.4,
+                  1.6,
+                  0.6,
+                  0.1
+                ],
+                "cast": {
+                  "sh": {
+                    "a": 5.3,
+                    "b": 4.3,
+                    "C": 6.8,
+                    "h": 39,
+                    "wheel": 20
+                  },
+                  "mid": {
+                    "a": 1.6,
+                    "b": 1.4,
+                    "C": 2.1,
+                    "h": 41,
+                    "wheel": 26
+                  },
+                  "hi": {
+                    "a": -2.1,
+                    "b": -10.4,
+                    "C": 10.6,
+                    "h": 259,
+                    "wheel": 224
+                  }
+                },
+                "bands": {
+                  "red": 9,
+                  "orange": 55.6,
+                  "yellow": 7.4,
+                  "green": 0,
+                  "aqua": 0,
+                  "blue": 27.9,
+                  "purple": 0,
+                  "magenta": 0
+                },
+                "cf": 25.6,
+                "rms": 0.231
+              }
+            },
+            "delta_metrics": {
+              "luma_mean": 5.624,
+              "luma_std": -3.556,
+              "luma_percentiles": {
+                "p1": 0,
+                "p5": 1,
+                "p50": 6,
+                "p95": 0,
+                "p99": 0
+              },
+              "dynamic_range": 0,
+              "channel_mean": {
+                "r": 6.571,
+                "g": 5.414,
+                "b": 4.907
+              },
+              "rb_ratio": 0.0169,
+              "clip_high_pct": 0,
+              "clip_high_tone_pct": 0,
+              "clip_low_pct": -1.7465,
+              "clip_high_pct_by_channel": {
+                "r": 0,
+                "g": 0,
+                "b": 0
+              },
+              "clip_low_pct_by_channel": {
+                "r": -1.7471,
+                "g": -3.1632,
+                "b": -3.4867
+              },
+              "saturation_mean": -2.628,
+              "chromatic_pct": 7.3791,
+              "hue_mean": 0.43,
+              "sharpness": 24.852,
+              "regions": [],
+              "perceptual": {
+                "L": {
+                  "p2": 0.1,
+                  "p5": 0.3,
+                  "p20": 8.2,
+                  "p50": 2.3,
+                  "p80": 0.2,
+                  "p95": 0,
+                  "p98": 0
+                },
+                "zones": [
+                  -5.4,
+                  -1.7,
+                  1.1,
+                  1.9,
+                  2,
+                  1.9,
+                  0.2,
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "cast": {
+                  "sh": {
+                    "a": 0.5,
+                    "b": 0.4,
+                    "C": 0.6,
+                    "h": 0,
+                    "wheel": 0
+                  },
+                  "mid": {
+                    "a": 0.3,
+                    "b": 0.7,
+                    "C": 0.6,
+                    "h": 11,
+                    "wheel": 8
+                  },
+                  "hi": {
+                    "a": 0,
+                    "b": 0,
+                    "C": 0,
+                    "h": 0,
+                    "wheel": 0
+                  }
+                },
+                "bands": {
+                  "red": 0.7,
+                  "orange": 2.5,
+                  "yellow": -0.2,
+                  "green": 0,
+                  "aqua": 0,
+                  "blue": -3,
+                  "purple": 0,
+                  "magenta": 0
+                },
+                "cf": 1.4,
+                "rms": -0.015
+              }
+            },
+            "converged_by_metrics": false,
+            "cap_reached": false,
+            "passes_left": 6,
+            "preview_source": "export",
+            "preview_hash": "86574a5668941f36d28bb04bbeac8931a1387df4b07455b3ddb04ba23041243d",
+            "width": 1600,
+            "height": 1067,
+            "timings": {
+              "total_ms": 2458.8
+            }
+          },
+          "table": {
+            "MaskGroupBasedCorrections": [
+              {
+                "LocalHighlights2012": 0,
+                "LocalSaturation": 0,
+                "LocalMoire": 0,
+                "LocalTint": 0,
+                "LocalExposure2012": -0.75,
+                "LocalToningSaturation": 0,
+                "CorrectionName": "AVG Radial Gradient",
+                "CorrectionID": "910FCEEB-0DA1-4254-A4AB-241E5EEB0641",
+                "CorrectionReferenceY": 0.6,
+                "LocalSharpness": 0,
+                "LocalDefringe": 0,
+                "LocalDehaze": 0,
+                "LocalExposure": 0,
+                "CorrectionActive": true,
+                "LocalLuminanceNoise": 0,
+                "CorrectionReferenceX": 0.5,
+                "LocalWhites2012": 0,
+                "What": "Correction",
+                "LocalBrightness": 0,
+                "LocalContrast2012": 0,
+                "LocalClarity2012": 0,
+                "LocalContrast": 0,
+                "CorrectionSyncID": "C7F21DC58E7D4EF388153A7ACAE16B72",
+                "LocalClarity": 0,
+                "LocalToningHue": 0,
+                "LocalCurveRefineSaturation": 100,
+                "CorrectionMasks": [
+                  {
+                    "MaskValue": 1,
+                    "Right": 0.8,
+                    "Left": 0.2,
+                    "MaskInverted": false,
+                    "MaskSyncID": "3F0FC18E905D40F29BBD305790074692",
+                    "MaskBlendMode": 0,
+                    "Roundness": 0,
+                    "Angle": 0,
+                    "Feather": 10,
+                    "Bottom": 0.9,
+                    "Midpoint": 50,
+                    "Flipped": true,
+                    "Version": 2,
+                    "What": "Mask/CircularGradient",
+                    "Top": 0.3,
+                    "MaskName": "Radial Gradient 1",
+                    "MaskActive": true,
+                    "MaskID": "F36C411D-1464-4D33-B993-CAA55C74BD83"
+                  },
+                  {
+                    "MaskValue": 0,
+                    "Right": 0.65,
+                    "Left": 0.35,
+                    "MaskInverted": false,
+                    "MaskSyncID": "A287BCB68CCE4509A670B60945DF04FD",
+                    "MaskBlendMode": 1,
+                    "Roundness": 0,
+                    "Angle": 0,
+                    "Feather": 10,
+                    "Bottom": 0.75,
+                    "Midpoint": 50,
+                    "Flipped": true,
+                    "Version": 2,
+                    "What": "Mask/CircularGradient",
+                    "Top": 0.45,
+                    "MaskName": "Radial Gradient 2",
+                    "MaskActive": false,
+                    "MaskID": "821F10CD-B8F6-45CE-82D4-AB116DF6F4DF"
+                  }
+                ],
+                "LocalShadows2012": 0,
+                "LocalGrain": 0,
+                "LocalTemperature": 0,
+                "LocalBlacks2012": 0,
+                "CorrectionAmount": 1,
+                "LocalHue": 0,
+                "LocalTexture": 0
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_edit_mask Point Color still works on a mask",
+      "ok": true,
+      "ms": 9586,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "ok": true,
+          "session_id": "0bc22a82-5524-48d0-af94-71f7ab44db95",
+          "target": "master",
+          "pass": "5/10",
+          "op": "edit",
+          "mask": {
+            "id": "910FCEEB-0DA1-4254-A4AB-241E5EEB0641",
+            "name": "AVG Radial Gradient",
+            "kind": "radial",
+            "active": true,
+            "inverted": false,
+            "components": 2,
+            "sliders": {
+              "local.exposure": -3
+            },
+            "parts": [
+              {
+                "kind": "radial",
+                "inverted": false,
+                "geometry": {
+                  "left": 0.2,
+                  "top": 0.3,
+                  "right": 0.8,
+                  "bottom": 0.9,
+                  "feather": 10
+                }
+              },
+              {
+                "kind": "radial",
+                "mode": "subtract",
+                "inverted": false,
+                "geometry": {
+                  "left": 0.35,
+                  "top": 0.45,
+                  "right": 0.65,
+                  "bottom": 0.75,
+                  "feather": 10
+                }
+              }
+            ],
+            "point_colors": [
+              {
+                "src_hue": 0.5,
+                "src_sat": 0.2,
+                "src_lum": 0.4,
+                "hue_shift": 0,
+                "sat_scale": 1,
+                "lum_scale": 0,
+                "range_amount": 0.5,
+                "hue_range": [
+                  0,
+                  0.333333,
+                  0.666667,
+                  1
+                ],
+                "sat_range": [
+                  0,
+                  0.02,
+                  0.38,
+                  0.93
+                ],
+                "lum_range": [
+                  0,
+                  0.485185,
+                  0.845185,
+                  1
+                ]
+              }
+            ]
+          },
+          "masks": [
+            {
+              "id": "910FCEEB-0DA1-4254-A4AB-241E5EEB0641",
+              "name": "AVG Radial Gradient",
+              "kind": "radial",
+              "active": true,
+              "inverted": false,
+              "components": 2,
+              "sliders": {
+                "local.exposure": -3
+              },
+              "parts": [
+                {
+                  "kind": "radial",
+                  "inverted": false,
+                  "geometry": {
+                    "left": 0.2,
+                    "top": 0.3,
+                    "right": 0.8,
+                    "bottom": 0.9,
+                    "feather": 10
+                  }
+                },
+                {
+                  "kind": "radial",
+                  "mode": "subtract",
+                  "inverted": false,
+                  "geometry": {
+                    "left": 0.35,
+                    "top": 0.45,
+                    "right": 0.65,
+                    "bottom": 0.75,
+                    "feather": 10
+                  }
+                }
+              ],
+              "point_colors": [
+                {
+                  "src_hue": 0.5,
+                  "src_sat": 0.2,
+                  "src_lum": 0.4,
+                  "hue_shift": 0,
+                  "sat_scale": 1,
+                  "lum_scale": 0,
+                  "range_amount": 0.5,
+                  "hue_range": [
+                    0,
+                    0.333333,
+                    0.666667,
+                    1
+                  ],
+                  "sat_range": [
+                    0,
+                    0.02,
+                    0.38,
+                    0.93
+                  ],
+                  "lum_range": [
+                    0,
+                    0.485185,
+                    0.845185,
+                    1
+                  ]
+                }
+              ]
+            }
+          ],
+          "warnings": [
+            "Masks were checked in Lightroom Classic 15.6 only, and this is 16.1: look at the mask in Lightroom."
+          ],
+          "history_names": [],
+          "controller": {
+            "curves": {
+              "main": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  255,
+                  255
+                ]
+              ],
+              "red": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  255,
+                  255
+                ]
+              ],
+              "green": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  255,
+                  255
+                ]
+              ],
+              "blue": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  255,
+                  255
+                ]
+              ]
+            },
+            "point_colors": [
+              {
+                "src_hue": 0.5,
+                "src_sat": 0.2,
+                "src_lum": 0.4,
+                "hue_shift": 0,
+                "sat_scale": 1,
+                "lum_scale": 0,
+                "range_amount": 0.5,
+                "hue_range": [
+                  0,
+                  0.333333,
+                  0.666667,
+                  1
+                ],
+                "sat_range": [
+                  0,
+                  0.02,
+                  0.38,
+                  0.93
+                ],
+                "lum_range": [
+                  0,
+                  0.485185,
+                  0.845185,
+                  1
+                ]
+              }
+            ],
+            "settled": true
+          },
+          "guardrail_actions": [],
+          "metrics": {
+            "luma_mean": 88.886,
+            "luma_std": 55.498,
+            "luma_percentiles": {
+              "p1": 0,
+              "p5": 2,
+              "p50": 91,
+              "p95": 180,
+              "p99": 217
+            },
+            "dynamic_range": 0.851,
+            "channel_mean": {
+              "r": 92.462,
+              "g": 87.957,
+              "b": 87.565
+            },
+            "rb_ratio": 1.0559,
+            "clip_high_pct": 0.0095,
+            "clip_high_tone_pct": 0.0017,
+            "clip_low_pct": 3.1031,
+            "clip_high_pct_by_channel": {
+              "r": 0.0008,
+              "g": 0.0022,
+              "b": 0.009
+            },
+            "clip_low_pct_by_channel": {
+              "r": 3.1048,
+              "g": 6.287,
+              "b": 7.0483
+            },
+            "saturation_mean": 29.241,
+            "chromatic_pct": 76.9316,
+            "hue_mean": 15.69,
+            "hue_histogram": [
+              16.1923,
+              54.9789,
+              0.6237,
+              0.0049,
+              0.0002,
+              0,
+              0.0026,
+              26.7874,
+              1.1365,
+              0.0047,
+              0.0036,
+              0.2651
+            ],
+            "sharpness": 311.742,
+            "regions": [],
+            "perceptual": {
+              "L": {
+                "p2": 0.1,
+                "p5": 0.5,
+                "p20": 11.7,
+                "p50": 38.6,
+                "p80": 57.5,
+                "p95": 73.4,
+                "p98": 79.9
+              },
+              "zones": [
+                12,
+                8.1,
+                6.1,
+                15.4,
+                16.7,
+                19.7,
+                13.4,
+                6.4,
+                1.6,
+                0.6,
+                0.1
+              ],
+              "cast": {
+                "sh": {
+                  "a": 5.4,
+                  "b": 4.4,
+                  "C": 6.9,
+                  "h": 39,
+                  "wheel": 20
+                },
+                "mid": {
+                  "a": 1.6,
+                  "b": 1.4,
+                  "C": 2.1,
+                  "h": 41,
+                  "wheel": 27
+                },
+                "hi": {
+                  "a": -2.1,
+                  "b": -10.4,
+                  "C": 10.6,
+                  "h": 259,
+                  "wheel": 224
+                }
+              },
+              "bands": {
+                "red": 9,
+                "orange": 55.6,
+                "yellow": 7.4,
+                "green": 0,
+                "aqua": 0,
+                "blue": 27.9,
+                "purple": 0,
+                "magenta": 0
+              },
+              "cf": 25.7,
+              "rms": 0.231
+            }
+          },
+          "delta_metrics": {
+            "luma_mean": -0.026,
+            "luma_std": 0.012,
+            "luma_percentiles": {
+              "p1": 0,
+              "p5": 0,
+              "p50": 0,
+              "p95": 0,
+              "p99": 0
+            },
+            "dynamic_range": 0,
+            "channel_mean": {
+              "r": 0.036,
+              "g": -0.036,
+              "b": -0.101
+            },
+            "rb_ratio": 0.0016,
+            "clip_high_pct": 0,
+            "clip_high_tone_pct": 0,
+            "clip_low_pct": -0.0033,
+            "clip_high_pct_by_channel": {
+              "r": 0,
+              "g": 0,
+              "b": 0
+            },
+            "clip_low_pct_by_channel": {
+              "r": -0.0025,
+              "g": 0.0161,
+              "b": 0.066
+            },
+            "saturation_mean": 0.301,
+            "chromatic_pct": 0.048,
+            "hue_mean": 0.08,
+            "sharpness": -0.216,
+            "regions": [],
+            "perceptual": {
+              "L": {
+                "p2": 0,
+                "p5": 0,
+                "p20": 0,
+                "p50": 0,
+                "p80": 0,
+                "p95": 0,
+                "p98": 0
+              },
+              "zones": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "cast": {
+                "sh": {
+                  "a": 0.1,
+                  "b": 0.1,
+                  "C": 0.1,
+                  "h": 0,
+                  "wheel": 0
+                },
+                "mid": {
+                  "a": 0,
+                  "b": 0,
+                  "C": 0,
+                  "h": 0,
+                  "wheel": 1
+                },
+                "hi": {
+                  "a": 0,
+                  "b": 0,
+                  "C": 0,
+                  "h": 0,
+                  "wheel": 0
+                }
+              },
+              "bands": {
+                "red": 0,
+                "orange": 0,
+                "yellow": 0,
+                "green": 0,
+                "aqua": 0,
+                "blue": 0,
+                "purple": 0,
+                "magenta": 0
+              },
+              "cf": 0.1,
+              "rms": 0
+            }
+          },
+          "converged_by_metrics": false,
+          "cap_reached": false,
+          "passes_left": 5,
+          "preview_source": "export",
+          "preview_hash": "cf324c31ee906a50dcb20b455097c10a6d369a3c202f56baa79cb26c8b77f46e",
+          "width": 1600,
+          "height": 1067,
+          "timings": {
+            "total_ms": 9417
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_end_session revert",
+      "ok": true,
+      "ms": 1059,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "ok": true,
+          "session_id": "0bc22a82-5524-48d0-af94-71f7ab44db95",
+          "outcome": "revert",
+          "ended_by": {
+            "source": "ai"
+          },
+          "passes": "5/10",
+          "log_path": "%USERPROFILE%\\AppData\\Local\\Temp\\lrc-avg-develop-panels-check-DCGz2H\\20261224-0bc22a.json",
+          "recipe_path": null,
+          "final_settings": {
+            "exposure": 0,
+            "contrast": 0,
+            "highlights": 0,
+            "shadows": 0,
+            "whites": 0,
+            "blacks": 0,
+            "texture": 0,
+            "clarity": 0,
+            "dehaze": 0,
+            "vibrance": 0,
+            "saturation": 0,
+            "temperature": 4600,
+            "tint": 12,
+            "grading.shadows.hue": 0,
+            "grading.shadows.sat": 0,
+            "grading.shadows.lum": 0,
+            "grading.midtones.hue": 0,
+            "grading.midtones.sat": 0,
+            "grading.midtones.lum": 0,
+            "grading.highlights.hue": 0,
+            "grading.highlights.sat": 0,
+            "grading.highlights.lum": 0,
+            "grading.global.hue": 0,
+            "grading.global.sat": 0,
+            "grading.global.lum": 0,
+            "grading.blending": 50,
+            "grading.balance": 0,
+            "calibration.shadow_tint": 0,
+            "calibration.red.hue": 0,
+            "calibration.red.sat": 0,
+            "calibration.green.hue": 0,
+            "calibration.green.sat": 0,
+            "calibration.blue.hue": 0,
+            "calibration.blue.sat": 0,
+            "sharpening.amount": 40,
+            "sharpening.radius": 1,
+            "sharpening.detail": 25,
+            "sharpening.masking": 0,
+            "noise.luminance": 0,
+            "noise.color": 25,
+            "lens.corrections_enable": true,
+            "lens.profile_enable": 1,
+            "lens.ca_remove": 0,
+            "vignette.amount": 0,
+            "vignette.midpoint": 50,
+            "vignette.roundness": 0,
+            "vignette.feather": 50,
+            "vignette.highlight_contrast": 0,
+            "vignette.style": 1,
+            "grain.amount": 0,
+            "grain.size": 25,
+            "grain.frequency": 50,
+            "tone_curve.master": [
+              0,
+              0,
+              255,
+              255
+            ],
+            "tone_curve.red": [
+              0,
+              0,
+              255,
+              255
+            ],
+            "tone_curve.green": [
+              0,
+              0,
+              255,
+              255
+            ],
+            "tone_curve.blue": [
+              0,
+              0,
+              255,
+              255
+            ],
+            "hsl.red.hue": 0,
+            "hsl.red.sat": 0,
+            "hsl.red.lum": 0,
+            "hsl.orange.hue": 0,
+            "hsl.orange.sat": 0,
+            "hsl.orange.lum": 0,
+            "hsl.yellow.hue": 0,
+            "hsl.yellow.sat": 0,
+            "hsl.yellow.lum": 0,
+            "hsl.green.hue": 0,
+            "hsl.green.sat": 0,
+            "hsl.green.lum": 0,
+            "hsl.aqua.hue": 0,
+            "hsl.aqua.sat": 0,
+            "hsl.aqua.lum": 0,
+            "hsl.blue.hue": 0,
+            "hsl.blue.sat": 0,
+            "hsl.blue.lum": 0,
+            "hsl.purple.hue": 0,
+            "hsl.purple.sat": 0,
+            "hsl.purple.lum": 0,
+            "hsl.magenta.hue": 0,
+            "hsl.magenta.sat": 0,
+            "hsl.magenta.lum": 0,
+            "camera_profile": "Adobe Color"
+          },
+          "revert": {
+            "ms": 971.1,
+            "differing": []
+          },
+          "snapshot_removed": true,
+          "timings": {
+            "total_ms": 1058
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_set_upright_guides, four guides",
+      "ok": true,
+      "ms": 17161,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "start": {
+            "red": 7.47,
+            "blue": -7.47,
+            "green": 2.39,
+            "yellow": -1.91
+          },
+          "now": {
+            "red": 0.03,
+            "blue": 0.01,
+            "green": -0.02,
+            "yellow": -0.01
+          },
+          "j": {
+            "photos": [
+              {
+                "uuid": "02BD9486-AFB5-49A4-AC13-84F366602030",
+                "snapshot": {
+                  "id": "286BF7FC-64DD-4971-85BD-F0773C91B6C1",
+                  "name": "AVG pre-upright d2924d"
+                },
+                "ms": 15919,
+                "status": "set",
+                "attempts": 1,
+                "names": "canonical",
+                "changed": {
+                  "PerspectiveUpright": {
+                    "before": 0,
+                    "after": 5
+                  },
+                  "UprightFourSegmentsCount": {
+                    "before": 0,
+                    "after": 4
+                  },
+                  "UprightFourSegments_0": {
+                    "before": null,
+                    "after": "0.250000000,0.100000000,0.320000000,0.900000000"
+                  },
+                  "UprightFourSegments_1": {
+                    "before": null,
+                    "after": "0.750000000,0.100000000,0.680000000,0.900000000"
+                  },
+                  "UprightFourSegments_2": {
+                    "before": null,
+                    "after": "0.100000000,0.200000000,0.900000000,0.250000000"
+                  },
+                  "UprightFourSegments_3": {
+                    "before": null,
+                    "after": "0.100000000,0.800000000,0.900000000,0.760000000"
+                  },
+                  "UprightTransform_5": {
+                    "before": null,
+                    "after": "0.611112312,-0.145202898,0.123829557,-0.066969119,0.682247900,0.000000000,-0.153401043,-0.312226877,1.000000000"
+                  }
+                }
+              }
+            ],
+            "counts": {
+              "set": 1
+            },
+            "failed": [],
+            "undo": "Each photo changed has the snapshot \"AVG pre-upright d2924d\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+          },
+          "keys": {
+            "UprightFourSegments_0": "0.250000000,0.100000000,0.320000000,0.900000000",
+            "UprightFourSegments_2": "0.100000000,0.200000000,0.900000000,0.250000000",
+            "PerspectiveAspect": 0,
+            "UprightTransformCount": 6,
+            "PerspectiveUpright": 5,
+            "PerspectiveHorizontal": 0,
+            "UprightFourSegmentsCount": 4,
+            "PerspectiveVertical": 0,
+            "UprightTransform_5": "0.611112312,-0.145202898,0.123829557,-0.066969119,0.682247900,0.000000000,-0.153401043,-0.312226877,1.000000000",
+            "PerspectiveX": 0,
+            "PerspectiveRotate": 0,
+            "PerspectiveScale": 100,
+            "UprightFourSegments_1": "0.750000000,0.100000000,0.680000000,0.900000000",
+            "UprightFourSegments_3": "0.100000000,0.800000000,0.900000000,0.760000000",
+            "PerspectiveY": 0
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_set_upright_guides, two guides, then off",
+      "ok": true,
+      "ms": 45635,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "flat": {
+            "red": 7.47,
+            "blue": -7.47,
+            "green": 2.39,
+            "yellow": -1.91
+          },
+          "now": {
+            "red": -0.01,
+            "blue": 0.01,
+            "green": 2.5,
+            "yellow": -2.24
+          },
+          "off1": {
+            "photos": [
+              {
+                "uuid": "02BD9486-AFB5-49A4-AC13-84F366602030",
+                "snapshot": {
+                  "id": "D8F0C433-D3A5-4392-B3AB-39540CD8B9C5",
+                  "name": "AVG pre-set 4ff1a2"
+                },
+                "ms": 13780,
+                "status": "set",
+                "history_name": "AVG set develop settings 4ff1a2",
+                "unranged": [
+                  "PerspectiveUpright"
+                ],
+                "names": "canonical",
+                "changed": {
+                  "PerspectiveUpright": {
+                    "before": 5,
+                    "after": 0
+                  }
+                }
+              }
+            ],
+            "counts": {
+              "set": 1
+            },
+            "failed": [],
+            "undo": "Each photo changed has the snapshot \"AVG pre-set 4ff1a2\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+          },
+          "j": {
+            "photos": [
+              {
+                "uuid": "02BD9486-AFB5-49A4-AC13-84F366602030",
+                "snapshot": {
+                  "id": "4D5FFFFA-512C-44F3-99FE-F4B67DA9437F",
+                  "name": "AVG pre-upright 530637"
+                },
+                "ms": 16163,
+                "status": "set",
+                "attempts": 1,
+                "names": "canonical",
+                "changed": {
+                  "PerspectiveUpright": {
+                    "before": 0,
+                    "after": 5
+                  },
+                  "UprightFourSegmentsCount": {
+                    "before": 4,
+                    "after": 2
+                  },
+                  "UprightFourSegments_2": {
+                    "before": "0.100000000,0.200000000,0.900000000,0.250000000",
+                    "after": null
+                  },
+                  "UprightFourSegments_3": {
+                    "before": "0.100000000,0.800000000,0.900000000,0.760000000",
+                    "after": null
+                  },
+                  "UprightTransform_5": {
+                    "before": "0.611112312,-0.145202898,0.123829557,-0.066969119,0.682247900,0.000000000,-0.153401043,-0.312226877,1.000000000",
+                    "after": "0.684957147,-0.169082126,0.157521427,0.000000000,0.661835749,-0.000000000,0.000000000,-0.338164251,1.000000000"
+                  }
+                }
+              }
+            ],
+            "counts": {
+              "set": 1
+            },
+            "failed": [],
+            "undo": "Each photo changed has the snapshot \"AVG pre-upright 530637\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+          },
+          "keys": {
+            "UprightFourSegments_0": "0.250000000,0.100000000,0.320000000,0.900000000",
+            "UprightFourSegmentsCount": 2,
+            "UprightFourSegments_1": "0.750000000,0.100000000,0.680000000,0.900000000"
+          },
+          "off2": {
+            "photos": [
+              {
+                "uuid": "02BD9486-AFB5-49A4-AC13-84F366602030",
+                "snapshot": {
+                  "id": "4F40E61D-EB02-4A5F-9AD0-E81688734E46",
+                  "name": "AVG pre-set 040d79"
+                },
+                "ms": 13668,
+                "status": "set",
+                "history_name": "AVG set develop settings 040d79",
+                "unranged": [
+                  "PerspectiveUpright"
+                ],
+                "names": "canonical",
+                "changed": {
+                  "PerspectiveUpright": {
+                    "before": 5,
+                    "after": 0
+                  }
+                }
+              }
+            ],
+            "counts": {
+              "set": 1
+            },
+            "failed": [],
+            "undo": "Each photo changed has the snapshot \"AVG pre-set 040d79\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_set_upright_guides on a cropped virtual copy",
+      "ok": true,
+      "ms": 31637,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "crop": {
+            "photos": [
+              {
+                "uuid": "7D101286-0385-4795-A2A9-E3F542FD43FE",
+                "snapshot": {
+                  "id": "3F4C262B-5F9A-4BF1-95CD-E36718217C65",
+                  "name": "AVG pre-set 1eaa3c"
+                },
+                "ms": 13947,
+                "status": "set",
+                "history_name": "AVG set develop settings 1eaa3c",
+                "unranged": [
+                  "CropLeft",
+                  "CropTop",
+                  "CropRight",
+                  "CropBottom"
+                ],
+                "names": "canonical",
+                "changed": {
+                  "CropBottom": {
+                    "before": 1,
+                    "after": 0.9
+                  },
+                  "CropLeft": {
+                    "before": 0,
+                    "after": 0.1
+                  },
+                  "CropRight": {
+                    "before": 1,
+                    "after": 0.95
+                  },
+                  "CropTop": {
+                    "before": 0,
+                    "after": 0.1
+                  }
+                }
+              }
+            ],
+            "counts": {
+              "set": 1
+            },
+            "failed": [],
+            "undo": "Each photo changed has the snapshot \"AVG pre-set 1eaa3c\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+          },
+          "cropped": {
+            "red": 7.48,
+            "blue": -7.48,
+            "green": 2.38,
+            "yellow": -1.91
+          },
+          "now": {
+            "red": 0,
+            "blue": -0.02,
+            "green": -0.02,
+            "yellow": -0.02
+          },
+          "j": {
+            "photos": [
+              {
+                "uuid": "7D101286-0385-4795-A2A9-E3F542FD43FE",
+                "snapshot": {
+                  "id": "CF2C424E-CBA1-4609-B031-C4A5BF64AA27",
+                  "name": "AVG pre-upright 3a78f0"
+                },
+                "ms": 16186,
+                "status": "set",
+                "attempts": 1,
+                "names": "canonical",
+                "changed": {
+                  "PerspectiveUpright": {
+                    "before": 0,
+                    "after": 5
+                  },
+                  "UprightFourSegmentsCount": {
+                    "before": 0,
+                    "after": 4
+                  },
+                  "UprightFourSegments_0": {
+                    "before": null,
+                    "after": "0.250000000,0.100000000,0.320000000,0.900000000"
+                  },
+                  "UprightFourSegments_1": {
+                    "before": null,
+                    "after": "0.750000000,0.100000000,0.680000000,0.900000000"
+                  },
+                  "UprightFourSegments_2": {
+                    "before": null,
+                    "after": "0.100000000,0.200000000,0.900000000,0.250000000"
+                  },
+                  "UprightFourSegments_3": {
+                    "before": null,
+                    "after": "0.100000000,0.800000000,0.900000000,0.760000000"
+                  },
+                  "UprightTransform_5": {
+                    "before": null,
+                    "after": "0.611112312,-0.145202898,0.123829557,-0.066969119,0.682247900,0.000000000,-0.153401043,-0.312226877,1.000000000"
+                  }
+                }
+              }
+            ],
+            "counts": {
+              "set": 1
+            },
+            "failed": [],
+            "undo": "Each photo changed has the snapshot \"AVG pre-upright 3a78f0\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+          },
+          "crop_after": {
+            "CropBottom": 0.9,
+            "CropConstrainToWarp": 0,
+            "CropConstrainToUnitSquare": 1,
+            "CropTop": 0.1,
+            "CropAngle": 0,
+            "CropRight": 0.95,
+            "CropLeft": 0.1
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_create_mask_batch, Sky on two photos",
+      "ok": true,
+      "ms": 20456,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "before": [
+            161.7291363856589,
+            199.92224594234497
+          ],
+          "after": [
+            64.26936470445736,
+            106.78707909399225
+          ],
+          "j": {
+            "photos": [
+              {
+                "uuid": "FF9D2485-9E0C-49C0-BCCE-3711A6830146",
+                "status": "created",
+                "snapshot": {
+                  "id": "3AF9F1B0-A25C-4B77-BBFE-B634A3DC2D93",
+                  "name": "AVG pre-mask-batch c85f87"
+                },
+                "history_name": "AVG mask batch c85f87 sky",
+                "ms": 10049,
+                "mask": {
+                  "id": "1755513A-4769-44AC-ADC8-7E94BB374855",
+                  "name": "AVG Sky",
+                  "kind": "sky",
+                  "sliders": {
+                    "local.exposure": -2
+                  }
+                },
+                "computed_ms": 8829,
+                "names": "canonical",
+                "changed": {},
+                "masks": {
+                  "before": 0,
+                  "after": 1
+                }
+              },
+              {
+                "uuid": "F6B31F75-3C75-45CE-8C88-B19F2B60C068",
+                "status": "created",
+                "snapshot": {
+                  "id": "7E50F486-DE24-48AC-82E6-2088AF1E9BEB",
+                  "name": "AVG pre-mask-batch c85f87"
+                },
+                "history_name": "AVG mask batch c85f87 sky",
+                "ms": 5023,
+                "mask": {
+                  "id": "5F81BF7D-DC27-4240-BEF8-BEDC51A3E58D",
+                  "name": "AVG Sky",
+                  "kind": "sky",
+                  "sliders": {
+                    "local.exposure": -2
+                  }
+                },
+                "computed_ms": 3875,
+                "names": "canonical",
+                "changed": {},
+                "masks": {
+                  "before": 0,
+                  "after": 1
+                }
+              }
+            ],
+            "calls": [
+              {
+                "photos": [
+                  {
+                    "uuid": "FF9D2485-9E0C-49C0-BCCE-3711A6830146",
+                    "status": "created",
+                    "snapshot": {
+                      "id": "3AF9F1B0-A25C-4B77-BBFE-B634A3DC2D93",
+                      "name": "AVG pre-mask-batch c85f87"
+                    },
+                    "history_name": "AVG mask batch c85f87 sky",
+                    "ms": 10049,
+                    "mask": {
+                      "id": "1755513A-4769-44AC-ADC8-7E94BB374855",
+                      "name": "AVG Sky",
+                      "kind": "sky",
+                      "sliders": {
+                        "local.exposure": -2
+                      }
+                    },
+                    "computed_ms": 8829,
+                    "names": "canonical",
+                    "changed": {},
+                    "masks": {
+                      "before": 0,
+                      "after": 1
+                    }
+                  },
+                  {
+                    "uuid": "F6B31F75-3C75-45CE-8C88-B19F2B60C068",
+                    "status": "created",
+                    "snapshot": {
+                      "id": "7E50F486-DE24-48AC-82E6-2088AF1E9BEB",
+                      "name": "AVG pre-mask-batch c85f87"
+                    },
+                    "history_name": "AVG mask batch c85f87 sky",
+                    "ms": 5023,
+                    "mask": {
+                      "id": "5F81BF7D-DC27-4240-BEF8-BEDC51A3E58D",
+                      "name": "AVG Sky",
+                      "kind": "sky",
+                      "sliders": {
+                        "local.exposure": -2
+                      }
+                    },
+                    "computed_ms": 3875,
+                    "names": "canonical",
+                    "changed": {},
+                    "masks": {
+                      "before": 0,
+                      "after": 1
+                    }
+                  }
+                ],
+                "counts": {
+                  "created": 2
+                },
+                "failed": [],
+                "undo": "Each photo changed has the snapshot \"AVG pre-mask-batch c85f87\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_create_mask_batch, a kind the photo does not have",
+      "ok": true,
+      "ms": 8195,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "before": 1,
+          "after": 1,
+          "j": {
+            "photos": [
+              {
+                "uuid": "F6B31F75-3C75-45CE-8C88-B19F2B60C068",
+                "status": "nothing_found",
+                "snapshot": {
+                  "id": "07C16885-40DD-4E20-A34F-CAED39AD2D10",
+                  "name": "AVG pre-mask-batch 496b70"
+                },
+                "history_name": "AVG mask batch 496b70 landscape_water",
+                "ms": 8143,
+                "reason": "Lightroom found no Water in this photo (its ErrorReason 1); the mask was taken out again",
+                "names": "canonical",
+                "changed": {}
+              }
+            ],
+            "calls": [
+              {
+                "photos": [
+                  {
+                    "uuid": "F6B31F75-3C75-45CE-8C88-B19F2B60C068",
+                    "status": "nothing_found",
+                    "snapshot": {
+                      "id": "07C16885-40DD-4E20-A34F-CAED39AD2D10",
+                      "name": "AVG pre-mask-batch 496b70"
+                    },
+                    "history_name": "AVG mask batch 496b70 landscape_water",
+                    "ms": 8143,
+                    "reason": "Lightroom found no Water in this photo (its ErrorReason 1); the mask was taken out again",
+                    "names": "canonical",
+                    "changed": {}
+                  }
+                ],
+                "counts": {
+                  "nothing_found": 1
+                },
+                "failed": [],
+                "undo": "Each photo changed has the snapshot \"AVG pre-mask-batch 496b70\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_update_ai_settings on two photos",
+      "ok": true,
+      "ms": 5747,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "photos": [
+            {
+              "uuid": "FF9D2485-9E0C-49C0-BCCE-3711A6830146",
+              "status": "unchanged",
+              "ms": 2759,
+              "reason": "Lightroom finished, but the mask data reads the same as before: either it was already current or it was not recomputed",
+              "snapshot": {
+                "id": "00D602E4-1278-4BA0-9223-69B551C22B9B",
+                "name": "AVG pre-ai-update 03755c"
+              },
+              "names": "canonical",
+              "changed": {}
+            },
+            {
+              "uuid": "F6B31F75-3C75-45CE-8C88-B19F2B60C068",
+              "status": "unchanged",
+              "ms": 2925,
+              "reason": "Lightroom finished, but the mask data reads the same as before: either it was already current or it was not recomputed",
+              "snapshot": {
+                "id": "37C3AEB9-53A1-449F-AE21-DDDFEF635635",
+                "name": "AVG pre-ai-update 03755c"
+              },
+              "names": "canonical",
+              "changed": {}
+            }
+          ],
+          "calls": [
+            {
+              "photos": [
+                {
+                  "uuid": "FF9D2485-9E0C-49C0-BCCE-3711A6830146",
+                  "status": "unchanged",
+                  "ms": 2759,
+                  "reason": "Lightroom finished, but the mask data reads the same as before: either it was already current or it was not recomputed",
+                  "snapshot": {
+                    "id": "00D602E4-1278-4BA0-9223-69B551C22B9B",
+                    "name": "AVG pre-ai-update 03755c"
+                  },
+                  "names": "canonical",
+                  "changed": {}
+                },
+                {
+                  "uuid": "F6B31F75-3C75-45CE-8C88-B19F2B60C068",
+                  "status": "unchanged",
+                  "ms": 2925,
+                  "reason": "Lightroom finished, but the mask data reads the same as before: either it was already current or it was not recomputed",
+                  "snapshot": {
+                    "id": "37C3AEB9-53A1-449F-AE21-DDDFEF635635",
+                    "name": "AVG pre-ai-update 03755c"
+                  },
+                  "names": "canonical",
+                  "changed": {}
+                }
+              ],
+              "counts": {
+                "unchanged": 2
+              },
+              "failed": [],
+              "undo": "Each photo changed has the snapshot \"AVG pre-ai-update 03755c\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "step": "lr_summarize_develop_settings and lr_export_metadata with Develop settings",
+      "ok": true,
+      "ms": 15823,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "set": [
+            {
+              "photos": [
+                {
+                  "uuid": "FF9D2485-9E0C-49C0-BCCE-3711A6830146",
+                  "snapshot": {
+                    "id": "24652BE4-2DCD-47DC-8B9A-4AA03A4291ED",
+                    "name": "AVG pre-set d95dd9"
+                  },
+                  "ms": 1285,
+                  "status": "set",
+                  "history_name": "AVG set develop settings d95dd9",
+                  "names": "canonical",
+                  "changed": {
+                    "exposure": {
+                      "before": 0,
+                      "after": 0.5
+                    }
+                  }
+                }
+              ],
+              "counts": {
+                "set": 1
+              },
+              "failed": [],
+              "undo": "Each photo changed has the snapshot \"AVG pre-set d95dd9\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+            },
+            {
+              "photos": [
+                {
+                  "uuid": "F6B31F75-3C75-45CE-8C88-B19F2B60C068",
+                  "snapshot": {
+                    "id": "39A5380E-7806-4D34-A045-B71FD616A579",
+                    "name": "AVG pre-set 7c914b"
+                  },
+                  "ms": 10653,
+                  "status": "set",
+                  "history_name": "AVG set develop settings 7c914b",
+                  "names": "canonical",
+                  "changed": {
+                    "exposure": {
+                      "before": 0,
+                      "after": 1.5
+                    }
+                  }
+                }
+              ],
+              "counts": {
+                "set": 1
+              },
+              "failed": [],
+              "undo": "Each photo changed has the snapshot \"AVG pre-set 7c914b\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+            }
+          ],
+          "s": {
+            "matched": 3,
+            "read": 3,
+            "truncated": false,
+            "groups": [
+              {
+                "camera": "NIKON Z 8",
+                "pipeline": "raw",
+                "iso": "1-400",
+                "photos": 2,
+                "settings": {
+                  "exposure": {
+                    "median": 1,
+                    "min": 0.5,
+                    "max": 1.5,
+                    "count": 2
+                  },
+                  "temperature": {
+                    "median": 5050,
+                    "min": 4600,
+                    "max": 5500,
+                    "count": 2
+                  },
+                  "tint": {
+                    "median": 9,
+                    "min": 6,
+                    "max": 12,
+                    "count": 2
+                  },
+                  "grading.blending": {
+                    "median": 50,
+                    "min": 50,
+                    "max": 50,
+                    "count": 2
+                  },
+                  "sharpening.amount": {
+                    "median": 40,
+                    "min": 40,
+                    "max": 40,
+                    "count": 2
+                  },
+                  "sharpening.radius": {
+                    "median": 1,
+                    "min": 1,
+                    "max": 1,
+                    "count": 2
+                  },
+                  "sharpening.detail": {
+                    "median": 25,
+                    "min": 25,
+                    "max": 25,
+                    "count": 2
+                  },
+                  "noise.color": {
+                    "median": 25,
+                    "min": 25,
+                    "max": 25,
+                    "count": 2
+                  },
+                  "lens.profile_enable": {
+                    "median": 1,
+                    "min": 1,
+                    "max": 1,
+                    "count": 2
+                  },
+                  "vignette.midpoint": {
+                    "median": 50,
+                    "min": 50,
+                    "max": 50,
+                    "count": 2
+                  },
+                  "vignette.feather": {
+                    "median": 50,
+                    "min": 50,
+                    "max": 50,
+                    "count": 2
+                  },
+                  "vignette.style": {
+                    "median": 1,
+                    "min": 1,
+                    "max": 1,
+                    "count": 2
+                  },
+                  "grain.size": {
+                    "median": 25,
+                    "min": 25,
+                    "max": 25,
+                    "count": 2
+                  },
+                  "grain.frequency": {
+                    "median": 50,
+                    "min": 50,
+                    "max": 50,
+                    "count": 2
+                  }
+                }
+              },
+              {
+                "camera": null,
+                "pipeline": "rendered",
+                "iso": "unknown",
+                "photos": 1,
+                "settings": {
+                  "grading.blending": {
+                    "median": 50,
+                    "min": 50,
+                    "max": 50,
+                    "count": 1
+                  },
+                  "sharpening.radius": {
+                    "median": 1,
+                    "min": 1,
+                    "max": 1,
+                    "count": 1
+                  },
+                  "sharpening.detail": {
+                    "median": 25,
+                    "min": 25,
+                    "max": 25,
+                    "count": 1
+                  },
+                  "vignette.midpoint": {
+                    "median": 50,
+                    "min": 50,
+                    "max": 50,
+                    "count": 1
+                  },
+                  "vignette.feather": {
+                    "median": 50,
+                    "min": 50,
+                    "max": 50,
+                    "count": 1
+                  },
+                  "vignette.style": {
+                    "median": 1,
+                    "min": 1,
+                    "max": 1,
+                    "count": 1
+                  },
+                  "grain.size": {
+                    "median": 25,
+                    "min": 25,
+                    "max": 25,
+                    "count": 1
+                  },
+                  "grain.frequency": {
+                    "median": 50,
+                    "min": 50,
+                    "max": 50,
+                    "count": 1
+                  }
+                }
+              }
+            ],
+            "failed": []
+          },
+          "some": {
+            "file": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\develop-panels-check\\run-2026-12-25T03-24-50-245Z\\lrc-avg-metadata-2026-12-25T03-32-24-386Z.json",
+            "exported": 2,
+            "failed": []
+          },
+          "all": {
+            "file": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\develop-panels-check\\run-2026-12-25T03-24-50-245Z\\lrc-avg-metadata-2026-12-25T03-32-24-401Z.json",
+            "exported": 1,
+            "failed": []
+          }
+        }
+      }
+    }
+  ],
+  "answers": [],
+  "put_back": {
+    "ok": true,
+    "answer": {
+      "status": "removed",
+      "source": "folders",
+      "removed": [
+        "FF9D2485-9E0C-49C0-BCCE-3711A6830146",
+        "F6B31F75-3C75-45CE-8C88-B19F2B60C068",
+        "02BD9486-AFB5-49A4-AC13-84F366602030",
+        "7D101286-0385-4795-A2A9-E3F542FD43FE"
+      ],
+      "not_removed": [],
+      "missing": [],
+      "note": "Removed from the catalog only: the files stay on disk, and lr_import_photos imports them again, but what only the catalog held (Develop settings, keywords, collections and other metadata not saved to the files) does not come back."
+    }
+  },
+  "lines": [
+    "YES lr_set_lens_blur on, with every slider and a focus range",
+    "YES lr_set_lens_blur, each bokeh shape",
+    "YES lr_set_lens_blur off",
+    "YES the snapshot puts Lens Blur back",
+    "YES lr_edit_point_colors add, update, delete, clear",
+    "YES lr_get_develop_range, a raw and a JPEG",
+    "YES lr_edit_mask hides one part, and shows it again",
+    "YES lr_edit_mask Point Color still works on a mask",
+    "YES lr_end_session revert",
+    "YES lr_set_upright_guides, four guides",
+    "YES lr_set_upright_guides, two guides, then off",
+    "YES lr_set_upright_guides on a cropped virtual copy",
+    "YES lr_create_mask_batch, Sky on two photos",
+    "YES lr_create_mask_batch, a kind the photo does not have",
+    "YES lr_update_ai_settings on two photos",
+    "YES lr_summarize_develop_settings and lr_export_metadata with Develop settings",
+    "left out, asked with --skip: spots"
+  ],
+  "headline": "WORKED"
+}

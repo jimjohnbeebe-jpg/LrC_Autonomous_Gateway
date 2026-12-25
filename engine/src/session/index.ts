@@ -41,6 +41,7 @@ export { AI_PART_PLUGIN } from "./mask-parts.js";
 export { CONTROLLER_PLUGIN } from "./mask-controller.js";
 export { DIALOG_NOTE, WORKING_NOTE } from "./ai-update.js";
 export { AI_TIMINGS } from "./ai-timings.js";
+export { computeWithin } from "./ai-wait.js";
 export { abandonedNote } from "./abandon.js";
 export { LEFT_OPEN_NOTE, leftOpenJson } from "./left-open.js";
 export type { LeftOpen } from "./left-open.js";

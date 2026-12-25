@@ -1,0 +1,180 @@
+{
+  "check": "develop-panels-probe",
+  "build": "3620cfabed513a66f317a3ba769ce28f66f0c862",
+  "started": "2026-12-25T01-34-50-045Z",
+  "node": "v24.11.1",
+  "engine_version": "1.10.0",
+  "skipped": [],
+  "plugin_version": "1.10.0",
+  "lrc_version": "16.1",
+  "not_run": [
+    "the check opens a photo in Develop",
+    "an edit session on it",
+    "Lens Blur",
+    "Point Color",
+    "slider ranges of a raw",
+    "one Sky mask on two photos, in one call",
+    "a Water mask where there is no water"
+  ],
+  "steps": [
+    {
+      "step": "a raw just imported is read as raw",
+      "ok": true,
+      "ms": 433,
+      "detail": {
+        "wrong": [],
+        "seen": [
+          {
+            "white": {
+              "WhiteBalance": "As Shot",
+              "Temperature": null,
+              "Tint": null
+            },
+            "profile": "Adobe Standard",
+            "error": null
+          },
+          {
+            "white": {
+              "WhiteBalance": "As Shot",
+              "Temperature": null,
+              "Tint": null
+            },
+            "profile": "Adobe Standard",
+            "error": null
+          }
+        ]
+      }
+    },
+    {
+      "step": "Lightroom takes an edit on it, and the snapshot takes it back",
+      "ok": false,
+      "ms": 20572,
+      "detail": {
+        "wrong": [
+          "taken",
+          "brighter"
+        ],
+        "seen": {
+          "white": {
+            "start": {
+              "WhiteBalance": "As Shot",
+              "Temperature": null,
+              "Tint": null
+            },
+            "edited": {
+              "WhiteBalance": "As Shot",
+              "Temperature": 4600,
+              "Tint": 12
+            },
+            "rendered": {
+              "WhiteBalance": "As Shot",
+              "Temperature": 4600,
+              "Tint": 12
+            },
+            "back": {
+              "WhiteBalance": "As Shot",
+              "Temperature": 4600,
+              "Tint": 12
+            }
+          },
+          "brightness": [
+            106.7041360121837,
+            106.7041360121837
+          ],
+          "differing": [
+            "temperature",
+            "tint"
+          ],
+          "sdk_keys_changed": [
+            "FilterList",
+            "Look",
+            "Temperature",
+            "Tint"
+          ],
+          "set": {
+            "photos": [
+              {
+                "uuid": "5CE376A7-A27A-4836-9BC2-CB6DAE4C07D7",
+                "snapshot": {
+                  "id": "85C60EBF-326E-41F6-80FE-323024100E60",
+                  "name": "AVG pre-set 71f7e9"
+                },
+                "ms": 6004,
+                "status": "not_taken",
+                "history_name": "AVG set develop settings 71f7e9",
+                "not_taken": [
+                  {
+                    "sdk_key": "Exposure2012",
+                    "written": 1,
+                    "read_back": 0
+                  }
+                ],
+                "reason": "Lightroom did not take Exposure2012 as written, so the photo was put back from the snapshot",
+                "names": "canonical",
+                "changed": {
+                  "temperature": {
+                    "before": null,
+                    "after": 4600
+                  },
+                  "tint": {
+                    "before": null,
+                    "after": 12
+                  }
+                }
+              }
+            ],
+            "counts": {
+              "not_taken": 1
+            },
+            "failed": [],
+            "undo": "Each photo changed has the snapshot \"AVG pre-set 71f7e9\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+          },
+          "undo": {
+            "uuid": "5CE376A7-A27A-4836-9BC2-CB6DAE4C07D7",
+            "applied": {
+              "id": "85C60EBF-326E-41F6-80FE-323024100E60",
+              "name": "AVG pre-set 71f7e9",
+              "id_global": "E60DA67A-9669-4143-9341-F960F6DE77E7"
+            },
+            "snapshot": {
+              "id": "9C94B1F1-4C52-4954-9CE3-A44677814FCC",
+              "name": "AVG pre-apply 3bfb2f"
+            },
+            "names": "canonical",
+            "changed": {},
+            "undo": "lr_apply_snapshot with snapshot_id \"9C94B1F1-4C52-4954-9CE3-A44677814FCC\" puts the photo back as it was."
+          }
+        }
+      }
+    }
+  ],
+  "answers": [],
+  "put_back": {
+    "ok": true,
+    "answer": {
+      "status": "removed",
+      "source": "folders",
+      "removed": [
+        "5CE376A7-A27A-4836-9BC2-CB6DAE4C07D7",
+        "AF145DAF-95D5-4883-9167-125F27E9B500",
+        "E75EF8CB-DA19-4AE8-843A-B49806248BEE",
+        "22DDD559-9426-4306-9497-E2F6F3CCDA92"
+      ],
+      "not_removed": [],
+      "missing": [],
+      "note": "Removed from the catalog only: the files stay on disk, and lr_import_photos imports them again, but what only the catalog held (Develop settings, keywords, collections and other metadata not saved to the files) does not come back."
+    }
+  },
+  "lines": [
+    "YES a raw just imported is read as raw",
+    "NO  Lightroom takes an edit on it, and the snapshot takes it back: taken; brighter",
+    "--  the check opens a photo in Develop: not run",
+    "--  an edit session on it: not run",
+    "--  Lens Blur: not run",
+    "--  Point Color: not run",
+    "--  slider ranges of a raw: not run",
+    "--  one Sky mask on two photos, in one call: not run",
+    "--  a Water mask where there is no water: not run"
+  ],
+  "headline": "FAILED"
+}

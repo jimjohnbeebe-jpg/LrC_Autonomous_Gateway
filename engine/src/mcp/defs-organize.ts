@@ -63,6 +63,10 @@ const synonymArgs = z
 const exportArgs = z.object({
   uuids: z.array(z.string().min(1)).min(1).max(MAX_PAGE).optional().describe(`the photos, 1-${MAX_PAGE}; left out, the photos selected in Lightroom`),
   folder: z.string().trim().min(1).optional().describe("an absolute folder for the file; left out, %TEMP%\\LrC-AVG\\metadata"),
+  develop: z
+    .union([z.boolean(), z.array(z.string().min(1)).min(1).max(200)])
+    .optional()
+    .describe('also the Develop settings: true for all, or the canonical names wanted (["exposure", "hsl.orange.sat"], as in lr_get_active_photo_context `settings`)'),
 });
 
 export const ORGANIZE_DEFS: ToolDef[] = [
@@ -151,7 +155,8 @@ export const ORGANIZE_DEFS: ToolDef[] = [
     title: "Export photos' metadata to a JSON file",
     description:
       `Write the catalog metadata of photos (named by uuid, else the selection; at most ${MAX_PAGE}) to a new JSON file: per photo what ` +
-      "lr_get_metadata reads, keyword paths included. The file is new each time (lrc-avg-metadata-<time>.json); no file is ever overwritten. " +
+      "lr_get_metadata reads, keyword paths included. With `develop`, each photo also has `develop`: process_version, pipeline and `settings` by canonical name " +
+      "(true adds `sdk`, every setting under Lightroom's own key; with chosen names, one the photo does not have is left out). The file is new each time (lrc-avg-metadata-<time>.json); no file is ever overwritten. " +
       "Returns its path. Photos not reached in about 30 seconds are in `not_yet`. Changes nothing in the catalog.",
     schema: exportArgs,
     // Not read-only: each call writes a new file (a retry after `pending` must not be treated as disposable).

@@ -164,7 +164,7 @@ const editArgs = z.object({
   ...passFields,
   mask_id: maskId,
   name: name.optional().describe('rename (a rename alone uses no pass); the same suggested style, "N. Subject - Purpose"'),
-  active: z.boolean().optional().describe("false hides the mask (its effect is off), true shows it"),
+  active: z.boolean().optional().describe("false hides the mask (its effect is off), true shows it; with part, only that part (how Lightroom renders a mask with a hidden part is [unverified]: look at the result)"),
   inverted: z.boolean().optional().describe("true inverts the mask (a radial's inversion checked in Lightroom; other kinds not yet: look at the preview)"),
   geometry: geometry.optional(),
   sliders: sliders.optional(),
@@ -172,7 +172,7 @@ const editArgs = z.object({
     .object({ mode: z.enum(MODE_NAMES), kind: z.enum(KINDS).optional(), geometry: geometry.optional() })
     .optional()
     .describe("without part: add a part of kind (with its geometry; AI kinds take none) to the mask in mode add, subtract or intersect. With part: that part's new mode (mode only)"),
-  part: z.number().int().min(1).optional().describe("edit one part of the mask (1 = the first, in the order of lr_list_masks `parts`): with exactly one of geometry (reshape), inverted, combine (its mode) or remove_part"),
+  part: z.number().int().min(1).optional().describe("edit one part of the mask (1 = the first, in the order of lr_list_masks `parts`): with exactly one of geometry (reshape), inverted, active (hide or show the part), combine (its mode) or remove_part"),
   remove_part: z.literal(true).optional().describe("with part (2 or more): remove that part from the mask"),
   // Issue #217 row 2 (params\mask-copy.ts); in Lightroom [unverified] until `npm run masks:parity`.
   copy: z
@@ -229,7 +229,7 @@ export const MASK_DEFS: ToolDef[] = [
       "A colour range's geometry has `sample` (Lightroom's stored l, a, b, for lr_create_mask geometry.sample or copy_sample_from) and color_amount; a depth range's, depth_range. " +
       "On a mirrored photo geometry reads { unavailable: <why> } (a colour range's sample still shows). " +
       "`point_colors`: the mask's Point Color swatches as the mask table stores them (their order there is [unverified]; `live_mask_id` reads one mask's swatches and curves from Lightroom itself). " +
-      "A mask of several parts also lists `parts`, in order (lr_edit_mask `part` 1 is the first): each part's kind, mode (add, subtract, intersect; \"other\" for none of them), inverted and geometry. " +
+      "A mask of several parts also lists `parts`, in order (lr_edit_mask `part` 1 is the first): each part's kind, mode (add, subtract, intersect; \"other\" for none of them), inverted, geometry, and `active` false on a part hidden by itself (a one-part mask then lists `parts` too). " +
       "Also lists the local sliders and their ranges. Does not use a pass and writes nothing.",
     schema: listArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },
@@ -267,9 +267,9 @@ export const MASK_DEFS: ToolDef[] = [
     description:
       "Change one mask by its id: set local sliders (absolute values in panel units; sliders not given keep their values), its geometry (linear, radial, luminance; a brush: strokes added), its tone curves or Point Color swatches, invert it (or add an inverted copy), rename it, " +
       "or hide/show it (`active`). MASK_NOT_FOUND: call lr_list_masks for the current ids. " +
-      "Parts: `combine` adds a part (kind, geometry) in mode add, subtract or intersect; `part` names one part to reshape (geometry), invert, set to a mode (combine.mode) " +
+      "Parts: `combine` adds a part (kind, geometry) in mode add, subtract or intersect; `part` names one part to reshape (geometry), invert, hide or show (active), set to a mode (combine.mode) " +
       "or remove (remove_part); a mask of several parts is inverted or reshaped only part by part. Only these forms, which were checked in Lightroom, are written: " +
-      `${[...VERIFIED_FORMS].map((f) => `"${f}"`).join(", ")} (a mask's parts in order, each after the first with its mode; a part edit as "<form>: <edit>"; sky stands for every AI kind, though only sky was checked). ` +
+      `${[...VERIFIED_FORMS].map((f) => `"${f}"`).join(", ")} (a mask's parts in order, each after the first with its mode; a part edit as "<form>: <edit>"; sky stands for every AI kind, though only sky was checked); hiding a part needs no form of its own. ` +
       "Any other form (other kinds or orders of parts, three parts, other part edits) is refused: MASK_OP_NOT_CAPTURED names the form, nothing is written and the pass is not used. " +
       `An AI part needs plugin ${AI_PART_PLUGIN} and is computed by Lightroom as an AI mask is (the same waits and errors); when Lightroom finds nothing, the mask is put back as it was. ` +
       `curves and point_colors (plugin ${CONTROLLER_PLUGIN}) go in a call of their own (mask_id and them only) through Lightroom's Develop module, on the photo open there, each value read back; ` +

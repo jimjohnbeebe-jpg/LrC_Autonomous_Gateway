@@ -18,7 +18,7 @@ LrC-AVG keeps the idea of connecting Claude to Lightroom, and adds an **editing 
 | Ready-made looks | None | 11 editing styles (landscape, portrait, night sky, black and white, and more) |
 | Platforms | Mac and Windows | Windows only (so far) |
 | AI apps | Claude Desktop, Claude Code, Codex, Cursor, and others | Claude Desktop; Claude Code also tested; set-ups for others in `docs/CLIENTS.md` |
-| Tools | 110 (at `c1cda03`), of which 39 are listed by default | 76, under `lr_*` names; 81 of the original's 110 have an equivalent (see `PARITY.md`) |
+| Tools | 110 (at `c1cda03`), of which 39 are listed by default | 81, under `lr_*` names; 92 of the original's 110 have an equivalent (see `PARITY.md`) |
 
 ## What is new in LrC-AVG
 
@@ -99,7 +99,6 @@ Each session writes a log of what was changed and why, and each accepted session
 | Mac support | Not supported. Windows only so far (Jim's open decision D4, epic #207) |
 | Other AI apps (Claude Code, Codex, Cursor, Windsurf, VS Code) | Claude Desktop and Claude Code tested; the others have set-ups in `docs/CLIENTS.md`, some not tested |
 | One-click Claude Desktop `.mcpb` installer and standalone binaries | A Windows setup with its own Node.js (release v1.1.0); `npm run package` also builds a `.mcpb`, not yet installed in Claude Desktop `[unverified]`; no standalone binaries |
-| One AI mask on many photos | Planned (issue #309) |
 | Rights usage terms, copyright info URL and creator website | `lr_set_iptc` (`docs/reports/phase11/LIBRARY-309.md`, Lightroom 16.1) |
 | Lens Blur, Remove spots, global Point Color | `lr_set_lens_blur`, `lr_spots`, `lr_edit_point_colors` (issue #309), not yet tried in Lightroom `[unverified]` |
 | Guided Upright | `lr_set_upright_guides`, one photo at a time; tried on a test chart in Lightroom 16.1 (`docs/reports/phase11/DEVELOP-309.md` "Run 1") |
@@ -129,8 +128,8 @@ Paths are in this repository. "Original" means the copy under `vendor/automaat/`
 | Original (at `a160e7a`) has 18 tools; none returns images; no snapshots or virtual copies; apply/copy/set develop writes have no History name | `docs/AUTOMAAT_SURVEY.md` sections 4.5–4.6, 5, 7 |
 | Original runs on Mac and Windows with several AI apps, `.mcpb` bundle and binaries | `vendor/automaat/README.md` (top and "Install (other AI tools)"), `vendor/automaat/mcpb/manifest.json` |
 | Original copies its plugin into Lightroom's Modules folder on start | `docs/AUTOMAAT_SURVEY.md` section 5 "Auto-install side effect" |
-| Original at `c1cda03` has 110 tools, 39 listed by default; 88 have an LrC-AVG equivalent; the gaps | `docs/parity/upstream-tools-c1cda03.txt`; `docs/PARITY.md` (77 have, 11 ours+, 18 planned, 4 not planned), kept by `engine/tests/parity-map.test.ts`; upstream `server/src/toolsets.ts` [upstream claim] |
-| LrC-AVG exposes 79 tools (issue #309 groups 1 and 2) | `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/parity-map.test.ts` checks that `docs/PARITY.md` names each |
+| Original at `c1cda03` has 110 tools, 39 listed by default; 92 have an LrC-AVG equivalent; the gaps | `docs/parity/upstream-tools-c1cda03.txt`; `docs/PARITY.md` (81 have, 11 ours+, 14 planned, 4 not planned), kept by `engine/tests/parity-map.test.ts`; upstream `server/src/toolsets.ts` [upstream claim] |
+| LrC-AVG exposes 81 tools (issue #309) | `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/parity-map.test.ts` checks that `docs/PARITY.md` names each |
 | Tone curves since Phase 10 | `engine/src/params/canonical.ts:21` (`CurveParam`); `docs/reports/phase10/S14.md` "Verdict" |
 | Release v1.1.0, 2026-10-24 | `gh release list`, 2026-10-27: "LrC-AVG v1.1.0, Latest, 2026-10-24T23:09:47Z" |
 | Claude Code tested with LrC-AVG | `docs/CLIENTS.md:30`, `docs/reports/phase8.5/clients.md` |

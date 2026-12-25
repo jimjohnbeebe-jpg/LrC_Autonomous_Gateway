@@ -8,8 +8,14 @@
 // photos, 13 raw and 18 rendered, none unknown; engine/src/params/sdk-keys.lrc15.rendered.json, whose 18
 // rendered dumps carry IncrementalTemperature and no Temperature, the raw pin the reverse]:
 //   - raw: the Kelvin Temperature key, and no IncrementalTemperature;
+//   - raw too: neither key, and a CameraProfile other than "Embedded". Lightroom leaves Temperature and Tint out of a
+//     raw just imported [handle: docs\reports\phase11\DEVELOP-309.md "Run 1": both NEFs, LrC 16.1, 2026-12-24], and
+//     after a Reset or a preset too, until it has worked the photo out again; a known Adobe bug since LR 12.2
+//     [community: https://community.adobe.com/bug-reports-674/p-sdk-photo-getdevelopsettings-sometimes-returns-nil-for-temperature-and-tint-664106].
+//     No rendered photo seen lacks IncrementalTemperature, the census's 18 or the freshly imported JPEG of that run.
+//     Until then temperature and tint are absent, as after a preset without them (map.ts LR_UNSET);
 //   - rendered: IncrementalTemperature, no Temperature, and CameraProfile "Embedded".
-// The camera profile is not a raw signal: raw DNGs also took "Embedded" [handle: LR_SDK_NOTES
+// "Embedded" alone does not mean rendered: raw DNGs also took "Embedded" [handle: LR_SDK_NOTES
 // "Recorded in Phase 8"; PHASE8_PLAN row 2 cell, item 6]. Anything else is "unknown" and refused by
 // the map (PIPELINE_UNKNOWN), never guessed (rule 03). Spike S10's census rule (devtools\s10-config.ts
 // pipelineOf) read a raw photo with "Embedded" as unknown; reading it as raw follows that finding [inference].
@@ -30,6 +36,15 @@ export const WHITE_BALANCE_UNITS: Readonly<Record<Pipeline, "kelvin" | "relative
 const RAW_TEMPERATURE_KEY = (CANONICAL_PARAMS.get("temperature") as { sdkKey: string }).sdkKey;
 const RENDERED_TEMPERATURE_KEY = RENDERED_WHITE_BALANCE.keys.temperature;
 
+/** Lightroom's number for a setting without a value; the map reads it as absent. */
+export const LR_UNSET = -999999;
+
+/**
+ * The names the plugin's wait for a raw still loading in Develop reads, sent in hello (bridge LoadWatch), so the plugin
+ * names no SDK key (rule 03). The same signals as pipelineOf's "raw too" case.
+ */
+export const LOAD_WATCH = { filled: [RAW_TEMPERATURE_KEY, RENDERED_TEMPERATURE_KEY], unset: LR_UNSET, profile: CAMERA_PROFILE_KEY, rendered: EMBEDDED_PROFILE };
+
 export type PipelineSignals = { kelvin_temperature: boolean; incremental_temperature: boolean; camera_profile: string | null };
 
 /** The photo's pipeline from its getDevelopSettings() table, with the signals it was read from. */
@@ -40,7 +55,8 @@ export function pipelineOf(sdk: Readonly<Record<string, unknown>>): { pipeline: 
     incremental_temperature: typeof sdk[RENDERED_TEMPERATURE_KEY] === "number",
     camera_profile: typeof profile === "string" ? profile : null,
   };
-  const raw = signals.kelvin_temperature && !signals.incremental_temperature;
+  const rawProfile = signals.camera_profile !== null && signals.camera_profile !== EMBEDDED_PROFILE;
+  const raw = !signals.incremental_temperature && (signals.kelvin_temperature || rawProfile);
   const rendered = !signals.kelvin_temperature && signals.incremental_temperature && signals.camera_profile === EMBEDDED_PROFILE;
   return { pipeline: raw ? "raw" : rendered ? "rendered" : "unknown", signals };
 }

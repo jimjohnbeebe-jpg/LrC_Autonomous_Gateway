@@ -12,6 +12,7 @@
 -- getActiveSources and setActiveSources are [upstream claim] and [unverified] here until Jim's `npm run denoise:check`
 -- (Denoise.lua header); the module switch is LR_SDK_NOTES "Recorded in Phase 9" (Denoise ran through it).
 
+local LrApplication = import 'LrApplication'
 local LrApplicationView = import 'LrApplicationView'
 local LrDate = import 'LrDate'
 local LrDevelopController = import 'LrDevelopController'
@@ -22,6 +23,7 @@ local Catalog = require 'Catalog'
 local Develop = require 'Develop'
 local Folders = require 'Folders'
 local Log = require 'Log'
+local Photos = require 'Photos'
 
 local DevelopSession = {}
 
@@ -124,6 +126,23 @@ function DevelopSession.withPhoto(name, catalog, photo, fn, develop)
         DevelopSession.restoreView(catalog, view, switched)
         if not ok then error(result, 0) end
         return result
+    end)
+end
+
+-- select_photo { uuid, expect, in_develop }: Catalog.selectPhoto, or with in_develop the photo opened in Develop and left
+-- there, for a check whose photos are outside the source shown: selectOnly alone then selects nothing [handle: docs\reports\phase11\DEVELOP-309.md "Run 1"].
+function DevelopSession.selectPhoto(payload)
+    if payload.in_develop ~= true then return Catalog.selectPhoto(payload) end
+    return Catalog.exclusive("select_photo", function()
+        local catalog = LrApplication.activeCatalog()
+        local photo, d = Photos.find(catalog, payload.uuid, payload.expect)
+        if not photo then return nil, d end
+        local notDevelop = Develop.toDevelop()
+        if notDevelop then return nil, notDevelop end
+        local selected, switched = selectAlone(catalog, photo)
+        if selected then selectAgain(catalog, photo, { photo }, switched) end
+        if selected and isSelected(catalog, photo, { photo }) then return d end
+        return nil, { code = "select_failed", recoverable = true, message = "Lightroom did not open the photo in Develop, not from its own folder either" }
     end)
 end
 

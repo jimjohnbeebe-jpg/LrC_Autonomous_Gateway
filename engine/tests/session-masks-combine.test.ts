@@ -98,6 +98,33 @@ describe("mask combine in a session (issue #131)", () => {
     expect(masks()[0]).toEqual(OTHER);
   });
 
+  it("hides one part as a pass, lists and logs it, and shows it again (issue #309)", async () => {
+    const { m, create } = await session();
+    const id = await create(LINEAR);
+    await m.editMask({ ...pass, mask_id: id, combine: { mode: "subtract", kind: "radial", geometry: BOX } });
+    const out = await m.editMask({ ...pass, mask_id: id, part: 2, active: false });
+    expect(out.json).toMatchObject({ pass: "3/8", mask: { id, active: true, parts: [{ kind: "linear" }, { kind: "radial", active: false }] } });
+    expect(partsOf(masks()[1]).map((p) => p["MaskActive"])).toEqual([true, false]);
+    expect(readLog().passes.at(-1)?.mask).toMatchObject({ op: "edit", after: { parts: [{ kind: "linear" }, { active: false }] } });
+    await m.editMask({ ...pass, mask_id: id, part: 2, active: true });
+    expect(partsOf(masks()[1]).map((p) => p["MaskActive"])).toEqual([true, true]);
+    expect(masks()[0]).toEqual(OTHER);
+  });
+
+  it("hides a part of a mask whose form is not listed, and still refuses its other edits (issue #309)", async () => {
+    const { m, create } = await session();
+    const id = await create(LINEAR);
+    await m.editMask({ ...pass, mask_id: id, combine: { mode: "subtract", kind: "radial", geometry: BOX } });
+    VERIFIED_FORMS.delete("linear, subtract radial"); // as a hand-made mask of an unlisted form
+    try {
+      expect(await fails(m.editMask({ ...pass, mask_id: id, sliders: { "local.exposure": 1 } }))).toMatchObject({ code: "MASKS_UNCAPTURED_KIND" });
+      const out = await m.editMask({ ...pass, mask_id: id, part: 2, active: false });
+      expect(out.json).toMatchObject({ mask: { id, parts: [{ kind: "linear" }, { active: false }] } });
+    } finally {
+      VERIFIED_FORMS.add("linear, subtract radial");
+    }
+  });
+
   it("computes an added AI part: the update watches every AI part, and the wait reads part 2", async () => {
     const { m, create } = await session("0.21.0"); // Pending.lua watches every AI part (mask-parts.ts AI_PART_PLUGIN)
     VERIFIED_FORMS.add("radial, subtract sky");

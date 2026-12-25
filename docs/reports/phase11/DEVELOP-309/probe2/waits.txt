@@ -1,0 +1,10 @@
+2026-12-24 18:08:21.533 INFO  develop: waited 1204 ms for the raw to load
+2026-12-24 18:08:35.422 INFO  develop: waited 1006 ms for the raw to load
+2026-12-24 18:09:52.364 INFO  develop: waited 774 ms for the raw to load
+2026-12-24 18:09:58.448 INFO  develop: waited 1292 ms for the raw to load
+2026-12-24 18:10:04.842 INFO  develop: waited 1310 ms for the raw to load
+2026-12-24 18:10:11.146 INFO  develop: waited 1384 ms for the raw to load
+2026-12-24 18:10:17.296 INFO  develop: waited 769 ms for the raw to load
+2026-12-24 18:10:23.358 INFO  develop: waited 823 ms for the raw to load
+2026-12-24 18:10:29.511 INFO  develop: waited 840 ms for the raw to load
+2026-12-24 18:10:35.690 INFO  develop: waited 920 ms for the raw to load

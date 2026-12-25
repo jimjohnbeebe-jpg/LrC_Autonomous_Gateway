@@ -128,6 +128,29 @@ describe("a photo's own folder as the source", function()
         assert.are.same({ "C:/a", "ALL", "C:/start" }, lr.switches)
     end)
 
+    it("select_photo stops at the source shown; with in_develop it opens the photo from its own folder and leaves it there", function()
+        folder("C:/a"); lr.folder_ready = 2
+        local p = photo(1, "C:/a")
+        lr.photos = { p }
+        local r, err = DevelopSession.selectPhoto({ uuid = "U1" })
+        assert.is_nil(r)
+        assert.are.equal("select_failed", err.code)
+        assert.are.same({}, lr.switches)
+        r = DevelopSession.selectPhoto({ uuid = "U1", in_develop = true })
+        assert.are.same({ uuid = "U1" }, r)
+        assert.are.same({ p }, lr.selected)
+        assert.are.same({ "C:/a" }, lr.switches)
+        assert.are.equal("develop", lr.module)
+
+        lr.extra, lr.selected = photo(9, "C:/a"), {} -- never the photo alone
+        r, err = DevelopSession.selectPhoto({ uuid = "U1", in_develop = true })
+        assert.is_nil(r)
+        assert.are.equal("select_failed", err.code)
+        r, err = DevelopSession.selectPhoto({ uuid = "U7", in_develop = true })
+        assert.is_nil(r)
+        assert.are.equal("unknown_photo", err.code)
+    end)
+
     local function remove(...)
         lr.photos = { ... }
         local uuids = {}

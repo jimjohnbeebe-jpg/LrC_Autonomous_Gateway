@@ -53,6 +53,8 @@
     "clip:res": "npm run build && node engine/dist/devtools/clip-res-check-cli.js",
     "catalog:check": "npm run build && node engine/dist/devtools/catalog-check-cli.js",
     "library:check": "npm run build && node engine/dist/devtools/library-check-cli.js",
+    "develop-panels:probe": "npm run build && node engine/dist/devtools/develop-panels-check-cli.js --probe",
+    "develop-panels:check": "npm run build && node engine/dist/devtools/develop-panels-check-cli.js",
     "catalog:throwaway": "npm run build && node engine/dist/devtools/throwaway-cli.js",
     "import:check": "npm run build && node engine/dist/devtools/import-check-cli.js",
     "looks:eval": "npm run build && node engine/dist/devtools/looks-eval-cli.js",

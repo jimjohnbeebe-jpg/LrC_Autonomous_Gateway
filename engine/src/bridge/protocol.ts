@@ -82,8 +82,14 @@ export type PhotoExpect = { copy_name?: string; master_local_id?: number; is_vir
  */
 type Target = { target_uuid?: string; photo_uuid?: never; expect?: never } | { photo_uuid: string; expect?: PhotoExpect; target_uuid?: never };
 
+/**
+ * What tells the plugin that Lightroom is still loading a raw in Develop, so a write must wait (Develop.lua stillLoading;
+ * params\pipeline.ts LOAD_WATCH): none of `filled` holds a number other than `unset`, and `profile` is not `rendered`.
+ */
+export type LoadWatch = { filled: string[]; unset: number; profile: string; rendered: string };
+
 export type CommandPayloads = {
-  hello: { protocol: number; engine_version: string };
+  hello: { protocol: number; engine_version: string; load_watch?: LoadWatch };
   ping: { nonce?: string };
   get_context: Target;
   get_settings: Target;
@@ -98,8 +104,8 @@ export type CommandPayloads = {
   apply_snapshot: Target & { snapshot_id: string; restore_view?: boolean };
   /** target_uuid is required here: the selected photo must be the master (PRD section 6.6 step 1). 2-4 names, each "AVG …". */
   create_virtual_copies: { target_uuid: string; names: string[] };
-  /** Refused with identity_mismatch when the photo found differs from a field given in `expect`. */
-  select_photo: { uuid: string; expect?: PhotoExpect };
+  /** Refused with identity_mismatch when the photo found differs from a field given in `expect`. in_develop (issue #309, DevelopSession.selectPhoto): opened in Develop, through its own folder when the source shown does not hold it; for the checks. */
+  select_photo: { uuid: string; expect?: PhotoExpect; in_develop?: true };
   /** max: how many photos to describe, 1-500 (the plugin's default 100). Refused with no_target_photo when none is selected. */
   get_selection: { max?: number };
   /** The criteria intersected; with `collection_id`, only that collection's photos; with `folder` (plugin 0.22.0, a full path), only that folder's. limit 1-500. */

@@ -229,16 +229,11 @@ async function aiMasks(c: Check): Promise<void> {
   });
   await step(c, "lr_create_mask_batch, a kind the photo does not have", async () => {
     const count = async () => list(stored(await develop(c, rocks), "MaskGroupBasedCorrections")["MaskGroupBasedCorrections"]).length;
-    const tried: Json[] = [];
-    // Rocks under a sky with clouds: which of these Lightroom sees in it is its own judgement, so the first it does not find counts.
-    for (const kind of ["landscape_water", "landscape_snow", "landscape_architecture"]) {
-      const before = await count();
-      const j = await batch([rocks], kind);
-      tried.push({ kind, status: statuses(j)[0], before, after: await count(), j });
-      if (statuses(j)[0] === "nothing_found") break;
-    }
-    const last = tried.at(-1) ?? {};
-    return { checks: { "nothing found": last["status"] === "nothing_found", "taken out again": last["after"] === last["before"] }, detail: tried };
+    // Lightroom finds no water in the rocks [handle: docs\reports\phase11\DEVELOP-309\probe2\probe-7812f92.json, its last step].
+    const before = await count();
+    const j = await batch([rocks], "landscape_water");
+    const after = await count();
+    return { checks: { "nothing found": same(statuses(j), ["nothing_found"]), "taken out again": after === before }, detail: { before, after, j } };
   });
   await step(c, "lr_update_ai_settings on two photos", async () => {
     const j = await allOf(c, "lr_update_ai_settings", both, {});

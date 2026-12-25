@@ -63,7 +63,7 @@ async function holdFocus(ctx: ToolContext, r: Judged, on: boolean, budget: Budge
     for (const until = budget.now() + LAYER_WAIT_MS; ; await new Promise((resolve) => setTimeout(resolve, LAYER_POLL_MS))) {
       const now = (await client.request("get_settings", { photo_uuid: r.uuid })).settings;
       if (depthLayerOf(now) !== depthLayerOf(read_back)) return { ...r, read_back: now };
-      if (budget.now() >= until) return { ...r, read_back: now, note: "Lightroom did not show a new depth map for this focus range in time. If a preview or export of the photo hangs, Lightroom is asking about AI updates: the user clicks Export there." };
+      if (budget.now() >= until) return { ...r, read_back: now, note: "Lightroom made no new depth map for this focus range in 15 s; the one it had may already fit. If a preview or export of the photo hangs, Lightroom is asking about AI updates: the user clicks Export there." };
     }
   } catch (err) {
     return { ...r, status: "failed", reason: `keeping the focus range failed (${toToolError(err).message})` };

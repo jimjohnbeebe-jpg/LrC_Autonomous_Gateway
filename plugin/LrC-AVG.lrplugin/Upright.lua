@@ -12,7 +12,9 @@
 --      written and Guided chosen once more, since a request can be lost (3 of 14) [upstream claim: COMPUTE_TIMEOUT_SECONDS].
 -- Answers { uuid, status = "set" | "failed", reason?, snapshot?, wrote, computed, attempts?, read_back, ms }. `wrote`:
 -- the photo may have changed, whatever the status. setValue and its PerspectiveUpright are in the SDK reference [handle:
--- API Reference\modules\LrDevelopController.html, setValue and transformPanel]. All of it is [unverified] in Lightroom here.
+-- API Reference\modules\LrDevelopController.html, setValue and transformPanel]. It worked on a JPEG and its cropped
+-- virtual copy, four guides and two, each time at the first attempt [handle: docs\reports\phase11\DEVELOP-309.md "Run 1",
+-- LrC 16.1]; the retries of step 3 were not needed there and stay [unverified].
 
 local LrDevelopController = import 'LrDevelopController'
 local LrDate = import 'LrDate'

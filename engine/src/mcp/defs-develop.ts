@@ -215,8 +215,8 @@ export const DEVELOP_DEFS: ToolDef[] = [
     title: "Set Guided Upright guides",
     description:
       "Straighten converging or tilted lines with Lightroom's Guided Upright (Transform panel) on one photo named by uuid, from 2-4 guides read off its " +
-      "preview (lr_get_preview): two verticals fix leaning buildings, two horizontals a wall seen at an angle. NOT YET TRIED IN LIGHTROOM [unverified]: the " +
-      "key names of the second to fourth guide are not confirmed, so look at a new preview afterwards. Read the guides from a preview with Transform off: " +
+      "preview (lr_get_preview): two verticals fix leaning buildings, two horizontals a wall seen at an angle. Look at a new preview " +
+      "afterwards. Read the guides from a preview with Transform off: " +
       "with it on, that preview is already warped and the result carries `warnings`, as it does when Lightroom's correction comes out as none. The new guides replace any the photo has, and Lightroom may set the " +
       "Vertical, Horizontal and Rotate sliders to 0. `status`: set; unchanged (it already has these guides); not_taken when Lightroom did not take a setting " +
       "or compute the correction (`not_taken` names it), and the photo was then put back from the snapshot (`reason` says if that failed); or failed. To turn it " +

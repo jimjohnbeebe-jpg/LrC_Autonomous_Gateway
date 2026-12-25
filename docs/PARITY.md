@@ -108,7 +108,7 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `get_develop_range` | `lr_get_develop_range` | ours+ | Lightroom's range and value beside this engine's static one, differences flagged; [unverified] in Lightroom until the group check (#309) |
 | `set_process_version` | `lr_set_process_version` | have | `confirm: true`; a masked downgrade is skipped |
 | `set_crop` | `lr_crop` | have | Box, aspect and straighten angle in the uncropped upright frame, inside an edit session; the earlier crop comes back as `crop.before`. Mirrored photos are refused. Upstream frames edges after Transform; ours with Transform on is [unverified] |
-| `set_upright_guides` | `lr_set_upright_guides` | have | 2-4 guides in the preview's frame, crop included; snapshot first, each key read back, put back when Lightroom did not take it. One photo per call; upstream's takes up to 50 [upstream claim: `tool-contracts.ts`]. Three of its key names are candidates without a live dump. [unverified] in Lightroom until the group check (#309) |
+| `set_upright_guides` | `lr_set_upright_guides` | have | 2-4 guides in the preview's frame, crop included; snapshot first, each key read back, put back when Lightroom did not take it. One photo per call; upstream's takes up to 50 [upstream claim: `tool-contracts.ts`]. Straightened a test chart in Lightroom 16.1, cropped too [handle: `reports/phase11/DEVELOP-309.md` "Run 1"] (#309) |
 | `create_virtual_copies` | `lr_create_virtual_copies` | have | |
 | `list_develop_snapshots` | `lr_list_snapshots` | ours+ | Marks LrC-AVG's snapshots and the session that needs one |
 | `create_develop_snapshot` | `lr_create_snapshot` | have | Named `AVG <name>` |

@@ -1,5 +1,5 @@
 // Issue #309: lr_set_upright_guides (params\upright.ts, tools-upright.ts) against a stand-in for the plugin's
-// set_upright_guides (Upright.lua). What Lightroom does with the keys is [unverified] until the group 2 check.
+// set_upright_guides (Upright.lua). What Lightroom does with the keys: docs\reports\phase11\DEVELOP-309.md "Run 1".
 
 import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";

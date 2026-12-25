@@ -2,13 +2,14 @@
 // key names are written (rule 03).
 //
 // EXCEPTION to rule 03 ("the only source of the develop-settings keys is a live getDevelopSettings() dump") for exactly
-// three names: UprightFourSegments_1, UprightFourSegments_2 and UprightFourSegments_3 are [unverified] candidates. No
-// live dump of ours has them; they come from upstream [upstream claim: Automaat/lightroom-mcp@c1cda03,
+// three names: UprightFourSegments_1, UprightFourSegments_2 and UprightFourSegments_3 were candidates, now
+// verified. No live dump of ours had them; they come from upstream [upstream claim: Automaat/lightroom-mcp@c1cda03,
 // plugin\LightroomMCP.lrplugin\UprightGuides.lua segmentKey]. Decided by Jim, 2026-12-24: option A, the candidates may
-// be used, marked [unverified] in code and tool text; the issue #309 group 2 Lightroom check writes them on a test
-// photo and reads them back before anything merges, and if they are wrong the tool is fixed or dropped [stated: Jim,
-// 2026-12-24, relayed by the session "Upstream 2026-12 handover"]. They are not in sdk-keys.lrc15*.json, which hold
-// live-dump keys only.
+// be used, marked [unverified] until the issue #309 group 2 Lightroom check has written them on a test photo and read
+// them back, and if they are wrong the tool is fixed or dropped [stated: Jim, 2026-12-24, relayed by the session
+// "Upstream 2026-12 handover"]. That round trip: all three read back exactly as written, and the four lines came out
+// within 0.04 degrees of straight in the render, on a JPEG and on its cropped virtual copy; measured, no y/n asked
+// [handle: docs\reports\phase11\DEVELOP-309.md "Run 1", LrC 16.1]. They are not in sdk-keys.lrc15*.json, which hold the dumps' keys only.
 //
 // The other names are in live dumps: PerspectiveUpright 5, UprightFourSegmentsCount 1, UprightFourSegments_0
 // "0.188048475,0.547962382,0.394901797,0.544200627" and UprightTransform_5 (nine numbers,
@@ -33,7 +34,7 @@ const MODE = "PerspectiveUpright";
 const GUIDED = 5;
 const COUNT = "UprightFourSegmentsCount";
 const TRANSFORM = "UprightTransform_5";
-/** The first is in a live dump; the other three are the [unverified] candidates of the header. */
+/** The first is in a live dump; the other three are the header's, verified by a round trip. */
 const SEGMENTS = ["UprightFourSegments_0", "UprightFourSegments_1", "UprightFourSegments_2", "UprightFourSegments_3"] as const;
 /** The Transform sliders and their neutral value. */
 const SLIDERS: Readonly<Record<string, number>> = {

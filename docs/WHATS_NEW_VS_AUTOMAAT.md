@@ -102,7 +102,7 @@ Each session writes a log of what was changed and why, and each accepted session
 | One AI mask on many photos | Planned (issue #309) |
 | Rights usage terms, copyright info URL and creator website | Planned (issue #309) |
 | Lens Blur, Remove spots, global Point Color | Planned (issue #309) |
-| Guided Upright | `lr_set_upright_guides`, one photo at a time; in Lightroom `[unverified]` |
+| Guided Upright | `lr_set_upright_guides`, one photo at a time; tried on a test chart in Lightroom 16.1 (`docs/reports/phase11/DEVELOP-309.md` "Run 1") |
 | Smart Previews, metadata and export presets, publish status, catalog audit, duplicate groups, renaming and moving collections | Planned, or only partly there (issue #309) |
 | Local AI keyword suggestions and visual search (needs Python) | Not planned |
 

@@ -157,19 +157,27 @@
   {
     "name": "lr_get_contact_sheet",
     "title": "Contact sheet of several photos",
-    "description": "Show up to 16 photos named by uuid in one image: a grid with cells numbered 1-16 in the order given, each rendered at 800 px and fitted into its cell (the sheet is at most 2000 px), without a session and without selecting them. For culling and keywording a shoot one sheet at a time. Returns `cells` in the order given, each with `n` (its number on the sheet), `uuid`, `source`, `stale_possible` and `metrics` (the summary lr_get_preview returns, sharpness included); a photo that fails is left off the sheet and listed in `failed` with its `n` and error. quality \"fast\" (default): Lightroom's cached previews, quick but possibly stale; a photo with no cached preview (right after an edit) is the exact export, and its cell says so in `fast_fallback`. quality \"exact\": every cell is the exact export (about 1-3 s a photo). Sharpness is comparable only between cells of one sheet: it depends on the export size. For a doubtful frame (eyes, focus), call lr_get_preview with uuid and region. Not while a session is open. Changes nothing. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`. Metrics are measured on the rendered preview (8-bit sRGB, as Lightroom exported it), not on the raw file: clipping here can often be recovered with highlights/whites or shadows/blacks. clip_high_pct = % of pixels with any channel >= 253; clip_high_tone_pct = % with 2+ channels >= 253 (the high guard's); clip_low_pct = % with all channels <= 2; luma = Rec. 709 on the 8-bit values; luma_percentiles p1-p99 by nearest rank; dynamic_range = (p99 - p1) / 255; rb_ratio = mean red / mean blue; saturation_mean = mean HSV saturation, 0-100; hue_histogram = 12 bins of 30 degrees (bin i centred on i*30: 0 red, 60 yellow, 120 green, 180 cyan, 240 blue, 300 magenta), % of the chromatic pixels (HSV saturation and value >= 0.1, chromatic_pct of all); hue_mean = their circular mean hue in degrees; sharpness = Laplacian variance of luma at 512 px (more = detail or noise). Percentages are 0-100. `perceptual` (whole photo) is a set of reported measurements, not targets: L = CIE L* percentiles (0-100); zones = % of pixels in 11 L* zones (edges 3, 12, 22, 33, 44, 56, 68, 79, 90, 97); cast.sh / mid / hi (L* 5-35, 35-70, 70-95) = mean a* and b*, their chroma C and Lab hue h, and wheel, the Color Grading wheel hue whose tint has that hue (a measured fit, within about 20 degrees), null without pixels; bands = % of the chromatic pixels in each HSL band; cf = colourfulness (Hasler and Suesstrunk); rms = RMS contrast (std of L* / 100).",
+    "description": "Show up to 20 photos named by uuid in one image: a grid with cells numbered 1-20 in the order given, each rendered at 800 px and fitted into its cell (the sheet is at most 2000 px), without a session and without selecting them. For culling and keywording a shoot one sheet at a time. Returns `cells` in the order given, each with `n` (its number on the sheet), `uuid`, `source`, `stale_possible` and `metrics` (the summary lr_get_preview returns, sharpness included); `keepers` get the word KEEP beside the number and `keeper: true`; a photo that fails is left off the sheet and listed in `failed` with its `n` and error. quality \"fast\" (default): Lightroom's cached previews, quick but possibly stale; a photo with no cached preview (right after an edit) is the exact export, and its cell says so in `fast_fallback`. quality \"exact\": every cell is the exact export (about 1-3 s a photo). Sharpness is comparable only between cells of one sheet: it depends on the export size. For a doubtful frame (eyes, focus), call lr_get_preview with uuid and region. Not while a session is open. Changes nothing. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`. Metrics are measured on the rendered preview (8-bit sRGB, as Lightroom exported it), not on the raw file: clipping here can often be recovered with highlights/whites or shadows/blacks. clip_high_pct = % of pixels with any channel >= 253; clip_high_tone_pct = % with 2+ channels >= 253 (the high guard's); clip_low_pct = % with all channels <= 2; luma = Rec. 709 on the 8-bit values; luma_percentiles p1-p99 by nearest rank; dynamic_range = (p99 - p1) / 255; rb_ratio = mean red / mean blue; saturation_mean = mean HSV saturation, 0-100; hue_histogram = 12 bins of 30 degrees (bin i centred on i*30: 0 red, 60 yellow, 120 green, 180 cyan, 240 blue, 300 magenta), % of the chromatic pixels (HSV saturation and value >= 0.1, chromatic_pct of all); hue_mean = their circular mean hue in degrees; sharpness = Laplacian variance of luma at 512 px (more = detail or noise). Percentages are 0-100. `perceptual` (whole photo) is a set of reported measurements, not targets: L = CIE L* percentiles (0-100); zones = % of pixels in 11 L* zones (edges 3, 12, 22, 33, 44, 56, 68, 79, 90, 97); cast.sh / mid / hi (L* 5-35, 35-70, 70-95) = mean a* and b*, their chroma C and Lab hue h, and wheel, the Color Grading wheel hue whose tint has that hue (a measured fit, within about 20 degrees), null without pixels; bands = % of the chromatic pixels in each HSL band; cf = colourfulness (Hasler and Suesstrunk); rms = RMS contrast (std of L* / 100).",
     "inputSchema": {
       "type": "object",
       "properties": {
         "uuids": {
           "minItems": 1,
-          "maxItems": 16,
+          "maxItems": 20,
           "type": "array",
           "items": {
             "type": "string",
             "minLength": 1
           },
-          "description": "1-16 distinct photo uuids (from lr_search_photos or lr_get_selected_photos), in the order the cells are numbered"
+          "description": "1-20 distinct photo uuids (from lr_search_photos or lr_get_selected_photos), in the order the cells are numbered"
+        },
+        "keepers": {
+          "description": "which of `uuids` to mark KEEP on the sheet, for example lr_find_duplicates' suggested_keeper",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         },
         "quality": {
           "description": "\"fast\" (default): Lightroom's cached previews; \"exact\": the exact export of each photo",
@@ -5069,6 +5077,67 @@
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_find_duplicates",
+    "title": "Find near-identical photos",
+    "description": "Group near-identical photos of a burst: in a group EVERY two photos were taken within time_window_seconds and look alike (max_distance). Each of `groups` lists its `photos` best first, by sharpness, then least clipping (`clipped_pct`), with `suggested_keeper` (null on a tie), `needs_review` and `review_reasons`: tie, small_sharpness_gap (under 10 %), more_clipping (than another in the group), different_preview_sizes, incomplete. The keeper is a measurement, not a judgement: it knows nothing of eyes, faces or expression. Show each group with lr_get_contact_sheet (`keepers` marks the suggestions) and let the user decide before you flag anything. Virtual copies of a photo group with it (`copy_name`). `ungrouped` have no near-identical photo; `failed` could not be compared, for example with no capture time. Uses Lightroom's cached previews, or the exact export where there is none. After about 30 seconds it stops: `complete` is then false, no keeper is suggested, and `next` says to call again with ALL the uuids, which goes on where it stopped. Not while a session is open. Changes nothing. Not yet tried in Lightroom.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuids": {
+          "minItems": 2,
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "2-100 distinct photo uuids (from lr_search_photos or lr_get_selected_photos)"
+        },
+        "time_window_seconds": {
+          "description": "photos of a group were taken at most this many seconds apart (default 5)",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 86400
+        },
+        "max_distance": {
+          "description": "how many of the 64 bits of two photos' picture hashes may differ (default 10); lower = more alike",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 64
+        }
+      },
+      "required": [
+        "uuids"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_suggest_corrections",
+    "title": "Look for dust, a tilted horizon, leaning lines",
+    "description": "Look for three things in an exact export of one photo named by uuid, and return it with them marked: dust (pink rings), a tilted horizon (gold) and two leaning verticals (cyan). Positions are in 0-1 of the preview you see (the photo as cropped in Lightroom, upright), from its top-left corner. They are guesses from the pixels: a bird or a repeated pattern such as windows can look like dust, a shoreline or a hill like a horizon. Check each on the image (lr_get_preview with a region) and ask the user before you act on one. `dust`: dark spots on smooth areas, at most 12, `radius` in shares of the long edge; Lightroom gives plug-ins no way to remove dust, so the user does it by hand with the Remove tool. `horizon`: `degrees` it falls to the right, and `lr_crop`, the box and angle that level it and keep the photo's crop, to pass to lr_crop as they are in a session. `verticals`: `lr_set_upright_guides`, the guides to pass to that tool as they are. Use one of the two, then call this again: each changes the other. `not_usable` in place of either says why it cannot be passed on; null: none found. Not while a session is open. Changes nothing. Not yet tried in Lightroom.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string",
+          "minLength": 1,
+          "description": "the photo's uuid (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)"
+        }
+      },
+      "required": [
+        "uuid"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
       "openWorldHint": false
     }
   }

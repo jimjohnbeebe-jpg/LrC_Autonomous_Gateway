@@ -30,15 +30,16 @@ describe("Library.searchPhotos with a union", function()
 end)
 
 describe("Metadata.getMetadata and the catalog", function()
-    local Metadata, looked
+    local Metadata, looked, row
 
     before_each(function()
         looked = 0
+        row = { path = "D:\\a.NEF", lastEditTime = 12.5, dateTimeOriginal = 99.25 }
         local photo = {}
         import("LrApplication").activeCatalog = function()
             return {
                 getPath = function() return "D:\\Cat\\Main.lrcat" end,
-                batchGetRawMetadata = function() return { [photo] = { path = "D:\\a.NEF", lastEditTime = 12.5 } } end,
+                batchGetRawMetadata = function() return { [photo] = row } end,
                 batchGetFormattedMetadata = function() return {} end,
             }
         end
@@ -53,6 +54,12 @@ describe("Metadata.getMetadata and the catalog", function()
         local r = Metadata.getMetadata({ photo_uuid = "U1", expect_catalog = "d:\\cat\\main.lrcat" })
         assert.are.equal(12.5, r.last_edit)
         assert.are.equal("D:\\Cat\\Main.lrcat", r.catalog_path)
+    end)
+
+    it("gives the capture time in seconds, and false for a photo without one", function()
+        assert.are.equal(99.25, Metadata.getMetadata({ photo_uuid = "U1" }).capture_seconds)
+        row.dateTimeOriginal = nil
+        assert.is_false(Metadata.getMetadata({ photo_uuid = "U1" }).capture_seconds)
     end)
 
     it("refuses another catalog before it looks for the photo", function()

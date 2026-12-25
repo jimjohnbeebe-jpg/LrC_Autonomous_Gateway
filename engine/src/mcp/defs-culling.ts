@@ -1,0 +1,52 @@
+// The MCP definitions of issue #309 group 3's culling tools: lr_find_duplicates (tools-duplicates.ts) and
+// lr_suggest_corrections (tools-corrections.ts). Upstream's names: find_duplicate_groups, suggest_corrections
+// [upstream claim: Automaat/lightroom-mcp@c1cda03 server/src/tool-contracts.ts].
+
+import { z } from "zod";
+import { FRAME, type ToolDef } from "./defs-shared.js";
+import { suggestCorrections } from "./tools-corrections.js";
+import { DEFAULT_MAX_DISTANCE, DEFAULT_WINDOW_SECONDS, MAX_DUPLICATE_PHOTOS, findDuplicates } from "./tools-duplicates.js";
+
+const duplicatesArgs = z.object({
+  uuids: z
+    .array(z.string().min(1))
+    .min(2)
+    .max(MAX_DUPLICATE_PHOTOS)
+    .refine((u) => new Set(u).size === u.length, "uuids must be distinct")
+    .describe(`2-${MAX_DUPLICATE_PHOTOS} distinct photo uuids (from lr_search_photos or lr_get_selected_photos)`),
+  time_window_seconds: z.number().min(0).max(86400).optional().describe(`photos of a group were taken at most this many seconds apart (default ${DEFAULT_WINDOW_SECONDS})`),
+  max_distance: z.number().int().min(0).max(64).optional().describe(`how many of the 64 bits of two photos' picture hashes may differ (default ${DEFAULT_MAX_DISTANCE}); lower = more alike`),
+});
+const correctionsArgs = z.object({ uuid: z.string().min(1).describe("the photo's uuid (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)") });
+
+export const CULLING_DEFS: ToolDef[] = [
+  {
+    name: "lr_find_duplicates",
+    title: "Find near-identical photos",
+    description:
+      "Group near-identical photos of a burst: in a group EVERY two photos were taken within time_window_seconds and look alike (max_distance). Each of `groups` lists its " +
+      "`photos` best first, by sharpness, then least clipping (`clipped_pct`), with `suggested_keeper` (null on a tie), `needs_review` and `review_reasons`: tie, " +
+      "small_sharpness_gap (under 10 %), more_clipping (than another in the group), different_preview_sizes, incomplete. The keeper is a measurement, not a judgement: it " +
+      "knows nothing of eyes, faces or expression. Show each group with lr_get_contact_sheet (`keepers` marks the suggestions) and let the user decide before you flag anything. " +
+      "Virtual copies of a photo group with it (`copy_name`). `ungrouped` have no near-identical photo; `failed` could not be compared, for example with no capture time. " +
+      "Uses Lightroom's cached previews, or the exact export where there is none. After about 30 seconds it stops: `complete` is then false, no keeper is suggested, and `next` says to call " +
+      "again with ALL the uuids, which goes on where it stopped. Not while a session is open. Changes nothing. Not yet tried in Lightroom.",
+    schema: duplicatesArgs,
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    run: (tools, args) => tools.call((ctx, a: z.infer<typeof duplicatesArgs>) => findDuplicates(ctx, a), args as z.infer<typeof duplicatesArgs>),
+  },
+  {
+    name: "lr_suggest_corrections",
+    title: "Look for dust, a tilted horizon, leaning lines",
+    description:
+      "Look for three things in an exact export of one photo named by uuid, and return it with them marked: dust (pink rings), a tilted horizon (gold) and two leaning verticals (cyan). " +
+      `Positions are in ${FRAME}. They are guesses from the pixels: a bird or a repeated pattern such as windows can look like dust, a shoreline or a hill like a horizon. Check each on the image (lr_get_preview with a region) and ` +
+      "ask the user before you act on one. `dust`: dark spots on smooth areas, at most 12, `radius` in shares of the long edge; Lightroom gives plug-ins no way to remove dust, so the user does it by hand with " +
+      "the Remove tool. `horizon`: `degrees` it falls to the right, and `lr_crop`, the box and angle that level it and keep the photo's crop, to pass to lr_crop as they are in a session. " +
+      "`verticals`: `lr_set_upright_guides`, the guides to pass to that tool as they are. Use one of the two, then call this again: each changes the other. `not_usable` in place of either says why " +
+      "it cannot be passed on; null: none found. Not while a session is open. Changes nothing. Not yet tried in Lightroom.",
+    schema: correctionsArgs,
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    run: (tools, args) => tools.call(suggestCorrections, args as z.infer<typeof correctionsArgs>),
+  },
+];

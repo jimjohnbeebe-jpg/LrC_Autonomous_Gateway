@@ -94,6 +94,23 @@ describe("lr_get_contact_sheet", () => {
     expect(String(out.json["next"])).toContain("Time is up");
   });
 
+  it("marks the keepers on the sheet, in their cells and in failed, and names them in next", async () => {
+    const plain = await sheet(["P1", "P2"]);
+    const marked = await tools.call(getContactSheet, { uuids: ["P1", "P2"], keepers: ["P2"] });
+    expect((marked.json["cells"] as Array<{ keeper?: true }>).map((c) => c.keeper)).toEqual([undefined, true]);
+    // The label strip of cell 2 has more light pixels than without the mark; cell 1's is the same.
+    const strip = async (image: Buffer, left: number) => (await sharp(image).extract({ left, top: 0, width: 300, height: 18 }).greyscale().raw().toBuffer()).reduce((n, v) => n + v, 0) / (300 * 18);
+    const second = (await sharp(plain.image!).metadata()).width / 2;
+    expect(await strip(marked.image!, second)).toBeGreaterThan((await strip(plain.image!, second)) + 2);
+    expect(await strip(marked.image!, 0)).toBeCloseTo(await strip(plain.image!, 0), 0);
+
+    plugin.handlers.set("thumbnail_preview", () => ({ ok: false, error: { code: "unknown_photo", message: "no such photo", recoverable: false } }));
+    let t = 0;
+    const cut = await tools.call((ctx, a: { uuids: string[]; keepers: string[] }) => getContactSheet(ctx, a, { now: () => (t += 40), ms: 30 }), { uuids: ["P1", "P2"], keepers: ["P1", "P2"] });
+    expect(cut.json["failed"]).toMatchObject([{ uuid: "P1", keeper: true }]);
+    expect(String(cut.json["next"])).toContain("and keepers = those of them you marked");
+  });
+
   it("is refused while a session is open", async () => {
     intent("look");
     await tools.beginSession({ intent_id: "look" });
@@ -110,5 +127,7 @@ describe("lr_get_contact_sheet", () => {
     expect(def?.schema.safeParse({ uuids: ["a", "a"] }).success).toBe(false);
     expect(def?.schema.safeParse({ uuids: ids(MAX_SHEET_PHOTOS), quality: "exact" }).success).toBe(true);
     expect(def?.schema.safeParse({ uuids: ["a"], quality: "draft" }).success).toBe(false);
+    expect(def?.schema.safeParse({ uuids: ["a", "b"], keepers: ["b"] }).success).toBe(true);
+    expect(def?.schema.safeParse({ uuids: ["a", "b"], keepers: ["c"] }).success).toBe(false);
   });
 });

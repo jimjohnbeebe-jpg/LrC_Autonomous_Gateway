@@ -18,7 +18,7 @@ const cellsOf = async (n: number, w = 800, h = 533) => {
 const opts = { longEdge: 2000, quality: 75 };
 
 describe("contactSheet", () => {
-  it.each([1, 5, 16])("fits %i cells inside the long edge, in a grid of ceil(sqrt(n)) columns", async (n) => {
+  it.each([1, 5, 16, 20])("fits %i cells inside the long edge, in a grid of ceil(sqrt(n)) columns", async (n) => {
     const out = await contactSheet(await cellsOf(n), opts);
     expect(out.cols).toBe(Math.ceil(Math.sqrt(n)));
     expect(out.rows).toBe(Math.ceil(n / out.cols));
@@ -29,6 +29,11 @@ describe("contactSheet", () => {
     // Cells are in reading order: left to right, then down.
     if (n > 1) expect(out.cells[1]!.left).toBeGreaterThan(out.cells[0]!.left);
     if (n === 16) expect(out.cells[4]!.top).toBeGreaterThan(out.cells[0]!.top);
+  });
+
+  it("keeps the cells of a full sheet as wide as those of 5 columns allow", async () => {
+    const out = await contactSheet(await cellsOf(MAX_SHEET_CELLS), opts);
+    expect([out.cols, out.rows, out.cells[0]!.width]).toEqual([5, 4, 396]);
   });
 
   it("never enlarges a cell, and does not pad a sheet of small images out to the long edge", async () => {

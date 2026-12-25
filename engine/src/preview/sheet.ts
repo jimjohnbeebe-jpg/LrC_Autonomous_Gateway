@@ -1,4 +1,4 @@
-// Contact sheets (issues #111, #112): up to 16 previews in one numbered grid image, so a chat can look
+// Contact sheets (issues #111, #112): up to 20 previews in one numbered grid image, so a chat can look
 // through a shoot one sheet at a time instead of one image result per photo.
 //
 // The grid has cols = ceil(sqrt(n)) columns and equal cell boxes; each box has the label strip of a
@@ -10,7 +10,8 @@
 import sharp from "sharp";
 import { COMPOSITE_GUTTER, COMPOSITE_LABEL_STRIP, displayedSize, labelledCanvas, type Panel, type PlacedPanel } from "./composite.js";
 
-export const MAX_SHEET_CELLS = 16;
+/** 20 landscape cells are 5 x 4, each 396 px wide on a 2000 px sheet (issue #309 group 3: upstream's culling board holds 20 too). */
+export const MAX_SHEET_CELLS = 20;
 
 export type ContactSheet = {
   jpeg: Buffer;

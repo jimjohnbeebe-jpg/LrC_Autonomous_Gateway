@@ -136,7 +136,7 @@ export async function readMetadata(ctx: ToolContext, uuids: readonly string[], d
   for (const [i, uuid] of uuids.entries()) {
     if (i > 0 && Date.now() >= deadline) return { photos, failed, not_read: uuids.slice(i), catalog };
     try {
-      const { gps, stack, flag, last_edit, catalog_path, ...r } = await ctx.deps.client.request("get_metadata", { photo_uuid: uuid, ...(expect !== undefined ? { expect_catalog: expect } : {}) });
+      const { gps, stack, flag, last_edit, catalog_path, capture_seconds: _seconds, ...r } = await ctx.deps.client.request("get_metadata", { photo_uuid: uuid, ...(expect !== undefined ? { expect_catalog: expect } : {}) });
       catalog = catalog_path;
       photos.push({
         ...byToolNames(r),

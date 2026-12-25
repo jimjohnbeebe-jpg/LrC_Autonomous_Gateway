@@ -108,6 +108,15 @@ Rewritten, not copied; same MIT licence and copyright as below.
 | `UprightGuides.lua`, `HandlerUpright.lua`, `server/src/tool-contracts.ts` (`set_upright_guides`) at `c1cda03` | The stored form of a guide and its key names, 2-4 guides at least 0.02 long, the read-back within 1e-6 | `src/params/upright.ts`, `src/mcp/tools-upright.ts`; plugin `Upright.lua` |
 | `HandlerStyleSummary.lua`, `HandlerMaskBatch.lua`, `HandlerMaskVisibility.lua`, `server/src/tool-contracts.ts` (`export_develop_settings`) at `c1cda03` | The ISO buckets, the defaults and the median of an even count; one AI mask on many photos; hiding one component; Develop settings in a file | `src/params/settings-summary.ts`, `src/mcp/tools-develop-summary.ts`, `src/mcp/tools-mask-batch.ts`, `src/params/mask-combine.ts`, `src/mcp/tools-export-metadata.ts` |
 
+### Issue #309 group 3, from upstream at `c1cda03` (v0.32.0)
+
+Rewritten, not copied; same MIT licence and copyright as below.
+
+| Upstream file | What was taken | Files here |
+|---|---|---|
+| `server/src/duplicate-groups.ts` (`hashPreview`, `groupSamples`, `rankGroup`) at `c1cda03` | The 64-bit difference hash; groups in which every pair is within both limits; the ranking and its reasons to review | `src/metrics/dhash.ts`, `src/mcp/tools-duplicates.ts` |
+| `server/src/correction-features.ts`, `server/src/corrections.ts` at `c1cda03` | Finding dark spots, a tilted horizon and two verticals in a preview, with the thresholds; the marks on the image | `src/metrics/correction-features.ts`, `src/preview/overlay.ts`, `src/mcp/tools-corrections.ts` |
+
 ### Issue #297, from an upstream PR after the snapshot
 
 Rewritten, not copied; same MIT licence and copyright as below.

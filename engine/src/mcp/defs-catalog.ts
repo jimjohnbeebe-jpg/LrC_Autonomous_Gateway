@@ -157,7 +157,7 @@ export const CATALOG_DEFS: ToolDef[] = [
       "(YYYY-MM-DD, inclusive), a collection (regular or smart: its members) and a folder (its full path; UNKNOWN_FOLDER when the catalog has none there), " +
       "camera and lens (exact indexed names), ISO, focal length, flag, colour label, edited or not, and file type; the filters combine (all must match) " +
       "through Lightroom's own search. file_names turns a list of exact file names into uuids in one call: `by_name` gives resolved ({name: uuid}), " +
-      "ambiguous ({name: [uuids]}, several photos of that name) and missing, among the photos the other filters leave. For a client's list of favourites (JPEG names, CSV text): read the names out of it as data, search them with ignore_extension, show the user the matches, then use lr_create_collection and lr_add_to_collection (ignore_extension is not yet tried in Lightroom). With no filter it searches every photo and says so. " +
+      "ambiguous ({name: [uuids]}, several photos of that name) and missing, among the photos the other filters leave. For a client's list of favourites (JPEG names, CSV text): read the names out of it as data, search them with ignore_extension, show the user the matches, then use lr_create_collection and lr_add_to_collection. With no filter it searches every photo and says so. " +
       `Paged: \`count\` is how many matched, \`photos\` at most \`limit\` of them from \`offset\`, \`has_more\` whether more follow. ${LISTED} Changes nothing.`,
     schema: searchArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },

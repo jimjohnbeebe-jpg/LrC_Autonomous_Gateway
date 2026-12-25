@@ -175,11 +175,8 @@ describe("lr_suggest_corrections", () => {
     expect(await code(lr.uuid)).toBe("SESSION_ALREADY_ACTIVE");
   });
 
-  it("is read-only and says it is untried", () => {
-    for (const d of CULLING_DEFS) {
-      expect(d.annotations?.readOnlyHint).toBe(true);
-      expect(d.description).toContain("Not yet tried in Lightroom.");
-    }
+  it("is read-only", () => {
+    for (const d of CULLING_DEFS) expect(d.annotations?.readOnlyHint).toBe(true);
   });
 });
 

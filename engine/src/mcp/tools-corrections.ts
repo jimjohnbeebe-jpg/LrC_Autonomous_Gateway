@@ -7,7 +7,7 @@
 // refused: `lr_set_upright_guides` in the preview's frame (params\upright.ts uprightWrite), and `lr_crop` as the whole crop
 // it sets (params\crop-frame.ts cropSettings): the crop the photo has, turned further by the horizon's angle. A crop
 // turned clockwise by the angle at which the horizon falls to the right has its top edge along the horizon, so the
-// sign is the same [handle: tests\suggest-corrections.test.ts "levels the horizon"]; in Lightroom it is [unverified].
+// sign is the same [handle: tests\suggest-corrections.test.ts "levels the horizon"]; in Lightroom too [handle: docs\reports\phase11\REVIEW-309.md run 1].
 
 import { z } from "zod";
 import { findCorrections, type Corrections, type Line } from "../metrics/index.js";

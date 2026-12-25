@@ -1,9 +1,9 @@
 ---
 report: REVIEW-309
 phase: "11"
-status: template
-authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, 2026-12-24. Observed: open."
-date: 2026-12-24
+status: observed
+authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, 2026-12-24; run 1, 2026-12-25. Observed (Jim): nothing, the check asks nothing."
+date: 2026-12-25
 ---
 
 # Culling, comparing, batch review and delivery (issue #309 group 3)
@@ -59,16 +59,35 @@ What it does, in order:
 
 ## Observed (Jim)
 
-Open.
+### Run 1, 2026-12-25 07:58 local, build d9e1c23: WORKED, 12 of 12 steps YES, put back YES
+
+Run by Claude Code, not by Jim [stated: Jim, 2026-12-25, "Run it now"]. Claude Code opened the throwaway catalog by computer use and reopened Jim's catalog afterwards; none of it is Jim's observation. LrC 16.1, plugin and engine 1.10.0 [handle: REVIEW-309\run1\review_check.json]. Claude Desktop stayed open; its engine was not connected to Lightroom (no connection on ports 8765 and 8766).
+
+- The two identical frames came back as one group with no suggested keeper, reason `tie`: right, since they are the same file.
+- The build has the fixes of the PR #321 review: the approval went through `set_approved_settings`, which reads the settings inside the write gate, and wrote two photos.
 
 ## Numbers
 
-Open.
+| Field | Value | Source (step) |
+|---|---|---|
+| Steps YES | 12 of 12 | `lines` |
+| Dust spots found | 3 of 3, confidence 0.64 to 0.72 | "finds the dust and the horizon" |
+| Horizon found | 2 degrees, as drawn; 0.00 after `lr_crop` | the same; after: the step says only that no tilt of 0.25 degrees or more was found, so the edge was also fitted in the saved render `scene-levelled.jpg` with sharp by Claude Code, 2026-12-25 (row 533 at both ends) |
+| Lean of the two walls | 7.48 and -7.48 degrees before, 0.10 and 0.11 after | "straighten the leaning lines" |
+| Mean brightness, photo / +1 EV / -1 EV | 106.2 / 156.5 / 63.4 | "two variants and a reference" |
+| Search for a just-made copy by its name | 3.0 s, found | "found by its copy name", `ms` |
+| Writing one approved photo | 8.0 s (7964 and 7960 ms) | "dry run, then what was approved" |
+| Export presets listed / usable | 11 / 3 | "lr_list_export_presets" |
+| Publish services in the catalog | 0 | "lr_get_publish_status" |
 
 ## Verdict
 
-Open.
+Suggested by Claude Code: **go**. By the go rule, every step is YES and put back is YES. The verdict is Jim's.
 
 ## Consequences / open questions
 
-- The README's "What's new" and the tools' own texts say "not yet tried in Lightroom" until this check has run.
+- `lr_get_publish_status` was tried only in a catalog without publish services: collections, photos and their status are [unverified].
+- The two refusals added after the review were tested without Lightroom only: an edit that lands between the engine's check and the write, and an approval in another catalog [handle: `plugin\spec\DevelopTools_spec.lua`, `engine\tests\develop-review.test.ts`]. In the run, the changed photo was skipped by the engine's own check, before the plugin's.
+- An approved batch takes about 8 s a photo, so a call does about four and hands back the rest with a new proposal id [inference: `CALL_BUDGET_MS` 30 s, `engine\src\library\files.ts:42`].
+- The dust, horizon and walls were drawn. How often real photos are taken for dust, and whether 5 seconds and 10 bits suit real bursts, only use on real photos tells.
+- The README and the tools' own texts no longer say "not yet tried in Lightroom", but for published photos.

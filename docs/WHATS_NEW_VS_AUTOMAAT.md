@@ -14,9 +14,9 @@ In this repository, not in a release yet: nineteen new tools. 102 of the origina
 | Collections | Renamed, moved, a smart collection's rules read and replaced, a collection set deleted | `docs/reports/phase11/LIBRARY-309.md` |
 | Metadata | Metadata presets, usage terms, copyright and website links, keyword synonyms | same report |
 | Library | Photos rotated, Smart Previews built and removed, up to 100 file names looked up at once, the open catalog named | same report |
-| Culling | Near-identical frames grouped with a suggested keeper, keepers marked on a contact sheet of up to 20; dust, a tilted horizon and leaning walls marked on a preview | not yet tried in Lightroom `[unverified]` |
-| Compare and review | Up to four versions of a photo beside a reference JPEG on temporary copies; a batch's changes shown first and written once after a yes | not yet tried in Lightroom `[unverified]` |
-| Delivery | Export presets read as settings Claude can export with; what is published and what changed since; a client's JPEG names matched to the raw files | not yet tried in Lightroom `[unverified]` |
+| Culling | Near-identical frames grouped with a suggested keeper, keepers marked on a contact sheet of up to 20; dust, a tilted horizon and leaning walls marked on a preview | `docs/reports/phase11/REVIEW-309.md` |
+| Compare and review | Up to four versions of a photo beside a reference JPEG on temporary copies; a batch's changes shown first and written once after a yes | same report |
+| Delivery | Export presets read as settings Claude can export with; what is published and what changed since; a client's JPEG names matched to the raw files | same report; published collections and their photos `[unverified]` |
 
 LrC-AVG's own additions to these tools: a snapshot before each Develop change, a read-back after it, and the photo put back when Lightroom did not store what was asked.
 
@@ -121,7 +121,7 @@ Each session writes a log of what was changed and why, and each accepted session
 | Lens Blur, Remove spots, global Point Color | `lr_set_lens_blur`, `lr_spots`, `lr_edit_point_colors` (`docs/reports/phase11/DEVELOP-309.md`, Lightroom 16.1) |
 | Guided Upright | `lr_set_upright_guides`, one photo at a time (same report) |
 | Smart Previews, metadata presets, renaming and moving collections | `lr_smart_previews`, `lr_apply_metadata_preset`, `lr_edit_collection` (`docs/reports/phase11/LIBRARY-309.md`, Lightroom 16.1) |
-| Duplicate groups, a culling board, suggested corrections | `lr_find_duplicates`, `lr_get_contact_sheet`, `lr_suggest_corrections` (not yet tried in Lightroom) |
+| Duplicate groups, a culling board, suggested corrections | `lr_find_duplicates`, `lr_get_contact_sheet`, `lr_suggest_corrections` |
 | Export presets, publish status, catalog audit | Planned (issue #309) |
 | Local AI keyword suggestions and visual search (needs Python) | Not planned |
 

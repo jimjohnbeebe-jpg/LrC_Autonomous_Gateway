@@ -30,7 +30,7 @@ export const CULLING_DEFS: ToolDef[] = [
       "knows nothing of eyes, faces or expression. Show each group with lr_get_contact_sheet (`keepers` marks the suggestions) and let the user decide before you flag anything. " +
       "Virtual copies of a photo group with it (`copy_name`). `ungrouped` have no near-identical photo; `failed` could not be compared, for example with no capture time. " +
       "Uses Lightroom's cached previews, or the exact export where there is none. After about 30 seconds it stops: `complete` is then false, no keeper is suggested, and `next` says to call " +
-      "again with ALL the uuids, which goes on where it stopped. Not while a session is open. Changes nothing. Not yet tried in Lightroom.",
+      "again with ALL the uuids, which goes on where it stopped. Not while a session is open. Changes nothing.",
     schema: duplicatesArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (tools, args) => tools.call((ctx, a: z.infer<typeof duplicatesArgs>) => findDuplicates(ctx, a), args as z.infer<typeof duplicatesArgs>),
@@ -44,7 +44,7 @@ export const CULLING_DEFS: ToolDef[] = [
       "ask the user before you act on one. `dust`: dark spots on smooth areas, at most 12, `radius` in shares of the long edge; Lightroom gives plug-ins no way to remove dust, so the user does it by hand with " +
       "the Remove tool. `horizon`: `degrees` it falls to the right, and `lr_crop`, the box and angle that level it and keep the photo's crop, to pass to lr_crop as they are in a session. " +
       "`verticals`: `lr_set_upright_guides`, the guides to pass to that tool as they are. Use one of the two, then call this again: each changes the other. `not_usable` in place of either says why " +
-      "it cannot be passed on; null: none found. Not while a session is open. Changes nothing. Not yet tried in Lightroom.",
+      "it cannot be passed on; null: none found. Not while a session is open. Changes nothing.",
     schema: correctionsArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (tools, args) => tools.call(suggestCorrections, args as z.infer<typeof correctionsArgs>),

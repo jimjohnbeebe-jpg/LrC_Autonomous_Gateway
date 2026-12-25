@@ -254,7 +254,7 @@ end
 -- before the photo is looked up: a copied catalog has the same photo uuids. A setting to be written whose value is no
 -- longer the expected one (nil: the photo had none) is answered changed_since and nothing is written. Compared inside the
 -- write gate, so no edit fits between the check and the write; the gate "Provides read/write access to the catalog
--- database" [handle: LrCatalog.html withWriteAccessDo]. Reading the settings in it is [unverified] in Lightroom. A command
+-- database" [handle: LrCatalog.html withWriteAccessDo]. Reading the settings in it works [handle: docs\reports\phase11\REVIEW-309.md run 1, "dry run, then what was approved"]. A command
 -- of its own, so that a plugin without the checks refuses it.
 function DevelopTools.setApproved(payload)
     if type(payload.settings) ~= "table" or next(payload.settings) == nil then return fail("bad_request", "settings must be a non-empty object") end

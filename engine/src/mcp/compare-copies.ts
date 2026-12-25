@@ -7,7 +7,7 @@
 // A photo that is neither is never removed, only named. removeAll() never throws: a copy it could not see gone is in
 // `left_behind` with its uuid (null when only its name is known), its name, and what to do.
 // The search by copy name (findPhotos "copyname", "all" [handle: D:\Developer\LightRoom Classic Dev Kit\API Reference\
-// modules\LrCatalog.html findPhotos]) and copy names read in a batch of a just-made copy are [unverified] in Lightroom; the
+// modules\LrCatalog.html findPhotos]) and copy names read in a batch of a just-made copy worked in Lightroom [handle: docs\reports\phase11\REVIEW-309.md run 1]; the
 // file name is asked for as well, which found photos on LrC 16.1 [handle: docs\reports\phase11\LIBRARY-309.md].
 
 import { setTimeout as sleep } from "node:timers/promises";

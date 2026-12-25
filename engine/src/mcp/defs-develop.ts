@@ -215,7 +215,7 @@ export const DEVELOP_DEFS: ToolDef[] = [
       "same `settings` on all `uuids`, or `items` with each photo's own. For many photos call it first with dry_run: true: it writes nothing and returns each photo's " +
       "`changes` (before and after), the `unchanged` and the `refused` photos and a `proposal_id`. Show the user, and once they agree call again with only " +
       "proposal_id and confirm: true: it writes exactly that, once, within 30 minutes; a photo whose settings changed meanwhile is skipped (status " +
-      "changed_since), and in another catalog nothing is written (WRONG_CATALOG). items, dry_run and proposal_id are not yet tried in Lightroom. " +
+      "changed_since), and in another catalog nothing is written (WRONG_CATALOG). " +
       "Only keys Lightroom reports for the photo's kind (raw or rendered) are taken, case-sensitive. A key the canonical names cover is checked as lr_step " +
       "checks it (type and range; Temperature/Tint also set white balance Custom; a point curve on an HDR photo goes to its HDR key). Other number and " +
       "true/false keys are written as given and listed in `unranged`: no range is known, so Lightroom decides. Text and table keys (profile, " +

@@ -47,6 +47,7 @@ local Snapshots = require 'Snapshots'
 local Spots = require 'Spots'
 local Transfer = require 'Transfer'
 local Upright = require 'Upright'
+local Writes = require 'Writes'
 
 local Dispatch = {}
 
@@ -128,6 +129,7 @@ function Dispatch.handlers(hello)
         get_catalog_info = CatalogInfo.get,
         get_publish_status = Publish.status,
         audit_photos = Audit.photos,
+        write_status = Writes.status,
     }
     return HANDLERS
 end
@@ -169,7 +171,9 @@ function Dispatch.handleLine(S, handlers, respond, line)
     if msg.name ~= "ping" then Log.info("bridge: " .. msg.name .. " " .. msg.id) end
     local payload = type(msg.payload) == "table" and msg.payload or {}
     -- LrTasks.pcall, not xpcall [upstream claim: PluginInfoProvider.lua:272-275].
+    if msg.keep then Writes.begin(msg.id, msg.name) end
     local okRun, result, handlerErr = LrTasks.pcall(handler, payload)
+    if msg.keep then Writes.finish(msg.id, okRun, result, handlerErr) end
     if not okRun then
         S.failed = S.failed + 1
         Log.error("bridge: " .. msg.name .. " raised: " .. tostring(result))

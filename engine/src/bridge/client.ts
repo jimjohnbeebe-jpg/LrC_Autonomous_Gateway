@@ -38,7 +38,7 @@ import {
   type LoadWatch,
 } from "./protocol.js";
 import type { HelloResult } from "./protocol-results.js";
-import { BridgeError, type BridgeClientOptions, type BridgeState, type BridgeStats } from "./types.js";
+import { BridgeError, type BridgeClientOptions, type BridgeState, type BridgeStats, type CommandObserver } from "./types.js";
 
 export { BridgeError, type BridgeClientOptions, type BridgeState, type BridgeStats };
 
@@ -71,6 +71,7 @@ export class BridgeClient {
   private readonly readToken: () => string | null;
   private readonly readPorts: (token: string) => BridgePorts | null;
   private readonly givenPorts: { command: number | undefined; event: number | undefined };
+  observe: CommandObserver | null = null;
   private token: string | null = null;
   private state: BridgeState = "stopped";
   private attempt = 0;
@@ -175,8 +176,9 @@ export class BridgeClient {
     const socket = this.commandSocket;
     if (!socket) throw new BridgeError("not_connected", "no command socket", true, name);
     const id = randomUUID();
-    const line = JSON.stringify({ id, type: "cmd", name, ts: new Date().toISOString(), token: this.token, payload }) + "\n";
-    const raw = await new Promise<unknown>((resolve, reject) => {
+    const settled = waitOutPause ? this.observe?.(id, name, payload) : undefined;
+    const line = JSON.stringify({ id, type: "cmd", name, ts: new Date().toISOString(), token: this.token, ...(settled ? { keep: true } : {}), payload }) + "\n";
+    const answer = new Promise<unknown>((resolve, reject) => {
       let waited = false;
       const expire = (): void => {
         if (waitOutPause && this.pluginPaused()) {
@@ -203,6 +205,8 @@ export class BridgeClient {
         reject(new BridgeError("disconnected", `${name}: write failed: ${err.message}`, true, name));
       });
     });
+    if (settled) answer.then((r) => settled(r), (err: BridgeError) => settled(undefined, err));
+    const raw = await answer;
     const parsed = COMMANDS[name].safeParse(raw);
     if (!parsed.success) {
       throw new BridgeError("bad_response", `${name}: unexpected result: ${parsed.error.message}`, false, name);

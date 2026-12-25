@@ -54,6 +54,8 @@ export type CatalogPayloads = {
   get_publish_status: { service_id?: number; collection_id?: number; offset: number; limit: number };
   /** Issue #309 group 4 (Audit.lua): limit 1-1000, seconds 1-20; `watch` (params\mask-ops.ts aiWatch) with ai_masks. */
   audit_photos: { offset: number; limit: number; seconds: number; reads: AuditRead[]; watch?: Record<string, unknown> };
+  /** Issue #309 group 4 (Writes.lua): what became of these commands, sent with `keep` (client.ts); at most 200 ids. */
+  write_status: { ids: string[] };
 };
 
 /** The facts audit_photos can read; rights gives copyright and usage_terms, ai_masks ai_pending and ai_failed. */
@@ -171,5 +173,7 @@ export const CATALOG_RESULTS = {
       .array(z.object({ uuid: z.string().optional(), filename: z.string().optional(), status: z.enum(["never_published", "edited", "unchanged", "unavailable"]), publish_count: z.number().optional() }))
       .optional(),
   }),
+  /** Only the commands the plugin still remembers: it forgets them when Lightroom restarts. */
+  write_status: z.object({ commands: z.array(z.object({ id: z.string(), name: z.string(), state: z.enum(["running", "answered", "failed"]), code: z.string().optional(), write_error: z.string().optional(), refused: z.string().optional(), status: z.string().optional() })) }),
   audit_photos: z.object({ catalog_path: z.string(), count: z.number(), photos: z.array(auditPhoto) }),
 } as const;

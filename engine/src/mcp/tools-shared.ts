@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 import { pluginVersionAtLeast, type BridgeClient } from "../bridge/index.js";
 import { Deck, DeckMenu, HudEvents, HudFanOut, HudLauncher, HudPublisher, type DeckDeps } from "../hud/index.js";
 import type { IntentLibrary } from "../intents/index.js";
-import type { ToolLog } from "../log/index.js";
+import type { ToolLog, WriteJournal } from "../log/index.js";
 import type { Metrics, Region } from "../metrics/index.js";
 import type { ParamMap, PresetFormat, SdkSettings } from "../params/index.js";
 import type { PreviewRequest, PreviewService, RenderedPreview } from "../preview/index.js";
@@ -17,6 +17,7 @@ import type { KnownLogFolders, PageSettings } from "../settings/index.js";
 import { callLogFields } from "./call-context.js";
 import { collectionPhotos } from "./collection-find.js";
 import { ToolError, toToolError } from "./errors.js";
+import { observeCommand, recordWrites } from "./write-record.js";
 
 /**
  * Preview long edge and JPEG quality outside a session: PRD section 6.2 defaults and range. A session
@@ -77,6 +78,8 @@ export type ToolsDeps = {
   /** Resolves when the bridge is connected (bridge-gate.ts), or throws; `waitMs` shortens the wait. */
   ensureBridge: (waitMs?: number) => Promise<void>;
   log?: ToolLog;
+  /** Where the writes of a batch are put down for lr_get_write_status; not at all without it. */
+  journal?: WriteJournal;
   /** History names are "<prefix> set <n>"; they must start with "AVG " (PRD FR-4.4, C-7). */
   historyPrefix?: string;
   /** Called when a tool call begins and ends (the gate's idle release, bridge-gate.ts). */
@@ -126,7 +129,7 @@ export type LastWrite = { uuid: string; before: SdkSettings; after: SdkSettings;
  * call drops it, so the undo never names a photo a later write changed or removed (Greptile, PR #251); a read not
  * listed only makes the next undo the plain one.
  */
-const KEEPS_LAST_WRITE = new Set(["lr_undo_last_step", "lr_get_preview", "lr_get_metadata", "lr_get_metrics", "lr_get_selected_photos", "lr_get_active_photo_context", "lr_list_snapshots", "lr_get_photo_stats", "lr_get_contact_sheet", "lr_find_duplicates", "lr_suggest_corrections", "lr_audit_catalog", "lr_summarize_develop_settings", "lr_help"]);
+const KEEPS_LAST_WRITE = new Set(["lr_undo_last_step", "lr_get_preview", "lr_get_metadata", "lr_get_metrics", "lr_get_selected_photos", "lr_get_active_photo_context", "lr_list_snapshots", "lr_get_photo_stats", "lr_get_contact_sheet", "lr_find_duplicates", "lr_suggest_corrections", "lr_audit_catalog", "lr_get_write_status", "lr_summarize_develop_settings", "lr_help"]);
 
 export const ms = (since: number): number => Math.round((performance.now() - since) * 10) / 10;
 
@@ -134,6 +137,7 @@ export function createContext(deps: ToolsDeps): ToolContext {
   const historyPrefix = deps.historyPrefix ?? `AVG ${randomUUID().slice(0, 4)}`;
   if (!historyPrefix.startsWith("AVG ")) throw new Error(`history prefix must start with "AVG ": ${historyPrefix}`);
   const ctx: ToolContext = { deps, historyPrefix, now: deps.now ?? (() => new Date()), sessions: null, writes: 0, last: null, hud: null, deck: null, lastWrite: null };
+  if (deps.journal) deps.client.observe = observeCommand;
   const settings = deps.settings;
   const withSessions = deps.intents !== undefined && deps.sessionLogDir !== undefined;
   const hud = withSessions && deps.hud !== false ? new HudPublisher(deps.client, { record: (r) => logHud(ctx, "hud_update", r) }) : null;
@@ -320,7 +324,7 @@ export async function run(
   if (!KEEPS_LAST_WRITE.has(tool)) ctx.lastWrite = null;
   if (usesBridge) ctx.deps.onCallStart?.();
   try {
-    const out = await fn();
+    const out = await recordWrites(ctx.deps.journal, tool, args, ctx.now, fn);
     ctx.deps.log?.append({ ts, tool, ok: true, duration_ms: ms(started), args, ...callLogFields(), ...out.log });
     return out;
   } catch (err) {

@@ -127,6 +127,7 @@ Rewritten, not copied; same MIT licence and copyright as below.
 | Upstream file | What was taken | Files here |
 |---|---|---|
 | `HandlerAudit.lua` at `c1cda03` | The eight checks; paging with a kept scan and a time limit; saying which checks could not run | `src/library/audit.ts`, `src/mcp/tools-audit.ts`; plugin `Audit.lua` |
+| `OperationStatus.lua` at `c1cda03` | Remembering in the plugin how the last writes went, never forgetting a running one | plugin `Writes.lua` |
 
 ### Issue #297, from an upstream PR after the snapshot
 

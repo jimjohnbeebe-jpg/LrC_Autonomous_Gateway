@@ -66,7 +66,12 @@ export const DEVELOP_RESULTS = {
   }),
   // Issue #309 (Upright.lua). wrote: the photo may have changed; computed: Lightroom gave a fresh Guided matrix; attempts: how often Guided was chosen.
   set_upright_guides: z.object({ ...developAnswer, status: z.enum(["set", "skipped", "failed"]), wrote: z.boolean().default(false), computed: z.boolean().default(false), attempts: z.number().optional() }),
+  // Issue #324 (DevelopSession.lua). selection_restored: absent when no command moved the view.
+  hold_view: z.object({ held: z.boolean() }),
+  release_view: z.preprocess((v) => (Array.isArray(v) && v.length === 0 ? {} : v), z.object({ selection_restored: z.boolean().optional() })), // Lua sends an empty table as []
   remove_photos: z.object({
+    /** Absent when the selection was left on the photos on purpose, and from a plugin before issue #324. */
+    selection_restored: z.boolean().optional(),
     status: z.enum(["removed", "failed"]),
     reason: z.string().optional(),
     /** Where the photos were selected (issue #286); a plugin before that does not say. */

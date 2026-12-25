@@ -4,7 +4,7 @@
 local helper = require 'spec_helper'
 
 describe("a photo's own folder as the source", function()
-    local lr, DevelopSession, Folders, Remove
+    local lr, Catalog, DevelopSession, Folders, Remove
 
     local function photo(id, folder)
         return { localIdentifier = id, uuid = "U" .. id, path = folder .. "/" .. id .. ".NEF", folder = folder }
@@ -64,11 +64,11 @@ describe("a photo's own folder as the source", function()
         import("LrApplication").activeCatalog = function() return lr.catalog end
         lr.log = helper.log()
         Folders = helper.load('Folders', { Log = lr.log })
-        local Photos = { describe = function() return {} end, find = function(_, uuid)
+        local Photos = { describe = function() return {} end, describePage = function(_, page) return page end, find = function(_, uuid)
             for _, p in ipairs(lr.photos) do if p.uuid == uuid then return p, { uuid = uuid } end end
             return nil, { code = "unknown_photo" }
         end }
-        helper.load('Catalog', { Log = lr.log, Photos = Photos, Develop = { toDevelop = function() lr.module = "develop" end } })
+        Catalog = helper.load('Catalog', { Log = lr.log, Photos = Photos, Develop = { toDevelop = function() lr.module = "develop" end } })
         DevelopSession = helper.load('DevelopSession')
         Remove = helper.load('Remove')
     end)
@@ -126,6 +126,137 @@ describe("a photo's own folder as the source", function()
         folder("C:/a"); lr.hidden = true
         assert.are.equal("ran", open(photo(1, "C:/a")).status)
         assert.are.same({ "C:/a", "ALL", "C:/start" }, lr.switches)
+    end)
+
+    -- Issue #324: Lightroom stops running the plug-in for 7-18 s, and drops a selection made just before or just after.
+    -- `lr.stalls[source]`: that long in the first sleep after a switch to `source` ("now": the next sleep).
+    describe("when Lightroom stalls", function()
+        local mine, other
+
+        before_each(function()
+            mine, other = photo(1, "C:/start"), photo(99, "C:/start")
+            lr.selected, lr.stalls, lr.drop = { mine }, {}, 0
+            import("LrTasks").sleep = function(s)
+                lr.now = lr.now + s
+                local key = lr.stalls.now and "now" or lr.switches[#lr.switches]
+                if key and lr.stalls[key] then
+                    lr.now, lr.stalls[key] = lr.now + lr.stalls[key], nil
+                    lr.selected, lr.drop = { other }, 1
+                end
+            end
+            local select = lr.catalog.setSelectedPhotos
+            lr.catalog.setSelectedPhotos = function(...)
+                if lr.drop > 0 then lr.drop = lr.drop - 1; return end
+                return select(...)
+            end
+            folder("C:/a")
+        end)
+
+        for _, seconds in ipairs({ 6.7, 14, 18.2 }) do
+            it("puts the selection back after a stall of " .. seconds .. " s", function()
+                lr.stalls["C:/start"] = seconds
+                assert.are.equal("ran", open(photo(2, "C:/a")).status)
+                assert.are.same({ mine }, lr.selected)
+                assert.are.same({ "C:/a", "C:/start" }, lr.switches)
+                assert.are.same({}, lr.log.lines)
+            end)
+        end
+
+        it("does not switch the source when the photo is in the current one", function()
+            lr.drop, lr.stalls.now = 1, 14
+            assert.are.equal("ran", open(photo(2, "C:/start")).status)
+            assert.are.same({}, lr.switches)
+            assert.are.same({ mine }, lr.selected)
+        end)
+
+        -- hold_view and release_view: one capture and one put-back around the photos of a batch.
+        local function hold(id)
+            import("LrTasks").startAsyncTask = function(f) lr.watch = coroutine.create(f) end
+            return DevelopSession.holdView({ hold_id = id })
+        end
+        local function captures()
+            local n, was = 0, DevelopSession.captureView
+            DevelopSession.captureView = function(...) n = n + 1; return was(...) end
+            return function() return n end
+        end
+
+        it("a held view is captured once and put back once, for three photos", function()
+            local count = captures()
+            hold("b1")
+            for i = 2, 4 do
+                local r = open(photo(i, "C:/a"))
+                assert.are.equal("ran", r.status)
+                assert.is_nil(r.selection_restored)
+            end
+            assert.are.same({ "C:/a" }, lr.switches)
+            assert.are.equal(1, count())
+            assert.are.equal(mine, Catalog.getSelection({}).photos[1]) -- the user's, while Lightroom is on photo 4
+            assert.are.same({ selection_restored = true }, DevelopSession.releaseView({ hold_id = "b1" }))
+            assert.are.same({ "C:/a", "C:/start" }, lr.switches)
+            assert.are.same({ mine }, lr.selected)
+            assert.are.equal("library", lr.module)
+            local r, err = DevelopSession.releaseView({ hold_id = "b1" })
+            assert.is_nil(r)
+            assert.are.equal("unknown_hold", err.code)
+        end)
+
+        it("a held view nothing was moved from is left as the user has it by then", function()
+            hold("b1")
+            lr.selected = { other }
+            assert.are.same({}, DevelopSession.releaseView({ hold_id = "b1" }))
+            assert.are.same({ other }, lr.selected)
+        end)
+
+        it("says when the selection did not hold, within its cap, and tries for the same view next time", function()
+            local select = lr.catalog.setSelectedPhotos
+            lr.catalog.setSelectedPhotos = function(self, p, list) if p ~= mine then select(self, p, list) end end
+            hold("b1")
+            open(photo(2, "C:/a"))
+            lr.selected = { other }
+            local t0 = lr.now
+            assert.are.same({ selection_restored = false }, DevelopSession.releaseView({ hold_id = "b1" }))
+            assert.is_true(lr.now - t0 < 50)
+            assert.truthy(lr.log.lines[1]:find("did not hold (wanted photo 1, active photo", 1, true))
+            lr.catalog.setSelectedPhotos = select
+            local count = captures()
+            assert.is_true(open(photo(3, "C:/a")).selection_restored)
+            assert.are.same({ mine }, lr.selected)
+            assert.are.equal(0, count())
+        end)
+
+        it("after a failed put-back a photo the user selects is theirs", function()
+            local select = lr.catalog.setSelectedPhotos
+            lr.catalog.setSelectedPhotos = function(self, p, list) if p ~= mine then select(self, p, list) end end
+            assert.is_false(open(photo(2, "C:/a")).selection_restored)
+            lr.catalog.setSelectedPhotos, lr.selected = select, { photo(5, "C:/start") }
+            assert.is_true(open(photo(3, "C:/a")).selection_restored)
+            assert.are.equal(5, lr.selected[1].localIdentifier)
+        end)
+
+        it("stalls without end stop at the cap", function()
+            import("LrTasks").sleep = function() lr.now = lr.now + 10 end
+            lr.selected, lr.catalog.setSelectedPhotos = { other }, function() end
+            local t0 = lr.now
+            assert.are.equal("skipped", open(photo(2, "C:/a")).status)
+            assert.is_true(lr.now - t0 <= 120)
+        end)
+
+        it("a view the engine never releases is put back after 120 s idle, not before", function()
+            hold("b1")
+            local tick = import("LrTasks").sleep
+            import("LrTasks").sleep = function(s) if coroutine.running() then coroutine.yield() else tick(s) end end
+            open(photo(2, "C:/a"))
+            coroutine.resume(lr.watch)
+            lr.now = lr.now + 119
+            coroutine.resume(lr.watch)
+            assert.are.same({ "C:/a" }, lr.switches)
+            lr.now = lr.now + 2
+            import("LrTasks").sleep = tick
+            coroutine.resume(lr.watch)
+            assert.are.same({ "C:/a", "C:/start" }, lr.switches)
+            assert.are.same({ mine }, lr.selected)
+            assert.are.equal("dead", coroutine.status(lr.watch))
+        end)
     end)
 
     it("select_photo stops at the source shown; with in_develop it opens the photo from its own folder and leaves it there", function()

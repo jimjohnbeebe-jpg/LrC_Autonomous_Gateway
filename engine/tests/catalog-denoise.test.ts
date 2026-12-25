@@ -74,7 +74,7 @@ describe("lr_apply_denoise", () => {
     });
     const quiet = new Tools({ client, map, previews: new PreviewService(client, { previewDir: path.join(tmp, "previews") }), intents: new IntentLibrary({ map, userDir }), sessionLogDir: logDir, engineVersion: "test", ensureBridge: () => client.waitConnected(2000).then(() => undefined), allowQuiet: () => events.push("quiet") });
     await quiet.applyDenoise({ uuids: ["A", "GONE"], amount: 30 });
-    expect(events).toEqual(["quiet", "cmd A", "quiet", "quiet", "cmd GONE", "quiet"]);
+    expect(events).toEqual(["quiet", "quiet", "cmd A", "quiet", "quiet", "cmd GONE", "quiet"]) // the first is for holding the view (mcp\\held-view.ts);
   });
 
   it("stops starting photos when the budget is spent and says how to go on", async () => {

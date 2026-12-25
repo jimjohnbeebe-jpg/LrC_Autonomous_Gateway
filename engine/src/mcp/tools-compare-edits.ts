@@ -18,6 +18,7 @@ import { callCancelled } from "./call-context.js";
 import { COPY_TIMING, TempCopies, type CopyTiming } from "./compare-copies.js";
 import { ToolError, featureUnavailable, originalMissing, toToolError } from "./errors.js";
 import { IMAGE_MAX_EDGE } from "./image-cap.js";
+import { selectionFields } from "./held-view.js";
 import { DECISIONS_PLUGIN, leftOpenOn, leftOpenReason, passthrough, settingChanges, type SetDevelopSettingsArgs } from "./tools-develop.js";
 import type { Budget } from "./tools-files.js";
 import { PREVIEW_QUALITY, needPlugin, run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
@@ -131,8 +132,7 @@ async function compare(ctx: ToolContext, args: CompareArgs, reference: Reference
     uuid: args.uuid,
     ...(cleaned.left_behind.length > 0 ? { left_behind: cleaned.left_behind } : {}),
     copies_removed: cleaned.removed,
-    selection_restored: restored,
-    ...(restored === true ? {} : { selection_note: restored === false ? "The photos selected in Lightroom are not the ones from before the call: tell the user." : "The selection could not be read, so whether it is as before is not known." }),
+    ...selectionFields(restored),
     ...(sheet ? { image: { width: sheet.width, height: sheet.height, cells: cells.length } } : { note }),
     now: { cell: 1, ...measured(now.metrics) },
     variants,

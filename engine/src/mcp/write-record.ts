@@ -14,7 +14,7 @@ const READS: ReadonlySet<CommandName> = new Set<CommandName>([
   "hello", "ping", "get_context", "get_settings", "export_preview", "thumbnail_preview", "select_photo", "get_selection", "search_photos", "list_collections",
   "list_keywords", "get_prefs", "hud_update", "hud_deck", "probe_write_gate", "list_metadata_presets", "get_metadata", "list_snapshots", "list_spots", "get_develop_range",
   "list_presets", "get_preset", "get_collection", "list_folders", "keyword_synonyms", "keyword_subtree", "get_plugin_metadata", "get_catalog_info", "get_publish_status",
-  "audit_photos", "write_status",
+  "audit_photos", "write_status", "hold_view", "release_view",
 ]);
 
 const store = new AsyncLocalStorage<JournalWriter>();

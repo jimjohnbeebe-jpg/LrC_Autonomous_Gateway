@@ -98,7 +98,7 @@ const guidesArgs = z.object({
     .describe(`${UPRIGHT_LIMITS.min}-${UPRIGHT_LIMITS.max} lines, each from (x1, y1) to (x2, y2) in ${FRAME}, along an edge that should be exactly vertical or horizontal; long lines, far apart, work best`),
 });
 export const PER_PHOTO =
-  "Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after each. " +
+  "Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after the last one, and `selection_restored` false means they were not: tell the user. " +
   "Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is " +
   "older than this engine reads), with the `snapshot` taken just before, which puts it back; `undo` says how. Not while a session is open, and a " +
   "photo a stopped session left open is refused.";

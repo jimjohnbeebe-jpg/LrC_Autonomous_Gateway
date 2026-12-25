@@ -11,6 +11,7 @@ import {
   lensBlurWrites, pointColorsTook, spotOpacity, spotsOf, spotsTook, storedSpots, unstamped, type LensBlurRequest, type PointColorsOp, type SdkSettings,
 } from "../params/index.js";
 import { ToolError, toToolError } from "./errors.js";
+import { withHeldView } from "./held-view.js";
 import type { Budget } from "./tools-files.js";
 import { developTool, realBudget, timeout, type Answer, type Changes } from "./tools-develop.js";
 import { run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
@@ -109,10 +110,10 @@ export function spots(ctx: ToolContext, args: SpotsArgs): Promise<ToolOutput> {
     return run(ctx, "lr_spots", args, async () => {
       const sessions = sessionTools(ctx);
       await ctx.deps.ensureBridge();
-      return sessions.whenIdle("lr_spots", async () => {
+      return sessions.whenIdle("lr_spots", () => withHeldView(ctx, async () => {
         const r = await ctx.deps.client.request("list_spots", { photo_uuid: uuid }, timeout);
         return { json: { uuid: r.uuid, count: r.spots.length, spots: spotsOf(r.spots) }, log: { count: r.spots.length } };
-      });
+      }));
     });
   }
   return developTool(ctx, "lr_spots", args, [uuid], action === "delete" ? "pre-spot-delete" : "pre-spot-opacity", realBudget(), async (_uuid, before, name) => {

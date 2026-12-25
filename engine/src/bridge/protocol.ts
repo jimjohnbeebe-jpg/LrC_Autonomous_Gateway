@@ -108,6 +108,9 @@ export type CommandPayloads = {
   select_photo: { uuid: string; expect?: PhotoExpect; in_develop?: true };
   /** max: how many photos to describe, 1-500 (the plugin's default 100). Refused with no_target_photo when none is selected. */
   get_selection: { max?: number };
+  /** Issue #324 (DevelopSession.lua): from hold_view on, the commands that move the view keep the one the first of them found; release_view puts it back, once. */
+  hold_view: { hold_id: string };
+  release_view: { hold_id: string };
   /** The criteria intersected; with `collection_id`, only that collection's photos; with `folder` (plugin 0.22.0, a full path), only that folder's. limit 1-500. */
   search_photos: { criteria: Array<SearchCriterion | CriteriaUnion>; collection_id?: number; folder?: string; include_subfolders?: boolean; offset: number; limit: number };
   list_collections: Record<string, never>;

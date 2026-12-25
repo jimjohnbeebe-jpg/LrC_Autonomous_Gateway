@@ -7,7 +7,8 @@
 --   2. switches to Develop (Develop.toDevelop; not when `develop` is false) and selects the photo alone, through
 --      its own folder, then All Photographs, when it is outside the current source;
 --   3. runs `fn(owns)` and returns its result table;
---   4. puts back the module, the sources and the selection, whatever happened.
+--   4. puts back the module, the sources and the selection, whatever happened, and says so in selection_restored.
+-- hold_view and release_view (issue #324) put one capture and one put-back around several commands: see holdView.
 -- A switch or a selection that fails answers { status = "failed" | "skipped", reason } without running `fn`.
 -- getActiveSources and setActiveSources are [upstream claim] and [unverified] here until Jim's `npm run denoise:check`
 -- (Denoise.lua header); the module switch is LR_SDK_NOTES "Recorded in Phase 9" (Denoise ran through it).
@@ -30,12 +31,31 @@ local DevelopSession = {}
 -- Upstream's waits [upstream claim: DevelopSession.lua SELECT_TIMEOUT_SECONDS, QUICK_SELECT_SECONDS (4a32e33),
 -- POLL_SECONDS]: 3 s in the current source, then 10 s in each source switched to.
 local SELECT_SECONDS, QUICK_SECONDS, POLL_SECONDS = 10, 3, 0.1
--- The put-back of a selection after a source switch: again each second until it held 0.5 s, 5 s at most [inference: the figures].
+-- The put-back of a selection: again each second until it held 0.5 s, 5 s at most [inference: the figures].
 local HOLD_SECONDS, AGAIN_SECONDS, RESTORE_SECONDS = 0.5, 1, 5
+-- Lightroom may not run the plug-in for 6.7-18.2 s after a switch [handle: issue #324, bridge.log "stall-diag" lines],
+-- 21.9 s on a large catalog [handle: Remove.lua selectExactly]. A gap over STALL_SECONDS between two looks at the clock
+-- counts as such a stall, and the time allowed starts again after it. The caps bound the whole wait by the clock:
+-- STALL_ALLOWANCE over the time asked for, the selection of one photo, the put-back [inference: the figures].
+local STALL_SECONDS, STALL_ALLOWANCE, SELECT_CAP, RESTORE_CAP = 2, 25, 50, 45
+-- A held view no command used for this long is put back without the engine, which may have stopped [inference: the figure].
+local HOLD_IDLE_SECONDS = 120
 
-function DevelopSession.waitFor(done, seconds)
+-- A function that answers true while time is left: `seconds`, counted again after each stall, `cap` in all.
+local function timer(seconds, cap)
     local t0 = LrDate.currentTime()
-    while LrDate.currentTime() - t0 < seconds do
+    local from, last = t0, t0
+    return function()
+        local t = LrDate.currentTime()
+        if t - last > STALL_SECONDS then from = t end
+        last = t
+        return t - from < seconds and t - t0 < cap
+    end
+end
+
+function DevelopSession.waitFor(done, seconds, cap)
+    local left = timer(seconds, cap or seconds + STALL_ALLOWANCE)
+    while left() do
         if done() then return true end
         LrTasks.sleep(POLL_SECONDS)
     end
@@ -49,8 +69,15 @@ function DevelopSession.captureView(catalog)
     return { module = LrApplicationView.getCurrentModuleName(), sources = okSources and sources or nil, active = active, selection = active and catalog:getTargetPhotos() or nil }
 end
 
+local function activeId(catalog)
+    local photo = catalog:getTargetPhoto()
+    return photo and photo.localIdentifier or nil
+end
+
+-- `active` nil: nothing is selected.
 local function isSelected(catalog, active, selection)
     local now = catalog:getTargetPhoto()
+    if not active then return now == nil end
     if not now or now.localIdentifier ~= active.localIdentifier then return false end
     local selected, want = catalog:getTargetPhotos() or {}, {}
     if #selected ~= #selection then return false end
@@ -59,34 +86,107 @@ local function isSelected(catalog, active, selection)
     return true
 end
 
--- After a source switch one selection does not always hold: after a removal in the photos' own folder the read-back
--- 0.7 s later was another photo [handle: docs\reports\phase11\DEVELOP-CATALOG-D123\run3\, LrC 16.1].
-local function selectAgain(catalog, active, selection, switchedSource)
-    local t0 = LrDate.currentTime()
-    repeat
-        LrTasks.pcall(function() catalog:setSelectedPhotos(active, selection) end)
-        if not switchedSource then return end
+-- One selection does not always hold: after a removal in the photos' own folder the read-back 0.7 s later was another
+-- photo [handle: docs\reports\phase11\DEVELOP-CATALOG-D123\run3\, LrC 16.1]. Returns whether it held; stops when the
+-- selection lock is lost (`owns`), as the selection is then another command's.
+local function selectAgain(catalog, active, selection, owns)
+    local t0, left = LrDate.currentTime(), timer(RESTORE_SECONDS, RESTORE_CAP)
+    while left() and (not owns or owns()) do
+        if active then
+            LrTasks.pcall(function() catalog:setSelectedPhotos(active, selection) end)
+        else
+            LrTasks.pcall(LrSelection.selectNone)
+        end
         local since
         local held = DevelopSession.waitFor(function()
             if not isSelected(catalog, active, selection) then since = nil; return false end
             since = since or LrDate.currentTime()
             return LrDate.currentTime() - since >= HOLD_SECONDS
-        end, AGAIN_SECONDS)
-        if held then return end
-    until LrDate.currentTime() - t0 >= RESTORE_SECONDS
-    Log.info("restore: the selection from before did not hold")
+        end, AGAIN_SECONDS, RESTORE_CAP - (LrDate.currentTime() - t0))
+        if held then return true end
+    end
+    Log.warn(string.format("restore: the selection from before did not hold (wanted photo %s, active photo %s)", tostring(active and active.localIdentifier), tostring(activeId(catalog))))
+    return false
 end
 
-function DevelopSession.restoreView(catalog, view, switchedSource)
+-- The selection last, so that what is checked is what the user is left with. Returns whether it held.
+function DevelopSession.restoreView(catalog, view, switchedSource, owns)
     if switchedSource and view.sources then LrTasks.pcall(function() catalog:setActiveSources(view.sources) end) end
-    if view.active then
-        selectAgain(catalog, view.active, view.selection or { view.active }, switchedSource)
-    else
-        LrTasks.pcall(LrSelection.selectNone)
-    end
     if view.module and view.module ~= LrApplicationView.getCurrentModuleName() then
         LrTasks.pcall(LrApplicationView.switchToModule, view.module)
     end
+    return selectAgain(catalog, view.active, view.selection or { view.active }, owns)
+end
+
+-- `kept`: the user's view while it is not put back: { view, switched, hold, left }. It stays after a put-back that failed, so
+-- the next command does not take the photo Lightroom ended on for the user's; `left` is that photo's id, and when
+-- another one is active by then the user has moved on, and the view is captured anew.
+-- `hold`: the engine's batch (holdView), whose commands share one capture and one put-back.
+local kept, hold
+
+-- The view to put back, captured now unless one is kept. Under the selection lock, before anything is moved.
+function DevelopSession.keepView(catalog)
+    local same = kept and ((hold and kept.hold == hold) or kept.left == activeId(catalog))
+    if not same then kept = { view = DevelopSession.captureView(catalog) } end
+    kept.hold = hold
+    return kept
+end
+
+function DevelopSession.dropView() kept = nil end
+
+-- The user's view while a batch has Lightroom elsewhere, else nil.
+Catalog.heldView = function() return hold and kept and kept.hold == hold and kept.view or nil end
+
+-- Puts the kept view back; returns whether the selection held.
+function DevelopSession.putBack(catalog, owns)
+    local mine = kept
+    local held = owns() and DevelopSession.restoreView(catalog, mine.view, mine.switched, owns)
+    if held then
+        if kept == mine then kept = nil end
+    else
+        mine.hold, mine.left = nil, activeId(catalog)
+    end
+    return held
+end
+
+-- Ends `mine`, unless that is done; `idle`: only when no command used it for HOLD_IDLE_SECONDS.
+local function release(mine, idle)
+    return Catalog.exclusive("release_view", function(owns)
+        if idle and LrDate.currentTime() - mine.touched <= HOLD_IDLE_SECONDS then return {} end
+        if hold == mine then
+            local moved = kept and kept.hold == mine
+            hold = nil
+            if moved then mine.restored = DevelopSession.putBack(LrApplication.activeCatalog(), owns) end
+        end
+        return { selection_restored = mine.restored }
+    end)
+end
+
+-- hold_view { hold_id }: from here on withPhoto keeps the view its first command found and puts nothing back, until
+-- release_view { hold_id } does it once and answers { selection_restored }, without the field when no command moved
+-- Lightroom. A photo the user selects in between is not kept. When the engine never releases it, a task does.
+function DevelopSession.holdView(payload)
+    if type(payload.hold_id) ~= "string" or payload.hold_id == "" then return nil, { code = "bad_request", message = "hold_id must be a non-empty string", recoverable = false } end
+    local mine = { id = payload.hold_id, touched = LrDate.currentTime() }
+    hold = mine
+    LrTasks.startAsyncTask(function()
+        while hold == mine do
+            LrTasks.sleep(1)
+            if hold == mine and (mine.ending or LrDate.currentTime() - mine.touched > HOLD_IDLE_SECONDS) then
+                Log.info("release_view: without the engine")
+                release(mine, not mine.ending)
+            end
+        end
+    end)
+    return { held = true }
+end
+
+function DevelopSession.releaseView(payload)
+    local mine = hold
+    if not mine or mine.id ~= payload.hold_id then return nil, { code = "unknown_hold", message = "no view is held under this hold_id", recoverable = false } end
+    local result, busy = release(mine)
+    mine.ending = true -- busy: the task above puts the view back once the lock is free
+    return result, busy
 end
 
 -- Select `photo` alone, again each second until it sticks (Lightroom drops a selection made while it is
@@ -94,8 +194,10 @@ end
 -- then in All Photographs, which loads slowly on a large catalog [handle: Remove.lua selectExactly, a 21.9 s stall].
 -- Returns ok, switchedSource.
 local function selectAlone(catalog, photo)
+    local t0 = LrDate.currentTime()
     local function tryFor(seconds)
-        return DevelopSession.waitFor(function() return Catalog.selectOnly(catalog, photo) end, seconds)
+        local cap = math.min(seconds + STALL_ALLOWANCE, SELECT_CAP - (LrDate.currentTime() - t0))
+        return DevelopSession.waitFor(function() return Catalog.selectOnly(catalog, photo) end, seconds, cap)
     end
     local function through(sources)
         return LrTasks.pcall(function() catalog:setActiveSources(sources) end) and tryFor(SELECT_SECONDS)
@@ -108,23 +210,30 @@ local function selectAlone(catalog, photo)
 end
 
 -- Steps 1-4 above. `name` names the lock holder; `develop` false keeps the module (a virtual copy needs no Develop).
--- Returns fn's result table, or nil plus the lock's busy error.
+-- Returns fn's result table, or nil plus the lock's busy error. selection_restored in the result: whether the selection from
+-- before held again; not there while the view is held, when release_view says it.
 function DevelopSession.withPhoto(name, catalog, photo, fn, develop)
     return Catalog.exclusive(name, function(owns)
-        local view = DevelopSession.captureView(catalog)
-        local switched = false
+        if hold then hold.touched = LrDate.currentTime() end
+        local view = DevelopSession.keepView(catalog)
         local ok, result = LrTasks.pcall(function()
             if develop ~= false then
                 local notDevelop = Develop.toDevelop()
                 if notDevelop then return { status = "failed", reason = notDevelop.message } end
             end
-            local selected
-            selected, switched = selectAlone(catalog, photo)
+            local selected, switched = selectAlone(catalog, photo)
+            view.switched = view.switched or switched
             if not selected then return { status = "skipped", reason = "Lightroom did not select the photo" .. (develop ~= false and " in Develop" or "") } end
             return fn(owns)
         end)
-        DevelopSession.restoreView(catalog, view, switched)
+        local restored
+        if hold and view.hold == hold then
+            hold.touched, view.left = LrDate.currentTime(), activeId(catalog)
+        else
+            restored = DevelopSession.putBack(catalog, owns)
+        end
         if not ok then error(result, 0) end
+        result.selection_restored = restored
         return result
     end)
 end
@@ -140,7 +249,7 @@ function DevelopSession.selectPhoto(payload)
         local notDevelop = Develop.toDevelop()
         if notDevelop then return nil, notDevelop end
         local selected, switched = selectAlone(catalog, photo)
-        if selected then selectAgain(catalog, photo, { photo }, switched) end
+        if selected and switched then selectAgain(catalog, photo, { photo }) end
         if selected and isSelected(catalog, photo, { photo }) then return d end
         return nil, { code = "select_failed", recoverable = true, message = "Lightroom did not open the photo in Develop, not from its own folder either" }
     end)

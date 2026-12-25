@@ -8,6 +8,7 @@
 
 import { WRITE_TIMEOUT_MS } from "../sync/target.js";
 import { ToolError } from "./errors.js";
+import { selectionFields } from "./held-view.js";
 import { DECISIONS_PLUGIN, leftOpenOn } from "./tools-develop.js";
 import { needPlugin, run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
@@ -28,11 +29,12 @@ export function removePhotos(ctx: ToolContext, args: RemovePhotosArgs): Promise<
       const r = await ctx.deps.client.request("remove_photos", { photo_uuids: args.uuids, confirm: true }, { timeoutMs: WRITE_TIMEOUT_MS });
       const json = {
         ...r,
+        ...selectionFields(r.selection_restored),
         note:
           "Removed from the catalog only: the files stay on disk, and lr_import_photos imports them again, but what only the catalog held " +
           "(Develop settings, keywords, collections and other metadata not saved to the files) does not come back.",
       };
-      return { json, log: { status: r.status, source: r.source, removed: r.removed.length, not_removed: r.not_removed.length, missing: r.missing.length } };
+      return { json, log: { status: r.status, source: r.source, removed: r.removed.length, not_removed: r.not_removed.length, missing: r.missing.length, selection_restored: r.selection_restored } };
     });
   });
 }

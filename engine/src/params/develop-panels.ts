@@ -45,6 +45,13 @@ export type LensBlurRequest = {
 };
 const ACTIVE = { param: "LensBlurActive", field: "Active" };
 const FOCAL = { param: "LensBlurFocalRange", field: "FocalRange" };
+/**
+ * Where the focus range came from. A range written through the controller keeps 1, as after Lightroom's own choice; one
+ * dragged by hand in the panel stores 3. With 1, Lightroom's AI update puts its own range back
+ * [handle: docs\reports\phase11\DEVELOP-309.md "Run 3"].
+ */
+const FOCAL_SOURCE = "FocalRangeSource";
+const BY_HAND = 3;
 const BLUR_SLIDERS = {
   amount: { param: "LensBlurAmount", field: "BlurAmount" },
   cat_eye: { param: "LensBlurCatEye", field: "CatEyeAmount" },
@@ -77,6 +84,15 @@ export function lensBlurOf(sdk: SdkSettings): LensBlur | null {
   };
 }
 
+/** The write that marks the stored focus range as set by hand. */
+export const focalByHand = (sdk: SdkSettings): SdkSettings => ({ [LENS_BLUR_KEY]: { ...table(sdk[LENS_BLUR_KEY]), [FOCAL_SOURCE]: BY_HAND } });
+
+/**
+ * The digest of the depth layer Lightroom computed for the focus range: it changes once the AI update has rebuilt it.
+ * Both names from live getDevelopSettings() reads of 2026-12-24 [handle: docs\reports\phase11\DEVELOP-309.md "Run 3"].
+ */
+export const depthLayerOf = (sdk: SdkSettings): unknown => table(sdk["DepthMapInfo"])["BaseLayeredDepthInputDigest"];
+
 export type ControllerWrite = { param: string; value: number | boolean | string };
 
 /**
@@ -95,9 +111,10 @@ export function lensBlurWrites(a: LensBlurRequest): { writes: ControllerWrite[];
 
 /** The settings asked for that the stored Lens Blur does not hold. The bokeh style is not among them (bokehMoved). */
 export function lensBlurMissing(sdk: SdkSettings, a: LensBlurRequest): string[] {
+  const byHand = table(sdk[LENS_BLUR_KEY])[FOCAL_SOURCE] === BY_HAND;
   const has = lensBlurOf(sdk);
   const missing = SLIDER_NAMES.filter((k) => a[k] !== undefined && !close(has?.[k], a[k], 0.001)) as string[];
-  if (a.focal_range && !(close(has?.focal_range?.near, a.focal_range.near, 0.001) && close(has?.focal_range?.far, a.focal_range.far, 0.001))) missing.push("focal_range");
+  if (a.focal_range && !(byHand && close(has?.focal_range?.near, a.focal_range.near, 0.001) && close(has?.focal_range?.far, a.focal_range.far, 0.001))) missing.push("focal_range");
   const on = a.active ?? lensBlurWrites(a).writes.length > 0;
   if ((has?.active ?? false) !== on) missing.push("active");
   return missing;

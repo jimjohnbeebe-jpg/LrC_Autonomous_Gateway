@@ -7,7 +7,7 @@
 // answers unknown_command, which reaches Claude as FEATURE_UNAVAILABLE (errors.ts).
 
 import {
-  GLOBAL_POINT_COLORS_KEY, LENS_BLUR_KEY, OPACITY_SPOT_TYPE, bokehMoved, differingSettings, globalPointColorsOf, globalSwatchRequest, lensBlurMissing, lensBlurOf, lensBlurStored,
+  GLOBAL_POINT_COLORS_KEY, LENS_BLUR_KEY, OPACITY_SPOT_TYPE, bokehMoved, depthLayerOf, differingSettings, focalByHand, globalPointColorsOf, globalSwatchRequest, lensBlurMissing, lensBlurOf, lensBlurStored,
   lensBlurWrites, pointColorsTook, spotOpacity, spotsOf, spotsTook, storedSpots, unstamped, type LensBlurRequest, type PointColorsOp, type SdkSettings,
 } from "../params/index.js";
 import { ToolError, toToolError } from "./errors.js";
@@ -45,6 +45,31 @@ async function putBackUnless(ctx: ToolContext, before: SdkSettings, part: (s: Sd
 const supported = (ctx: ToolContext, before: SdkSettings): void => void ctx.deps.map.fromSdk(before);
 const asItWas = (uuid: string, before: SdkSettings): Judged => ({ uuid, status: "unchanged", read_back: before, ms: 0 });
 
+// Lightroom rebuilt the depth layer 3.2 and 5.0 s after the update was asked for [handle: docs\reports\phase11\DEVELOP-309.md "Run 3"]; 15 s is [inference].
+const LAYER_WAIT_MS = 15_000;
+const LAYER_POLL_MS = 250;
+
+/**
+ * After a focus range is written: marks it as set by hand, then, with Lens Blur on, has Lightroom rebuild the depth layer
+ * it computed for the old range. Without both, the next export of the photo opens Lightroom's window "AI Updates
+ * Recommended" and waits for a click [handle: docs\reports\phase11\DEVELOP-309.md "Run 3"].
+ */
+async function holdFocus(ctx: ToolContext, r: Judged, on: boolean, budget: Budget): Promise<Judged> {
+  const { client } = ctx.deps;
+  try {
+    const { read_back } = await client.request("apply_settings", { photo_uuid: r.uuid, settings: focalByHand(r.read_back), history_name: "AVG Lens Blur focus range" }, timeout);
+    if (!on) return { ...r, read_back };
+    await client.request("update_ai_settings", { photo_uuid: r.uuid }, timeout);
+    for (const until = budget.now() + LAYER_WAIT_MS; ; await new Promise((resolve) => setTimeout(resolve, LAYER_POLL_MS))) {
+      const now = (await client.request("get_settings", { photo_uuid: r.uuid })).settings;
+      if (depthLayerOf(now) !== depthLayerOf(read_back)) return { ...r, read_back: now };
+      if (budget.now() >= until) return { ...r, read_back: now, note: "Lightroom did not show a new depth map for this focus range in time. If a preview or export of the photo hangs, Lightroom is asking about AI updates: the user clicks Export there." };
+    }
+  } catch (err) {
+    return { ...r, status: "failed", reason: `keeping the focus range failed (${toToolError(err).message})` };
+  }
+}
+
 export function setLensBlur(ctx: ToolContext, args: SetLensBlurArgs, budget: Budget = realBudget()): Promise<ToolOutput> {
   const { uuids, ...ask } = args;
   return developTool(ctx, "lr_set_lens_blur", args, uuids, "pre-lens-blur", budget, async (uuid, before, name) => {
@@ -52,7 +77,8 @@ export function setLensBlur(ctx: ToolContext, args: SetLensBlurArgs, budget: Bud
     const shown = (after: SdkSettings) => both({ lens_blur: { before: lensBlurOf(before), after: lensBlurOf(after) } });
     // The stored settings do not name the bokeh style, so a call with one always goes to Lightroom.
     if (ask.bokeh === undefined && lensBlurMissing(before, ask).length === 0) return { ...asItWas(uuid, before), ...shown(before) };
-    const r = await ctx.deps.client.request("set_lens_blur", { photo_uuid: uuid, snapshot_name: name, ...lensBlurWrites(ask), stored: lensBlurStored(ask) }, timeout);
+    const set = await ctx.deps.client.request("set_lens_blur", { photo_uuid: uuid, snapshot_name: name, ...lensBlurWrites(ask), stored: lensBlurStored(ask) }, timeout);
+    const r = ask.focal_range && set.status !== "failed" && set.status !== "skipped" ? { ...set, ...(await holdFocus(ctx, set, ask.active !== false, budget)) } : set;
     const missing = lensBlurMissing(r.read_back, ask);
     if (ask.bokeh !== undefined && (r.bokeh !== ask.bokeh || (r.bokeh_before !== ask.bokeh && !bokehMoved(before, r.read_back)))) missing.push("bokeh");
     const out = await putBackUnless(ctx, before, (s) => s[LENS_BLUR_KEY] ?? [], r, missing.length > 0 ? missing.join(", ") : null);

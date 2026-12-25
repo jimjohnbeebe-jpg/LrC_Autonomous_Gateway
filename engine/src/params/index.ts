@@ -40,7 +40,7 @@ export type { CanonicalSettings, CanonicalValue, FromSdkResult, ReadbackMismatch
 export { companionsBack, type CompanionsBack } from "./put-back.js";
 export { SdkKeyMap, UnknownSdkKeyError } from "./sdk-keys.js";
 export { RESET_UNNAMED_KEYS, resetKept } from "./reset-check.js";
-export { BOKEH, GLOBAL_POINT_COLORS_KEY, LENS_BLUR_KEY, OPACITY_SPOT_TYPE, bokehMoved, globalPointColorsOf, globalSwatchRequest, lensBlurMissing, lensBlurOf, lensBlurStored, lensBlurWrites, pointColorsTook, spotOpacity, spotsOf, spotsTook, storedSpots, unstamped } from "./develop-panels.js";
+export { BOKEH, GLOBAL_POINT_COLORS_KEY, LENS_BLUR_KEY, OPACITY_SPOT_TYPE, bokehMoved, depthLayerOf, focalByHand, globalPointColorsOf, globalSwatchRequest, lensBlurMissing, lensBlurOf, lensBlurStored, lensBlurWrites, pointColorsTook, spotOpacity, spotsOf, spotsTook, storedSpots, unstamped } from "./develop-panels.js";
 export type { LensBlurRequest, Spot } from "./develop-panels.js";
 export type { PointColorsOp } from "./mask-point-colors.js";
 export { sdkPassthrough, type Passthrough } from "./sdk-passthrough.js";

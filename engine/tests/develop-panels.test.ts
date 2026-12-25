@@ -86,7 +86,19 @@ describe("lr_set_lens_blur", () => {
       s["LensBlur"] = { ...BLUR, ...fields };
       return bokeh;
     });
-  beforeEach(() => void (lr.settings["LensBlur"] = []));
+  /** The AI update as Lightroom 16.1 did it: the depth layer is rebuilt, and a range not marked as set by hand (3) is replaced by its own. */
+  const updates = (rebuilds = true) =>
+    plugin.handlers.set("update_ai_settings", (p) => {
+      const blur = lr.settings["LensBlur"] as Record<string, unknown>;
+      if (blur["FocalRangeSource"] !== 3) blur["FocalRange"] = "-80 0 28 108";
+      if (rebuilds) lr.settings["DepthMapInfo"] = { BaseLayeredDepthInputDigest: `for ${String(blur["FocalRange"])}` };
+      return { ok: true, payload: { uuid: p["photo_uuid"], status: "started", state: "started" } };
+    });
+  beforeEach(() => {
+    lr.settings["LensBlur"] = [];
+    lr.settings["DepthMapInfo"] = { BaseLayeredDepthInputDigest: "for -80 0 28 108" };
+    updates();
+  });
 
   it("turns it on before the values, and off last", () => {
     expect(lensBlurWrites({ amount: 30, focal_range: { near: 10, far: 40 }, active: false })).toEqual({
@@ -98,12 +110,39 @@ describe("lr_set_lens_blur", () => {
   });
 
   it("is applied when the stored settings hold what was asked", async () => {
-    stores({ Active: true, BlurAmount: 30, FocalRange: "-70 10 40 120", BokehShape: 2 }, { bokeh_before: "Circle", bokeh: "Ring" });
+    stores({ Active: true, BlurAmount: 30, FocalRange: "-70 10 40 120", FocalRangeSource: 1, BokehShape: 2 }, { bokeh_before: "Circle", bokeh: "Ring" });
     const p = photo(await set({ amount: 30, focal_range: { near: 10, far: 40 }, bokeh: "Ring" }));
     expect(p).toMatchObject({ status: "applied", lens_blur: { before: null, after: { active: true, amount: 30, focal_range: { near: 10, far: 40 } } }, changed: { lens_blur: { before: null, after: { amount: 30 } } } });
     expect(p).not.toHaveProperty("decoded");
     expect(sent("set_lens_blur")[0]).toMatchObject({ bokeh: "Ring", snapshot_name: expect.stringMatching(/^AVG pre-lens-blur /) });
     expect(sent("apply_snapshot")).toEqual([]);
+  });
+
+  it("marks a focus range as set by hand, then has the depth layer rebuilt, so that the next export asks nothing", async () => {
+    stores({ Active: true, FocalRange: "-70 10 40 120", FocalRangeSource: 1 });
+    const p = photo(await set({ focal_range: { near: 10, far: 40 } }));
+    expect(p).toMatchObject({ status: "applied", lens_blur: { after: { focal_range: { near: 10, far: 40 } } } });
+    expect(p).not.toHaveProperty("note");
+    expect(sent("apply_settings")[0]).toMatchObject({ settings: { LensBlur: { FocalRange: "-70 10 40 120", FocalRangeSource: 3 } } });
+    expect(lr.settings["DepthMapInfo"]).toEqual({ BaseLayeredDepthInputDigest: "for -70 10 40 120" });
+    expect(photo(await set({ focal_range: { near: 10, far: 40 } })).status).toBe("unchanged");
+    stores({ Active: true, BlurAmount: 30 });
+    await set({ amount: 30 });
+    expect(sent("update_ai_settings")).toHaveLength(1);
+  });
+
+  it("says so when no new depth layer comes, rebuilds none for a blur left off, and puts the photo back when the update fails", async () => {
+    updates(false);
+    stores({ Active: true, FocalRange: "-70 10 40 120" });
+    let t = 0;
+    const slow = await tools.call((ctx, a: SetLensBlurArgs) => setLensBlur(ctx, a, { now: () => (t += 8000), ms: 1e9 }), { uuids: [lr.uuid], focal_range: { near: 10, far: 40 } });
+    expect(photo(slow)).toMatchObject({ status: "applied", note: expect.stringContaining("AI updates") });
+    stores({ Active: false, FocalRange: "-80 0 20 100" });
+    expect(photo(await set({ active: false, focal_range: { near: 0, far: 20 } })).status).toBe("applied");
+    expect(sent("update_ai_settings")).toHaveLength(1);
+    stores({ Active: true, FocalRange: "-70 10 40 120" });
+    plugin.handlers.set("update_ai_settings", () => ({ ok: false, error: { code: "photo_not_found", message: "gone", recoverable: false } }));
+    expect(photo(await set({ focal_range: { near: 10, far: 40 } }))).toMatchObject({ status: "failed", put_back: true, reason: expect.stringContaining("keeping the focus range failed") });
   });
 
   it("puts the photo back when a value, or the bokeh, was not stored", async () => {

@@ -22,7 +22,7 @@ const lensBlurArgs = z
       .object({ near: z.number().min(0).max(100), far: z.number().min(0).max(100) })
       .refine((r) => r.near <= r.far, "near must be at most far")
       .optional()
-      .describe("the depths that stay sharp, 0-100, near at most far; which end is close to the camera is not yet known: look at the result"),
+      .describe("the depths that stay sharp, 0-100, near at most far; 0 is nearest the camera"),
     bokeh: z.enum(BOKEH).optional().describe("the shape of blurred highlights"),
   })
   .refine((a) => Object.entries(a).some(([k, v]) => k !== "uuids" && v !== undefined), "give at least one Lens Blur setting");
@@ -51,7 +51,7 @@ export const PANEL_DEFS: ToolDef[] = [
     title: "Set Lens Blur",
     description:
       "Set Develop's Lens Blur on photos named by uuid: on or off, amount, bokeh shape, Cat Eye, Boost and the range of depths that stays sharp, each absolute. Give at least one. " +
-      "Turning it on can make Lightroom compute a depth map, which can take a while, so do a few photos at a time. " +
+      "Turning it on can make Lightroom compute a depth map, which can take a while, so do a few photos at a time. A focal_range also runs Lightroom's AI update on the photo, which recomputes its other AI edits that are out of date. " +
       `Each photo gives \`lens_blur\` before and after. ${STATUS} ${PER_PHOTO} Needs Lightroom Classic 13.3 or later. ${UNTRIED} ${TIMED}`,
     schema: lensBlurArgs,
     annotations: WRITE,

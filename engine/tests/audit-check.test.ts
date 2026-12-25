@@ -32,6 +32,8 @@ it("passes the audit that is right and names the check that is not", async () =>
   await runSteps(c);
   expect(hidden).toBe(1);
   expect(wrong(c, 1)).toEqual([]);
+  // Arguments a tool's own schema refuses reach here as INTERNAL_ERROR (library-check.ts call).
+  expect(JSON.stringify(c.steps[0]?.detail)).not.toContain("INTERNAL_ERROR");
   answer(truth().map((p) => (p.uuid === "LOST" ? { ...p, original: true } : p)));
   const bad: Check = { ...log(tools), photos: P, hide: () => undefined };
   await runSteps(bad);

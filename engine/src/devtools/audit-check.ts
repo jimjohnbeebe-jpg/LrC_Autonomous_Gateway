@@ -46,7 +46,7 @@ export async function runSteps(c: Check): Promise<void> {
   let copy = "";
   await step(c, "one photo gets rights, alt text, a position, a Smart Preview and a virtual copy; one loses its file", async () => {
     const iptc = await call(tools, "lr_set_iptc", { uuids: [one], copyright: "AVG audit check", alt_text: "A hill" });
-    const gps = await call(tools, "lr_set_gps", { uuids: [one], latitude: 47.6, longitude: -122.3 });
+    const gps = await call(tools, "lr_set_gps", { uuids: [one], position: { latitude: 47.6, longitude: -122.3 } });
     const smart = await call(tools, "lr_smart_previews", { uuids: [one], action: "build" });
     const made = await call(tools, "lr_create_virtual_copies", { uuids: [one], copy_name: "AVG audit check" });
     copy = String(list(made["photos"])[0]?.["copy_uuid"] ?? "");

@@ -61,7 +61,7 @@ export const DEVELOP_BATCH_DEFS: ToolDef[] = [
       "was up. Nothing more is written to a pending photo, no further photo is started, and other tools' writes to it are refused until Lightroom is done: tell " +
       "the user, and do not send that photo again. Each run adds a mask, so send a photo once. The photo's other masks stay. Each " +
       "photo has a `snapshot` from just before, which puts it back; `undo` says how. Not while a session is open, and a photo a stopped session left " +
-      "open is refused. How Lightroom computes photos not open in Develop is [unverified]. " +
+      "open is refused. " +
       TIMED,
     schema: batchArgs,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },

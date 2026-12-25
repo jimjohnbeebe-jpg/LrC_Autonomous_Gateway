@@ -244,8 +244,7 @@ export const DEVELOP_DEFS: ToolDef[] = [
     description:
       "Read Lightroom's own minimum, maximum and value of a photo's Develop sliders (selected photo, or `uuid`), beside this engine's ranges: " +
       "`ours` and `differ` mark where they are not the same, `unknown` names sliders Lightroom gave no value for (such as B&W sliders on a colour photo). " +
-      "Changes nothing; Lightroom shows the photo in Develop meanwhile, then its module and selection are put back. Not while a session is open. " +
-      "Not yet tried in Lightroom.",
+      "Changes nothing; Lightroom shows the photo in Develop meanwhile, then its module and selection are put back. Not while a session is open.",
     schema: rangeArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (tools, args) => tools.call(getDevelopRange, args as z.infer<typeof rangeArgs>),
@@ -259,7 +258,7 @@ export const DEVELOP_DEFS: ToolDef[] = [
       "before), sent (no AI mask on the photo: Denoise, Remove and other AI edits are not seen), not_found (a mask found nothing to mask), failed (`reason`) " +
       "or pending (still running when the time ran out: writes to that photo are refused while Lightroom's update runs or a mask has no result; call " +
       "again later). Lightroom may show a dialog: tell the user to click OK. " +
-      `Not while a session is open. Not yet tried in Lightroom. ${TIMED}`,
+      `Not while a session is open. Not yet tried on a mask that is out of date. ${TIMED}`,
     schema: updateAiArgs,
     annotations: DESTRUCTIVE,
     run: (tools, args) => tools.call(updateAiSettings, args as z.infer<typeof updateAiArgs>),

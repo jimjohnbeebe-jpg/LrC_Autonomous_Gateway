@@ -1,6 +1,21 @@
 # LrC-AVG compared with the original Lightroom MCP
 
-*Release-note style comparison for users. Written 2026-10-09 against LrC-AVG engine 0.23.0 / plugin 0.19.0 and the original project as vendored in this repository (commit `a160e7a`). Stale rows corrected 2026-10-27 for LrC-AVG 1.5.0 (61 tools) against the original's live repository at commit `1040453` (68 tools); the sections that describe LrC-AVG's own features are otherwise as written on 2026-10-09. The counts and the rows about what each side has were corrected again 2026-12-23 against commit `c1cda03` (v0.32.0, 110 tools), and LrC-AVG 1.10.0 (67 tools). Tool by tool: [`PARITY.md`](PARITY.md). Analysis behind the update: [`reports/phase10/AUTOMAAT_COMPARE_2026-10-26.md`](reports/phase10/AUTOMAAT_COMPARE_2026-10-26.md).*
+*Release-note style comparison for users. Written 2026-10-09 against LrC-AVG engine 0.23.0 / plugin 0.19.0 and the original project as vendored in this repository (commit `a160e7a`). Stale rows corrected 2026-10-27 for LrC-AVG 1.5.0 (61 tools) against the original's live repository at commit `1040453` (68 tools); the sections that describe LrC-AVG's own features are otherwise as written on 2026-10-09. The counts and the rows about what each side has were corrected again 2026-12-23 against commit `c1cda03` (v0.32.0, 110 tools), and LrC-AVG 1.10.0 (67 tools). Updated 2026-12-24 for the next release (81 tools): what is new since 1.10.0, and which tools were checked in Lightroom. Tool by tool: [`PARITY.md`](PARITY.md). Analysis behind the update: [`reports/phase10/AUTOMAAT_COMPARE_2026-10-26.md`](reports/phase10/AUTOMAAT_COMPARE_2026-10-26.md).*
+
+## New since 1.10.0
+
+In this repository, not in a release yet: fourteen new tools. 92 of the original's 110 now have an equivalent.
+
+| Area | What you can ask for now | Checked in Lightroom 16.1 |
+|---|---|---|
+| Develop | Lens Blur, Point Color for the whole photo, listing, fading and deleting Remove spots, Guided Upright, Lightroom's own slider ranges, AI mask updates | `docs/reports/phase11/DEVELOP-309.md` |
+| Many photos | One AI mask on up to 100 photos; your usual settings per camera and ISO; Develop settings exported to a file | same report |
+| Masks | One part of a mask hidden or shown | same report |
+| Collections | Renamed, moved, a smart collection's rules read and replaced, a collection set deleted | `docs/reports/phase11/LIBRARY-309.md` |
+| Metadata | Metadata presets, usage terms, copyright and website links, keyword synonyms | same report |
+| Library | Photos rotated, Smart Previews built and removed, up to 100 file names looked up at once, the open catalog named | same report |
+
+LrC-AVG's own additions to these tools: a snapshot before each Develop change, a read-back after it, and the photo put back when Lightroom did not store what was asked.
 
 ## The short version
 
@@ -15,7 +30,7 @@ LrC-AVG keeps the idea of connecting Claude to Lightroom, and adds an **editing 
 | Protection against over-editing | None built in | Limits on how far each slider moves per round, and on blown highlights and crushed shadows |
 | Undo | Snapshot tools and a global "undo last step" (at `c1cda03`), used when Claude or you call them | A snapshot before every edit, a named History step per round, and an **Abort** button that puts the photo back; Lightroom's global undo too, between sessions (decision D2) |
 | Live view of what Claude is doing | None | A floating window (the HUD, and a separate "Deck" window) |
-| Ready-made looks | None | 11 editing styles (landscape, portrait, night sky, black and white, and more) |
+| Ready-made looks | None | 14 editing styles (landscape, portrait, night sky, black and white, three classic methods, and more), and your own edits saved as looks |
 | Platforms | Mac and Windows | Windows only (so far) |
 | AI apps | Claude Desktop, Claude Code, Codex, Cursor, and others | Claude Desktop; Claude Code also tested; set-ups for others in `docs/CLIENTS.md` |
 | Tools | 110 (at `c1cda03`), of which 39 are listed by default | 81, under `lr_*` names; 92 of the original's 110 have an equivalent (see `PARITY.md`) |
@@ -52,13 +67,13 @@ The original does not add any of this: its changes are plain writes, with no sna
 - **Variants** mode: Claude makes three differently styled copies of a photo, you pick one, and the remaining rounds go to your pick.
 - A settings page in **File > Plug-in Manager** for the number of rounds, clipping limits, preview size and more.
 
-### 6. Eleven ready-made looks ("intents")
+### 6. Fourteen ready-made looks ("intents")
 
-Black and white; Landscape (blue hour, forest shade, golden hour, midday high contrast, overcast flat light); Neutral technical correction; Night (stars and Milky Way); Pet fur detail; Portrait (natural light, skin first). You can describe your own look and have Claude save it, after you approve it. Looks know the difference between raw photos and JPEG/TIFF/PNG photos, and start each with the right profile and white balance.
+Black and white; Landscape (blue hour, forest shade, golden hour, midday high contrast, overcast flat light); Neutral technical correction; Night (stars and Milky Way); Pet fur detail; Portrait (natural light, skin first); three classic methods (Zone System, high key, low key). You can describe your own look, or save one of your edits or presets as one, after you approve it. Looks know the difference between raw photos and JPEG/TIFF/PNG photos, and start each with the right profile and white balance.
 
 ### 7. Masks inside an edit
 
-Claude can create, change, list and delete masks during an edit: linear and radial gradients, luminance ranges, and Lightroom's AI masks (sky, subject, people and others). If Lightroom is slow or stuck computing an AI mask, the HUD says so and nothing is written to the photo until Lightroom answers.
+Claude can create, change, list and delete masks during an edit: linear and radial gradients, luminance, colour and depth ranges, brushes, and Lightroom's AI masks (sky, subject, people and others). If Lightroom is slow or stuck computing an AI mask, the HUD says so and nothing is written to the photo until Lightroom answers.
 
 ### 8. Apply an edit across a series
 
@@ -69,12 +84,12 @@ After you accept an edit, Claude can copy it to the selected photos (up to 500, 
 Both projects can search, rate and keyword photos, manage collections, and export and import (the original's export already offers JPEG, PNG, TIFF or the original file, with rename/overwrite/skip choices). LrC-AVG adds:
 
 - Keywords in a hierarchy (`Places|Europe|Paris`) and a keyword-tree listing.
-- Setting or removing GPS positions (the original can read GPS, not change it).
+- Setting or removing GPS positions (the original can read GPS, not change it); not yet tried in Lightroom `[unverified]`.
 - Collection sets, and taking photos out of a collection.
 - A "before" value in every answer for ratings, keywords and GPS, so Claude can put them back on request.
 - Saving the current settings as a Lightroom preset.
 
-Since 2026-10-27 (version 1.5.0) LrC-AVG also has the original's newer catalog, preset and Develop tools: search by camera, lens, ISO, focal length, flag, colour label and file type; colour labels; smart collections and deleting collections; renaming keywords and removing a keyword tree; the folder list; IPTC creator, copyright and location; metadata export; Develop presets listed, read, compared, exported and applied; Auto Tone and Auto White Balance; Reset; process version; snapshots; virtual copies; sharpness and statistics for up to 20 photos; fast cached previews. Each write takes a snapshot first or returns the earlier values. These have been tested against a simulated Lightroom only, so far `[unverified]` in Lightroom (`reports/phase11/PARITY-BATCH1-CHECKS.md`).
+Since 2026-10-27 (version 1.5.0) LrC-AVG also has the original's newer catalog, preset and Develop tools: search by camera, lens, ISO, focal length, flag, colour label and file type; colour labels; smart collections and deleting collections; renaming keywords and removing a keyword tree; the folder list; IPTC creator, copyright and location; metadata export; Develop presets listed, read, compared, exported and applied; Auto Tone and Auto White Balance; Reset; process version; snapshots; virtual copies; sharpness and statistics for up to 20 photos; fast cached previews. Each write takes a snapshot first or returns the earlier values. These were checked in Lightroom Classic 15.6 (`reports/phase11/CATALOG-PARITY.md`, `DEVELOP-PARITY.md`, `PRESET-PARITY.md`, `METRICS-PARITY.md`).
 
 ### 10. Honest, readable errors
 
@@ -98,22 +113,22 @@ Each session writes a log of what was changed and why, and each accepted session
 |---|---|
 | Mac support | Not supported. Windows only so far (Jim's open decision D4, epic #207) |
 | Other AI apps (Claude Code, Codex, Cursor, Windsurf, VS Code) | Claude Desktop and Claude Code tested; the others have set-ups in `docs/CLIENTS.md`, some not tested |
-| One-click Claude Desktop `.mcpb` installer and standalone binaries | A Windows setup with its own Node.js (release v1.1.0); `npm run package` also builds a `.mcpb`, not yet installed in Claude Desktop `[unverified]`; no standalone binaries |
+| One-click Claude Desktop `.mcpb` installer and standalone binaries | A Windows setup with its own Node.js (release v1.1.0); a `.mcpb` for Claude Desktop from release v1.10.0; no standalone binaries |
 | Rights usage terms, copyright info URL and creator website | `lr_set_iptc` (`docs/reports/phase11/LIBRARY-309.md`, Lightroom 16.1) |
-| Lens Blur, Remove spots, global Point Color | `lr_set_lens_blur`, `lr_spots`, `lr_edit_point_colors` (issue #309), not yet tried in Lightroom `[unverified]` |
-| Guided Upright | `lr_set_upright_guides`, one photo at a time; tried on a test chart in Lightroom 16.1 (`docs/reports/phase11/DEVELOP-309.md` "Run 1") |
+| Lens Blur, Remove spots, global Point Color | `lr_set_lens_blur`, `lr_spots`, `lr_edit_point_colors` (`docs/reports/phase11/DEVELOP-309.md`, Lightroom 16.1) |
+| Guided Upright | `lr_set_upright_guides`, one photo at a time (same report) |
 | Smart Previews, metadata presets, renaming and moving collections | `lr_smart_previews`, `lr_apply_metadata_preset`, `lr_edit_collection` (`docs/reports/phase11/LIBRARY-309.md`, Lightroom 16.1) |
 | Export presets, publish status, catalog audit, duplicate groups | Planned (issue #309) |
 | Local AI keyword suggestions and visual search (needs Python) | Not planned |
 
 ## Where LrC-AVG is limited today
 
-- Tested on **one Windows 11 PC** with Lightroom Classic 15.5.1 and 15.6. 15.0 is the supported baseline.
-- Global Develop settings and masks only. Crop and straighten only inside an edit (`lr_crop`), no other geometry; HDR photos edit, with exposure limited to ±5.
+- Tested on **one Windows 11 PC** with Lightroom Classic 15.5.1 and 15.6, and 16.1 for the newest tools. 15.0 is the supported baseline.
+- Crop and straighten only inside an edit (`lr_crop`); Guided Upright only outside one, one photo at a time; no other geometry tools. HDR photos edit, with exposure limited to ±5.
 - One edit session at a time. Catalog tools (sync, ratings, keywords and so on) wait until the session ends.
 - Photos on older Lightroom process versions are refused until you update them in Develop, or with `lr_set_process_version` (1.5.0).
-- Some features have been tested against a simulated Lightroom but not yet in Lightroom itself (for example keyword paths, GPS, the missing-original check and every tool new in 1.5.0). The sources table marks them.
-- Released as a Windows setup from v1.1.0 (2026-10-24); the 1.5.0 tools are not in a release yet.
+- Some features have been tested against a simulated Lightroom but not yet in Lightroom itself (for example setting GPS positions and depth range masks). The sources table marks them.
+- The newest release is v1.10.0 (2026-10-31), as a Windows setup. What is listed under "New since 1.10.0" is not in it.
 
 ## Credit
 
@@ -131,19 +146,19 @@ Paths are in this repository. "Original" means the copy under `vendor/automaat/`
 | Original at `c1cda03` has 110 tools, 39 listed by default; 92 have an LrC-AVG equivalent; the gaps | `docs/parity/upstream-tools-c1cda03.txt`; `docs/PARITY.md` (81 have, 11 ours+, 14 planned, 4 not planned), kept by `engine/tests/parity-map.test.ts`; upstream `server/src/toolsets.ts` [upstream claim] |
 | LrC-AVG exposes 81 tools (issue #309) | `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/parity-map.test.ts` checks that `docs/PARITY.md` names each |
 | Tone curves since Phase 10 | `engine/src/params/canonical.ts:21` (`CurveParam`); `docs/reports/phase10/S14.md` "Verdict" |
-| Release v1.1.0, 2026-10-24 | `gh release list`, 2026-10-27: "LrC-AVG v1.1.0, Latest, 2026-10-24T23:09:47Z" |
+| Releases | `gh release list`, 2026-12-24: "LrC-AVG v1.10.0, Latest, 2026-10-31T14:31:12Z", "LrC-AVG v1.1.0, 2026-10-24T23:09:47Z" |
 | Claude Code tested with LrC-AVG | `docs/CLIENTS.md:30`, `docs/reports/phase8.5/clients.md` |
 | Original at `c1cda03`: previews, stats, snapshot tools, undo last step | upstream `server/src/tool-contracts.ts:1019` (`get_photo_preview`), `:1845` (`undo_last_step`); the snapshot tools in `docs/parity/upstream-tools-c1cda03.txt` |
 | HDR photos edit with exposure ±5 | `README.md` "Known limitations" |
-| The 1.5.0 tools are tested against a simulated Lightroom only | `docs/reports/phase11/PARITY-BATCH1-CHECKS.md`; in Lightroom `[unverified]` |
+| The 1.5.0 tools worked in Lightroom 15.6 | `docs/reports/phase11/CATALOG-PARITY.md`, `DEVELOP-PARITY.md`, `PRESET-PARITY.md`, `METRICS-PARITY.md`, "Verdict" of each |
 | Rounds, guardrails, defaults, snapshot and History names | `README.md` "Your first session", "Settings"; `engine/src/mcp/defs-session.ts` |
 | Rounds, clipping limits and Abort worked on the Phase 5 check | `docs/reports/phase5/PHASE5.md` "Numbers" |
 | HUD and its buttons, menu items | `README.md` "The HUD", "Menu items"; `plugin/LrC-AVG.lrplugin/Info.lua` |
 | The Deck was accepted by Jim | `docs/reports/phase7/PHASE7.md` "Verdict" |
-| Eleven intents; per-pipeline profile and white balance | `engine/intents/*.json`; `README.md` "What else you can ask"; `docs/reports/phase8/S10.md`. Behaviour on rendered photos in Lightroom: `[unverified]` |
+| Fourteen intents; per-pipeline profile and white balance | `engine/intents/*.json`; `README.md` "What else you can ask"; `docs/reports/phase8/S10.md`. Behaviour on rendered photos in Lightroom: `[unverified]` |
 | Mask tools and their stuck-Lightroom handling | `engine/src/mcp/defs-masks.ts` |
 | Series sync limit (500, 40 s per request) and per-photo snapshot | `README.md` "What else you can ask"; `engine/src/sync/types.ts:18`; `engine/src/library/files.ts:35` |
-| Keyword paths and GPS set/remove; the original only reads GPS | `engine/src/mcp/defs-catalog.ts`; `vendor/automaat/server/src/tool-contracts.ts:228-241`. Not yet tried in Lightroom: `[unverified]` |
-| Missing-original refusal | `engine/tests/offline-original.test.ts` (simulated Lightroom). In Lightroom: `[unverified]` until `docs/reports/phase8/offline.md` is observed |
+| Keyword paths and GPS set/remove; the original only reads GPS | `engine/src/mcp/defs-catalog.ts`; `vendor/automaat/server/src/tool-contracts.ts:228-241`. A keyword path in Lightroom 15.6: `docs/reports/phase11/CATALOG-PARITY.md`; GPS writes `[unverified]` |
+| Missing-original refusal | `engine/tests/offline-original.test.ts` (simulated Lightroom); in Lightroom: `docs/reports/phase8/offline.md` "Observed", the re-run |
 | Setup backup and no-change rerun; uninstall | `README.md` "Install", "Uninstall"; `docs/reports/phase6/package-smoke/smoke.txt` |
-| Windows only, one PC, LrC 15.5.1 and 15.6 | `README.md` "Known limitations" |
+| Windows only, one PC, LrC 15.5.1, 15.6 and 16.1 | `README.md` "Known limitations" |

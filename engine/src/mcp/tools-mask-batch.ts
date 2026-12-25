@@ -5,7 +5,7 @@
 // Lightroom's AI update and the wait for its answer (session\ai-wait.ts). Where Lightroom finds nothing, or its update
 // fails, the mask is taken out of a fresh read of the table. While Lightroom still computes, nothing more is written to
 // that photo (D16) and no further photo is started; none either after a mask was left on a photo. Photos not open in Develop: that the update computes them
-// is [upstream claim] (HandlerMaskBatch.lua) and [unverified] here until the group's check in Lightroom.
+// is [upstream claim] (HandlerMaskBatch.lua); Sky on two raws in one call worked [handle: docs\reports\phase11\DEVELOP-309.md, run 4].
 
 import { applyOp, correctionIds, KIND_LABELS, precheck, readTable, tableSettings, verifyTable, type AiKind, type CreateOp, type SdkSettings } from "../params/index.js";
 import { CALL_BUDGET_MS } from "../library/index.js";

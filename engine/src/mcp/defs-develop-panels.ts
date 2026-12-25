@@ -41,7 +41,6 @@ const spotsArgs = z.object({
   confirm: z.literal(true).optional().describe("delete: must be true, the user agreed to remove this spot"),
 });
 
-const UNTRIED = "Not yet tried in Lightroom: show the user the result.";
 const STATUS =
   "`status`: applied, unchanged (it was so already), not_taken (Lightroom did not store it as asked, so the photo was put back from its snapshot; `put_back` says whether that worked), skipped or failed, with `reason`.";
 
@@ -52,7 +51,7 @@ export const PANEL_DEFS: ToolDef[] = [
     description:
       "Set Develop's Lens Blur on photos named by uuid: on or off, amount, bokeh shape, Cat Eye, Boost and the range of depths that stays sharp, each absolute. Give at least one. " +
       "Turning it on can make Lightroom compute a depth map, which can take a while, so do a few photos at a time. A focal_range also runs Lightroom's AI update on the photo, which recomputes its other AI edits that are out of date. " +
-      `Each photo gives \`lens_blur\` before and after. ${STATUS} ${PER_PHOTO} Needs Lightroom Classic 13.3 or later. ${UNTRIED} ${TIMED}`,
+      `Each photo gives \`lens_blur\` before and after. ${STATUS} ${PER_PHOTO} Needs Lightroom Classic 13.3 or later. Show the user the result. ${TIMED}`,
     schema: lensBlurArgs,
     annotations: WRITE,
     run: (tools, args) => tools.call(setLensBlur, args as SetLensBlurArgs),
@@ -63,7 +62,7 @@ export const PANEL_DEFS: ToolDef[] = [
     description:
       "Change the photo's own Point Color swatches (Color Mixer > Point Color), up to 8: add one, update or delete one by index, or clear them all. " +
       "A mask's swatches are lr_edit_mask's. add needs swatch with src_hue, src_sat and src_lum; update needs only the fields to change. With more than one photo, index means that place in each photo's own list. " +
-      `Each photo gives \`point_colors\` before and after. ${STATUS} ${PER_PHOTO} ${UNTRIED} ${TIMED}`,
+      `Each photo gives \`point_colors\` before and after. ${STATUS} ${PER_PHOTO} Show the user the result. ${TIMED}`,
     schema: pointColorsArgs,
     annotations: DESTRUCTIVE,
     run: (tools, args) => tools.call(editPointColors, args as EditPointColorsArgs),
@@ -74,7 +73,7 @@ export const PANEL_DEFS: ToolDef[] = [
     description:
       'The Remove tool\'s spots on one photo. "list" gives each spot\'s index, id, type (heal_patchmatch is Remove, heal, clone), opacity 0-1 and, where Lightroom stores them, fill and `at` (x, y of its first brush dab, 0-1). ' +
       '"set_opacity" sets one spot\'s opacity, on type heal only. "delete" removes one spot and needs confirm: true: ask the user first. "set_opacity" and "delete" need the spot\'s index and id as listed; a spot at that index with another id is refused, since deleting a spot renumbers the ones after it. An applied change gives `spots`, the new list; otherwise list again. No spot can be added. ' +
-      `Every action opens the photo in Develop. ${STATUS} ${PER_PHOTO} Needs Lightroom Classic 14.1 or later. ${UNTRIED} ${TIMED}`,
+      `Every action opens the photo in Develop. ${STATUS} ${PER_PHOTO} Needs Lightroom Classic 14.1 or later. Show the user the result. ${TIMED}`,
     schema: spotsArgs,
     annotations: DESTRUCTIVE,
     run: (tools, args) => tools.call(spots, args as SpotsArgs),

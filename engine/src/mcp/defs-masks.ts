@@ -47,7 +47,7 @@ const geometry = z
       .min(1)
       .max(BRUSH_LIMITS.strokes)
       .optional()
-      .describe(`brush: 1-${BRUSH_LIMITS.strokes} strokes painted with the mask's sliders; on lr_edit_mask of a brush, added after its strokes (erase strokes take paint away). Feather, density and erase in Lightroom are [unverified]: look at the result`),
+      .describe(`brush: 1-${BRUSH_LIMITS.strokes} strokes painted with the mask's sliders; on lr_edit_mask of a brush, added after its strokes (erase strokes take paint away). Look at the result`),
   })
   .describe(
     `In ${FRAME}, as lr_get_preview \`region\` and lr_set_regions are; the engine maps it through the photo's crop (its angle included). ` +
@@ -58,8 +58,8 @@ const sliders = z
   .record(z.string(), z.number())
   .describe(`local slider -> the value to SET (not a change), in the Masking panel's units: ${[...LOCAL_PARAMS].map(([k, p]) => `${k} ${p.min}..${p.max}`).join(", ")}`);
 // Issue #217 rows 3 and 4 (params\mask-controller.ts, session\mask-controller.ts): curves and Point Color go through
-// LrDevelopController on the photo open in Develop; in Lightroom [unverified] until `npm run masks:parity` (part controller).
-const DEVELOP_NOTE = "Goes through Lightroom's Develop module: the session's photo must be selected and open in Develop (NOT_IN_DEVELOP otherwise: ask the user to press D in Lightroom). Not yet checked in Lightroom [unverified]: look at the result.";
+// LrDevelopController on the photo open in Develop; main and red curves and an added swatch seen in LrC 15.6 [handle: docs\reports\phase11\MASK-CONTROLLER.md].
+const DEVELOP_NOTE = "Goes through Lightroom's Develop module: the session's photo must be selected and open in Develop (NOT_IN_DEVELOP otherwise: ask the user to press D in Lightroom). Look at the result.";
 const edges = z.array(unit).length(4).describe("[a, b, c, d] in 0-1, each at least the one before: fully selected from b to c, fading to nothing at a and d");
 const shift = z.number().min(-1).max(1);
 export const swatch = z
@@ -164,7 +164,7 @@ const editArgs = z.object({
   ...passFields,
   mask_id: maskId,
   name: name.optional().describe('rename (a rename alone uses no pass); the same suggested style, "N. Subject - Purpose"'),
-  active: z.boolean().optional().describe("false hides the mask (its effect is off), true shows it; with part, only that part (how Lightroom renders a mask with a hidden part is [unverified]: look at the result)"),
+  active: z.boolean().optional().describe("false hides the mask (its effect is off), true shows it; with part, only that part"),
   inverted: z.boolean().optional().describe("true inverts the mask (a radial's inversion checked in Lightroom; other kinds not yet: look at the preview)"),
   geometry: geometry.optional(),
   sliders: sliders.optional(),

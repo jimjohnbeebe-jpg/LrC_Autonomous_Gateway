@@ -21,9 +21,11 @@ import {
   listing,
   matchNames,
   nameCriteria,
+  nameKey,
   normalizeKeyword,
   readEvery,
   searchCriteria,
+  stripPhotoExtension,
   writeEach,
   type Gps,
   type SearchFilters,
@@ -38,7 +40,7 @@ import { needPlugin, run, sessionTools, type ToolContext, type ToolOutput } from
 
 type Page = { limit?: number | undefined; offset?: number | undefined };
 export type SearchPhotosArgs = SearchFilters &
-  Page & { file_names?: string[] | undefined; include_virtual_copies?: boolean | undefined; collection_id?: number | undefined; collection?: string | undefined; folder?: string | undefined; include_subfolders?: boolean | undefined };
+  Page & { file_names?: string[] | undefined; ignore_extension?: boolean | undefined; include_virtual_copies?: boolean | undefined; collection_id?: number | undefined; collection?: string | undefined; folder?: string | undefined; include_subfolders?: boolean | undefined };
 export type ListCollectionsArgs = Page & { collection_id?: number | undefined; collection?: string | undefined };
 export type ListKeywordsArgs = Page & { query?: string | undefined; refresh?: boolean | undefined };
 export type SetRatingArgs = { uuids: string[]; rating: number };
@@ -69,14 +71,15 @@ function needKeywordPlugin(ctx: ToolContext, tool: string, why: string): void {
 type SearchPayload = CommandPayloads["search_photos"];
 
 /** file_names (issue #309, library\by-name.ts): every photo whose name contains one of them read, then matched exactly. */
-async function byFileNames(ctx: ToolContext, names: string[], copies: boolean, search: Omit<SearchPayload, "offset" | "limit">, limit: number): Promise<ToolOutput> {
-  const payload = { ...search, criteria: [...search.criteria, nameCriteria(names)] };
+async function byFileNames(ctx: ToolContext, names: string[], how: { copies: boolean; anyExtension: boolean }, search: Omit<SearchPayload, "offset" | "limit">, limit: number): Promise<ToolOutput> {
+  const bare = how.anyExtension ? stripPhotoExtension : (name: string): string => name;
+  const payload = { ...search, criteria: [...search.criteria, nameCriteria(names.map(bare))] };
   const read = (offset: number, size: number) => ctx.deps.client.request("search_photos", { ...payload, offset, limit: size }, { timeoutMs: CATALOG_READ_TIMEOUT_MS });
   const all = await readEvery(read).catch((err: unknown) => {
     if (toToolError(err).code !== "BAD_REQUEST") throw err; // Library.lua before issue #309 takes no nested union
     throw new ToolError("PLUGIN_TOO_OLD", "Lightroom runs an LrC-AVG plugin that does not know file_names. Restart Lightroom so it loads the current plugin.", false);
   });
-  const { photos, by_name } = matchNames(names, all, copies);
+  const { photos, by_name } = matchNames(names, all, how.copies, (name) => nameKey(bare(name)));
   const listed = photos.slice(0, limit).map((p) => listing(p, true));
   const more = photos.length > listed.length;
   const json = { count: photos.length, returned: listed.length, has_more: more, by_name, photos: listed, ...(more ? { note: "by_name covers every photo found; photos stops at limit." } : {}) };
@@ -93,7 +96,7 @@ export async function searchPhotos(ctx: ToolContext, args: SearchPhotosArgs): Pr
     const collectionId = args.collection !== undefined ? (await findCollection(ctx.deps.client, args.collection)).local_id : args.collection_id;
     const inCollection = collectionId !== undefined ? { collection_id: collectionId } : {};
     const inFolder = args.folder !== undefined ? { folder: folderPath(args.folder), include_subfolders: args.include_subfolders === true } : {};
-    if (args.file_names !== undefined) return byFileNames(ctx, args.file_names, args.include_virtual_copies === true, { criteria, ...inCollection, ...inFolder }, limit);
+    if (args.file_names !== undefined) return byFileNames(ctx, args.file_names, { copies: args.include_virtual_copies === true, anyExtension: args.ignore_extension === true }, { criteria, ...inCollection, ...inFolder }, limit);
     const res = await ctx.deps.client.request("search_photos", { criteria, ...inCollection, ...inFolder, offset, limit }, { timeoutMs: CATALOG_READ_TIMEOUT_MS });
     const w = where(ctx);
     const photos = res.photos.map((p) => listing(p, w.where));

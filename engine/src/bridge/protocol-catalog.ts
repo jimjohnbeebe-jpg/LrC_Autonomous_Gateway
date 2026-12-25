@@ -50,6 +50,8 @@ export type CatalogPayloads = {
   smart_preview: { photo_uuid: string; action: "status" | "build" } | { photo_uuid: string; action: "remove"; confirm: true };
   /** Issue #309 (CatalogInfo.lua). */
   get_catalog_info: Record<string, never>;
+  /** Issue #309 (Publish.lua): the services, a service's collections, or with collection_id too that collection's photos. */
+  get_publish_status: { service_id?: number; collection_id?: number; offset: number; limit: number };
 };
 
 const smartPreviewState = z.enum(["present", "absent", "unknown", "unsupported_video"]);
@@ -134,5 +136,14 @@ export const CATALOG_RESULTS = {
     path: z.string().min(1),
     platform: z.string(),
     features: z.array(z.object({ feature: z.string(), tools: z.string(), available: z.boolean(), reason: z.string().optional() })),
+  }),
+  // One of the three lists, by what was asked. A row's `unavailable`: Lightroom could not read it, or what is in it.
+  get_publish_status: z.object({
+    count: z.number(),
+    services: z.array(z.object({ service_id: z.number().optional(), name: z.string().optional(), unavailable: z.boolean().optional() })).optional(),
+    collections: z.array(z.object({ collection_id: z.number().optional(), path: z.string().optional(), unavailable: z.boolean().optional() })).optional(),
+    photos: z
+      .array(z.object({ uuid: z.string().optional(), filename: z.string().optional(), status: z.enum(["never_published", "edited", "unchanged", "unavailable"]), publish_count: z.number().optional() }))
+      .optional(),
   }),
 } as const;

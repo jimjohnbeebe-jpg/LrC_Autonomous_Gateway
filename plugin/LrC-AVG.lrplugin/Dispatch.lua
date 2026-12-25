@@ -38,6 +38,7 @@ local PluginMetadata = require 'PluginMetadata'
 local Prefs = require 'Prefs'
 local Presets = require 'Presets'
 local Preview = require 'Preview'
+local Publish = require 'Publish'
 local Remove = require 'Remove'
 local Rotate = require 'Rotate'
 local SmartPreviews = require 'SmartPreviews'
@@ -123,6 +124,7 @@ function Dispatch.handlers(hello)
         rotate_photo = Rotate.photo,
         smart_preview = SmartPreviews.run,
         get_catalog_info = CatalogInfo.get,
+        get_publish_status = Publish.status,
     }
     return HANDLERS
 end

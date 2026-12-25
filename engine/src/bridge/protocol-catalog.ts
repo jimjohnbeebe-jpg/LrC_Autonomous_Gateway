@@ -52,7 +52,32 @@ export type CatalogPayloads = {
   get_catalog_info: Record<string, never>;
   /** Issue #309 (Publish.lua): the services, a service's collections, or with collection_id too that collection's photos. */
   get_publish_status: { service_id?: number; collection_id?: number; offset: number; limit: number };
+  /** Issue #309 group 4 (Audit.lua): limit 1-1000, seconds 1-20; `watch` (params\mask-ops.ts aiWatch) with ai_masks. */
+  audit_photos: { offset: number; limit: number; seconds: number; reads: AuditRead[]; watch?: Record<string, unknown> };
 };
+
+/** The facts audit_photos can read; rights gives copyright and usage_terms, ai_masks ai_pending and ai_failed. */
+export type AuditRead = "original" | "smart_preview" | "rights" | "alt_text" | "gps" | "ai_masks";
+
+const fact = z.boolean().optional();
+/** One photo's facts; one that could not be read is left out. `unreadable`: Lightroom gave not even its uuid. */
+const auditPhoto = z.object({
+  uuid: z.string().min(1).optional(),
+  filename: z.string().optional(),
+  copy_name: z.string().optional(),
+  virtual_copy: fact,
+  video: fact,
+  unreadable: fact,
+  original: fact,
+  smart_preview: z.enum(["present", "absent"]).optional(),
+  copyright: fact,
+  usage_terms: fact,
+  alt_text: fact,
+  gps: fact,
+  ai_pending: z.number().optional(),
+  ai_failed: z.number().optional(),
+});
+export type AuditPhoto = z.infer<typeof auditPhoto>;
 
 const smartPreviewState = z.enum(["present", "absent", "unknown", "unsupported_video"]);
 
@@ -146,4 +171,5 @@ export const CATALOG_RESULTS = {
       .array(z.object({ uuid: z.string().optional(), filename: z.string().optional(), status: z.enum(["never_published", "edited", "unchanged", "unavailable"]), publish_count: z.number().optional() }))
       .optional(),
   }),
+  audit_photos: z.object({ catalog_path: z.string(), count: z.number(), photos: z.array(auditPhoto) }),
 } as const;

@@ -1,0 +1,129 @@
+// `npm run audit:check` (GitHub issue #309 group 4): lr_audit_catalog in Lightroom, asking nothing (the steps are in
+// audit-check.ts). Run from the repo root with Lightroom open, the plugin of this build loaded and Claude Desktop quit (this
+// takes the engine's instance lock). --build <commit> is required. Two ways:
+//   with nothing more: a catalog that `npm run catalog:throwaway` marked (or --i-know); it imports one raw and three JPEGs
+//   it draws from a folder of its own under %TEMP%\LrC-AVG\audit-check\, runs the steps, then removes every photo and
+//   virtual copy of this run from the catalog and deletes the folder.
+//   --read-only: any catalog. It sends only commands that read, and keeps counts and times, no photo's name.
+
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import sharp from "sharp";
+import { BridgeClient } from "../bridge/index.js";
+import { IntentLibrary } from "../intents/index.js";
+import { acquireInstanceLock, BridgeGate, devOverrides, ENGINE_VERSION, Tools } from "../mcp/index.js";
+import { SESSION_SILENCE_MS } from "../mcp/bridge-gate.js";
+import { loadDefaultParamMap } from "../params/index.js";
+import { PreviewService } from "../preview/index.js";
+import { readOnly, runSteps, type Photos } from "./audit-check.js";
+import { requireBuild } from "./develop-panels-probe.js";
+import { call, verdict, type StepLog } from "./library-check.js";
+import { describeError } from "./phase1-check.js";
+import { redactHome } from "./phase2-check.js";
+import { requireThrowaway } from "./throwaway.js";
+
+const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+const run = stamp.slice(5, 19);
+const BASE = path.join(os.tmpdir(), "LrC-AVG", "audit-check");
+const OUT_DIR = path.join(BASE, `run-${stamp}`);
+const PHOTOS_DIR = path.join(BASE, `photos-${stamp}`);
+const SOURCE = path.join(process.cwd(), "fixtures", "20260906-_OZ80005.NEF");
+const LOST = path.join(PHOTOS_DIR, "a", `AVG${run}-lost.JPG`);
+
+/** The check's photos: `uuids` grows as they are made, so the put-back knows them if this stops half way. */
+async function makePhotos(tools: Tools, uuids: string[]): Promise<Photos> {
+  if (!existsSync(SOURCE)) throw new Error("run this from D:\\Developer\\LrC_Autonomous_Gateway, which has the fixtures folder. Nothing was written.");
+  const [a, b, name] = [path.join(PHOTOS_DIR, "a"), path.join(PHOTOS_DIR, "b"), `AVG${run}-same.JPG`];
+  for (const dir of [a, b]) mkdirSync(dir, { recursive: true });
+  const jpeg = (background: string): Promise<Buffer> => sharp({ create: { width: 900, height: 600, channels: 3, background } }).jpeg().toBuffer();
+  copyFileSync(SOURCE, path.join(a, `AVG${run}-one.NEF`));
+  writeFileSync(path.join(a, name), await jpeg("#a05030"));
+  writeFileSync(path.join(b, name), await jpeg("#3050a0"));
+  writeFileSync(LOST, await jpeg("#50a030"));
+  const imported: Array<{ uuid: string; path: string }> = [];
+  for (const source of [a, b]) {
+    const j = await call(tools, "lr_import_photos", { source });
+    const got = (j["imported"] as typeof imported | undefined) ?? [];
+    uuids.push(...got.map((p) => p.uuid));
+    if (got.length !== (source === a ? 3 : 1)) throw new Error(`the import did not bring every photo in: ${JSON.stringify(j)}`);
+    imported.push(...got);
+  }
+  const at = (file: string): string => imported.find((p) => path.resolve(p.path).toLowerCase() === file.toLowerCase())?.uuid ?? "";
+  return { one: at(path.join(a, `AVG${run}-one.NEF`)), sameA: at(path.join(a, name)), sameB: at(path.join(b, name)), lost: at(LOST) };
+}
+
+/** This run's photos and their virtual copies out of the catalog, then their folder deleted; the files stay while a photo may still need them. */
+async function putBack(tools: Tools, uuids: string[]): Promise<{ ok: boolean; answer: unknown }> {
+  const found = await call(tools, "lr_search_photos", { filename: `AVG${run}`, limit: 100 });
+  if (!Array.isArray(found["photos"])) return { ok: false, answer: found };
+  const all = [...new Set([...uuids, ...(found["photos"] as Array<{ uuid: string }>).map((p) => p.uuid)])];
+  const answer = all.length > 0 ? await call(tools, "lr_remove_photos", { uuids: all, confirm: true }) : null;
+  if (answer && answer["status"] !== "removed") return { ok: false, answer };
+  rmSync(PHOTOS_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+  return { ok: !existsSync(PHOTOS_DIR), answer };
+}
+
+async function main(say: (l: string) => void): Promise<number> {
+  const argv = process.argv.slice(2);
+  const reads = argv.includes("--read-only");
+  const build = requireBuild(argv);
+  say(`Audit check${reads ? ", reading only" : ""}, build ${build.slice(0, 7)}`);
+  const dev = devOverrides();
+  const map = loadDefaultParamMap();
+  const client = new BridgeClient({ engineVersion: ENGINE_VERSION, log: (m) => console.error(`  (${m})`), silenceAllowanceMs: () => SESSION_SILENCE_MS, ...dev.bridge });
+  const gate = new BridgeGate(client, () => acquireInstanceLock(dev.lockPort));
+  const tools = new Tools({ client, map, previews: new PreviewService(client), intents: new IntentLibrary({ map }), sessionLogDir: mkdtempSync(path.join(os.tmpdir(), "lrc-avg-audit-check-")), engineVersion: ENGINE_VERSION, ensureBridge: (waitMs) => gate.ready(waitMs), hud: false });
+  mkdirSync(OUT_DIR, { recursive: true });
+  const c: StepLog = { tools, say, steps: [] };
+  const r: Record<string, unknown> = { check: "audit-check", read_only: reads, build, started: stamp, node: process.version, engine_version: ENGINE_VERSION };
+  const uuids: string[] = [];
+  let back = { ok: reads, answer: null as unknown };
+  let writes = false;
+  try {
+    await gate.ready();
+    Object.assign(r, { plugin_version: client.hello()?.plugin_version, lrc_version: client.hello()?.lrc_version });
+    if (reads) await readOnly(c);
+    else {
+      requireThrowaway(client);
+      // Asked before anything is written: an older plugin does not know the command.
+      await client.request("audit_photos", { offset: 0, limit: 1, seconds: 1, reads: [] });
+      writes = true;
+      say("Importing four photos: do not click in Lightroom until this window says WORKED or FAILED.");
+      const photos = await makePhotos(tools, uuids);
+      await runSteps({ ...c, photos, hide: () => rmSync(LOST) });
+    }
+  } catch (err) {
+    r["errors"] = [describeError(err)];
+    say(`Stopped: ${describeError(err)}`);
+  } finally {
+    if (writes) {
+      say("Removing the check's photos. If Lightroom asks whether to remove them, click Remove.");
+      back = await putBack(tools, uuids).catch((err: unknown) => ({ ok: false, answer: describeError(err) }));
+    }
+    await gate.release();
+  }
+  const v = verdict(c.steps, [], back.ok || !writes);
+  const worked = v.worked && r["errors"] === undefined;
+  Object.assign(r, { steps: c.steps, put_back: writes ? back : "nothing was written", lines: v.lines, headline: worked ? "WORKED" : "FAILED" });
+  const file = path.join(OUT_DIR, "audit_check.json");
+  writeFileSync(file, redactHome(JSON.stringify(r, null, 2), os.homedir()) + "\n");
+  say("");
+  for (const line of v.lines) say(`  ${line}`);
+  say("");
+  say(`Audit check: ${worked ? "WORKED" : "FAILED"}`);
+  say(writes ? `put back: ${back.ok ? "YES" : "NO"}` : "put back: YES (nothing was written)");
+  if (writes && !back.ok) say(`  Photos whose names start with AVG${run} may still be in the catalog: select them in the Library grid, Photo > Remove Photos..., Remove from Lightroom.`);
+  say(`Results saved automatically: ${redactHome(file, os.homedir())}`);
+  say('Nothing to copy. Tell Claude Code "done".');
+  return worked ? 0 : 1;
+}
+
+// exitCode, not process.exit(): exiting at once can cut off the last lines of output on Windows (phase1-check-cli.ts).
+main((line) => console.log(line)).then(
+  (code) => { process.exitCode = code; },
+  (err: unknown) => {
+    console.error(describeError(err)); // a wrong build: nothing was sent
+    process.exitCode = 1;
+  },
+);

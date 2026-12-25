@@ -18,7 +18,7 @@ describe("lua: every plugin file", () => {
   it("finds the LrC-AVG plugin files", () => {
     const names = files.filter((f) => f.startsWith(avgPlugin)).map((f) => path.basename(f)).sort();
     expect(names).toEqual([
-      "Bridge.lua", "Catalog.lua", "CatalogInfo.lua", "CollectionEdit.lua", "CollectionTree.lua", "Copies.lua", "Denoise.lua", "Develop.lua", "DevelopRange.lua", "DevelopSession.lua", "DevelopTools.lua",
+      "Audit.lua", "Bridge.lua", "Catalog.lua", "CatalogInfo.lua", "CollectionEdit.lua", "CollectionTree.lua", "Copies.lua", "Denoise.lua", "Develop.lua", "DevelopRange.lua", "DevelopSession.lua", "DevelopTools.lua",
       "Dispatch.lua", "Endpoint.lua", "Events.lua", "Folders.lua", "Gate.lua", "Hud.lua", "HudClick.lua", "HudSelection.lua", "HudState.lua", "HudText.lua",
       "HudView.lua", "Info.lua", "Json.lua", "KeywordEdit.lua", "KeywordTree.lua", "LensBlur.lua", "Library.lua", "Log.lua", "MaskClean.lua", "MaskControl.lua", "MaskProbe.lua",
       "MaskSwatches.lua", "Masks.lua", "MenuAbort.lua", "MenuAccept.lua", "MenuApprove.lua", "MenuHud.lua", "MenuPickA.lua", "MenuPickB.lua", "MenuPickC.lua", "MenuStatus.lua",

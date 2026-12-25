@@ -1,0 +1,401 @@
+{
+  "check": "audit-check",
+  "read_only": false,
+  "build": "09bfa4b35f0251c0a74a51e2dad9b73b4773316d",
+  "started": "2026-12-25T17-40-01-285Z",
+  "node": "v24.11.1",
+  "engine_version": "1.10.0",
+  "plugin_version": "1.10.0",
+  "lrc_version": "16.1",
+  "steps": [
+    {
+      "step": "one photo gets rights, alt text, a position, a Smart Preview and a virtual copy; one loses its file",
+      "ok": true,
+      "ms": 14145,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "iptc": {
+            "written": {
+              "copyright": "AVG audit check",
+              "alt_text": "A hill"
+            },
+            "undo": "To put a photo back, call lr_set_iptc on it with the `before` value of each field written.",
+            "changed": 1,
+            "photos": [
+              {
+                "uuid": "0B4EBCFC-21CA-432A-9C2C-BDA04AAC538F",
+                "filename": "AVG12-25T17-40-01-one.NEF",
+                "before": {
+                  "title": "",
+                  "caption": "",
+                  "headline": "",
+                  "creator": "",
+                  "copyright": "ALL RIGHTS RESERVED",
+                  "sublocation": "",
+                  "city": "",
+                  "state": "",
+                  "country": "",
+                  "iso_country_code": "",
+                  "rights_usage_terms": "",
+                  "copyright_info_url": "",
+                  "creator_website": "",
+                  "alt_text": "",
+                  "extended_description": ""
+                },
+                "after": {
+                  "title": "",
+                  "caption": "",
+                  "headline": "",
+                  "creator": "",
+                  "copyright": "AVG audit check",
+                  "sublocation": "",
+                  "city": "",
+                  "state": "",
+                  "country": "",
+                  "iso_country_code": "",
+                  "rights_usage_terms": "",
+                  "copyright_info_url": "",
+                  "creator_website": "",
+                  "alt_text": "A hill",
+                  "extended_description": ""
+                },
+                "changed": true
+              }
+            ],
+            "failed": []
+          },
+          "gps": {
+            "position": {
+              "latitude": 47.6,
+              "longitude": -122.3
+            },
+            "changed": 1,
+            "photos": [
+              {
+                "uuid": "0B4EBCFC-21CA-432A-9C2C-BDA04AAC538F",
+                "filename": "AVG12-25T17-40-01-one.NEF",
+                "before": null,
+                "after": {
+                  "latitude": 47.6,
+                  "longitude": -122.3
+                },
+                "changed": true
+              }
+            ],
+            "failed": []
+          },
+          "smart": {
+            "action": "build",
+            "photos": [
+              {
+                "uuid": "0B4EBCFC-21CA-432A-9C2C-BDA04AAC538F",
+                "filename": "AVG12-25T17-40-01-one.NEF",
+                "original": "online",
+                "before": "absent",
+                "after": "present",
+                "changed": true
+              }
+            ],
+            "failed": []
+          },
+          "made": {
+            "photos": [
+              {
+                "uuid": "0B4EBCFC-21CA-432A-9C2C-BDA04AAC538F",
+                "status": "copied",
+                "copy_uuid": "A5AE426F-F6B0-4CF4-B516-2270E6514DBF",
+                "copy_name": "AVG audit check"
+              }
+            ],
+            "failed": [],
+            "undo": "lr_remove_photos with a copy_uuid and confirm: true removes that copy from the catalog; the master stays."
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_audit_catalog names exactly the check's photos it should",
+      "ok": true,
+      "ms": 987,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "photos": {
+            "one": "0B4EBCFC-21CA-432A-9C2C-BDA04AAC538F",
+            "sameA": "67B68200-D04C-42FF-8C0A-5A87BEB7C8D3",
+            "sameB": "D2DF704B-BFEB-4C06-81EE-906C1F422EEC",
+            "lost": "A67A22EA-3354-4B2F-B352-0F45DD01C810"
+          },
+          "found": {
+            "offline_original": [
+              "A67A22EA-3354-4B2F-B352-0F45DD01C810"
+            ],
+            "missing_smart_preview": [
+              "67B68200-D04C-42FF-8C0A-5A87BEB7C8D3",
+              "A67A22EA-3354-4B2F-B352-0F45DD01C810",
+              "D2DF704B-BFEB-4C06-81EE-906C1F422EEC"
+            ],
+            "ai_masks": [],
+            "duplicate_name": [
+              "67B68200-D04C-42FF-8C0A-5A87BEB7C8D3",
+              "D2DF704B-BFEB-4C06-81EE-906C1F422EEC"
+            ],
+            "missing_rights": [
+              "67B68200-D04C-42FF-8C0A-5A87BEB7C8D3",
+              "A67A22EA-3354-4B2F-B352-0F45DD01C810",
+              "D2DF704B-BFEB-4C06-81EE-906C1F422EEC"
+            ],
+            "unpublished_edits": [],
+            "missing_alt_text": [
+              "67B68200-D04C-42FF-8C0A-5A87BEB7C8D3",
+              "A67A22EA-3354-4B2F-B352-0F45DD01C810",
+              "D2DF704B-BFEB-4C06-81EE-906C1F422EEC"
+            ],
+            "gps": [
+              "0B4EBCFC-21CA-432A-9C2C-BDA04AAC538F"
+            ]
+          },
+          "last": {
+            "ok": true,
+            "audit_id": "dc07a7fa-984e-433c-a053-ed5f0ad84d18",
+            "started": "2026-12-25T17:40:21.289Z",
+            "complete": true,
+            "photos": 5,
+            "scanned": 5,
+            "checks": {
+              "offline_original": {
+                "found": 1,
+                "not_checked": 0
+              },
+              "missing_smart_preview": {
+                "found": 3,
+                "not_checked": 0
+              },
+              "ai_masks": {
+                "found": 0,
+                "not_checked": 0
+              },
+              "duplicate_name": {
+                "found": 2,
+                "not_checked": 0
+              },
+              "missing_rights": {
+                "found": 3,
+                "not_checked": 0
+              },
+              "unpublished_edits": {
+                "found": 0,
+                "not_checked": 0
+              },
+              "missing_alt_text": {
+                "found": 3,
+                "not_checked": 0
+              },
+              "gps": {
+                "found": 2,
+                "not_checked": 0
+              }
+            }
+          },
+          "calls_ms": [
+            986
+          ]
+        }
+      }
+    },
+    {
+      "step": "lr_get_write_status tells a finished batch",
+      "ok": true,
+      "ms": 42,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "j": {
+            "rating": 2,
+            "changed": 2,
+            "photos": [
+              {
+                "uuid": "67B68200-D04C-42FF-8C0A-5A87BEB7C8D3",
+                "filename": "AVG12-25T17-40-01-same.JPG",
+                "before": 0,
+                "after": 2,
+                "changed": true
+              },
+              {
+                "uuid": "D2DF704B-BFEB-4C06-81EE-906C1F422EEC",
+                "filename": "AVG12-25T17-40-01-same.JPG",
+                "before": 0,
+                "after": 2,
+                "changed": true
+              }
+            ],
+            "failed": []
+          },
+          "s": {
+            "ok": true,
+            "operation_id": "cf7711f2-000b-4874-9c60-6264bfb8cb2b",
+            "tool": "lr_set_rating",
+            "started": "2026-12-25T17:40:22.276Z",
+            "state": "finished",
+            "done": [
+              "67B68200-D04C-42FF-8C0A-5A87BEB7C8D3",
+              "D2DF704B-BFEB-4C06-81EE-906C1F422EEC"
+            ],
+            "failed": [],
+            "check": [],
+            "not_started": [],
+            "no_write": [],
+            "args": {
+              "uuids": [
+                "67B68200-D04C-42FF-8C0A-5A87BEB7C8D3",
+                "D2DF704B-BFEB-4C06-81EE-906C1F422EEC"
+              ],
+              "rating": 2
+            }
+          }
+        }
+      }
+    },
+    {
+      "step": "lr_get_write_status after the connection was lost in the middle of a batch",
+      "ok": true,
+      "ms": 15743,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "removed": {
+            "action": "remove",
+            "photos": [
+              {
+                "uuid": "0B4EBCFC-21CA-432A-9C2C-BDA04AAC538F",
+                "filename": "AVG12-25T17-40-01-one.NEF",
+                "original": "online",
+                "before": "present",
+                "after": "absent",
+                "changed": true
+              }
+            ],
+            "failed": []
+          },
+          "batch": {
+            "code": "BRIDGE_DISCONNECTED",
+            "message": "Lightroom is not connected. Lightroom Classic must be open with the LrC-AVG plugin enabled (File > Plug-in Manager). (bridge client stopped) The call stopped at 0B4EBCFC-21CA-432A-9C2C-BDA04AAC538F, which Lightroom may still carry out.",
+            "details": {
+              "maybe_done": "0B4EBCFC-21CA-432A-9C2C-BDA04AAC538F",
+              "done": {
+                "photos": [
+                  {
+                    "uuid": "67B68200-D04C-42FF-8C0A-5A87BEB7C8D3",
+                    "filename": "AVG12-25T17-40-01-same.JPG",
+                    "original": "online",
+                    "before": "absent",
+                    "after": "present",
+                    "changed": true
+                  }
+                ],
+                "failed": []
+              },
+              "failed": [],
+              "not_started": [
+                "D2DF704B-BFEB-4C06-81EE-906C1F422EEC"
+              ]
+            }
+          },
+          "s": {
+            "ok": true,
+            "operation_id": "459d5a90-da2d-4d4d-85a8-55869a62f457",
+            "tool": "lr_smart_previews",
+            "started": "2026-12-25T17:40:22.628Z",
+            "state": "stopped",
+            "error": "BRIDGE_DISCONNECTED",
+            "done": [
+              "67B68200-D04C-42FF-8C0A-5A87BEB7C8D3"
+            ],
+            "failed": [],
+            "check": [
+              {
+                "uuid": "0B4EBCFC-21CA-432A-9C2C-BDA04AAC538F",
+                "why": "Lightroom did smart_preview, but the call stopped at this photo and may have had more to do for it."
+              }
+            ],
+            "not_started": [
+              "D2DF704B-BFEB-4C06-81EE-906C1F422EEC"
+            ],
+            "no_write": [],
+            "args": {
+              "uuids": [
+                "67B68200-D04C-42FF-8C0A-5A87BEB7C8D3",
+                "0B4EBCFC-21CA-432A-9C2C-BDA04AAC538F",
+                "D2DF704B-BFEB-4C06-81EE-906C1F422EEC"
+              ],
+              "action": "build"
+            }
+          },
+          "now": {
+            "action": "status",
+            "photos": [
+              {
+                "uuid": "67B68200-D04C-42FF-8C0A-5A87BEB7C8D3",
+                "filename": "AVG12-25T17-40-01-same.JPG",
+                "smart_preview": "present",
+                "original": "online"
+              },
+              {
+                "uuid": "0B4EBCFC-21CA-432A-9C2C-BDA04AAC538F",
+                "filename": "AVG12-25T17-40-01-one.NEF",
+                "smart_preview": "present",
+                "original": "online"
+              },
+              {
+                "uuid": "D2DF704B-BFEB-4C06-81EE-906C1F422EEC",
+                "filename": "AVG12-25T17-40-01-same.JPG",
+                "smart_preview": "absent",
+                "original": "online"
+              }
+            ],
+            "failed": []
+          },
+          "rest": {
+            "action": "build",
+            "photos": [
+              {
+                "uuid": "D2DF704B-BFEB-4C06-81EE-906C1F422EEC",
+                "filename": "AVG12-25T17-40-01-same.JPG",
+                "original": "online",
+                "before": "absent",
+                "after": "present",
+                "changed": true
+              }
+            ],
+            "failed": []
+          }
+        }
+      }
+    }
+  ],
+  "put_back": {
+    "ok": true,
+    "answer": {
+      "status": "removed",
+      "source": "folders",
+      "removed": [
+        "A67A22EA-3354-4B2F-B352-0F45DD01C810",
+        "0B4EBCFC-21CA-432A-9C2C-BDA04AAC538F",
+        "67B68200-D04C-42FF-8C0A-5A87BEB7C8D3",
+        "D2DF704B-BFEB-4C06-81EE-906C1F422EEC",
+        "A5AE426F-F6B0-4CF4-B516-2270E6514DBF"
+      ],
+      "not_removed": [],
+      "missing": [],
+      "note": "Removed from the catalog only: the files stay on disk, and lr_import_photos imports them again, but what only the catalog held (Develop settings, keywords, collections and other metadata not saved to the files) does not come back."
+    }
+  },
+  "lines": [
+    "YES one photo gets rights, alt text, a position, a Smart Preview and a virtual copy; one loses its file",
+    "YES lr_audit_catalog names exactly the check's photos it should",
+    "YES lr_get_write_status tells a finished batch",
+    "YES lr_get_write_status after the connection was lost in the middle of a batch"
+  ],
+  "headline": "WORKED"
+}

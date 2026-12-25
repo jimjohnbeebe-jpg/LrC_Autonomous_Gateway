@@ -12,5 +12,6 @@ export { PLUGIN_VERSION, UPDATE_HUD_NOTE, pluginVersionAtLeast, updateNotices } 
 export { MIN_SUPPORTED_LRC, TESTED_LRC, lightroomNotices, maskVersionWarnings } from "./lightroom.js";
 export { HUD_END_STAGES, HUD_EVENTS, HUD_GUARDRAIL, HUD_LIMITS, HUD_STAGES, HUD_VARIANTS, hudEventSchemas, hudUpdatePayloadSchema, hudUpdateResultSchema, parseHudEvent, HUD_DECK_PLUGIN, HUD_SHOW_EVENT, hudDeckPayloadSchema, hudDeckResultSchema, hudShowSchema } from "./hud-protocol.js";
 export type { HudEvent, HudEventName, HudStage, HudUpdatePayload } from "./hud-protocol.js";
+export type { AuditPhoto, AuditRead } from "./protocol-catalog.js";
 export type { AiWatch, CommandName, CommandPayloads, CommandResult, CriteriaUnion, EventEnvelope, PhotoExpect, SearchCriterion } from "./protocol.js";
 export type { HelloResult } from "./protocol-results.js";

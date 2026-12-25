@@ -33,6 +33,15 @@ local function fail(code, message, recoverable)
     return nil, { code = code, message = message, recoverable = recoverable == true }
 end
 
+-- The state a photo's fileFormat and smartPreviewInfo tell (Audit.lua too).
+function SmartPreviews.state(format, info)
+    if format == "VIDEO" then return "unsupported_video" end
+    if type(info) ~= "table" then return "unknown" end
+    if next(info) == nil then return "absent" end
+    if type(info.smartPreviewPath) == "string" and info.smartPreviewPath ~= "" then return "present" end
+    return "unknown"
+end
+
 -- The Smart Preview's state and the original's path.
 local function stateOf(catalog, photo)
     local format, ok, info, path
@@ -45,11 +54,7 @@ local function stateOf(catalog, photo)
         if not okPath then path = nil end
         ok, info = raw("smartPreviewInfo")
     end)
-    if format == "VIDEO" then return "unsupported_video", path end
-    if not ok or type(info) ~= "table" then return "unknown", path end
-    if next(info) == nil then return "absent", path end
-    if type(info.smartPreviewPath) == "string" and info.smartPreviewPath ~= "" then return "present", path end
-    return "unknown", path
+    return SmartPreviews.state(format, ok and info or nil), path
 end
 
 local function originalOf(catalog, photo)

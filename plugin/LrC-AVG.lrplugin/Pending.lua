@@ -110,6 +110,23 @@ local function computing(settings, w)
     return false
 end
 
+-- How many AI parts of the photo's masks have no result yet, and how many an ErrorReason (Audit.lua): `w` is a watch
+-- whose ids are not looked at. An entry's top-level parts, as the engine reads them (params\mask-combine.ts aiPart).
+function Pending.aiParts(settings, w)
+    local pending, failed = 0, 0
+    local entries = settings[w.table]
+    for _, e in ipairs(type(entries) == "table" and entries or {}) do
+        local parts = type(e) == "table" and e[w.masks]
+        for _, c in ipairs(type(parts) == "table" and parts or {}) do
+            if type(c) == "table" and c[w.what] == w.image then
+                if not answered(c, w) then pending = pending + 1
+                elseif (tonumber(c[w.error] or 0) or 0) ~= 0 then failed = failed + 1 end
+            end
+        end
+    end
+    return pending, failed
+end
+
 -- clear_pending_ai (plugin 0.20.0, GitHub issue #124): the engine abandoned the session (engine\src\session\
 -- abandon.ts), so the photo's record is dropped and writes to it go ahead again, before Lightroom answers or
 -- restarts. No SDK call: the records are this module's table. `cleared` says whether there was one.

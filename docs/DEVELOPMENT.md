@@ -30,7 +30,7 @@ The loop is Claude-orchestrated (`lr_begin_session` → `lr_step` … → `lr_en
 
 ## Requirements
 
-Windows 10 or 11, Lightroom Classic 15.5.1, Node.js 22 or newer (developed on 24.11.1). No Python anywhere in the project, tooling included (rule 01).
+Windows 10 or 11, Lightroom Classic 15.0 or later (developed on 15.5.1 to 16.1), Node.js 22 or newer (developed on 24.11.1). No Python anywhere in the project, tooling included (rule 01).
 
 ## Build and test
 

@@ -1,7 +1,7 @@
 // lr_set_upright_guides (GitHub issue #309; upstream's set_upright_guides [upstream claim: Automaat/lightroom-mcp@c1cda03,
 // HandlerUpright.lua]): Guided Upright from 2-4 guides drawn on the preview, on one photo, between sessions, as the other
 // Develop tools (tools-develop.ts developTool). The key names and the frame are params\upright.ts's; the plugin's
-// Upright.lua writes, chooses Guided and waits. What Lightroom does with it is [unverified] until the group 2 check.
+// Upright.lua writes, chooses Guided and waits. Seen in LrC 16.1 [handle: docs\reports\phase11\DEVELOP-309.md].
 
 import type { BridgeClient } from "../bridge/index.js";
 import { UPRIGHT_KEYS, transformOn, uprightIsNone, uprightNotTaken, uprightWrite, type SdkSettings, type UprightGuide } from "../params/index.js";

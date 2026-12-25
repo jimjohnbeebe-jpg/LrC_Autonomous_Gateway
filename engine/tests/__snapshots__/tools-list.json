@@ -760,7 +760,7 @@
           ]
         },
         "live_mask_id": {
-          "description": "a mask's id: also read its local curves and Point Color swatches as Lightroom's Develop module holds them (`live`). Goes through Lightroom's Develop module: the session's photo must be selected and open in Develop (NOT_IN_DEVELOP otherwise: ask the user to press D in Lightroom). Not yet checked in Lightroom [unverified]: look at the result.",
+          "description": "a mask's id: also read its local curves and Point Color swatches as Lightroom's Develop module holds them (`live`). Goes through Lightroom's Develop module: the session's photo must be selected and open in Develop (NOT_IN_DEVELOP otherwise: ask the user to press D in Lightroom). Look at the result.",
           "type": "string",
           "minLength": 1
         }
@@ -985,7 +985,7 @@
               ]
             },
             "strokes": {
-              "description": "brush: 1-50 strokes painted with the mask's sliders; on lr_edit_mask of a brush, added after its strokes (erase strokes take paint away). Feather, density and erase in Lightroom are [unverified]: look at the result",
+              "description": "brush: 1-50 strokes painted with the mask's sliders; on lr_edit_mask of a brush, added after its strokes (erase strokes take paint away). Look at the result",
               "minItems": 1,
               "maxItems": 50,
               "type": "array",
@@ -1175,7 +1175,7 @@
           "maxLength": 60
         },
         "active": {
-          "description": "false hides the mask (its effect is off), true shows it; with part, only that part (how Lightroom renders a mask with a hidden part is [unverified]: look at the result)",
+          "description": "false hides the mask (its effect is off), true shows it; with part, only that part",
           "type": "boolean"
         },
         "inverted": {
@@ -1306,7 +1306,7 @@
               ]
             },
             "strokes": {
-              "description": "brush: 1-50 strokes painted with the mask's sliders; on lr_edit_mask of a brush, added after its strokes (erase strokes take paint away). Feather, density and erase in Lightroom are [unverified]: look at the result",
+              "description": "brush: 1-50 strokes painted with the mask's sliders; on lr_edit_mask of a brush, added after its strokes (erase strokes take paint away). Look at the result",
               "minItems": 1,
               "maxItems": 50,
               "type": "array",
@@ -1567,7 +1567,7 @@
                   ]
                 },
                 "strokes": {
-                  "description": "brush: 1-50 strokes painted with the mask's sliders; on lr_edit_mask of a brush, added after its strokes (erase strokes take paint away). Feather, density and erase in Lightroom are [unverified]: look at the result",
+                  "description": "brush: 1-50 strokes painted with the mask's sliders; on lr_edit_mask of a brush, added after its strokes (erase strokes take paint away). Look at the result",
                   "minItems": 1,
                   "maxItems": 50,
                   "type": "array",
@@ -1755,7 +1755,7 @@
           "required": [
             "action"
           ],
-          "description": "one change to the mask's Point Color swatches (up to 8): add, update or delete one, or clear them all. lr_list_masks shows them as `point_colors`. Goes through Lightroom's Develop module: the session's photo must be selected and open in Develop (NOT_IN_DEVELOP otherwise: ask the user to press D in Lightroom). Not yet checked in Lightroom [unverified]: look at the result. The result's controller.point_colors is what Lightroom then holds"
+          "description": "one change to the mask's Point Color swatches (up to 8): add, update or delete one, or clear them all. lr_list_masks shows them as `point_colors`. Goes through Lightroom's Develop module: the session's photo must be selected and open in Develop (NOT_IN_DEVELOP otherwise: ask the user to press D in Lightroom). Look at the result. The result's controller.point_colors is what Lightroom then holds"
         },
         "curves": {
           "type": "object",
@@ -1825,7 +1825,7 @@
               "description": "[input, output] points, 2-32, whole numbers 0-255, inputs rising from 0 to 255; [[0, 0], [255, 255]] is flat"
             }
           },
-          "description": "the mask's own tone curve (the Masking panel's Curve), each channel given SET to these points (the others keep theirs): main, red, green, blue. A midtone lift: main [[0, 0], [128, 150], [255, 255]]. Goes through Lightroom's Develop module: the session's photo must be selected and open in Develop (NOT_IN_DEVELOP otherwise: ask the user to press D in Lightroom). Not yet checked in Lightroom [unverified]: look at the result. lr_list_masks live_mask_id reads the current curves; the result's controller.curves is what Lightroom then holds"
+          "description": "the mask's own tone curve (the Masking panel's Curve), each channel given SET to these points (the others keep theirs): main, red, green, blue. A midtone lift: main [[0, 0], [128, 150], [255, 255]]. Goes through Lightroom's Develop module: the session's photo must be selected and open in Develop (NOT_IN_DEVELOP otherwise: ask the user to press D in Lightroom). Look at the result. lr_list_masks live_mask_id reads the current curves; the result's controller.curves is what Lightroom then holds"
         }
       },
       "required": [
@@ -3931,7 +3931,7 @@
   {
     "name": "lr_get_develop_range",
     "title": "Get slider ranges from Lightroom",
-    "description": "Read Lightroom's own minimum, maximum and value of a photo's Develop sliders (selected photo, or `uuid`), beside this engine's ranges: `ours` and `differ` mark where they are not the same, `unknown` names sliders Lightroom gave no value for (such as B&W sliders on a colour photo). Changes nothing; Lightroom shows the photo in Develop meanwhile, then its module and selection are put back. Not while a session is open. Not yet tried in Lightroom.",
+    "description": "Read Lightroom's own minimum, maximum and value of a photo's Develop sliders (selected photo, or `uuid`), beside this engine's ranges: `ours` and `differ` mark where they are not the same, `unknown` names sliders Lightroom gave no value for (such as B&W sliders on a colour photo). Changes nothing; Lightroom shows the photo in Develop meanwhile, then its module and selection are put back. Not while a session is open.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3959,7 +3959,7 @@
   {
     "name": "lr_update_ai_settings",
     "title": "Update AI masks",
-    "description": "Have Lightroom update the AI settings of photos named by uuid, as Develop's Update AI Settings does (such as after copying settings between photos). Each photo gets a snapshot first. Only AI masks can be checked. `status`: updated (a mask's data changed), unchanged (finished, the masks read as before), sent (no AI mask on the photo: Denoise, Remove and other AI edits are not seen), not_found (a mask found nothing to mask), failed (`reason`) or pending (still running when the time ran out: writes to that photo are refused while Lightroom's update runs or a mask has no result; call again later). Lightroom may show a dialog: tell the user to click OK. Not while a session is open. Not yet tried in Lightroom. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
+    "description": "Have Lightroom update the AI settings of photos named by uuid, as Develop's Update AI Settings does (such as after copying settings between photos). Each photo gets a snapshot first. Only AI masks can be checked. `status`: updated (a mask's data changed), unchanged (finished, the masks read as before), sent (no AI mask on the photo: Denoise, Remove and other AI edits are not seen), not_found (a mask found nothing to mask), failed (`reason`) or pending (still running when the time ran out: writes to that photo are refused while Lightroom's update runs or a mask has no result; call again later). Lightroom may show a dialog: tell the user to click OK. Not while a session is open. Not yet tried on a mask that is out of date. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4023,7 +4023,7 @@
   {
     "name": "lr_set_lens_blur",
     "title": "Set Lens Blur",
-    "description": "Set Develop's Lens Blur on photos named by uuid: on or off, amount, bokeh shape, Cat Eye, Boost and the range of depths that stays sharp, each absolute. Give at least one. Turning it on can make Lightroom compute a depth map, which can take a while, so do a few photos at a time. A focal_range also runs Lightroom's AI update on the photo, which recomputes its other AI edits that are out of date. Each photo gives `lens_blur` before and after. `status`: applied, unchanged (it was so already), not_taken (Lightroom did not store it as asked, so the photo was put back from its snapshot; `put_back` says whether that worked), skipped or failed, with `reason`. Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after each. Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is older than this engine reads), with the `snapshot` taken just before, which puts it back; `undo` says how. Not while a session is open, and a photo a stopped session left open is refused. Needs Lightroom Classic 13.3 or later. Not yet tried in Lightroom: show the user the result. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
+    "description": "Set Develop's Lens Blur on photos named by uuid: on or off, amount, bokeh shape, Cat Eye, Boost and the range of depths that stays sharp, each absolute. Give at least one. Turning it on can make Lightroom compute a depth map, which can take a while, so do a few photos at a time. A focal_range also runs Lightroom's AI update on the photo, which recomputes its other AI edits that are out of date. Each photo gives `lens_blur` before and after. `status`: applied, unchanged (it was so already), not_taken (Lightroom did not store it as asked, so the photo was put back from its snapshot; `put_back` says whether that worked), skipped or failed, with `reason`. Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after each. Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is older than this engine reads), with the `snapshot` taken just before, which puts it back; `undo` says how. Not while a session is open, and a photo a stopped session left open is refused. Needs Lightroom Classic 13.3 or later. Show the user the result. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4105,7 +4105,7 @@
   {
     "name": "lr_edit_point_colors",
     "title": "Edit Point Color",
-    "description": "Change the photo's own Point Color swatches (Color Mixer > Point Color), up to 8: add one, update or delete one by index, or clear them all. A mask's swatches are lr_edit_mask's. add needs swatch with src_hue, src_sat and src_lum; update needs only the fields to change. With more than one photo, index means that place in each photo's own list. Each photo gives `point_colors` before and after. `status`: applied, unchanged (it was so already), not_taken (Lightroom did not store it as asked, so the photo was put back from its snapshot; `put_back` says whether that worked), skipped or failed, with `reason`. Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after each. Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is older than this engine reads), with the `snapshot` taken just before, which puts it back; `undo` says how. Not while a session is open, and a photo a stopped session left open is refused. Not yet tried in Lightroom: show the user the result. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
+    "description": "Change the photo's own Point Color swatches (Color Mixer > Point Color), up to 8: add one, update or delete one by index, or clear them all. A mask's swatches are lr_edit_mask's. add needs swatch with src_hue, src_sat and src_lum; update needs only the fields to change. With more than one photo, index means that place in each photo's own list. Each photo gives `point_colors` before and after. `status`: applied, unchanged (it was so already), not_taken (Lightroom did not store it as asked, so the photo was put back from its snapshot; `put_back` says whether that worked), skipped or failed, with `reason`. Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after each. Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is older than this engine reads), with the `snapshot` taken just before, which puts it back; `undo` says how. Not while a session is open, and a photo a stopped session left open is refused. Show the user the result. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4226,7 +4226,7 @@
   {
     "name": "lr_spots",
     "title": "List, fade or delete Remove spots",
-    "description": "The Remove tool's spots on one photo. \"list\" gives each spot's index, id, type (heal_patchmatch is Remove, heal, clone), opacity 0-1 and, where Lightroom stores them, fill and `at` (x, y of its first brush dab, 0-1). \"set_opacity\" sets one spot's opacity, on type heal only. \"delete\" removes one spot and needs confirm: true: ask the user first. \"set_opacity\" and \"delete\" need the spot's index and id as listed; a spot at that index with another id is refused, since deleting a spot renumbers the ones after it. An applied change gives `spots`, the new list; otherwise list again. No spot can be added. Every action opens the photo in Develop. `status`: applied, unchanged (it was so already), not_taken (Lightroom did not store it as asked, so the photo was put back from its snapshot; `put_back` says whether that worked), skipped or failed, with `reason`. Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after each. Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is older than this engine reads), with the `snapshot` taken just before, which puts it back; `undo` says how. Not while a session is open, and a photo a stopped session left open is refused. Needs Lightroom Classic 14.1 or later. Not yet tried in Lightroom: show the user the result. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
+    "description": "The Remove tool's spots on one photo. \"list\" gives each spot's index, id, type (heal_patchmatch is Remove, heal, clone), opacity 0-1 and, where Lightroom stores them, fill and `at` (x, y of its first brush dab, 0-1). \"set_opacity\" sets one spot's opacity, on type heal only. \"delete\" removes one spot and needs confirm: true: ask the user first. \"set_opacity\" and \"delete\" need the spot's index and id as listed; a spot at that index with another id is refused, since deleting a spot renumbers the ones after it. An applied change gives `spots`, the new list; otherwise list again. No spot can be added. Every action opens the photo in Develop. `status`: applied, unchanged (it was so already), not_taken (Lightroom did not store it as asked, so the photo was put back from its snapshot; `put_back` says whether that worked), skipped or failed, with `reason`. Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after each. Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is older than this engine reads), with the `snapshot` taken just before, which puts it back; `undo` says how. Not while a session is open, and a photo a stopped session left open is refused. Needs Lightroom Classic 14.1 or later. Show the user the result. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5001,7 +5001,7 @@
   {
     "name": "lr_create_mask_batch",
     "title": "Create the same AI mask on many photos",
-    "description": "Add one AI mask (the same kind, name and local sliders) to each photo named by uuid, computed by Lightroom for each. For one photo you are editing use lr_create_mask in a session, which renders and measures; this tool shows no picture, so look at the results (lr_get_contact_sheet). Agree the kind and values with the user first, best tried on one photo. Each photo's `status`: created (`mask`); nothing_found (Lightroom found none of it: the mask was taken out again); not_taken (put back from the snapshot); failed (`reason`, which says if the mask may still be on the photo; then no further photo is started); or pending: Lightroom has not finished the mask when time was up. Nothing more is written to a pending photo, no further photo is started, and other tools' writes to it are refused until Lightroom is done: tell the user, and do not send that photo again. Each run adds a mask, so send a photo once. The photo's other masks stay. Each photo has a `snapshot` from just before, which puts it back; `undo` says how. Not while a session is open, and a photo a stopped session left open is refused. How Lightroom computes photos not open in Develop is [unverified]. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
+    "description": "Add one AI mask (the same kind, name and local sliders) to each photo named by uuid, computed by Lightroom for each. For one photo you are editing use lr_create_mask in a session, which renders and measures; this tool shows no picture, so look at the results (lr_get_contact_sheet). Agree the kind and values with the user first, best tried on one photo. Each photo's `status`: created (`mask`); nothing_found (Lightroom found none of it: the mask was taken out again); not_taken (put back from the snapshot); failed (`reason`, which says if the mask may still be on the photo; then no further photo is started); or pending: Lightroom has not finished the mask when time was up. Nothing more is written to a pending photo, no further photo is started, and other tools' writes to it are refused until Lightroom is done: tell the user, and do not send that photo again. Each run adds a mask, so send a photo once. The photo's other masks stay. Each photo has a `snapshot` from just before, which puts it back; `undo` says how. Not while a session is open, and a photo a stopped session left open is refused. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
     "inputSchema": {
       "type": "object",
       "properties": {

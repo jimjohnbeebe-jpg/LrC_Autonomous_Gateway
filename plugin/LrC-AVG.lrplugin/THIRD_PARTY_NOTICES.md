@@ -74,7 +74,9 @@ From upstream commits up to `c1cda03` (v0.32.0; GitHub issue #286 and the Decemb
 | `MetadataPresets.lua`; `KeywordEdit.lua` (`synonyms`, `setSynonyms`); `Metadata.lua` (rights fields) | `HandlerMetadataPresets.lua`, `HandlerKeywords.lua` (`setKeywordSynonyms`), `HandlerMetadata.lua` at `c1cda03` | Listing and applying metadata presets by listed id; writing synonyms with a check that the list is still the one read; three SDK metadata keys. |
 | `LensBlur.lua`, `PointColors.lua`, `Spots.lua` | `HandlerLensBlur.lua`, `HandlerMaskPointColors.lua`, `HandlerSpots.lua` at `c1cda03` | Lens Blur on first and each value read back; the swatch calls with isForMasking false; the Remove tool opened for one spot, that spot checked, the tool and the selected spot put back. |
 | `Rotate.lua`, `SmartPreviews.lua`, `CatalogInfo.lua` | `HandlerRotation.lua`, `HandlerSmartPreviews.lua`, `HandlerCatalog.lua` at `c1cda03` | One photo turned once and read back; a Smart Preview built or removed and read back, one at a time per original; the open catalog's path and the platform. |
+| `Publish.lua` | `HandlerPublish.lua` at `c1cda03` | The publish services, their collections and each photo's status, read only; SDK errors never passed on. |
 | `Upright.lua` | `HandlerUpright.lua` at `c1cda03` | Guided chosen through `LrDevelopController` after the guides are written with the matrix cleared; the waits (6, 7, 7 s) and the last try that writes them again. |
+| `Metadata.lua` (`capture_seconds`) | `HandlerPreview.lua` at `c1cda03` (`find_duplicate_groups`) | Capture times compared by `getRawMetadata("dateTimeOriginal")`. |
 
 The engine's derived files are listed in `engine\THIRD_PARTY_NOTICES.md`.
 

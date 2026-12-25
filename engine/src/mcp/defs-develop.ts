@@ -7,7 +7,8 @@
 // lightroom-mcp 1040453, server\src\tool-contracts.ts].
 
 import { z } from "zod";
-import { deleteEmptyMasks, setDevelopSettings, undoLastStep, updateAiSettings } from "./tools-develop.js";
+import { deleteEmptyMasks, undoLastStep, updateAiSettings } from "./tools-develop.js";
+import { setDevelop } from "./tools-develop-review.js";
 import { getDevelopRange } from "./tools-develop-range.js";
 import { UPRIGHT_LIMITS } from "../params/index.js";
 import { FRAME, TIMED, type ToolDef } from "./defs-shared.js";
@@ -43,13 +44,28 @@ const versionArgs = z.object({
 const listArgs = z.object({ uuid });
 const createArgs = z.object({ uuid, name: z.string().trim().min(1).max(200).describe('the snapshot\'s name; "AVG " is put in front unless it starts with it') });
 const snapshotArgs = z.object({ uuid, snapshot_id: snapshotId, confirm });
-const sdkSettingsArgs = z.object({
-  uuids: uuids(100),
-  settings: z
-    .record(z.string().min(1), z.union([z.number(), z.boolean(), z.array(z.number())]))
-    .refine((s) => Object.keys(s).length > 0, "settings must name at least one key")
-    .describe('Lightroom SDK key -> the value to set, absolute (e.g. {"Exposure2012": 0.5, "LensManualDistortionAmount": 10}); a point curve as [x0, y0, x1, y1, ...]'),
-});
+export const sdkSettings = z
+  .record(z.string().min(1), z.union([z.number(), z.boolean(), z.array(z.number())]))
+  .refine((s) => Object.keys(s).length > 0, "settings must name at least one key")
+  .describe('Lightroom SDK key -> the value to set, absolute (e.g. {"Exposure2012": 0.5, "LensManualDistortionAmount": 10}); a point curve as [x0, y0, x1, y1, ...]');
+const sdkSettingsArgs = z
+  .object({
+    uuids: uuids(100).optional(),
+    settings: sdkSettings.optional(),
+    items: z
+      .array(z.object({ uuid, settings: sdkSettings }))
+      .min(1)
+      .max(100)
+      .refine((list) => distinct(list.map((i) => i.uuid)), "the items' uuids must differ")
+      .optional()
+      .describe("instead of uuids and settings: each photo with its own settings, 1-100"),
+    dry_run: z.boolean().optional().describe("true: write nothing, return what would change and a proposal_id"),
+    proposal_id: z.string().min(1).optional().describe("from a dry_run: write exactly that proposal; give only this and confirm: true"),
+    confirm: z.boolean().optional().describe("with proposal_id, must be true: the user saw the dry run's changes and agreed"),
+  })
+  .refine((a) => a.proposal_id !== undefined || (a.items !== undefined ? a.uuids === undefined && a.settings === undefined : a.uuids !== undefined && a.settings !== undefined), "give uuids and settings, or items, or a proposal_id")
+  .refine((a) => a.proposal_id === undefined || (a.uuids === undefined && a.settings === undefined && a.items === undefined && a.dry_run !== true), "a proposal_id takes no uuids, settings, items or dry_run: it is written as shown")
+  .refine((a) => a.proposal_id === undefined || a.confirm === true, "proposal_id needs confirm: true, once the user agreed to the changes shown");
 const undoArgs = z.object({ confirm: z.literal(true).describe("must be true: the user agreed to undo whatever Lightroom's last step is") });
 const rangeArgs = z.object({
   uuid: z.string().min(1).optional().describe("the photo's uuid; omitted, the selected photo"),
@@ -195,7 +211,11 @@ export const DEVELOP_DEFS: ToolDef[] = [
     name: "lr_set_develop_settings",
     title: "Set Develop settings by Lightroom key",
     description:
-      "Set Develop settings on photos named by uuid by Lightroom's own SDK key names, as absolute values (lr_get_metadata raw: true shows a photo's). " +
+      "Set Develop settings on photos named by uuid by Lightroom's own SDK key names, as absolute values (lr_get_metadata raw: true shows a photo's): the " +
+      "same `settings` on all `uuids`, or `items` with each photo's own. For many photos call it first with dry_run: true: it writes nothing and returns each photo's " +
+      "`changes` (before and after), the `unchanged` and the `refused` photos and a `proposal_id`. Show the user, and once they agree call again with only " +
+      "proposal_id and confirm: true: it writes exactly that, once, within 30 minutes; a photo whose settings changed meanwhile is skipped (status " +
+      "changed_since), and in another catalog nothing is written (WRONG_CATALOG). " +
       "Only keys Lightroom reports for the photo's kind (raw or rendered) are taken, case-sensitive. A key the canonical names cover is checked as lr_step " +
       "checks it (type and range; Temperature/Tint also set white balance Custom; a point curve on an HDR photo goes to its HDR key). Other number and " +
       "true/false keys are written as given and listed in `unranged`: no range is known, so Lightroom decides. Text and table keys (profile, " +
@@ -204,7 +224,7 @@ export const DEVELOP_DEFS: ToolDef[] = [
       `not take a key as written (\`not_taken\`), and the photo was then put back from the snapshot. ${PER_PHOTO} ${TIMED}`,
     schema: sdkSettingsArgs,
     annotations: WRITE,
-    run: (tools, args) => tools.call(setDevelopSettings, args as z.infer<typeof sdkSettingsArgs>),
+    run: (tools, args) => tools.call((ctx, a: z.infer<typeof sdkSettingsArgs>) => setDevelop(ctx, a), args as z.infer<typeof sdkSettingsArgs>),
   },
   // What Guided does to the sliders, and the lens profile's shift, are upstream's findings [upstream claim: Automaat/lightroom-mcp@c1cda03,
   // tool-contracts.ts set_upright_guides]; turning it off: PerspectiveUpright is a pinned number (tests\upright-guides.test.ts).

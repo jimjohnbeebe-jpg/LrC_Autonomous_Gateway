@@ -176,6 +176,8 @@ export type CommandPayloads = {
   copy_photo: { photo_uuid: string; copy_name?: string };
   /** Decision D1 of epic #207 (DevelopTools.lua): `settings` validated by params\sdk-passthrough.ts, written as history_name ("AVG …") on the photo made active in Develop. */
   set_develop_settings: { photo_uuid: string; settings: Record<string, unknown>; history_name: string; snapshot_name: string };
+  /** Issue #309 group 3 (DevelopTools.lua setApproved): as above, but only in the catalog `expect_catalog` and while the photo's values of these keys are those of `expect`, compared in the write gate. */
+  set_approved_settings: { photo_uuid: string; settings: Record<string, unknown>; expect: Record<string, unknown>; expect_catalog: string; history_name: string; snapshot_name: string };
   /** Issue #309 (LensBlur.lua): the controller writes in order, "on" first (params\develop-panels.ts lensBlurWrites). */
   set_lens_blur: { photo_uuid: string; snapshot_name: string; writes: Array<{ param: string; value: unknown }>; bokeh?: string; off?: { param: string; value: unknown }; stored?: { key: string; fields: Record<string, unknown>; focal?: { field: string; near: number; far: number } } };
   /** Issue #309 (PointColors.lua): the photo's own swatches; refused when Develop does not show `count` of them. */

@@ -97,6 +97,7 @@ Rewritten, not copied; same MIT licence and copyright as below. The plugin side 
 | `HandlerCollections.lua` (`getSmartCollectionRules`, `setSmartCollectionRules`, `renameCollection`, `moveCollection`, `deleteCollectionSet`), `HandlerSearch.lua` (`savedFilters`) at `c1cda03` | Editable only when the rules decode to our filters and encode back the same; the id stays; the contents of a set listed again in the gate that deletes them | `src/library/search-rules.ts`, `src/mcp/tools-collection-edit.ts`, `src/mcp/tools-collections.ts`; plugin `CollectionTree.lua`, `CollectionEdit.lua` |
 | `HandlerMetadataPresets.lua`, `HandlerKeywords.lua` (`setKeywordSynonyms`), `HandlerMetadata.lua` (`rightsUsageTerms`, `copyrightInfoUrl`, `creatorUrl`) at `c1cda03` | Only a preset of the current listing is applied, an ambiguous name refused; a synonym list replaced or changed, compared case aside, read back | `src/mcp/tools-metadata-presets.ts`, `src/mcp/tools-keywords.ts`, `src/library/metadata.ts`; plugin `MetadataPresets.lua`, `KeywordEdit.lua`, `Metadata.lua` |
 | `HandlerRotation.lua`, `HandlerSmartPreviews.lua`, `HandlerCatalog.lua` (`getCatalogInfo`), `HandlerFolders.lua` (`resolvePhotoIds`), `HandlerSearch.lua` (`resolvePhotoUuids`) at `c1cda03` | The quarter-turn table, mirrored frames included, and never repeating a turn; Smart Preview states and one build at a time per original; names matched exactly into resolved, ambiguous and missing; refusing another catalog | `src/library/rotation.ts`, `src/library/by-name.ts`, `src/mcp/tools-photos.ts`; plugin `Rotate.lua`, `SmartPreviews.lua`, `CatalogInfo.lua` |
+| `ExportPresets.lua`, `ExportSettings.lua`, `HandlerPublish.lua` at `c1cda03` | The `.lrtemplate` grammar and that a preset file is parsed, never run; where the preset folders are; which settings must have which type and that only Hard Drive presets can be carried; the publish status of a photo | `src/library/lrtemplate.ts`, `src/library/export-presets.ts`, `src/library/export-preset-args.ts`; plugin `Publish.lua` |
 
 ### Issue #309 group 2, from upstream at `c1cda03` (v0.32.0)
 
@@ -107,6 +108,17 @@ Rewritten, not copied; same MIT licence and copyright as below.
 | `HandlerLensBlur.lua`, `HandlerMaskPointColors.lua` (the photo's own swatches), `HandlerSpots.lua` at `c1cda03` | The controller parameters and the stored field each fills, the focus range's four numbers, Lens Blur on before its values; judging a change by the stored settings; opacity on heal spots only | `src/params/develop-panels.ts`, `src/mcp/tools-develop-panels.ts`, `src/mcp/defs-develop-panels.ts`; plugin `LensBlur.lua`, `PointColors.lua`, `Spots.lua` |
 | `UprightGuides.lua`, `HandlerUpright.lua`, `server/src/tool-contracts.ts` (`set_upright_guides`) at `c1cda03` | The stored form of a guide and its key names, 2-4 guides at least 0.02 long, the read-back within 1e-6 | `src/params/upright.ts`, `src/mcp/tools-upright.ts`; plugin `Upright.lua` |
 | `HandlerStyleSummary.lua`, `HandlerMaskBatch.lua`, `HandlerMaskVisibility.lua`, `server/src/tool-contracts.ts` (`export_develop_settings`) at `c1cda03` | The ISO buckets, the defaults and the median of an even count; one AI mask on many photos; hiding one component; Develop settings in a file | `src/params/settings-summary.ts`, `src/mcp/tools-develop-summary.ts`, `src/mcp/tools-mask-batch.ts`, `src/params/mask-combine.ts`, `src/mcp/tools-export-metadata.ts` |
+
+### Issue #309 group 3, from upstream at `c1cda03` (v0.32.0)
+
+Rewritten, not copied; same MIT licence and copyright as below.
+
+| Upstream file | What was taken | Files here |
+|---|---|---|
+| `server/src/duplicate-groups.ts` (`hashPreview`, `groupSamples`, `rankGroup`) at `c1cda03` | The 64-bit difference hash; groups in which every pair is within both limits; the ranking and its reasons to review | `src/metrics/dhash.ts`, `src/mcp/tools-duplicates.ts` |
+| `server/src/correction-features.ts`, `server/src/corrections.ts` at `c1cda03` | Finding dark spots, a tilted horizon and two verticals in a preview, with the thresholds; the marks on the image | `src/metrics/correction-features.ts`, `src/preview/overlay.ts`, `src/mcp/tools-corrections.ts` |
+| `HandlerCompareEdits.lua`, `server/src/comparison.ts`, `server/src/reference-jpeg.ts` at `c1cda03` | Variants on temporary virtual copies removed again, a photo with AI masks refused, a local reference JPEG | `src/mcp/tools-compare-edits.ts`, `src/mcp/compare-copies.ts`, `src/preview/reference.ts` |
+| `BatchReview.lua`, `server/src/batch-review.ts` at `c1cda03` | A dry run per photo, and an approval bound to it and good once | `src/mcp/tools-develop-review.ts` |
 
 ### Issue #297, from an upstream PR after the snapshot
 

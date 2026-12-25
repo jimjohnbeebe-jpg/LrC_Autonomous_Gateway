@@ -152,7 +152,7 @@ export function setProcessVersion(ctx: ToolContext, args: ProcessVersionArgs, bu
 }
 
 /** sdkPassthrough, with an unknown key's hint pointing at the SDK keys, not at the canonical names toToolError names. */
-function passthrough(...a: Parameters<typeof sdkPassthrough>): ReturnType<typeof sdkPassthrough> {
+export function passthrough(...a: Parameters<typeof sdkPassthrough>): ReturnType<typeof sdkPassthrough> {
   try {
     return sdkPassthrough(...a);
   } catch (err) {
@@ -168,13 +168,44 @@ function passthrough(...a: Parameters<typeof sdkPassthrough>): ReturnType<typeof
  * (`status` not_taken), as a session undoes a pass Lightroom took only in part (session\guardrail.ts undoRefused).
  */
 export function setDevelopSettings(ctx: ToolContext, args: SetDevelopSettingsArgs, budget: Budget = realBudget()): Promise<ToolOutput> {
+  return writeDevelop(ctx, args, args.uuids, () => args.settings, budget);
+}
+
+/** What the user approved (tools-develop-review.ts): the catalog of the dry run and, per photo, the values it read. */
+export type Approval = {
+  catalog: string;
+  before: (uuid: string) => SdkSettings;
+  /** The names of settings no longer as approved, from the photo's settings now and the table to write. */
+  since: (uuid: string, before: SdkSettings, sdk: SdkSettings) => string[];
+};
+const changedSince = (keys: string[]) => ({ status: "changed_since", changed_since: keys, reason: `${keys.join(", ")} changed since the dry run, so nothing was written to this photo` });
+
+/**
+ * setDevelopSettings with each photo's own settings (tools-develop-review.ts). With `approval`, a photo changed since the
+ * dry run is skipped: seen here before anything is sent, and once more by the plugin right at the write (setApproved).
+ */
+export function writeDevelop(
+  ctx: ToolContext,
+  args: unknown,
+  uuids: string[],
+  settingsOf: (uuid: string) => SetDevelopSettingsArgs["settings"],
+  budget: Budget,
+  approval?: Approval,
+): Promise<ToolOutput> {
   const { client, map } = ctx.deps;
   const need = { plugin: DECISIONS_PLUGIN, why: "it has the set_develop_settings command" };
-  return developTool(ctx, "lr_set_develop_settings", args, args.uuids, "pre-set", budget, async (uuid, before, name) => {
+  return developTool(ctx, "lr_set_develop_settings", args, uuids, "pre-set", budget, async (uuid, before, name) => {
     const view = map.fromSdk(before); // a legacy or unknown process version is refused here, nothing sent
-    const { sdk, unranged, raw } = passthrough(map, args.settings, { processVersion: view.process_version, pipeline: view.pipeline, hdr: view.hdr });
+    const { sdk, unranged, raw } = passthrough(map, settingsOf(uuid), { processVersion: view.process_version, pipeline: view.pipeline, hdr: view.hdr });
+    const changed = approval?.since(uuid, before, sdk) ?? [];
+    if (changed.length > 0) return { uuid, ...changedSince(changed), read_back: before, ms: 0 };
     const history_name = `AVG set develop settings ${name.slice(-6)}`;
-    const r = await client.request("set_develop_settings", { photo_uuid: uuid, settings: sdk, history_name, snapshot_name: name }, timeout);
+    const write = { photo_uuid: uuid, settings: sdk, history_name, snapshot_name: name };
+    const r = approval
+      ? await client.request("set_approved_settings", { ...write, expect: approval.before(uuid), expect_catalog: approval.catalog }, timeout)
+      : await client.request("set_develop_settings", write, timeout);
+    // What differs from `before` then is the user's own edit, not this call's.
+    if (r.status === "changed_since") return { uuid, ...changedSince(r.changed_since ?? []), snapshot: r.snapshot, read_back: before, ms: r.ms };
     const extra = { history_name, compare: raw, ...(unranged.length > 0 ? { unranged } : {}) };
     const not_taken = r.status === "set" ? map.verifyReadback(sdk, r.read_back) : [];
     ctx.lastWrite = not_taken.length === 0 && r.status === "set" ? { uuid, before, after: r.read_back, compare: raw, snapshot: r.snapshot } : null;

@@ -7,8 +7,10 @@
 // names it returns. "all" found the exact names and ignored case [handle:
 // docs\reports\phase11\LIBRARY-309.md, run of 2026-12-24, LrC 16.1].
 
+import path from "node:path";
 import type { CriteriaUnion } from "../bridge/index.js";
 import { ToolError } from "../mcp/errors.js";
+import { PHOTO_EXTENSIONS } from "./files.js";
 import { MAX_PAGE } from "./search.js";
 
 /** File names per call [inference: the figure, as MAX_PHOTOS]. */
@@ -18,6 +20,12 @@ export const MAX_NAME_MATCHES = 10_000;
 
 /** Case and Unicode form aside: macOS keeps names decomposed [upstream claim: HandlerFolders.lua:78-83]. */
 export const nameKey = (name: string): string => name.normalize("NFC").toLowerCase();
+
+/** The name without its extension, when that is a photo's: "Smith.Jones" stays whole (ignore_extension: a client's JPEG names the raw). */
+export const stripPhotoExtension = (name: string): string => {
+  const ext = path.extname(name);
+  return PHOTO_EXTENSIONS.has(ext.toLowerCase()) ? name.slice(0, -ext.length) : name;
+};
 
 export const nameCriteria = (names: readonly string[]): CriteriaUnion => ({ combine: "union", entries: names.map((value) => ({ criteria: "filename", operation: "all", value })) });
 
@@ -47,17 +55,17 @@ export type ByName = { resolved: Record<string, string>; ambiguous: Record<strin
 /**
  * The photos named exactly, and each name (as asked) with its photo. A virtual copy has its master's file name
  * [upstream claim: HandlerFolders.lua:86-88], so copies count only when asked for; a name only copies have (their
- * master is outside the other filters) is said so, not called missing.
+ * master is outside the other filters) is said so, not called missing. `key` is what two names must share.
  */
-export function matchNames<P extends Named>(names: readonly string[], photos: readonly P[], copies: boolean): { photos: P[]; by_name: ByName } {
-  const hits = new Map<string, P[]>(names.map((n) => [nameKey(n), []]));
-  const exact = photos.filter((p) => p.filename !== undefined && hits.get(nameKey(p.filename))?.push(p));
+export function matchNames<P extends Named>(names: readonly string[], photos: readonly P[], copies: boolean, key: (name: string) => string = nameKey): { photos: P[]; by_name: ByName } {
+  const hits = new Map<string, P[]>(names.map((n) => [key(n), []]));
+  const exact = photos.filter((p) => p.filename !== undefined && hits.get(key(p.filename))?.push(p));
   const resolved: Array<[string, string]> = [];
   const ambiguous: Array<[string, string[]]> = [];
   const missing: string[] = [];
   const onlyCopies: string[] = [];
   for (const name of names) {
-    const all = hits.get(nameKey(name)) ?? [];
+    const all = hits.get(key(name)) ?? [];
     const uuids = all.filter((p) => copies || p.is_virtual_copy !== true).map((p) => p.uuid as string);
     if (uuids.length === 1) resolved.push([name, uuids[0] as string]);
     else if (uuids.length > 1) ambiguous.push([name, uuids]);

@@ -3,13 +3,13 @@
 LrC-AVG started as a fork of [Automaat/lightroom-mcp](https://github.com/Automaat/lightroom-mcp) (MIT, Marcin Skalski) and is meant as a **complement** to it: the same reach into the Lightroom Classic catalog under `lr_*` names, plus a guarded, measured edit loop that upstream does not have (epic #207, decision D7: keep the `lr_*` names, offer no upstream aliases, and publish this table [stated: Jim, 2026-10-28, "Go with recommendations" on D6 and D7]).
 
 - Upstream compared: `Automaat/lightroom-mcp@c1cda03` (v0.32.0, 2026-12-22), **110 tools** [handle: `docs/parity/upstream-tools-c1cda03.txt`, extracted from upstream `server/src/tool-contracts.ts`].
-- LrC-AVG: engine 1.10.0 with issue #309 groups 1 and 2, **81 tools** [handle: `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/mcp-v1-client.test.ts` pins the count].
+- LrC-AVG: engine 1.10.0 with issue #309 groups 1, 2 and 3, **86 tools** [handle: `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/mcp-v1-client.test.ts` pins the count].
 - **Profiles** (decision D6, issue #165): every `lr_*` tool on this page is in the `full` profile, the default. The `edit` profile (`LRC_AVG_TOOLS=edit`) has only the edit loop: `lr_help`, `lr_get_active_photo_context`, `lr_get_preview`, `lr_list_intents`, `lr_save_intent`, `lr_begin_session`, `lr_step`, `lr_set_regions`, `lr_approve_pass`, `lr_select_variant`, `lr_end_session`, `lr_crop` and the four mask tools. A row below whose LrC-AVG tool is not in that list needs `full` [handle: `EDIT_TOOLS` in `engine/src/mcp/profiles.ts`; README "Tool profiles"].
 - Kept current by `engine/tests/parity-map.test.ts`: it fails when a pinned upstream name has no row below, when a row names an `lr_` tool the server does not register, or when a registered tool is not named anywhere on this page. How to renew the pin: [`UPSTREAM_SYNC.md`](UPSTREAM_SYNC.md).
 
 The notes of the rows added for `c1cda03` come from reading upstream's tool contracts and our code: what upstream does is [upstream claim], and neither side was run for them.
 
-Checked in Lightroom, each group on one PC: the catalog, Develop, preset and statistics tools of #214-#218 on 15.6 ([`CATALOG-PARITY.md`](reports/phase11/CATALOG-PARITY.md), [`DEVELOP-PARITY.md`](reports/phase11/DEVELOP-PARITY.md), [`PRESET-PARITY.md`](reports/phase11/PRESET-PARITY.md), [`METRICS-PARITY.md`](reports/phase11/METRICS-PARITY.md), each with Jim's Go); decisions D1-D3 (`lr_set_develop_settings`, `lr_undo_last_step`, `lr_remove_photos`) on 15.6 ([`DEVELOP-CATALOG-D123.md`](reports/phase11/DEVELOP-CATALOG-D123.md)); the tools of #309 on 16.1 (group 1 [`LIBRARY-309.md`](reports/phase11/LIBRARY-309.md), group 2 [`DEVELOP-309.md`](reports/phase11/DEVELOP-309.md)). What a report leaves open stays `[unverified]`: see its "Consequences".
+Checked in Lightroom, each group on one PC: the catalog, Develop, preset and statistics tools of #214-#218 on 15.6 ([`CATALOG-PARITY.md`](reports/phase11/CATALOG-PARITY.md), [`DEVELOP-PARITY.md`](reports/phase11/DEVELOP-PARITY.md), [`PRESET-PARITY.md`](reports/phase11/PRESET-PARITY.md), [`METRICS-PARITY.md`](reports/phase11/METRICS-PARITY.md), each with Jim's Go); decisions D1-D3 (`lr_set_develop_settings`, `lr_undo_last_step`, `lr_remove_photos`) on 15.6 ([`DEVELOP-CATALOG-D123.md`](reports/phase11/DEVELOP-CATALOG-D123.md)); the tools of #309 on 16.1 (group 1 [`LIBRARY-309.md`](reports/phase11/LIBRARY-309.md), group 2 [`DEVELOP-309.md`](reports/phase11/DEVELOP-309.md), group 3 [`REVIEW-309.md`](reports/phase11/REVIEW-309.md)). What a report leaves open stays `[unverified]`: see its "Consequences".
 
 ## Status legend
 
@@ -29,7 +29,7 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 |---|---|---|---|
 | `suggest_photo_metadata` | none | not planned | Upstream's local AI group: needs a local CLIP model run by a Python worker (rule 01) |
 | `apply_photo_suggestions` | none | not planned | Upstream's local AI group: needs a local CLIP model run by a Python worker (rule 01) |
-| `suggest_corrections` | none | planned #309 | No dust, horizon or vertical-line overlay; a straighten angle from the horizon alone is #272 |
+| `suggest_corrections` | `lr_suggest_corrections` | have | Dust, horizon and two verticals marked on one exact export; `lr_crop`'s box and angle and `lr_set_upright_guides`' guides ready to pass on (#309); straightening from the horizon without asking is #272 |
 | `update_visual_index` | none | not planned | Upstream's local AI group: needs a local CLIP model run by a Python worker (rule 01) |
 | `search_immich` | none | planned #309 | Sends a query to the user's Immich server, which conflicts with our no-network-egress rule (PRD NFR-4): porting it is Jim's call |
 | `search_visual_index` | none | not planned | Upstream's local AI group: needs a local CLIP model run by a Python worker (rule 01) |
@@ -42,9 +42,9 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `remove_smart_previews` | `lr_smart_previews` | have | `action: "remove"`, `confirm: true`; refused when the original is offline (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
 | `rotate_photos` | `lr_rotate_photos` | have | A quarter turn left or right, the orientation read before and after (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
 | `get_photo_preview` | `lr_get_preview` | ours+ | Exact export with metrics and region crops; `quality: "fast"` for Lightroom's cached preview (#216) |
-| `get_photo_previews` | `lr_get_contact_sheet`, `lr_get_preview` | planned #309 | A grid of up to 16; separate images are one call each; no save to a folder |
-| `get_culling_board` | `lr_get_contact_sheet` | planned #309 | Numbered grid with metrics, up to 16 (upstream 20); no suggested-keeper marks |
-| `find_duplicate_groups` | none | planned #309 | No hashing or grouping; the cull prompt judges bursts by eye |
+| `get_photo_previews` | `lr_get_contact_sheet`, `lr_get_preview` | have | A grid of up to 20 in one call (#309); a single larger image is `lr_get_preview`; files in a folder are `lr_export_photos` |
+| `get_culling_board` | `lr_get_contact_sheet` | have | Numbered grid with metrics, up to 20; `keepers` are marked KEEP (#309) |
+| `find_duplicate_groups` | `lr_find_duplicates` | have | 2-100 photos, picture hash and capture time, ranked by sharpness and clipping; no continuation token, the same call goes on; no face or eye detection (upstream's `local_focus` needs its AI model) (#309) |
 | `get_photo_stats` | `lr_get_photo_stats`, `lr_get_metrics` | ours+ | 1-20 photos, sharpness included (#216) |
 | `set_gps` | `lr_set_gps` | have | |
 | `set_location` | `lr_set_iptc` | have | Sublocation, city, state, country, ISO country code (#218) |
@@ -60,8 +60,8 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `get_folder_photos` | `lr_search_photos` | have | `folder` with `include_subfolders` |
 | `resolve_photo_ids` | `lr_search_photos` | have | `file_names`, up to 100 exact names: resolved, ambiguous, missing (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
 | `list_collections` | `lr_list_collections` | have | |
-| `get_publish_status` | none | planned #309 | No publish services |
-| `preview_favorites` | `lr_search_photos` | planned #309 | One name per search; no list or CSV parsing or manifest matching |
+| `get_publish_status` | `lr_get_publish_status` | have | Services, a service's collections, a collection's photos by uuid and file name with their status, at most 200 a call (#309); in Lightroom tried only with nothing published, the rest [unverified] |
+| `preview_favorites` | `lr_search_photos` | have | `file_names` with `ignore_extension`: a client's JPEG names find the raws; ambiguous and missing names are listed. The AI reads the CSV; no match against an export manifest and no catalog id (#309) |
 | `create_favorites_collection` | `lr_create_collection`, `lr_add_to_collection` | have | Two calls after a yes in chat; no single-use preview binding the approval, and an existing name is reused (`created: false`) |
 | `create_collection` | `lr_create_collection` | have | |
 | `create_smart_collection` | `lr_create_smart_collection` | have | From `lr_search_photos` filters; no folder or collection rule (#218) |
@@ -84,8 +84,8 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `set_color_label` | `lr_set_color_label` | have | |
 | `remove_photos_from_catalog` | `lr_remove_photos` | have | `confirm: true`, Lightroom Classic 14.3 or later, a master refused without all its virtual copies; unpicked Variants copies after `lr_end_session` (D3, #218 row 10) |
 | `import_photos` | `lr_import_photos` | have | Upstream's list of file types (#218 row 11) |
-| `export_photos` | `lr_export_photos` | have | Format, quality and size. Upstream's export preset and settings arguments are not there (see `list_export_presets`); JPEG XL and AVIF output is #282 |
-| `list_export_presets` | none | planned #309 | `lr_export_photos` takes no export preset, and none are listed |
+| `export_photos` | `lr_export_photos` | have | Format, quality and size. Upstream's export preset and settings arguments are not there; `lr_list_export_presets` gives a preset's settings as its arguments; JPEG XL and AVIF output is #282 |
+| `list_export_presets` | `lr_list_export_presets` | have | Each preset as `lr_export_photos` arguments, and the settings those cannot carry; the files are parsed, never run (#309) |
 | `export_photo_metadata` | `lr_export_metadata` | have | |
 | `list_develop_presets` | `lr_list_presets` | have | |
 | `get_develop_preset` | `lr_get_preset` | have | |
@@ -97,9 +97,9 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `apply_develop_preset` | `lr_apply_preset` | ours+ | Snapshot per photo first, before/after values (#215) |
 | `copy_develop_settings` | `lr_sync_series` | ours+ | Snapshot per photo, optional brightness matching; masks are not carried yet (#274) |
 | `match_photo_style` | `lr_get_metadata`, `lr_sync_series` | have | Two calls: read the reference's settings, then sync them as `settings` with a `parameter_mask` that leaves out `white_balance` and `lens`; a snapshot per target [inference: from the two tool schemas; not tried as a pair] |
-| `compare_edits` | `lr_create_virtual_copies`, `lr_get_contact_sheet` | planned #309 | Variants by virtual copy and a contact sheet; no one-call temporary copies or reference JPEG |
-| `preview_batch` | none | planned #309 | No dry run for a batch of writes |
-| `approve_batch` | `lr_set_develop_settings` | planned #309 | One settings object to up to 100 photos after a yes in chat; no bound proposal or per-photo values |
+| `compare_edits` | `lr_compare_edits` | have | 1-4 variants on temporary virtual copies and an optional reference JPEG in one image, with metrics; the copies are removed again, and one that could not be is named. Variants are required; upstream's proposal from a reference JPEG alone and its named regions are not offered [upstream claim: `tool-contracts.ts`] (#309) |
+| `preview_batch` | `lr_set_develop_settings` | have | `dry_run: true`: each photo's settings before and after, nothing written; `items` for each photo's own settings; AI updates are not part of it (#309) |
+| `approve_batch` | `lr_set_develop_settings` | have | `proposal_id` with `confirm: true` writes exactly the dry run, once, within 30 minutes; a photo changed since is skipped (#309) |
 | `set_develop_settings` | `lr_set_develop_settings`, `lr_step` (canonical names) | ours+ | Keys of the pinned dump only, the canonical ones range-checked; snapshot first, written in Develop, read back, put back when a key is not taken (D1). `lr_step` keeps the per-pass limits and clipping guard |
 | `get_point_colors` | `lr_get_metadata` | have | `raw: true`, `develop.point_colors`: the stored swatches, without opening Develop; a mask's are in `lr_list_masks` (#309) |
 | `edit_point_colors` | `lr_edit_point_colors` | have | Add, update, delete or clear; snapshot first, the stored list compared, put back when not taken (#309); in Lightroom 16.1 [handle: `reports/phase11/DEVELOP-309.md`] |
@@ -138,13 +138,13 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `edit_mask_point_colors` | `lr_edit_mask` | have | `point_colors` add, update, delete or clear, through `LrDevelopController` on the photo open in Develop (#217; the mask-table route did not show in Lightroom); a swatch added in Lightroom 15.6 [handle: `reports/phase11/MASK-CONTROLLER.md`] |
 | `combine_mask` | `lr_edit_mask` | have | `combine` add, subtract, intersect, in the forms checked in Lightroom |
 
-Count: 81 `have`, 11 `ours+`, 14 `planned` (all #309), 4 `not planned` [handle: `engine/tests/parity-map.test.ts` pins these counts].
+Count: 91 `have`, 11 `ours+`, 4 `planned` (all #309), 4 `not planned` [handle: `engine/tests/parity-map.test.ts` pins these counts].
 
 ## LrC-AVG tools with no upstream counterpart
 
 The edit loop and its records: `lr_help`, `lr_begin_session`, `lr_step`, `lr_probe`, `lr_set_regions`, `lr_select_variant`, `lr_approve_pass`, `lr_end_session`, `lr_get_session_log`. The look library: `lr_list_intents`, `lr_get_intent`, `lr_save_intent`, `lr_delete_intent`. Upstream's nearest is a prompt-level skill with no pass cap, guardrails or session state [handle: `docs/reports/phase10/AUTOMAAT_COMPARE_2026-10-26.md` section 6.1].
 
-Looking through a shoot: `lr_get_contact_sheet`, up to 16 photos by uuid in one numbered grid image with each cell's metrics (issues #111, #112), which the MCP prompts `lrc-avg-cull`, `lrc-avg-keyword` and `lrc-avg-batch` chain with the catalog tools [handle: `engine/src/mcp/tools-sheet.ts`, `engine/src/mcp/prompts-shoot.ts`].
+Looking through a shoot: `lr_get_contact_sheet`, up to 20 photos by uuid in one numbered grid image with each cell's metrics (issues #111, #112), which the MCP prompts `lrc-avg-cull`, `lrc-avg-keyword` and `lrc-avg-batch` chain with the catalog tools [handle: `engine/src/mcp/tools-sheet.ts`, `engine/src/mcp/prompts-shoot.ts`].
 
 ## Using both servers
 

@@ -76,7 +76,7 @@ describe("lr_find_duplicates", () => {
     expect(r).toMatchObject({ complete: true, ungrouped: ["D", "E"], failed: [], counts: { compared: 5, groups: 1, failed: 0 }, time_window_seconds: 5, max_distance: 10 });
     expect(r.groups).toHaveLength(1);
     expect(r.groups[0]!.photos.map((p) => p.uuid)).toEqual(["B", "A", "C"]);
-    expect(r.groups[0]).toMatchObject({ suggested_keeper: "B", needs_review: true, review_reasons: ["cached_preview_may_be_stale"] });
+    expect(r.groups[0]).toMatchObject({ suggested_keeper: "B", needs_review: false, review_reasons: [] });
     expect(r.groups[0]!.photos[0]).toMatchObject({ filename: "B.NEF", capture_time: "9/7/2026 10:13:52.770 AM", width: 800, height: 533, stale_possible: true });
     expect(plugin.received.some((q) => /select|apply|set_/.test(q.name))).toBe(false);
   });

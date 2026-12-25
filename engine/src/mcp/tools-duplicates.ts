@@ -44,7 +44,7 @@ export function groupSamples(samples: readonly Sample[], window: number, distanc
   return groups;
 }
 
-/** The group's photos best first, the keeper, and what a person should look at before trusting it. */
+/** The group's photos best first, the keeper, and what a person should look at before trusting it. A cached preview is no reason: nearly every one is (`stale_note`). */
 export function rankGroup(group: readonly Sample[], complete: boolean): Record<string, unknown> {
   const photos = group.map((s) => s.shown).sort((a, b) => b.sharpness - a.sharpness || a.clipped_pct - b.clipped_pct);
   const [best, next] = photos as [Shown, Shown];
@@ -54,7 +54,6 @@ export function rankGroup(group: readonly Sample[], complete: boolean): Record<s
     ...(tie ? ["tie"] : best.sharpness < next.sharpness * 1.1 ? ["small_sharpness_gap"] : []),
     ...(photos.some((p) => p.clipped_pct < best.clipped_pct) ? ["more_clipping"] : []),
     ...(photos.some((p) => p.width !== best.width || p.height !== best.height) ? ["different_preview_sizes"] : []),
-    ...(photos.some((p) => p.stale_possible) ? ["cached_preview_may_be_stale"] : []),
   ];
   return { suggested_keeper: complete && !tie ? best.uuid : null, needs_review: reasons.length > 0, review_reasons: reasons, photos };
 }

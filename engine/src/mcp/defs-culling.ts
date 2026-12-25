@@ -26,7 +26,7 @@ export const CULLING_DEFS: ToolDef[] = [
     description:
       "Group near-identical photos of a burst: in a group EVERY two photos were taken within time_window_seconds and look alike (max_distance). Each of `groups` lists its " +
       "`photos` best first, by sharpness, then least clipping (`clipped_pct`), with `suggested_keeper` (null on a tie), `needs_review` and `review_reasons`: tie, " +
-      "small_sharpness_gap (under 10 %), more_clipping (than another in the group), different_preview_sizes, cached_preview_may_be_stale, incomplete. The keeper is a measurement, not a judgement: it " +
+      "small_sharpness_gap (under 10 %), more_clipping (than another in the group), different_preview_sizes, incomplete. The keeper is a measurement, not a judgement: it " +
       "knows nothing of eyes, faces or expression. Show each group with lr_get_contact_sheet (`keepers` marks the suggestions) and let the user decide before you flag anything. " +
       "Virtual copies of a photo group with it (`copy_name`). `ungrouped` have no near-identical photo; `failed` could not be compared, for example with no capture time. " +
       "Uses Lightroom's cached previews, or the exact export where there is none. After about 30 seconds it stops: `complete` is then false, no keeper is suggested, and `next` says to call " +

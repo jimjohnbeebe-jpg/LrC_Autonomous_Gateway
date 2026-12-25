@@ -42,7 +42,7 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `remove_smart_previews` | `lr_smart_previews` | have | `action: "remove"`, `confirm: true`; refused when the original is offline (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
 | `rotate_photos` | `lr_rotate_photos` | have | A quarter turn left or right, the orientation read before and after (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
 | `get_photo_preview` | `lr_get_preview` | ours+ | Exact export with metrics and region crops; `quality: "fast"` for Lightroom's cached preview (#216) |
-| `get_photo_previews` | `lr_get_contact_sheet`, `lr_get_preview` | planned #309 | A grid of up to 20; separate images are one call each; no save to a folder |
+| `get_photo_previews` | `lr_get_contact_sheet`, `lr_get_preview` | have | A grid of up to 20 in one call (#309); a single larger image is `lr_get_preview`; files in a folder are `lr_export_photos` |
 | `get_culling_board` | `lr_get_contact_sheet` | have | Numbered grid with metrics, up to 20; `keepers` are marked KEEP (#309) |
 | `find_duplicate_groups` | `lr_find_duplicates` | have | 2-100 photos, picture hash and capture time, ranked by sharpness and clipping; no continuation token, the same call goes on; no face or eye detection (upstream's `local_focus` needs its AI model). In Lightroom [unverified] (#309) |
 | `get_photo_stats` | `lr_get_photo_stats`, `lr_get_metrics` | ours+ | 1-20 photos, sharpness included (#216) |
@@ -138,7 +138,7 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `edit_mask_point_colors` | `lr_edit_mask` | have | `point_colors` add, update, delete or clear, through `LrDevelopController` on the photo open in Develop (#217; the mask-table route did not show in Lightroom); a swatch added in Lightroom 15.6 [handle: `reports/phase11/MASK-CONTROLLER.md`] |
 | `combine_mask` | `lr_edit_mask` | have | `combine` add, subtract, intersect, in the forms checked in Lightroom |
 
-Count: 84 `have`, 11 `ours+`, 11 `planned` (all #309), 4 `not planned` [handle: `engine/tests/parity-map.test.ts` pins these counts].
+Count: 85 `have`, 11 `ours+`, 10 `planned` (all #309), 4 `not planned` [handle: `engine/tests/parity-map.test.ts` pins these counts].
 
 ## LrC-AVG tools with no upstream counterpart
 

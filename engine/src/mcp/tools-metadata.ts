@@ -23,6 +23,7 @@ import {
   type FlagName,
   type IptcText,
 } from "../library/index.js";
+import { globalPointColorsOf, lensBlurOf, spotsOf, storedSpots } from "../params/index.js";
 import { UNANSWERED, WRITE_TIMEOUT_MS } from "../sync/target.js";
 
 import { ToolError, toToolError } from "./errors.js";
@@ -35,15 +36,17 @@ export type SetIptcArgs = { uuids: string[] } & { [F in keyof IptcText]?: string
 /**
  * raw: true (issue #214, upstream get_photo_metadata's develop settings, PR #347 [upstream claim]): the photo's
  * getDevelopSettings() table as Lightroom sent it (`sdk`), and by canonical name where the map reads it (params\map.ts
- * fromSdk); a photo the map refuses (a legacy process version, an unknown pipeline) has `settings` null and `settings_error`.
+ * fromSdk); lens_blur, point_colors and spots decoded (params\develop-panels.ts); a photo the map refuses (a legacy process version, an unknown pipeline) has `settings` null and `settings_error`.
  */
 async function developOf(ctx: ToolContext, uuid: string): Promise<Record<string, unknown>> {
   const sdk = (await ctx.deps.client.request("get_settings", { photo_uuid: uuid })).settings;
+  // Issue #309: the parts no canonical name reads, from the stored settings.
+  const panels = { lens_blur: lensBlurOf(sdk), point_colors: globalPointColorsOf(sdk), spots: spotsOf(storedSpots(sdk)) };
   try {
     const r = ctx.deps.map.fromSdk(sdk);
-    return { process_version: r.process_version, pipeline: r.pipeline, settings: r.settings, sdk };
+    return { process_version: r.process_version, pipeline: r.pipeline, settings: r.settings, ...panels, sdk };
   } catch (err) {
-    return { settings: null, settings_error: toToolError(err).body(), sdk };
+    return { settings: null, settings_error: toToolError(err).body(), ...panels, sdk };
   }
 }
 export type GetMetadataArgs = { uuids: string[]; raw?: boolean | undefined; expect_catalog?: string | undefined };

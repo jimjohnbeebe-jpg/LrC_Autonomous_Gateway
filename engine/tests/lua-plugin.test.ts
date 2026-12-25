@@ -20,11 +20,11 @@ describe("lua: every plugin file", () => {
     expect(names).toEqual([
       "Bridge.lua", "Catalog.lua", "CatalogInfo.lua", "CollectionEdit.lua", "CollectionTree.lua", "Copies.lua", "Denoise.lua", "Develop.lua", "DevelopSession.lua", "DevelopTools.lua",
       "Dispatch.lua", "Endpoint.lua", "Events.lua", "Folders.lua", "Gate.lua", "Hud.lua", "HudClick.lua", "HudSelection.lua", "HudState.lua", "HudText.lua",
-      "HudView.lua", "Info.lua", "Json.lua", "KeywordEdit.lua", "KeywordTree.lua", "Library.lua", "Log.lua", "MaskClean.lua", "MaskControl.lua", "MaskProbe.lua",
+      "HudView.lua", "Info.lua", "Json.lua", "KeywordEdit.lua", "KeywordTree.lua", "LensBlur.lua", "Library.lua", "Log.lua", "MaskClean.lua", "MaskControl.lua", "MaskProbe.lua",
       "MaskSwatches.lua", "Masks.lua", "MenuAbort.lua", "MenuAccept.lua", "MenuApprove.lua", "MenuHud.lua", "MenuPickA.lua", "MenuPickB.lua", "MenuPickC.lua", "MenuStatus.lua",
       "Metadata.lua", "MetadataDefinition.lua", "MetadataPresets.lua", "Needs.lua", "Pending.lua", "Photos.lua", "PluginDisable.lua", "PluginEnable.lua", "PluginInfoProvider.lua", "PluginInit.lua",
-      "PluginMetadata.lua", "PluginShutdown.lua", "Prefs.lua", "Presets.lua", "Preview.lua", "Remove.lua", "Rotate.lua", "SmartPreviews.lua", "Snapshots.lua", "Sockets.lua",
-      "Stall.lua", "Transfer.lua",
+      "PluginMetadata.lua", "PluginShutdown.lua", "PointColors.lua", "Prefs.lua", "Presets.lua", "Preview.lua", "Remove.lua", "Rotate.lua", "SmartPreviews.lua", "Snapshots.lua", "Sockets.lua",
+      "Spots.lua", "Stall.lua", "Transfer.lua",
     ]);
   });
 

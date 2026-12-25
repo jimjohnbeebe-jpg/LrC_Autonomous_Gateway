@@ -31,6 +31,12 @@ local function features(catalog)
         Needs.release("Accessibility text", 13, 2))
     add("Mask Point Color", "lr_edit_mask point_colors",
         Needs.check("Mask Point Color", "13.2", "LrDevelopController.", LrDevelopController, { "getSelectedPointColorSwatchIndex", "selectPointColorSwatch", "addPointColorSwatch", "updateSelectedPointColorSwatch", "deletePointColorSwatch" }))
+    add("Point Color", "lr_edit_point_colors",
+        Needs.check("Point Color", "13.2", "LrDevelopController.", LrDevelopController, { "getSelectedPointColorSwatchIndex", "selectPointColorSwatch", "addPointColorSwatch", "updateSelectedPointColorSwatch", "deletePointColorSwatch" }))
+    add("Lens Blur", "lr_set_lens_blur",
+        Needs.check("Lens Blur", "13.3", "LrDevelopController.", LrDevelopController, { "getSelectedLensBlurBokeh", "setLensBlurBokeh" }))
+    add("The Remove tool's spots", "lr_spots",
+        Needs.check("The Remove tool's spots", "14.1", "LrDevelopController.", LrDevelopController, { "getAllSpots", "goToRemove", "getSelectedSpotIndex", "setSelectedSpotIndex", "getSelectedSpotParams", "setSelectedSpotParams", "deleteSelectedSpot" }))
     add("Computing an AI mask", "lr_create_mask and lr_edit_mask, AI kinds",
         Needs.release("Computing an AI mask", 13, 3))
     add("Deleting empty masks", "lr_delete_empty_masks",

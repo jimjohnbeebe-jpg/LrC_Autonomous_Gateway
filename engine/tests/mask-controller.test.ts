@@ -200,8 +200,10 @@ describe("plugin: mask_controller is a thin adapter", () => {
       const lines = codeOnly(lua(f)).split("\n");
       const writes = lines.flatMap((l, i) => (/\bcall\(""|LrDevelopController\.(setValue|addPointColorSwatch|deletePointColorSwatch|updateSelectedPointColorSwatch)\b/.test(l) ? [i] : []));
       expect(writes.length, f).toBeGreaterThan(f === "MaskControl.lua" ? 1 : 5);
-      for (const i of writes) expect(lines.slice(Math.max(0, i - 3), i + 1).join("\n"), `${f}:${i + 1}`).toContain("guard()");
+      for (const i of writes) expect(lines.slice(Math.max(0, i - 3), i + 1).join("\n"), `${f}:${i + 1}`).toMatch(/guard\(\)|selectSwatch\(at, guard, masking\)/);
     }
+    // selectSwatch guards on every poll, right before it reads which swatch is selected.
+    expect(codeOnly(lua("MaskSwatches.lua"))).toMatch(/function selectSwatch\(at, guard, masking\)[^]*?waitFor\(function\(\)\s*guard\(\)\s*local ok, i = LrTasks\.pcall\(LrDevelopController\.getSelectedPointColorSwatchIndex/);
   });
 });
 

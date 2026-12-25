@@ -12,14 +12,14 @@ import { deleteEmptyMasks, setDevelopSettings, undoLastStep } from "./tools-deve
 import { removePhotos } from "./tools-remove.js";
 
 const distinct = (list: readonly unknown[]): boolean => new Set(list).size === list.length;
-const uuids = (max: number) =>
+export const uuids = (max: number) =>
   z
     .array(z.string().min(1))
     .min(1)
     .max(max)
     .refine(distinct, "uuids must differ")
     .describe(`the photos' uuids, 1-${max} (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)`);
-const uuid = z.string().min(1).describe("the photo's uuid (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)");
+export const uuid = z.string().min(1).describe("the photo's uuid (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)");
 const confirm = z.literal(true).describe("must be true: the user agreed to this change");
 const snapshotId = z.string().min(1).describe("the snapshot's id, from lr_list_snapshots");
 
@@ -54,13 +54,13 @@ const copiesArgs = z.object({
   copy_name: z.string().trim().min(1).max(200).optional().describe("the name of each new copy (Lightroom's Copy Name); omitted, Lightroom names it"),
 });
 
-const PER_PHOTO =
+export const PER_PHOTO =
   "Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after each. " +
   "Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is " +
   "older than this engine reads), with the `snapshot` taken just before, which puts it back; `undo` says how. Not while a session is open, and a " +
   "photo a stopped session left open is refused.";
-const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } as const;
-const DESTRUCTIVE = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false } as const;
+export const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } as const;
+export const DESTRUCTIVE = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false } as const;
 
 export const DEVELOP_DEFS: ToolDef[] = [
   {

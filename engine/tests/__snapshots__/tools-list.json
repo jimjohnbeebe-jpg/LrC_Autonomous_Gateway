@@ -3190,7 +3190,7 @@
   {
     "name": "lr_get_metadata",
     "title": "Read photos' metadata",
-    "description": "Read the catalog metadata of photos named by uuid: the text fields lr_set_iptc writes (\"\" for none; alt_text and extended_description from Lightroom Classic 13.2), flag (pick, reject or none), label (the colour label, none for none), rating, capture_time, last_edit_time (UTC, null for none), path, copy_name and virtual_copy, keywords (as paths, the form lr_set_keywords takes), gps ({latitude, longitude}, null for none) and stack (null outside one, else position (1 = top), count, collapsed and top_uuid); and once, `catalog` (the open catalog's path and name). Read these before a write so the user sees what will change. A photo Lightroom could not find is listed in `failed`; a part it could not read is left out and named in `errors`. With raw: true, also every Develop setting (`develop`). Lightroom's plugin SDK cannot stack photos that are already in the catalog, so no tool makes or breaks a stack: use Photo > Stacking in Lightroom. Changes nothing.",
+    "description": "Read the catalog metadata of photos named by uuid: the text fields lr_set_iptc writes (\"\" for none; alt_text and extended_description from Lightroom Classic 13.2), flag (pick, reject or none), label (the colour label, none for none), rating, capture_time, last_edit_time (UTC, null for none), path, copy_name and virtual_copy, keywords (as paths, the form lr_set_keywords takes), gps ({latitude, longitude}, null for none) and stack (null outside one, else position (1 = top), count, collapsed and top_uuid); and once, `catalog` (the open catalog's path and name). Read these before a write so the user sees what will change. A photo Lightroom could not find is listed in `failed`; a part it could not read is left out and named in `errors`. With raw: true, also every Develop setting (`develop`), with `lens_blur` (null for none), `point_colors` (the photo's own swatches) and `spots` (the Remove tool's) decoded. Lightroom's plugin SDK cannot stack photos that are already in the catalog, so no tool makes or breaks a stack: use Photo > Stacking in Lightroom. Changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3892,6 +3892,264 @@
       "required": [
         "uuids",
         "confirm"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_set_lens_blur",
+    "title": "Set Lens Blur",
+    "description": "Set Develop's Lens Blur on photos named by uuid: on or off, amount, bokeh shape, Cat Eye, Boost and the range of depths that stays sharp, each absolute. Give at least one. Turning it on can make Lightroom compute a depth map, which can take a while, so do a few photos at a time. A focal_range also runs Lightroom's AI update on the photo, which recomputes its other AI edits that are out of date. Each photo gives `lens_blur` before and after. `status`: applied, unchanged (it was so already), not_taken (Lightroom did not store it as asked, so the photo was put back from its snapshot; `put_back` says whether that worked), skipped or failed, with `reason`. Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after each. Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is older than this engine reads), with the `snapshot` taken just before, which puts it back; `undo` says how. Not while a session is open, and a photo a stopped session left open is refused. Needs Lightroom Classic 13.3 or later. Not yet tried in Lightroom: show the user the result. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuids": {
+          "minItems": 1,
+          "maxItems": 25,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "the photos' uuids, 1-25 (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)"
+        },
+        "active": {
+          "description": "Lens Blur on or off; any other setting turns it on, unless this is false: then the settings are stored and it is left off",
+          "type": "boolean"
+        },
+        "amount": {
+          "description": "the blur amount, 0-100",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "cat_eye": {
+          "description": "Cat Eye, how much the highlights near the edges narrow, 0-100",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "highlights_boost": {
+          "description": "Boost, how bright blurred highlights get, 0-100",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "focal_range": {
+          "description": "the depths that stay sharp, 0-100, near at most far; 0 is nearest the camera",
+          "type": "object",
+          "properties": {
+            "near": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "far": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "near",
+            "far"
+          ]
+        },
+        "bokeh": {
+          "description": "the shape of blurred highlights",
+          "type": "string",
+          "enum": [
+            "Circle",
+            "SoapBubble",
+            "Blade",
+            "Ring",
+            "Anamorphic"
+          ]
+        }
+      },
+      "required": [
+        "uuids"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_edit_point_colors",
+    "title": "Edit Point Color",
+    "description": "Change the photo's own Point Color swatches (Color Mixer > Point Color), up to 8: add one, update or delete one by index, or clear them all. A mask's swatches are lr_edit_mask's. add needs swatch with src_hue, src_sat and src_lum; update needs only the fields to change. With more than one photo, index means that place in each photo's own list. Each photo gives `point_colors` before and after. `status`: applied, unchanged (it was so already), not_taken (Lightroom did not store it as asked, so the photo was put back from its snapshot; `put_back` says whether that worked), skipped or failed, with `reason`. Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after each. Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is older than this engine reads), with the `snapshot` taken just before, which puts it back; `undo` says how. Not while a session is open, and a photo a stopped session left open is refused. Not yet tried in Lightroom: show the user the result. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuids": {
+          "minItems": 1,
+          "maxItems": 25,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "the photos' uuids, 1-25 (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)"
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "add",
+            "update",
+            "delete",
+            "clear"
+          ]
+        },
+        "index": {
+          "description": "update, delete: the swatch, 1 = the first in lr_get_metadata raw: true `develop.point_colors`",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "swatch": {
+          "type": "object",
+          "properties": {
+            "src_hue": {
+              "description": "the source colour's hue, 0-6 (6 = all the way round)",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 6
+            },
+            "src_sat": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "src_lum": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "hue_shift": {
+              "type": "number",
+              "minimum": -1,
+              "maximum": 1
+            },
+            "sat_scale": {
+              "type": "number",
+              "minimum": -1,
+              "maximum": 1
+            },
+            "lum_scale": {
+              "type": "number",
+              "minimum": -1,
+              "maximum": 1
+            },
+            "range_amount": {
+              "description": "how far the selection reaches around the source (new: 0.5)",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "hue_range": {
+              "minItems": 4,
+              "maxItems": 4,
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "description": "[a, b, c, d] in 0-1, each at least the one before: fully selected from b to c, fading to nothing at a and d"
+            },
+            "sat_range": {
+              "minItems": 4,
+              "maxItems": 4,
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "description": "[a, b, c, d] in 0-1, each at least the one before: fully selected from b to c, fading to nothing at a and d"
+            },
+            "lum_range": {
+              "minItems": 4,
+              "maxItems": 4,
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "description": "[a, b, c, d] in 0-1, each at least the one before: fully selected from b to c, fading to nothing at a and d"
+            }
+          },
+          "description": "add: src_hue, src_sat and src_lum are needed, the rest take Lightroom's defaults; update: only the fields to change"
+        }
+      },
+      "required": [
+        "uuids",
+        "action"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_spots",
+    "title": "List, fade or delete Remove spots",
+    "description": "The Remove tool's spots on one photo. \"list\" gives each spot's index, id, type (heal_patchmatch is Remove, heal, clone), opacity 0-1 and, where Lightroom stores them, fill and `at` (x, y of its first brush dab, 0-1). \"set_opacity\" sets one spot's opacity, on type heal only. \"delete\" removes one spot and needs confirm: true: ask the user first. \"set_opacity\" and \"delete\" need the spot's index and id as listed; a spot at that index with another id is refused, since deleting a spot renumbers the ones after it. An applied change gives `spots`, the new list; otherwise list again. No spot can be added. Every action opens the photo in Develop. `status`: applied, unchanged (it was so already), not_taken (Lightroom did not store it as asked, so the photo was put back from its snapshot; `put_back` says whether that worked), skipped or failed, with `reason`. Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after each. Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is older than this engine reads), with the `snapshot` taken just before, which puts it back; `undo` says how. Not while a session is open, and a photo a stopped session left open is refused. Needs Lightroom Classic 14.1 or later. Not yet tried in Lightroom: show the user the result. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string",
+          "minLength": 1,
+          "description": "the photo's uuid (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)"
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "list",
+            "set_opacity",
+            "delete"
+          ]
+        },
+        "index": {
+          "description": "set_opacity, delete: the spot, 1 = the first in action \"list\"",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "id": {
+          "description": "set_opacity, delete: that spot's id from action \"list\"",
+          "type": "string",
+          "minLength": 1
+        },
+        "opacity": {
+          "description": "set_opacity: 0-1",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "confirm": {
+          "description": "delete: must be true, the user agreed to remove this spot",
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "required": [
+        "uuid",
+        "action"
       ]
     },
     "annotations": {

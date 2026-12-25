@@ -106,7 +106,7 @@ export const METADATA_DEFS: ToolDef[] = [
       "capture_time, last_edit_time (UTC, null for none), path, copy_name and virtual_copy, keywords (as paths, the form lr_set_keywords takes), gps ({latitude, longitude}, " +
       "null for none) and stack (null outside one, else position (1 = top), count, collapsed and top_uuid); and once, `catalog` (the open catalog's path and name). Read these before a write so " +
       "the user sees what will change. A photo Lightroom could not find is listed in `failed`; a part it could not read is left out and " +
-      `named in \`errors\`. With raw: true, also every Develop setting (\`develop\`). ${NO_STACK_WRITE} Changes nothing.`,
+      `named in \`errors\`. With raw: true, also every Develop setting (\`develop\`), with \`lens_blur\` (null for none), \`point_colors\` (the photo's own swatches) and \`spots\` (the Remove tool's) decoded. ${NO_STACK_WRITE} Changes nothing.`,
     schema: metadataArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (tools, args) => tools.getMetadata(args as z.infer<typeof metadataArgs>),

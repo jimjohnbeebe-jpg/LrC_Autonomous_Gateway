@@ -33,12 +33,53 @@ local function fail(code, message, recoverable)
     return nil, { code = code, message = message, recoverable = recoverable == true }
 end
 
--- target(), then the AI-mask guard (Pending.lua) for a command that writes to the photo.
+-- A raw Lightroom has not worked out yet (just imported) loses a write made in the second after it opens in Develop:
+-- Lightroom then fills in the white balance and puts its own values over the write, 4 of 4 times, and 3 of the 4 had
+-- first read back as written; written after the fill-in, 4 of 4 held [handle: docs\reports\phase11\DEVELOP-309.md
+-- "Probe", LrC 16.1]. So a write to such a photo, while it is the one shown in Develop, waits for the fill-in.
+-- Which settings say so comes from the engine in hello (engine\src\params\pipeline.ts LOAD_WATCH): no key is named here.
+Develop.LOAD_WAIT_SECONDS = 8 -- the fill-in took 1 to 1.7 s in that test [same handle]; the margin is [inference]
+local LOAD_POLL_SECONDS = 0.1
+local loadWatch
+
+function Develop.watchLoads(watch)
+    local ok = type(watch) == "table" and type(watch.filled) == "table" and type(watch.profile) == "string"
+    loadWatch = ok and watch or nil
+end
+
+-- Waits as above. Returns nil, or after LOAD_WAIT_SECONDS an error table.
+local function stillLoading(catalog, photo)
+    if not loadWatch then return nil end
+    local function loading()
+        if not Develop.shows(catalog, photo) then return false end
+        local s = Develop.readSettings(catalog, photo) or {}
+        for _, key in ipairs(loadWatch.filled) do
+            if type(s[key]) == "number" and s[key] ~= loadWatch.unset then return false end
+        end
+        return type(s[loadWatch.profile]) == "string" and s[loadWatch.profile] ~= loadWatch.rendered
+    end
+    local t0 = LrDate.currentTime()
+    while loading() do
+        if LrDate.currentTime() - t0 >= Develop.LOAD_WAIT_SECONDS then
+            return { code = "photo_loading", recoverable = true, message = "Lightroom has not finished loading this raw in Develop after " ..
+                Develop.LOAD_WAIT_SECONDS .. " s, and an edit made now could be lost, so nothing was written: wait until its Temp slider shows a value, then try again" }
+        end
+        LrTasks.sleep(LOAD_POLL_SECONDS)
+    end
+    local waited = LrDate.currentTime() - t0
+    if waited >= LOAD_POLL_SECONDS then Log.info(string.format("develop: waited %d ms for the raw to load", math.floor(waited * 1000))) end
+    return nil
+end
+
+-- target(), then the AI-mask guard (Pending.lua) and the wait above, for a command that writes to the photo. A put-back
+-- (put_back, or a snapshot applied) waits too but is never refused for it: the photo must stay restorable.
 local function writeTarget(payload)
     local catalog, photo, uuid, err = Develop.target(payload)
     if err then return nil, nil, nil, err end
     local refused = Pending.refusal(catalog, photo, uuid)
     if refused then return nil, nil, nil, refused end
+    local loading = stillLoading(catalog, photo)
+    if loading and payload.put_back ~= true and payload.snapshot_id == nil then return nil, nil, nil, loading end
     return catalog, photo, uuid, nil
 end
 
@@ -223,6 +264,11 @@ local MODULE_POLL_SECONDS = 0.25
 local function moduleName()
     local ok, name = LrTasks.pcall(LrApplicationView.getCurrentModuleName)
     return ok and name or nil
+end
+
+-- Whether `photo` is the one shown in Develop.
+function Develop.shows(catalog, photo)
+    return moduleName() == "develop" and catalog:getTargetPhoto() == photo
 end
 
 function Develop.toDevelop()

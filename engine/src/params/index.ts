@@ -10,7 +10,7 @@ import { parsePresetFormat, type PresetFormat } from "./preset-format.js";
 import { loadSdkKeys, type SdkKeyMap } from "./sdk-keys.js";
 
 export { CAMERA_PROFILE_PARAM, CANONICAL_PARAMS, RENDERED_PARAMS, SUPPORTED_PROCESS_VERSIONS } from "./canonical.js";
-export { EMBEDDED_PROFILE, PIPELINES, WHITE_BALANCE_UNITS, pipelineOf, processVersionLabel } from "./pipeline.js";
+export { EMBEDDED_PROFILE, LOAD_WATCH, PIPELINES, WHITE_BALANCE_UNITS, pipelineOf, processVersionLabel } from "./pipeline.js";
 export type { Pipeline } from "./pipeline.js";
 export type { ParamSpec } from "./canonical.js";
 export { lightroomLabel } from "./labels.js";

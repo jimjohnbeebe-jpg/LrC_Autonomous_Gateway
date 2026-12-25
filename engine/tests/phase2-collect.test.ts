@@ -7,6 +7,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { collectChatLogs, daysBetween, type CollectPaths } from "../src/devtools/phase2-collect.js";
 import { devOverrides } from "../src/mcp/index.js";
+import { LOAD_WATCH } from "../src/params/index.js";
 
 let tmp: string;
 let paths: CollectPaths;
@@ -91,7 +92,7 @@ describe("devtools: Phase 2 chat logs", () => {
 
 describe("mcp: development overrides", () => {
   it("uses nothing when nothing is set", () => {
-    expect(devOverrides({})).toEqual({ bridge: {}, lockPort: 8767 });
+    expect(devOverrides({})).toEqual({ bridge: { loadWatch: LOAD_WATCH }, lockPort: 8767 });
   });
 
   it("reads the ports and the token file", () => {

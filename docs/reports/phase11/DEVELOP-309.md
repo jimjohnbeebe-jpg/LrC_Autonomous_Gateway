@@ -96,6 +96,23 @@ The method was at fault, not only the code: the simulator starts from a raw that
 
 ### Probe
 
+**Run 1, 2026-12-24 17:34 local, build 3620cfa: FAILED at step 2 of 9, put back YES.** Run by Claude Code in the throwaway catalog, with Lightroom driven by computer use [stated: Jim, 2026-12-24, "Can you drive Lightroom on the desktop?"]. LrC 16.1, plugin 1.10.0.
+
+- Step 1 YES: both raws just imported are read as raw, without Temperature and Tint [handle: DEVELOP-309\probe1\probe-3620cfa.json].
+- Step 2 NO: Exposure 1 was written and read back 0, and the same read-back had Temperature 4600 and Tint 12 for the first time. The tool put the photo back and answered `not_taken`. Steps 3 to 9 were not run.
+
+**What it is.** The first guess, that Lightroom drops the first write to such a raw, is wrong: 16 of 16 writes on 8 new raws held, in four ways of writing [handle: DEVELOP-309\probe1\result-my2bklfx.json]. Then a new raw was opened in Develop and Exposure 1 written after a pause [handle: DEVELOP-309\probe1\race-my2bnyek.json, script fresh-race.mjs beside it]:
+
+| Written | Photos | Held 4 s later |
+|---|---|---|
+| before Temperature was there (pause 0 or 0.5 s) | 4 | 0; on 3 of them it had first read back as written |
+| once Temperature was there (pause 1 or 3 s) | 4 | 4 |
+| not left open in Develop (a render first, then lr_set_develop_settings) | 4 | 4 |
+
+So Lightroom works the raw out about 1 to 1.7 s after it opens in Develop and puts its own values over a write made meanwhile [inference from the table].
+
+**The fix.** The plugin waits, before a write or a snapshot on a raw shown in Develop, until Temperature is there; after 8 s it writes nothing and says so (Develop.lua `stillLoading`). A put-back waits but is never refused. The setting names come from the engine in hello. The probe has a new step for exactly this case.
+
 ### Run 3
 
 ## Numbers

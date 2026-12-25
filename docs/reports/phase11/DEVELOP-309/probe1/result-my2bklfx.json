@@ -1,0 +1,348 @@
+[
+ {
+  "i": 0,
+  "arm": "direct",
+  "start": {
+   "exp": 0,
+   "T": null
+  },
+  "first": {
+   "exp": 1,
+   "T": null
+  },
+  "p1": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.0",
+     "exp": 1,
+     "T": null
+    }
+   ]
+  },
+  "second": {
+   "exp": 0.5,
+   "T": null
+  },
+  "p2": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.0",
+     "exp": 0.5,
+     "T": null
+    }
+   ]
+  }
+ },
+ {
+  "i": 1,
+  "arm": "develop",
+  "start": {
+   "exp": 0,
+   "T": null
+  },
+  "first": {
+   "exp": 1,
+   "T": null,
+   "status": "set"
+  },
+  "p1": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.1",
+     "exp": 1,
+     "T": null
+    }
+   ]
+  },
+  "second": {
+   "exp": 0.5,
+   "T": null,
+   "status": "set"
+  },
+  "p2": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.0",
+     "exp": 0.5,
+     "T": null
+    }
+   ]
+  }
+ },
+ {
+  "i": 2,
+  "arm": "settled",
+  "start": {
+   "exp": 0,
+   "T": null
+  },
+  "wait": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.0",
+     "exp": 0,
+     "T": null
+    },
+    {
+     "s": "1.0",
+     "exp": 0,
+     "T": 4600
+    }
+   ]
+  },
+  "first": {
+   "exp": 1,
+   "T": 4600,
+   "status": "set"
+  },
+  "p1": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.0",
+     "exp": 1,
+     "T": 4600
+    }
+   ]
+  },
+  "second": {
+   "exp": 0.5,
+   "T": 4600,
+   "status": "set"
+  },
+  "p2": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.1",
+     "exp": 0.5,
+     "T": 4600
+    }
+   ]
+  }
+ },
+ {
+  "i": 3,
+  "arm": "snapshot",
+  "start": {
+   "exp": 0,
+   "T": null
+  },
+  "wait": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.0",
+     "exp": 0,
+     "T": null
+    }
+   ]
+  },
+  "first": {
+   "exp": 1,
+   "T": null
+  },
+  "p1": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.0",
+     "exp": 1,
+     "T": null
+    }
+   ]
+  },
+  "second": {
+   "exp": 0.5,
+   "T": null
+  },
+  "p2": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.0",
+     "exp": 0.5,
+     "T": null
+    }
+   ]
+  }
+ },
+ {
+  "i": 4,
+  "arm": "develop",
+  "start": {
+   "exp": 0,
+   "T": null
+  },
+  "first": {
+   "exp": 1,
+   "T": null,
+   "status": "set"
+  },
+  "p1": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.1",
+     "exp": 1,
+     "T": null
+    }
+   ]
+  },
+  "second": {
+   "exp": 0.5,
+   "T": null,
+   "status": "set"
+  },
+  "p2": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.1",
+     "exp": 0.5,
+     "T": null
+    }
+   ]
+  }
+ },
+ {
+  "i": 5,
+  "arm": "direct",
+  "start": {
+   "exp": 0,
+   "T": null
+  },
+  "first": {
+   "exp": 1,
+   "T": null
+  },
+  "p1": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.0",
+     "exp": 1,
+     "T": null
+    }
+   ]
+  },
+  "second": {
+   "exp": 0.5,
+   "T": null
+  },
+  "p2": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.0",
+     "exp": 0.5,
+     "T": null
+    }
+   ]
+  }
+ },
+ {
+  "i": 6,
+  "arm": "snapshot",
+  "start": {
+   "exp": 0,
+   "T": null
+  },
+  "wait": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.0",
+     "exp": 0,
+     "T": null
+    }
+   ]
+  },
+  "first": {
+   "exp": 1,
+   "T": null
+  },
+  "p1": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.0",
+     "exp": 1,
+     "T": null
+    }
+   ]
+  },
+  "second": {
+   "exp": 0.5,
+   "T": null
+  },
+  "p2": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.0",
+     "exp": 0.5,
+     "T": null
+    }
+   ]
+  }
+ },
+ {
+  "i": 7,
+  "arm": "settled",
+  "start": {
+   "exp": 0,
+   "T": null
+  },
+  "wait": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.3",
+     "exp": 0,
+     "T": null
+    },
+    {
+     "s": "1.7",
+     "exp": 0,
+     "T": 5500
+    }
+   ]
+  },
+  "first": {
+   "exp": 1,
+   "T": 5500,
+   "status": "set"
+  },
+  "p1": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.0",
+     "exp": 1,
+     "T": 5500
+    }
+   ]
+  },
+  "second": {
+   "exp": 0.5,
+   "T": 5500,
+   "status": "set"
+  },
+  "p2": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.0",
+     "exp": 0.5,
+     "T": 5500
+    }
+   ]
+  }
+ }
+]

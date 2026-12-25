@@ -82,8 +82,14 @@ export type PhotoExpect = { copy_name?: string; master_local_id?: number; is_vir
  */
 type Target = { target_uuid?: string; photo_uuid?: never; expect?: never } | { photo_uuid: string; expect?: PhotoExpect; target_uuid?: never };
 
+/**
+ * What tells the plugin that Lightroom is still loading a raw in Develop, so a write must wait (Develop.lua stillLoading;
+ * params\pipeline.ts LOAD_WATCH): none of `filled` holds a number other than `unset`, and `profile` is not `rendered`.
+ */
+export type LoadWatch = { filled: string[]; unset: number; profile: string; rendered: string };
+
 export type CommandPayloads = {
-  hello: { protocol: number; engine_version: string };
+  hello: { protocol: number; engine_version: string; load_watch?: LoadWatch };
   ping: { nonce?: string };
   get_context: Target;
   get_settings: Target;

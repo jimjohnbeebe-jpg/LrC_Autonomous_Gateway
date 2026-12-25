@@ -9,10 +9,11 @@
 
 import { readFileSync } from "node:fs";
 import type { BridgeClientOptions } from "../bridge/index.js";
+import { LOAD_WATCH } from "../params/index.js";
 import { lockPortFor } from "./instance-lock.js";
 
 export type DevOverrides = {
-  bridge: Pick<BridgeClientOptions, "commandPort" | "eventPort" | "readToken">;
+  bridge: Pick<BridgeClientOptions, "commandPort" | "eventPort" | "readToken" | "loadWatch">;
   /** The instance-lock port for the bridge these overrides point at. */
   lockPort: number;
 };
@@ -42,6 +43,7 @@ export function devOverrides(env: NodeJS.ProcessEnv = process.env): DevOverrides
     : undefined;
   return {
     bridge: {
+      loadWatch: LOAD_WATCH, // not an override: every client that writes to Lightroom spreads this object, and bridge may not import params
       ...(commandPort !== undefined ? { commandPort } : {}),
       ...(eventPort !== undefined ? { eventPort } : {}),
       ...(readToken ? { readToken } : {}),

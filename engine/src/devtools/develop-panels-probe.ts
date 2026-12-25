@@ -61,8 +61,30 @@ export const PROBE: readonly ProbeStep[] = [
       // Judged by the settings the engine reads; Lightroom may restamp keys of its own, which are only recorded.
       const differing = changedKeys(obj(first_read["settings"]), obj(last_read["settings"]));
       return {
-        checks: { taken: status(set) === "set" && edited["Exposure2012"] === 1, brighter: a > b * 1.15, "put back": last_read["settings"] !== null && besidesWhite(differing).length === 0 },
+        checks: { taken: status(set) === "set" && edited["Exposure2012"] === 1, "still there after a render": rendered["Exposure2012"] === 1, brighter: a > b * 1.15, "put back": last_read["settings"] !== null && besidesWhite(differing).length === 0 },
         detail: { white: { start: white(start), edited: white(edited), rendered: white(rendered), back: white(back) }, brightness: [b, a], differing, sdk_keys_changed: changedKeys(start, back), set, undo },
+      };
+    },
+  },
+  {
+    name: "an edit made while Lightroom still loads a raw in Develop",
+    basic: true,
+    expect: "The write waits until Temperature is there, and Exposure 1 is still there 3 s later (without the wait it was lost 4 of 4 times, DEVELOP-309.md \"Probe\").",
+    otherwise: "The plugin's wait (Develop.lua stillLoading) does not work: edits on a raw just opened can be lost.",
+    run: async (c) => {
+      const uuid = c.photos.rocks;
+      const start = await sdkOf(c, uuid);
+      await c.select(uuid);
+      const at_write = await sdkOf(c, uuid);
+      const set = await call(c.tools, "lr_set_develop_settings", { uuids: [uuid], settings: { Exposure2012: 1 } });
+      const edited = await sdkOf(c, uuid);
+      await new Promise((r) => setTimeout(r, 3000));
+      const later = await sdkOf(c, uuid);
+      const undo = await call(c.tools, "lr_apply_snapshot", { uuid, snapshot_id: obj(first(set)["snapshot"])["id"], confirm: true });
+      const back = await sdkOf(c, uuid);
+      return {
+        checks: { taken: status(set) === "set" && edited["Exposure2012"] === 1, "still there 3 s later": later["Exposure2012"] === 1, "put back": back["Exposure2012"] === start["Exposure2012"] },
+        detail: { white: { start: white(start), at_write: white(at_write), edited: white(edited), later: white(later) }, exposure: [edited["Exposure2012"], later["Exposure2012"], back["Exposure2012"]], set, undo },
       };
     },
   },

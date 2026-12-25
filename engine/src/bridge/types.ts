@@ -2,6 +2,7 @@
 // in PHASE5_PLAN row 3, with endpoint.ts, to take client.ts off the size rule's list.
 
 import type { BridgePorts, PortsChoice } from "./endpoint.js";
+import type { LoadWatch } from "./protocol.js";
 
 export type BridgeState = "stopped" | "connecting" | "handshaking" | "connected";
 
@@ -49,6 +50,8 @@ export type BridgeClientOptions = {
    * decision D1: a session rides out a plugin pause). Default: 0.
    */
   silenceAllowanceMs?: () => number;
+  /** Sent in hello: how the plugin tells a raw still loading in Develop (protocol.ts). Default: none, and no wait. */
+  loadWatch?: LoadWatch;
   log?: (message: string) => void;
 };
 

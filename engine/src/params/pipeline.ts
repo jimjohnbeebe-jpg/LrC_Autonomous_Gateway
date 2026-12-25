@@ -36,6 +36,15 @@ export const WHITE_BALANCE_UNITS: Readonly<Record<Pipeline, "kelvin" | "relative
 const RAW_TEMPERATURE_KEY = (CANONICAL_PARAMS.get("temperature") as { sdkKey: string }).sdkKey;
 const RENDERED_TEMPERATURE_KEY = RENDERED_WHITE_BALANCE.keys.temperature;
 
+/** Lightroom's number for a setting without a value; the map reads it as absent. */
+export const LR_UNSET = -999999;
+
+/**
+ * The names the plugin's wait for a raw still loading in Develop reads, sent in hello (bridge LoadWatch), so the plugin
+ * names no SDK key (rule 03). The same signals as pipelineOf's "raw too" case.
+ */
+export const LOAD_WATCH = { filled: [RAW_TEMPERATURE_KEY, RENDERED_TEMPERATURE_KEY], unset: LR_UNSET, profile: CAMERA_PROFILE_KEY, rendered: EMBEDDED_PROFILE };
+
 export type PipelineSignals = { kelvin_temperature: boolean; incremental_temperature: boolean; camera_profile: string | null };
 
 /** The photo's pipeline from its getDevelopSettings() table, with the signals it was read from. */

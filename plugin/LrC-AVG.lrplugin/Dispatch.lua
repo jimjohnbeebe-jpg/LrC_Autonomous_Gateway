@@ -46,7 +46,7 @@ local Dispatch = {}
 -- `hello` answers with the bridge's ports, so Bridge.lua passes it in.
 function Dispatch.handlers(hello)
     local HANDLERS = {
-        hello = hello,
+        hello = function(payload) Develop.watchLoads(payload.load_watch); return hello() end,
         ping = function(payload) return { pong = true, nonce = payload.nonce } end,
         get_context = Develop.getContext,
         get_settings = Develop.getSettings,

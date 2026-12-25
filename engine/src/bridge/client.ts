@@ -35,6 +35,7 @@ import {
   type CommandPayloads,
   type CommandResult,
   type EventEnvelope,
+  type LoadWatch,
 } from "./protocol.js";
 import type { HelloResult } from "./protocol-results.js";
 import { BridgeError, type BridgeClientOptions, type BridgeState, type BridgeStats } from "./types.js";
@@ -63,9 +64,10 @@ const DEFAULTS = {
 const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 export class BridgeClient {
-  private readonly opts: Required<Omit<BridgeClientOptions, "log" | "readToken" | "readPorts" | "commandPort" | "eventPort" | "silenceAllowanceMs">>;
+  private readonly opts: Required<Omit<BridgeClientOptions, "log" | "readToken" | "readPorts" | "commandPort" | "eventPort" | "silenceAllowanceMs" | "loadWatch">>;
   private readonly log: (message: string) => void;
   private readonly silenceAllowance: () => number;
+  private readonly loadWatch: LoadWatch | undefined;
   private readonly readToken: () => string | null;
   private readonly readPorts: (token: string) => BridgePorts | null;
   private readonly givenPorts: { command: number | undefined; event: number | undefined };
@@ -94,7 +96,8 @@ export class BridgeClient {
   };
 
   constructor(options: BridgeClientOptions = {}) {
-    const { log, readToken, readPorts, commandPort, eventPort, silenceAllowanceMs, ...rest } = options;
+    const { log, readToken, readPorts, commandPort, eventPort, silenceAllowanceMs, loadWatch, ...rest } = options;
+    this.loadWatch = loadWatch;
     this.opts = { ...DEFAULTS, ...rest };
     this.log = log ?? (() => {});
     this.silenceAllowance = silenceAllowanceMs ?? (() => 0);
@@ -243,7 +246,7 @@ export class BridgeClient {
 
       this.setState("handshaking");
       this.lastInbound = Date.now();
-      const hello = await this.send("hello", { protocol: PROTOCOL_VERSION, engine_version: this.opts.engineVersion }, this.opts.handshakeTimeoutMs);
+      const hello = await this.send("hello", { protocol: PROTOCOL_VERSION, engine_version: this.opts.engineVersion, ...(this.loadWatch ? { load_watch: this.loadWatch } : {}) }, this.opts.handshakeTimeoutMs);
       if (!current()) return;
       if (hello.protocol !== PROTOCOL_VERSION) {
         this.drop(`plugin speaks protocol ${hello.protocol}, engine speaks ${PROTOCOL_VERSION}`);

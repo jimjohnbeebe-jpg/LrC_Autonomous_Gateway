@@ -1,0 +1,258 @@
+[
+ {
+  "i": 0,
+  "arm": "open0",
+  "start": {
+   "exp": 0,
+   "T": null
+  },
+  "open_ms": 4159,
+  "at": {
+   "exp": 0,
+   "T": null
+  },
+  "before": {
+   "exp": 0,
+   "T": null
+  },
+  "ms": 1064,
+  "first": {
+   "exp": 1,
+   "T": 4600
+  },
+  "p1": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.0",
+     "exp": 1,
+     "T": 4600
+    }
+   ]
+  }
+ },
+ {
+  "i": 1,
+  "arm": "open0",
+  "start": {
+   "exp": 0,
+   "T": null
+  },
+  "open_ms": 45,
+  "at": {
+   "exp": 0,
+   "T": null
+  },
+  "before": {
+   "exp": 0,
+   "T": null
+  },
+  "ms": 1564,
+  "first": {
+   "exp": 1,
+   "T": 4600
+  },
+  "p1": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.0",
+     "exp": 1,
+     "T": 4600
+    }
+   ]
+  }
+ },
+ {
+  "i": 2,
+  "arm": "open0",
+  "start": {
+   "exp": 0,
+   "T": null
+  },
+  "open_ms": 46,
+  "at": {
+   "exp": 0,
+   "T": null
+  },
+  "before": {
+   "exp": 0,
+   "T": null
+  },
+  "ms": 1598,
+  "first": {
+   "exp": 1,
+   "T": 5500
+  },
+  "p1": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.0",
+     "exp": 1,
+     "T": 5500
+    }
+   ]
+  }
+ },
+ {
+  "i": 3,
+  "arm": "open0",
+  "start": {
+   "exp": 0,
+   "T": null
+  },
+  "open_ms": 31,
+  "at": {
+   "exp": 0,
+   "T": null
+  },
+  "before": {
+   "exp": 0,
+   "T": null
+  },
+  "ms": 1676,
+  "first": {
+   "exp": 1,
+   "T": 5500
+  },
+  "p1": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.0",
+     "exp": 1,
+     "T": 5500
+    }
+   ]
+  }
+ },
+ {
+  "i": 4,
+  "arm": "open500",
+  "start": {
+   "exp": 0,
+   "T": null
+  },
+  "open_ms": 17,
+  "at": {
+   "exp": 0,
+   "T": null
+  },
+  "before": {
+   "exp": 0,
+   "T": null
+  },
+  "ms": 1030,
+  "first": {
+   "exp": 1,
+   "T": 4600
+  },
+  "p1": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.0",
+     "exp": 1,
+     "T": 4600
+    }
+   ]
+  }
+ },
+ {
+  "i": 5,
+  "arm": "open500",
+  "start": {
+   "exp": 0,
+   "T": null
+  },
+  "open_ms": 17,
+  "at": {
+   "exp": 0,
+   "T": null
+  },
+  "before": {
+   "exp": 0,
+   "T": null
+  },
+  "ms": 1092,
+  "first": {
+   "exp": 1,
+   "T": 4600
+  },
+  "p1": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.1",
+     "exp": 1,
+     "T": 4600
+    }
+   ]
+  }
+ },
+ {
+  "i": 6,
+  "arm": "open500",
+  "start": {
+   "exp": 0,
+   "T": null
+  },
+  "open_ms": 16,
+  "at": {
+   "exp": 0,
+   "T": null
+  },
+  "before": {
+   "exp": 0,
+   "T": null
+  },
+  "ms": 1117,
+  "first": {
+   "exp": 1,
+   "T": 5500
+  },
+  "p1": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.0",
+     "exp": 1,
+     "T": 5500
+    }
+   ]
+  }
+ },
+ {
+  "i": 7,
+  "arm": "open500",
+  "start": {
+   "exp": 0,
+   "T": null
+  },
+  "open_ms": 17,
+  "at": {
+   "exp": 0,
+   "T": null
+  },
+  "before": {
+   "exp": 0,
+   "T": null
+  },
+  "ms": 1232,
+  "first": {
+   "exp": 1,
+   "T": 5500
+  },
+  "p1": {
+   "taken": true,
+   "seen": [
+    {
+     "s": "0.1",
+     "exp": 1,
+     "T": 5500
+    }
+   ]
+  }
+ }
+]

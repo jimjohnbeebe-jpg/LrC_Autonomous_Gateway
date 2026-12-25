@@ -113,6 +113,14 @@ So Lightroom works the raw out about 1 to 1.7 s after it opens in Develop and pu
 
 **The fix.** The plugin waits, before a write or a snapshot on a raw shown in Develop, until Temperature is there; after 8 s it writes nothing and says so (Develop.lua `stillLoading`). A put-back waits but is never refused. The setting names come from the engine in hello. The probe has a new step for exactly this case.
 
+**Run 2, 2026-12-24 18:07 local, build 7812f92, with the fix: WORKED, 10 of 10 steps YES, put back YES.** Run by Claude Code the same way [handle: DEVELOP-309\probe2\probe-7812f92.json].
+
+- The wait did it: the plugin logged waits of 769 to 1384 ms, once per new raw [handle: DEVELOP-309\probe2\waits.txt]. The test that lost 4 of 4 kept 8 of 8 (pause 0 and 0.5 s, four photos each) [handle: DEVELOP-309\probe2\race2-my2crf55.json].
+- An edit session on such a raw took its step and was reverted. Lens Blur at 90 changed the picture and went off again. One Point Color swatch was added and cleared.
+- One call made a Sky mask on two raws in 6.9 s, and both skies went darker. Water on a photo without water answered `nothing_found` and left the photo's one mask.
+- Temperature's range is 1500 to 50000 in Lightroom, 2000 to 50000 in our map.
+- Not covered: the parts only the full check has (spots, each bokeh shape, hiding one mask part).
+
 ### Run 3
 
 ## Numbers

@@ -152,7 +152,7 @@ export function setProcessVersion(ctx: ToolContext, args: ProcessVersionArgs, bu
 }
 
 /** sdkPassthrough, with an unknown key's hint pointing at the SDK keys, not at the canonical names toToolError names. */
-function passthrough(...a: Parameters<typeof sdkPassthrough>): ReturnType<typeof sdkPassthrough> {
+export function passthrough(...a: Parameters<typeof sdkPassthrough>): ReturnType<typeof sdkPassthrough> {
   try {
     return sdkPassthrough(...a);
   } catch (err) {
@@ -168,11 +168,28 @@ function passthrough(...a: Parameters<typeof sdkPassthrough>): ReturnType<typeof
  * (`status` not_taken), as a session undoes a pass Lightroom took only in part (session\guardrail.ts undoRefused).
  */
 export function setDevelopSettings(ctx: ToolContext, args: SetDevelopSettingsArgs, budget: Budget = realBudget()): Promise<ToolOutput> {
+  return writeDevelop(ctx, args, args.uuids, () => args.settings, budget);
+}
+
+/**
+ * setDevelopSettings with each photo's own settings (tools-develop-review.ts). `since`: the names of settings no longer
+ * as approved, from the photo's settings now and the table to write; with any, nothing is sent for that photo.
+ */
+export function writeDevelop(
+  ctx: ToolContext,
+  args: unknown,
+  uuids: string[],
+  settingsOf: (uuid: string) => SetDevelopSettingsArgs["settings"],
+  budget: Budget,
+  since: (uuid: string, before: SdkSettings, sdk: SdkSettings) => string[] = () => [],
+): Promise<ToolOutput> {
   const { client, map } = ctx.deps;
   const need = { plugin: DECISIONS_PLUGIN, why: "it has the set_develop_settings command" };
-  return developTool(ctx, "lr_set_develop_settings", args, args.uuids, "pre-set", budget, async (uuid, before, name) => {
+  return developTool(ctx, "lr_set_develop_settings", args, uuids, "pre-set", budget, async (uuid, before, name) => {
     const view = map.fromSdk(before); // a legacy or unknown process version is refused here, nothing sent
-    const { sdk, unranged, raw } = passthrough(map, args.settings, { processVersion: view.process_version, pipeline: view.pipeline, hdr: view.hdr });
+    const { sdk, unranged, raw } = passthrough(map, settingsOf(uuid), { processVersion: view.process_version, pipeline: view.pipeline, hdr: view.hdr });
+    const changed_since = since(uuid, before, sdk);
+    if (changed_since.length > 0) return { uuid, status: "changed_since", changed_since, reason: `${changed_since.join(", ")} changed since the dry run, so nothing was written to this photo`, read_back: before, ms: 0 };
     const history_name = `AVG set develop settings ${name.slice(-6)}`;
     const r = await client.request("set_develop_settings", { photo_uuid: uuid, settings: sdk, history_name, snapshot_name: name }, timeout);
     const extra = { history_name, compare: raw, ...(unranged.length > 0 ? { unranged } : {}) };

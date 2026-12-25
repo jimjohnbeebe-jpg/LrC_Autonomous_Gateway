@@ -3791,7 +3791,7 @@
   {
     "name": "lr_set_develop_settings",
     "title": "Set Develop settings by Lightroom key",
-    "description": "Set Develop settings on photos named by uuid by Lightroom's own SDK key names, as absolute values (lr_get_metadata raw: true shows a photo's). Only keys Lightroom reports for the photo's kind (raw or rendered) are taken, case-sensitive. A key the canonical names cover is checked as lr_step checks it (type and range; Temperature/Tint also set white balance Custom; a point curve on an HDR photo goes to its HDR key). Other number and true/false keys are written as given and listed in `unranged`: no range is known, so Lightroom decides. Text and table keys (profile, ProcessVersion, masks) are refused, named with the tool that sets them. Prefer lr_step in a session: this has no per-pass limits or clipping guard. Each photo is written as one History step \"AVG set develop settings …\" and read back; `status` set, or not_taken when Lightroom did not take a key as written (`not_taken`), and the photo was then put back from the snapshot. Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after each. Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is older than this engine reads), with the `snapshot` taken just before, which puts it back; `undo` says how. Not while a session is open, and a photo a stopped session left open is refused. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
+    "description": "Set Develop settings on photos named by uuid by Lightroom's own SDK key names, as absolute values (lr_get_metadata raw: true shows a photo's): the same `settings` on all `uuids`, or `items` with each photo's own. For many photos call it first with dry_run: true: it writes nothing and returns each photo's `changes` (before and after), the `unchanged` and the `refused` photos and a `proposal_id`. Show the user, and once they agree call again with only proposal_id and confirm: true: it writes exactly that, once, within 30 minutes; a photo whose settings changed meanwhile is skipped (status changed_since). items, dry_run and proposal_id are not yet tried in Lightroom. Only keys Lightroom reports for the photo's kind (raw or rendered) are taken, case-sensitive. A key the canonical names cover is checked as lr_step checks it (type and range; Temperature/Tint also set white balance Custom; a point curve on an HDR photo goes to its HDR key). Other number and true/false keys are written as given and listed in `unranged`: no range is known, so Lightroom decides. Text and table keys (profile, ProcessVersion, masks) are refused, named with the tool that sets them. Prefer lr_step in a session: this has no per-pass limits or clipping guard. Each photo is written as one History step \"AVG set develop settings …\" and read back; `status` set, or not_taken when Lightroom did not take a key as written (`not_taken`), and the photo was then put back from the snapshot. Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after each. Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is older than this engine reads), with the `snapshot` taken just before, which puts it back; `undo` says how. Not while a session is open, and a photo a stopped session left open is refused. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3828,12 +3828,65 @@
             ]
           },
           "description": "Lightroom SDK key -> the value to set, absolute (e.g. {\"Exposure2012\": 0.5, \"LensManualDistortionAmount\": 10}); a point curve as [x0, y0, x1, y1, ...]"
+        },
+        "items": {
+          "description": "instead of uuids and settings: each photo with its own settings, 1-100",
+          "minItems": 1,
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "uuid": {
+                "type": "string",
+                "minLength": 1,
+                "description": "the photo's uuid (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)"
+              },
+              "settings": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      }
+                    }
+                  ]
+                },
+                "description": "Lightroom SDK key -> the value to set, absolute (e.g. {\"Exposure2012\": 0.5, \"LensManualDistortionAmount\": 10}); a point curve as [x0, y0, x1, y1, ...]"
+              }
+            },
+            "required": [
+              "uuid",
+              "settings"
+            ]
+          }
+        },
+        "dry_run": {
+          "description": "true: write nothing, return what would change and a proposal_id",
+          "type": "boolean"
+        },
+        "proposal_id": {
+          "description": "from a dry_run: write exactly that proposal; give only this and confirm: true",
+          "type": "string",
+          "minLength": 1
+        },
+        "confirm": {
+          "description": "with proposal_id, must be true: the user saw the dry run's changes and agreed",
+          "type": "boolean"
         }
-      },
-      "required": [
-        "uuids",
-        "settings"
-      ]
+      }
     },
     "annotations": {
       "readOnlyHint": false,
@@ -4959,6 +5012,81 @@
     },
     "annotations": {
       "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_compare_edits",
+    "title": "Compare edits of one photo",
+    "description": "Show one photo as it is now beside 1-4 other versions of its Develop settings, and beside a reference JPEG if you give one, in one image with numbered, labelled cells, so the user can choose before anything is changed. The photo is only read: each variant is written on a temporary virtual copy \"AVG compare …\", rendered, and the copies are removed from the catalog again before the call answers. Then apply the chosen settings with lr_set_develop_settings or a session. If `left_behind` is in the result, tell the user first: it names each copy that could not be removed and what to do. Each variant's `status`: compared (`cell`, `changed`, `metrics`; with a reference `reference_gap`, its value against the reference's, a report and no target), not_taken (Lightroom did not take a setting), failed (`reason`) or not_compared (cancelled, or time was up). All settings are checked before the first copy. Lightroom selects photos and shows the Library grid meanwhile, then its view is put back (`selection_restored`). Refused for a photo with an AI mask, below Lightroom Classic 14.3, while a session is open, and on a photo a stopped session left open. A call still busy at 50 seconds returns `pending` with `next`. Not yet tried in Lightroom.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string",
+          "minLength": 1,
+          "description": "the photo's uuid (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)"
+        },
+        "variants": {
+          "minItems": 1,
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40,
+                "description": "a short name, shown above its cell"
+              },
+              "settings": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      }
+                    }
+                  ]
+                },
+                "description": "Lightroom SDK key -> the value to set, absolute (e.g. {\"Exposure2012\": 0.5, \"LensManualDistortionAmount\": 10}); a point curve as [x0, y0, x1, y1, ...]"
+              }
+            },
+            "required": [
+              "label",
+              "settings"
+            ]
+          },
+          "description": "1-4 edits to compare, each from the photo as it is now; settings as in lr_set_develop_settings"
+        },
+        "reference_path": {
+          "description": "full path of a JPEG on this computer to show beside them (the look the user wants); only read",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "uuid",
+        "variants"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
       "openWorldHint": false
     }
   },

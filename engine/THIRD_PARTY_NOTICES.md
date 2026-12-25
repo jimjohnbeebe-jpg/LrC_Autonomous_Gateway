@@ -108,6 +108,15 @@ Rewritten, not copied; same MIT licence and copyright as below.
 | `UprightGuides.lua`, `HandlerUpright.lua`, `server/src/tool-contracts.ts` (`set_upright_guides`) at `c1cda03` | The stored form of a guide and its key names, 2-4 guides at least 0.02 long, the read-back within 1e-6 | `src/params/upright.ts`, `src/mcp/tools-upright.ts`; plugin `Upright.lua` |
 | `HandlerStyleSummary.lua`, `HandlerMaskBatch.lua`, `HandlerMaskVisibility.lua`, `server/src/tool-contracts.ts` (`export_develop_settings`) at `c1cda03` | The ISO buckets, the defaults and the median of an even count; one AI mask on many photos; hiding one component; Develop settings in a file | `src/params/settings-summary.ts`, `src/mcp/tools-develop-summary.ts`, `src/mcp/tools-mask-batch.ts`, `src/params/mask-combine.ts`, `src/mcp/tools-export-metadata.ts` |
 
+### Issue #309 group 3, compare and review, from upstream at `c1cda03` (v0.32.0)
+
+Rewritten, not copied; same MIT licence and copyright as below.
+
+| Upstream file | What was taken | Files here |
+|---|---|---|
+| `HandlerCompareEdits.lua`, `server/src/comparison.ts`, `server/src/reference-jpeg.ts` at `c1cda03` | Variants on temporary virtual copies removed again, a photo with AI masks refused, a local reference JPEG | `src/mcp/tools-compare-edits.ts`, `src/mcp/compare-copies.ts`, `src/preview/reference.ts` |
+| `BatchReview.lua`, `server/src/batch-review.ts` at `c1cda03` | A dry run per photo, and an approval bound to it and good once | `src/mcp/tools-develop-review.ts` |
+
 ### Issue #297, from an upstream PR after the snapshot
 
 Rewritten, not copied; same MIT licence and copyright as below.

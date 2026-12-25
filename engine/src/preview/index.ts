@@ -8,3 +8,5 @@ export { MAX_SHEET_CELLS, contactSheet } from "./sheet.js";
 export type { ContactSheet } from "./sheet.js";
 export { cropRegion } from "./crop.js";
 export type { Crop } from "./crop.js";
+export { readReferenceJpeg } from "./reference.js";
+export type { ReferenceJpeg } from "./reference.js";

@@ -23,7 +23,8 @@ export {
 } from "./metadata.js";
 export type { ColorLabel, FlagName, IptcText, TextField } from "./metadata.js";
 export { KEYWORD_SEPARATOR, keywordKey, keywordLevels, keywordsNotTaken, normalizeKeyword } from "./keywords.js";
-export { MAX_FILE_NAMES, matchNames, nameCriteria, nameKey, readEvery } from "./by-name.js";
+export { MAX_TEMPLATES, exportPresetRoots, listExportPresets } from "./export-presets.js";
+export { MAX_FILE_NAMES, matchNames, nameCriteria, nameKey, readEvery, stripPhotoExtension } from "./by-name.js";
 export { TURNS } from "./rotation.js";
 export type { Turn } from "./rotation.js";
 export { GPS_TOLERANCE, MAX_KEYWORDS, MAX_KEYWORD_LENGTH, MAX_KEYWORD_PATH_LENGTH, MAX_PHOTOS, gpsNotTaken, writeEach } from "./write.js";

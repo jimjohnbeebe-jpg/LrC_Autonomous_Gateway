@@ -135,7 +135,7 @@ export const FILE_DEFS: ToolDef[] = [
     description:
       "Export photos named by uuid, with their Lightroom edits, to files in a folder: JPEG, PNG, TIFF (sRGB, no output sharpening) or the " +
       "original file; full size, or resized by long_edge or to fit width x height. Each photo's `files` give the paths written, and whether a " +
-      `name already there was renamed, overwritten or skipped. Writes only into that folder; the catalog and the photos are unchanged. ${TIMED} ${META_WRITE}`,
+      `name already there was renamed, overwritten or skipped. It takes no Lightroom export preset: lr_list_export_presets gives a preset's settings as these arguments. Writes only into that folder; the catalog and the photos are unchanged. ${TIMED} ${META_WRITE}`,
     schema: exportArgs,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     run: (tools, args) => tools.exportPhotos(args as z.infer<typeof exportArgs>),

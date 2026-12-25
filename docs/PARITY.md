@@ -4,6 +4,7 @@ LrC-AVG started as a fork of [Automaat/lightroom-mcp](https://github.com/Automaa
 
 - Upstream compared: `Automaat/lightroom-mcp@c1cda03` (v0.32.0, 2026-12-22), **110 tools** [handle: `docs/parity/upstream-tools-c1cda03.txt`, extracted from upstream `server/src/tool-contracts.ts`].
 - LrC-AVG: engine 1.10.0 with issue #309 groups 1 and 2 and the culling tools of group 3, **83 tools** [handle: `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/mcp-v1-client.test.ts` pins the count].
+- LrC-AVG: engine 1.10.0 with issue #309 groups 1 and 2 and part of group 3, **83 tools** [handle: `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/mcp-v1-client.test.ts` pins the count].
 - **Profiles** (decision D6, issue #165): every `lr_*` tool on this page is in the `full` profile, the default. The `edit` profile (`LRC_AVG_TOOLS=edit`) has only the edit loop: `lr_help`, `lr_get_active_photo_context`, `lr_get_preview`, `lr_list_intents`, `lr_save_intent`, `lr_begin_session`, `lr_step`, `lr_set_regions`, `lr_approve_pass`, `lr_select_variant`, `lr_end_session`, `lr_crop` and the four mask tools. A row below whose LrC-AVG tool is not in that list needs `full` [handle: `EDIT_TOOLS` in `engine/src/mcp/profiles.ts`; README "Tool profiles"].
 - Kept current by `engine/tests/parity-map.test.ts`: it fails when a pinned upstream name has no row below, when a row names an `lr_` tool the server does not register, or when a registered tool is not named anywhere on this page. How to renew the pin: [`UPSTREAM_SYNC.md`](UPSTREAM_SYNC.md).
 
@@ -60,8 +61,8 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `get_folder_photos` | `lr_search_photos` | have | `folder` with `include_subfolders` |
 | `resolve_photo_ids` | `lr_search_photos` | have | `file_names`, up to 100 exact names: resolved, ambiguous, missing (#309); WORKED on LrC 16.1 [handle: `docs/reports/phase11/LIBRARY-309.md`, run of 2026-12-24] |
 | `list_collections` | `lr_list_collections` | have | |
-| `get_publish_status` | none | planned #309 | No publish services |
-| `preview_favorites` | `lr_search_photos` | planned #309 | One name per search; no list or CSV parsing or manifest matching |
+| `get_publish_status` | `lr_get_publish_status` | have | Services, a service's collections, a collection's photos by uuid and file name with their status, at most 200 a call (#309); not yet tried in Lightroom |
+| `preview_favorites` | `lr_search_photos` | have | `file_names` with `ignore_extension`: a client's JPEG names find the raws; ambiguous and missing names are listed. The AI reads the CSV; no match against an export manifest and no catalog id (#309); not yet tried in Lightroom |
 | `create_favorites_collection` | `lr_create_collection`, `lr_add_to_collection` | have | Two calls after a yes in chat; no single-use preview binding the approval, and an existing name is reused (`created: false`) |
 | `create_collection` | `lr_create_collection` | have | |
 | `create_smart_collection` | `lr_create_smart_collection` | have | From `lr_search_photos` filters; no folder or collection rule (#218) |
@@ -84,8 +85,8 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `set_color_label` | `lr_set_color_label` | have | |
 | `remove_photos_from_catalog` | `lr_remove_photos` | have | `confirm: true`, Lightroom Classic 14.3 or later, a master refused without all its virtual copies; unpicked Variants copies after `lr_end_session` (D3, #218 row 10) |
 | `import_photos` | `lr_import_photos` | have | Upstream's list of file types (#218 row 11) |
-| `export_photos` | `lr_export_photos` | have | Format, quality and size. Upstream's export preset and settings arguments are not there (see `list_export_presets`); JPEG XL and AVIF output is #282 |
-| `list_export_presets` | none | planned #309 | `lr_export_photos` takes no export preset, and none are listed |
+| `export_photos` | `lr_export_photos` | have | Format, quality and size. Upstream's export preset and settings arguments are not there; `lr_list_export_presets` gives a preset's settings as its arguments; JPEG XL and AVIF output is #282 |
+| `list_export_presets` | `lr_list_export_presets` | have | Each preset as `lr_export_photos` arguments, and the settings those cannot carry; the files are parsed, never run (#309) |
 | `export_photo_metadata` | `lr_export_metadata` | have | |
 | `list_develop_presets` | `lr_list_presets` | have | |
 | `get_develop_preset` | `lr_get_preset` | have | |
@@ -139,6 +140,7 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `combine_mask` | `lr_edit_mask` | have | `combine` add, subtract, intersect, in the forms checked in Lightroom |
 
 Count: 85 `have`, 11 `ours+`, 10 `planned` (all #309), 4 `not planned` [handle: `engine/tests/parity-map.test.ts` pins these counts].
+Count: 84 `have`, 11 `ours+`, 11 `planned` (all #309), 4 `not planned` [handle: `engine/tests/parity-map.test.ts` pins these counts].
 
 ## LrC-AVG tools with no upstream counterpart
 

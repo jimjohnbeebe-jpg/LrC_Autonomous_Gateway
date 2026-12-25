@@ -1,8 +1,8 @@
 ---
 report: DEVELOP-309
 phase: "11"
-status: template  # runs 1 and 2 FAILED (recorded below); the probe comes next, then run 3
-authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, 2026-12-24. Jim: runs it (Observed)."
+status: observed  # run 4 WORKED, spots passed in run 3; the verdict is Jim's
+authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, 2026-12-24. Jim ran runs 1 and 2; Claude Code ran the probe and runs 3 and 4 on Jim's go."
 date: 2026-12-24
 ---
 
@@ -121,20 +121,53 @@ So Lightroom works the raw out about 1 to 1.7 s after it opens in Develop and pu
 - Temperature's range is 1500 to 50000 in Lightroom, 2000 to 50000 in our map.
 - Not covered: the parts only the full check has (spots, each bokeh shape, hiding one mask part).
 
-### Run 3
+### Run 3, 2026-12-24 18:51 local, build d356b32: FAILED, 1 of 21 lines NO, put back YES
+
+Run by Claude Code, not by Jim [stated: Jim, 2026-12-24, relayed by the session "Upstream 2026-12 handover": "Yes, have the session run the full check."]. Claude Code drove Lightroom by computer use, made the two Heal clicks and typed the `y`; none of it is Jim's observation. LrC 16.1, plugin 1.10.0, the throwaway catalog [handle: DEVELOP-309\run3\check-d356b32.json].
+
+**The one NO:** "lr_set_lens_blur on, with every slider and a focus range" ended with `export_preview: no response within 60000 ms`. Lightroom had opened its window "AI Updates Recommended" ("Following photos have AI settings that we recommend updating to render correctly") and the export waited for a click [Claude Code's screenshot of the window; not kept in the repo].
+
+**What it is: a product bug.** One new photo for each way of setting Lens Blur, then a render [handle: DEVELOP-309\run3\blur-render-log.txt gives the times; the window named the photos]:
+
+| Set | Render |
+|---|---|
+| on, amount | done in 2.6 s |
+| on, amount, Cat Eye, Boost | done in 2.6 s |
+| on, amount, focus range 0-20 | the window |
+| all of them (2 photos) | the window, both |
+| all, then the AI update, rendered at once | the window; the range was Lightroom's own again (0-28) |
+| all, then 10 s of waiting | the window |
+
+- A focus range written through `LrDevelopController` left `FocalRangeSource` at 1. The same range dragged by hand in the panel stored 3, and that photo rendered in 2.1 s [observed by Claude Code in the settings read back].
+- Writing 0, 2 or 3 alone did not help (3 photos) [handle for 3: DEVELOP-309\run3\blur-source3.txt]. The other difference from the hand-dragged photo was `DepthMapInfo.BaseLayeredDepthInputDigest`: the depth layer was still the one for the old range [inference: what the digest stands for].
+- 3 and then Lightroom's AI update: the range stayed, a new layer came after 3.2 and 5.0 s, and the photos rendered in about 2 s (5 of 5).
+- A later change of the amount needs no update; a new range does.
+
+Upstream writes the range the same way and has no AI update after it [handle: Automaat/lightroom-mcp main, plugin\LightroomMCP.lrplugin\HandlerLensBlur.lua, "LensBlurFocalRange", read 2026-12-24]; whether it meets the window is [unverified].
+
+**The fix** (PR 317, engine only): after a focus range, `lr_set_lens_blur` marks it as set by hand, runs the AI update and waits up to 15 s for the new layer. On new photos the call that failed rendered in 2.6 s, and a range stored with Lens Blur off rendered off and on [handle: DEVELOP-309\run3\blur-fixed.json]. A range equal to Lightroom's own makes no new layer: the tool waits the 15 s, says so in `note`, and the photo renders. The AI update also recomputes the photo's other AI edits that are out of date; the tool's description says so.
+
+### Run 4, 2026-12-24 19:24 local, build f9e6061, with the fix: WORKED, 16 of 16 steps YES, put back YES
+
+Run by Claude Code the same way, with `--skip spots`: the spots steps passed in run 3 and the fix changes no file they use. The plugin's files are the same as in run 3 [handle: DEVELOP-309\run4\check-f9e6061.json].
 
 ## Numbers
 
 | Field | Value | Source |
 |---|---|---|
-| Steps YES | run 1: 5 of 16, of which 4 tested something | `steps` |
+| Steps YES | run 1: 5 of 16, of which 4 tested something; run 3: 19 of 20 and the answer y; run 4: 16 of 16 without spots | `steps` |
 | `UprightFourSegments_1` to `_3` read back | as written (run 1) | step "four guides", `keys` |
 | Lean of the four lines before and after | 7.47, -7.47, 2.39, -1.91 to 0.03, 0.01, -0.02, -0.01 degrees (run 1) | step "four guides", `start`, `now` |
-| Which end of the focus range is near | | step "lr_set_lens_blur on", `detail_kept_pct` |
-| What each bokeh shape stores | | step "each bokeh shape" |
-| Slider ranges that differ from ours | | step "lr_get_develop_range", `differ` |
-| A hidden part, brightness of the hole | | step "hides one part" |
+| Which end of the focus range is near | 0: with 0-20 sharp, the grass in front kept 91 % of its detail, the hills 16 % (run 4). The panel's scale reads Near at the left | step "lr_set_lens_blur on", `detail_kept_pct` |
+| What each bokeh shape stores | BokehShape / ShapeDetail / Aspect / Rotation / SphericalAberration: Circle 0/0/0/0/0, SoapBubble 0/0/0/0/80, Blade 0/1/0/50/0, Ring 1/3/0/0/25, Anamorphic 0/0/-100/0/0 (run 3) | step "each bokeh shape" |
+| Slider ranges that differ from ours | raw temperature 1500-50000 (ours 2000-50000); JPEG temperature -150 to 100 (ours -100 to 100) (runs 3 and 4) | step "lr_get_develop_range", `differ` |
+| A hidden part, brightness of the hole | 84.3 with the part, 5.4 hidden, 84.3 shown again (runs 3 and 4) | step "hides one part" |
 
 ## Verdict
 
+Suggested by Claude Code: **go**. By the go rule, every step is YES and put back is YES, over runs 3 and 4 together. The verdict is Jim's.
+
 ## Consequences / open questions
+
+- Not tried in Lightroom: a focus range on a photo that also has AI masks or other AI edits out of date; Lens Blur with a brushed depth map; what the pre-run findings list as not covered.
+- The window can come up for any photo whose AI edits are out of date, whoever made them: then `export_preview` waits for a click. This change does not cover that.

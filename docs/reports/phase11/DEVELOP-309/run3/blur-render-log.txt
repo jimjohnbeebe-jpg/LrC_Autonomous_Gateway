@@ -1,0 +1,22 @@
+2026-12-24 19:01:01.259 INFO  bridge: set_lens_blur 6fdcb61b-2ae7-46cb-99eb-78cb48e96cf3
+2026-12-24 19:01:29.807 INFO  set_lens_blur: 1AFEE0ED-05A9-4132-AD5D-F6BCEBC54470 applied ()
+2026-12-24 19:01:29.835 INFO  bridge: export_preview 03d0db80-0ceb-40af-8f8b-bd3891df0804
+2026-12-24 19:01:32.491 INFO  bridge: set_lens_blur 4e6bbfd9-9bd1-44a7-b95d-912521b7d4c1
+2026-12-24 19:01:59.113 INFO  set_lens_blur: 20E71D58-E999-48BA-8E62-47840116B6AD applied ()
+2026-12-24 19:01:59.138 INFO  bridge: export_preview 9c209111-f3cc-48d2-97b5-369dde628d23
+2026-12-24 19:02:01.802 INFO  bridge: set_lens_blur 7145cb25-843a-4304-a0f8-b6b92a64dfb3
+2026-12-24 19:02:28.537 INFO  set_lens_blur: 12FFFFCC-8CD5-4F82-BA67-FB98C1252462 applied ()
+2026-12-24 19:02:28.559 INFO  bridge: export_preview 19e20917-7dca-4d14-b04f-ce788429ee00
+2026-12-24 19:02:43.588 INFO  bridge: set_lens_blur 01159f77-d247-4e2b-916e-862847ddecab
+2026-12-24 19:03:01.346 INFO  set_lens_blur: 74FDC0B8-8D92-400D-AEFD-ED28F96241A8 applied ()
+2026-12-24 19:03:01.780 INFO  bridge: export_preview 2230a944-6d55-4162-bb19-574294a69869
+2026-12-24 19:03:16.808 INFO  bridge: set_lens_blur 7e3019ba-e317-47ee-8636-d7b26853bb34
+2026-12-24 19:03:43.145 INFO  set_lens_blur: 6C3D9C86-9F69-4A1F-8A88-4E782A1D38CB applied ()
+2026-12-24 19:03:43.691 INFO  bridge: export_preview 4de60d43-adc0-414b-9ddf-fa92d4e2a635
+2026-12-24 19:03:58.724 INFO  bridge: set_lens_blur d23e3471-20ff-4284-93c5-39863910eab1
+2026-12-24 19:04:27.021 INFO  set_lens_blur: 5C13EE0F-2348-46CB-AE9B-72C9794821F0 applied ()
+2026-12-24 19:04:27.025 INFO  bridge: update_ai_settings 117b1493-f25f-465e-9c4f-93306f8a68ba
+2026-12-24 19:04:27.536 INFO  bridge: export_preview 68d463a7-f833-48da-9acd-f85bd7989af9
+2026-12-24 19:04:42.575 INFO  bridge: set_lens_blur 3203ac42-4049-43a5-ae44-df9ce5996981
+2026-12-24 19:05:08.071 INFO  set_lens_blur: 094484BC-103C-4EF0-9B64-91355FB98515 applied ()
+2026-12-24 19:05:18.099 INFO  bridge: export_preview 79dc9bc6-397e-4bc0-80d5-2eabdd21ad73

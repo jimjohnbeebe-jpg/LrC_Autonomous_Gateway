@@ -1,0 +1,9 @@
+focus start: src 0 range -80 0 20 100 active true
+focus wrote source 3: src 3 range -80 0 20 100 active true
+focus BLOCKED BridgeError: export_preview: no response within 10000 ms
+all start: src 3 range -80 0 20 100 active true
+all wrote source 3: src 3 range -80 0 20 100 active true
+all BLOCKED BridgeError: export_preview: no response within 10000 ms
+all2 start: src 2 range -80 0 20 100 active true
+all2 wrote source 3: src 3 range -80 0 20 100 active true
+all2 BLOCKED BridgeError: export_preview: no response within 10000 ms

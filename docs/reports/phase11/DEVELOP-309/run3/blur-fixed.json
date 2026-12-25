@@ -1,0 +1,64 @@
+[
+ {
+  "arm": "full",
+  "args": {
+   "active": true,
+   "amount": 90,
+   "cat_eye": 20,
+   "highlights_boost": 30,
+   "focal_range": {
+    "near": 0,
+    "far": 20
+   }
+  },
+  "status": "applied",
+  "ms": 32353,
+  "src": 3,
+  "range": "-80 0 20 100",
+  "render": "rendered 2572 ms"
+ },
+ {
+  "arm": "offon",
+  "args": {
+   "active": false,
+   "amount": 90,
+   "focal_range": {
+    "near": 0,
+    "far": 20
+   }
+  },
+  "status": "applied",
+  "ms": 31984,
+  "src": 3,
+  "range": "-80 0 20 100",
+  "render": "rendered 1615 ms"
+ },
+ {
+  "arm": "offon",
+  "args": {
+   "active": true
+  },
+  "status": "applied",
+  "ms": 24394,
+  "src": 3,
+  "range": "-80 0 20 100",
+  "render": "rendered 2228 ms"
+ },
+ {
+  "arm": "same",
+  "args": {
+   "active": true,
+   "amount": 90,
+   "focal_range": {
+    "near": 0,
+    "far": 28
+   }
+  },
+  "status": "applied",
+  "note": "Lightroom did not show a new depth map f",
+  "ms": 47186,
+  "src": 3,
+  "range": "-80 0 28 108",
+  "render": "rendered 2163 ms"
+ }
+]

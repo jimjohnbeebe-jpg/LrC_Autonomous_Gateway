@@ -1,10 +1,12 @@
 // The MCP definitions of GitHub issue #309's Develop tools over many photos: lr_summarize_develop_settings
-// (tools-develop-summary.ts) and lr_create_mask_batch (tools-mask-batch.ts). Upstream's names: summarize_develop_settings
-// and create_mask_batch [upstream claim: Automaat/lightroom-mcp@c1cda03 server/src/tool-contracts.ts].
+// (tools-develop-summary.ts), lr_create_mask_batch (tools-mask-batch.ts) and, for one photo, lr_compare_edits
+// (tools-compare-edits.ts). Upstream's names: summarize_develop_settings, create_mask_batch and compare_edits [upstream claim: Automaat/lightroom-mcp@c1cda03 server/src/tool-contracts.ts].
 
 import { z } from "zod";
 import { AI_KINDS, LOCAL_PARAMS, isAiKind, type AiKind } from "../params/index.js";
 import { TIMED, type ToolDef } from "./defs-shared.js";
+import { sdkSettings, uuid } from "./defs-develop.js";
+import { MAX_VARIANTS, compareEdits } from "./tools-compare-edits.js";
 import { DEFAULT_MIN_RATING, MAX_SUMMARY, summarizeDevelop } from "./tools-develop-summary.js";
 import { createMaskBatch } from "./tools-mask-batch.js";
 
@@ -36,7 +38,34 @@ const batchArgs = z.object({
     .describe(`the mask's local sliders -> the value to SET, in the Masking panel's units: ${[...LOCAL_PARAMS].map(([k, p]) => `${k} ${p.min}..${p.max}`).join(", ")}`),
 });
 
+const compareArgs = z.object({
+  uuid,
+  variants: z
+    .array(z.object({ label: z.string().trim().min(1).max(40).describe("a short name, shown above its cell"), settings: sdkSettings }))
+    .min(1)
+    .max(MAX_VARIANTS)
+    .refine((list) => new Set(list.map((v) => v.label.toLowerCase())).size === list.length, "the variants' labels must differ")
+    .describe(`1-${MAX_VARIANTS} edits to compare, each from the photo as it is now; settings as in lr_set_develop_settings`),
+  reference_path: z.string().min(1).optional().describe("full path of a JPEG on this computer to show beside them (the look the user wants); only read"),
+});
+
 export const DEVELOP_BATCH_DEFS: ToolDef[] = [
+  {
+    name: "lr_compare_edits",
+    title: "Compare edits of one photo",
+    description:
+      "Show one photo as it is now beside 1-4 other versions of its Develop settings, and beside a reference JPEG if you give one, in one image with " +
+      "numbered, labelled cells, so the user can choose before anything is changed. The photo is only read: each variant is written on a temporary virtual copy " +
+      "\"AVG compare …\", rendered, and the copies are removed from the catalog again before the call answers. Then apply the chosen settings with " +
+      "lr_set_develop_settings or a session. If `left_behind` is in the result, tell the user first: it names each copy that could not be removed and what to do. " +
+      "Each variant's `status`: compared (`cell`, `changed`, `metrics`; with a reference `reference_gap`, its value against the reference's, a report and no target), not_taken " +
+      "(Lightroom did not take a setting), failed (`reason`) or not_compared (cancelled, or time was up). All settings are checked before the first copy. " +
+      "Lightroom selects photos and shows the Library grid meanwhile, then its view is put back (`selection_restored`). Refused for a photo with an AI mask, below Lightroom " +
+      "Classic 14.3, while a session is open, and on a photo a stopped session left open. A call still busy at 50 seconds returns `pending` with `next`. Not yet tried in Lightroom.",
+    schema: compareArgs,
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+    run: (tools, args) => tools.call((ctx, a: z.infer<typeof compareArgs>) => compareEdits(ctx, a), args as z.infer<typeof compareArgs>),
+  },
   {
     name: "lr_summarize_develop_settings",
     title: "Summarize how photos were edited",

@@ -160,6 +160,7 @@ describe("mcp server", () => {
       "lr_spots",
       "lr_set_upright_guides",
       "lr_create_mask_batch",
+      "lr_compare_edits",
       "lr_summarize_develop_settings",
       // Issue #309 group 3.
       "lr_find_duplicates",

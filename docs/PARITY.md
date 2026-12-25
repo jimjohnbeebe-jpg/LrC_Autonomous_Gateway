@@ -3,8 +3,7 @@
 LrC-AVG started as a fork of [Automaat/lightroom-mcp](https://github.com/Automaat/lightroom-mcp) (MIT, Marcin Skalski) and is meant as a **complement** to it: the same reach into the Lightroom Classic catalog under `lr_*` names, plus a guarded, measured edit loop that upstream does not have (epic #207, decision D7: keep the `lr_*` names, offer no upstream aliases, and publish this table [stated: Jim, 2026-10-28, "Go with recommendations" on D6 and D7]).
 
 - Upstream compared: `Automaat/lightroom-mcp@c1cda03` (v0.32.0, 2026-12-22), **110 tools** [handle: `docs/parity/upstream-tools-c1cda03.txt`, extracted from upstream `server/src/tool-contracts.ts`].
-- LrC-AVG: engine 1.10.0 with issue #309 groups 1 and 2 and the culling tools of group 3, **83 tools** [handle: `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/mcp-v1-client.test.ts` pins the count].
-- LrC-AVG: engine 1.10.0 with issue #309 groups 1 and 2 and part of group 3, **83 tools** [handle: `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/mcp-v1-client.test.ts` pins the count].
+- LrC-AVG: engine 1.10.0 with issue #309 groups 1, 2 and 3, **86 tools** [handle: `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/mcp-v1-client.test.ts` pins the count].
 - **Profiles** (decision D6, issue #165): every `lr_*` tool on this page is in the `full` profile, the default. The `edit` profile (`LRC_AVG_TOOLS=edit`) has only the edit loop: `lr_help`, `lr_get_active_photo_context`, `lr_get_preview`, `lr_list_intents`, `lr_save_intent`, `lr_begin_session`, `lr_step`, `lr_set_regions`, `lr_approve_pass`, `lr_select_variant`, `lr_end_session`, `lr_crop` and the four mask tools. A row below whose LrC-AVG tool is not in that list needs `full` [handle: `EDIT_TOOLS` in `engine/src/mcp/profiles.ts`; README "Tool profiles"].
 - Kept current by `engine/tests/parity-map.test.ts`: it fails when a pinned upstream name has no row below, when a row names an `lr_` tool the server does not register, or when a registered tool is not named anywhere on this page. How to renew the pin: [`UPSTREAM_SYNC.md`](UPSTREAM_SYNC.md).
 
@@ -98,9 +97,9 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `apply_develop_preset` | `lr_apply_preset` | ours+ | Snapshot per photo first, before/after values (#215) |
 | `copy_develop_settings` | `lr_sync_series` | ours+ | Snapshot per photo, optional brightness matching; masks are not carried yet (#274) |
 | `match_photo_style` | `lr_get_metadata`, `lr_sync_series` | have | Two calls: read the reference's settings, then sync them as `settings` with a `parameter_mask` that leaves out `white_balance` and `lens`; a snapshot per target [inference: from the two tool schemas; not tried as a pair] |
-| `compare_edits` | `lr_create_virtual_copies`, `lr_get_contact_sheet` | planned #309 | Variants by virtual copy and a contact sheet; no one-call temporary copies or reference JPEG |
-| `preview_batch` | none | planned #309 | No dry run for a batch of writes |
-| `approve_batch` | `lr_set_develop_settings` | planned #309 | One settings object to up to 100 photos after a yes in chat; no bound proposal or per-photo values |
+| `compare_edits` | `lr_compare_edits` | have | 1-4 variants on temporary virtual copies and an optional reference JPEG in one image, with metrics; the copies are removed again, and one that could not be is named. Variants are required; upstream's proposal from a reference JPEG alone and its named regions are not offered [upstream claim: `tool-contracts.ts`] (#309); in Lightroom [unverified] |
+| `preview_batch` | `lr_set_develop_settings` | have | `dry_run: true`: each photo's settings before and after, nothing written; `items` for each photo's own settings; AI updates are not part of it (#309); in Lightroom [unverified] |
+| `approve_batch` | `lr_set_develop_settings` | have | `proposal_id` with `confirm: true` writes exactly the dry run, once, within 30 minutes; a photo changed since is skipped (#309); in Lightroom [unverified] |
 | `set_develop_settings` | `lr_set_develop_settings`, `lr_step` (canonical names) | ours+ | Keys of the pinned dump only, the canonical ones range-checked; snapshot first, written in Develop, read back, put back when a key is not taken (D1). `lr_step` keeps the per-pass limits and clipping guard |
 | `get_point_colors` | `lr_get_metadata` | have | `raw: true`, `develop.point_colors`: the stored swatches, without opening Develop; a mask's are in `lr_list_masks` (#309) |
 | `edit_point_colors` | `lr_edit_point_colors` | have | Add, update, delete or clear; snapshot first, the stored list compared, put back when not taken (#309); in Lightroom 16.1 [handle: `reports/phase11/DEVELOP-309.md`] |
@@ -139,8 +138,7 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `edit_mask_point_colors` | `lr_edit_mask` | have | `point_colors` add, update, delete or clear, through `LrDevelopController` on the photo open in Develop (#217; the mask-table route did not show in Lightroom); a swatch added in Lightroom 15.6 [handle: `reports/phase11/MASK-CONTROLLER.md`] |
 | `combine_mask` | `lr_edit_mask` | have | `combine` add, subtract, intersect, in the forms checked in Lightroom |
 
-Count: 85 `have`, 11 `ours+`, 10 `planned` (all #309), 4 `not planned` [handle: `engine/tests/parity-map.test.ts` pins these counts].
-Count: 84 `have`, 11 `ours+`, 11 `planned` (all #309), 4 `not planned` [handle: `engine/tests/parity-map.test.ts` pins these counts].
+Count: 91 `have`, 11 `ours+`, 4 `planned` (all #309), 4 `not planned` [handle: `engine/tests/parity-map.test.ts` pins these counts].
 
 ## LrC-AVG tools with no upstream counterpart
 

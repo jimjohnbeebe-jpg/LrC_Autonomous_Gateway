@@ -117,6 +117,8 @@ Rewritten, not copied; same MIT licence and copyright as below.
 |---|---|---|
 | `server/src/duplicate-groups.ts` (`hashPreview`, `groupSamples`, `rankGroup`) at `c1cda03` | The 64-bit difference hash; groups in which every pair is within both limits; the ranking and its reasons to review | `src/metrics/dhash.ts`, `src/mcp/tools-duplicates.ts` |
 | `server/src/correction-features.ts`, `server/src/corrections.ts` at `c1cda03` | Finding dark spots, a tilted horizon and two verticals in a preview, with the thresholds; the marks on the image | `src/metrics/correction-features.ts`, `src/preview/overlay.ts`, `src/mcp/tools-corrections.ts` |
+| `HandlerCompareEdits.lua`, `server/src/comparison.ts`, `server/src/reference-jpeg.ts` at `c1cda03` | Variants on temporary virtual copies removed again, a photo with AI masks refused, a local reference JPEG | `src/mcp/tools-compare-edits.ts`, `src/mcp/compare-copies.ts`, `src/preview/reference.ts` |
+| `BatchReview.lua`, `server/src/batch-review.ts` at `c1cda03` | A dry run per photo, and an approval bound to it and good once | `src/mcp/tools-develop-review.ts` |
 
 ### Issue #297, from an upstream PR after the snapshot
 

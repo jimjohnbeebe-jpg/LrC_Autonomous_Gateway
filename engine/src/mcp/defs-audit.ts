@@ -37,7 +37,7 @@ export const AUDIT_DEFS: ToolDef[] = [
       "`not_checked` how many it could say nothing about: found 0 means none only when not_checked is 0. A large catalog takes several calls of about 30 seconds: while `complete` is false, call again with " +
       "`audit_id`, telling the user how far it is. Start with the counts; then, for a check the user cares about, list its photos with audit_id and `show` (uuid, filename; `has_more`, offset). A " +
       "shared file name is no proof of a duplicate: compare the pictures with lr_find_duplicates. When the user wants to keep a list, pass the uuids to lr_create_collection and lr_add_to_collection. An audit is kept " +
-      "30 minutes after its last use, and a new one replaces it. Not while a session is open. Changes nothing. Not yet tried in Lightroom.",
+      "30 minutes after its last use, and a new one replaces it. Not while a session is open. Changes nothing.",
     schema: auditArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (tools, args) => tools.call((ctx, a: z.infer<typeof auditArgs>) => auditCatalog(ctx, a), args as z.infer<typeof auditArgs>),
@@ -51,7 +51,7 @@ export const AUDIT_DEFS: ToolDef[] = [
       "`check` with `why` (in doubt), `not_started`, and `no_write` (the call had nothing to write for it). To go on with a stopped or interrupted call: look at each photo under `check` first " +
       "(lr_get_metadata, lr_list_snapshots, lr_get_preview), then, once the user agrees, call the same `tool` with the same `args` but only the `not_started` photos, and those of `check` that turn out unwritten. " +
       "Never repeat the whole call: turning, copies and exports would be done twice. Edit sessions (lr_step), imports and keyword or collection changes without uuids are not listed. The last " +
-      "calls are kept on this computer. Works while another call runs. Changes nothing. Not yet tried in Lightroom.",
+      "calls are kept on this computer. Works while another call runs. Changes nothing.",
     schema: statusArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (tools, args) => tools.call(getWriteStatus, args as z.infer<typeof statusArgs>),

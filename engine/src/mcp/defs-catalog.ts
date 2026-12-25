@@ -224,7 +224,7 @@ export const CATALOG_DEFS: ToolDef[] = [
     title: "Set or remove GPS positions",
     description:
       "Set the GPS position of photos named by uuid, in decimal degrees, replacing any position they have; `position` null removes it. " +
-      `This tool neither reads nor writes altitude. \`before\` and \`after\` give each photo's position ({latitude, longitude}, or null for none). ${WRITE_RULES}`,
+      `This tool neither reads nor writes altitude. The first position in a catalog can make Lightroom ask "Enable address lookup?", and nothing goes on until the user answers. \`before\` and \`after\` give each photo's position ({latitude, longitude}, or null for none). ${WRITE_RULES}`,
     schema: gpsArgs,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     run: (tools, args) => tools.setGps(args as z.infer<typeof gpsArgs>),

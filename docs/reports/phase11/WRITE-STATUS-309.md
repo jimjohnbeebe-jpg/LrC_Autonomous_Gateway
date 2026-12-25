@@ -1,8 +1,8 @@
 ---
 report: WRITE-STATUS-309
 phase: "11"
-status: pending
-authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, 2026-12-25. Observed (Jim): nothing yet, the check asks nothing."
+status: observed
+authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, runs 1 and 2, 2026-12-25. Observed (Jim): nothing, the check asks nothing."
 date: 2026-12-25
 ---
 
@@ -36,16 +36,35 @@ The steps of [AUDIT-309.md](AUDIT-309.md): one run covers both reports.
 
 ## Observed (Jim)
 
-Not run yet.
+Runs 1 and 2 of [AUDIT-309.md](AUDIT-309.md), 2026-12-25, build 09bfa4b, by Claude Code, not by Jim.
+
+### Run 1: neither step reached; an interruption nobody planned
+
+Lightroom's question "Enable address lookup?" held `set_gps` until the connection was dropped. The tool, asked without a connection, put that photo under `check` ("No answer to set_gps is known: Lightroom may or may not have done it") and said that Lightroom could not be asked [handle: AUDIT-309\run1\audit_check.json, step "tells a finished batch", `s`]. The step itself failed only because its rating could not be sent.
+
+### Run 2: both steps YES
+
+- A finished rating of two photos: `finished`, both done.
+- Three Smart Previews, the connection cut 50 ms after the second was sent: `stopped`; the first done; the second to check, "Lightroom did smart_preview, but the call stopped at this photo and may have had more to do for it."; the third not started. Lightroom then reported present, present, absent. Called again with only the third, it was built [handle: AUDIT-309\run2\audit_check.json].
 
 ## Numbers
 
-Not run yet.
+| Field | Value | Source |
+|---|---|---|
+| Steps YES | 2 of 2 | run 2, `lines` |
+| Photos told rightly | 5 of 5 | run 2, both steps |
+| Time of the answer, with asking Lightroom | about 5 ms between its command and the next | `%TEMP%\LrC-AVG\bridge.log`, 09:40:37.863 and .868 |
 
 ## Analysis
 
-Not run yet.
+- Lightroom goes on with a command after the connection is lost, and the plugin remembers how it ended: seen for a Smart Preview.
+- A photo Lightroom had finished is still told as `check`, not `done`, because a tool may send more than one command for a photo. That is on the safe side of the go rule.
 
-## Consequences
+## Verdict
 
-Not run yet.
+Suggested by Claude Code: **go**. By the go rule, both steps are as expected. The verdict is Jim's.
+
+## Consequences / open questions
+
+- An engine that is killed, and a Lightroom that is restarted after an interruption, were tested without Lightroom only.
+- The README and the tool's own text no longer say "not yet tried in Lightroom".

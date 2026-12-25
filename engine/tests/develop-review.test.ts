@@ -11,7 +11,7 @@ import type { Budget } from "../src/mcp/tools-files.js";
 import type { ToolOutput } from "../src/mcp/tools-shared.js";
 import { PreviewService } from "../src/preview/index.js";
 import type { LeftOpen } from "../src/session/index.js";
-import { REFUSED, addCopy, installCompare } from "./helpers/compare-sim.js";
+import { CATALOG, REFUSED, addCopy, installCompare, openCatalog } from "./helpers/compare-sim.js";
 import { client, logDir, lr, map, plugin, tmp, useSessionHarness, userDir } from "./helpers/session-harness.js";
 
 useSessionHarness();
@@ -22,6 +22,7 @@ let A: string, B: string, C: string;
 beforeEach(() => {
   clock = Date.now();
   installCompare(plugin, lr);
+  openCatalog(client, CATALOG);
   Object.assign(lr.settings, { Exposure2012: 0, Contrast2012: 0 });
   [A, B, C] = [addCopy(lr, "a"), addCopy(lr, "b"), addCopy(lr, "c")];
   tools = new Tools({
@@ -40,7 +41,7 @@ const call = (args: DevelopReviewArgs, budget?: Budget): Promise<ToolOutput> => 
 const apply = (id: unknown, budget?: Budget) => call({ proposal_id: String(id), confirm: true }, budget);
 const code = (p: Promise<ToolOutput>): Promise<string> => p.then(() => "taken", (err) => toToolError(err).code);
 const names = () => plugin.received.map((r) => r.name);
-const written = () => plugin.received.filter((r) => r.name === "set_develop_settings").map((r) => [r.payload["photo_uuid"], r.payload["settings"]]);
+const written = () => plugin.received.filter((r) => r.name === "set_develop_settings" || r.name === "set_approved_settings").map((r) => [r.payload["photo_uuid"], r.payload["settings"]]);
 const photos = (out: ToolOutput) => out.json["photos"] as Array<Record<string, unknown>>;
 const exposure = (u: string) => lr.settingsOf(u)["Exposure2012"];
 const items = () => [{ uuid: A, settings: { Exposure2012: 0.5 } }, { uuid: B, settings: { Exposure2012: -0.5, Contrast2012: 20 } }];
@@ -137,6 +138,34 @@ describe("proposal_id", () => {
     expect(written().map(([u]) => u)).toEqual([B]);
     expect(plugin.received.filter((r) => r.name === "create_snapshot" || r.name === "apply_snapshot")).toEqual([]);
     expect(exposure(A)).toBe(0.2);
+  });
+
+  it("skips a photo the user edits between the check and the write", async () => {
+    const id = await propose();
+    const real = plugin.handlers.get("set_approved_settings")!;
+    plugin.handlers.set("set_approved_settings", (p, rid) => {
+      if (p["photo_uuid"] === A) lr.settingsOf(A)["Exposure2012"] = 0.2; // while the plugin selects the photo
+      return real(p, rid);
+    });
+    expect(photos(await apply(id))).toMatchObject([{ uuid: A, status: "changed_since", changed_since: ["Exposure2012"], changed: {} }, { uuid: B, status: "set" }]);
+    expect(exposure(A)).toBe(0.2);
+  });
+
+  it("writes nothing in another catalog with the same photos and settings, and makes no proposal without knowing the catalog", async () => {
+    openCatalog(client, "D:\\Backup\\Main.lrcat");
+    const id = await propose();
+    const out = await apply(id);
+    expect(out.json).toMatchObject({ photos: [], failed: [{ uuid: A, code: "WRONG_CATALOG" }, { uuid: B, code: "WRONG_CATALOG" }] });
+    expect([exposure(A), exposure(B)]).toEqual([0, 0]);
+    openCatalog(client, undefined as unknown as string);
+    expect(await code(propose() as Promise<ToolOutput>)).toBe("FEATURE_UNAVAILABLE");
+  });
+
+  it("is refused by a plugin that does not have the checks", async () => {
+    const id = await propose();
+    plugin.handlers.delete("set_approved_settings");
+    expect((await apply(id)).json).toMatchObject({ failed: [{ uuid: A, code: "FEATURE_UNAVAILABLE" }, { uuid: B, code: "FEATURE_UNAVAILABLE" }] });
+    expect(exposure(A)).toBe(0);
   });
 
   it("still puts a photo back when Lightroom does not take a key", async () => {

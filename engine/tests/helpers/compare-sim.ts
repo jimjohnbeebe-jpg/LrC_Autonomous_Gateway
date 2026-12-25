@@ -2,12 +2,21 @@
 // on LightroomSim's own copies, for compare-edits.test.ts and develop-review.test.ts. Each fault replaces a handler or
 // wraps it, so what is in the simulated catalog afterwards is what the engine left there.
 
+import { vi } from "vitest";
+import type { BridgeClient } from "../../src/bridge/index.js";
 import { luaize, type LightroomSim } from "./lightroom-sim.js";
 import { describePhoto } from "./lightroom-sim-catalog.js";
 import type { FakePlugin, FakeReply } from "./fake-plugin.js";
 
 /** Lightroom does not take this value (the key keeps what it had). */
 export const REFUSED = 1000;
+/** The catalog open in the simulated Lightroom. */
+export const CATALOG = "D:\\Main\\Main.lrcat";
+/** The plugin's hello naming `path` as the open catalog. */
+export function openCatalog(client: BridgeClient, path: string): void {
+  const hello = client.hello() as NonNullable<ReturnType<BridgeClient["hello"]>>;
+  vi.spyOn(client, "hello").mockReturnValue({ ...hello, catalog_path: path });
+}
 const ok = (payload: unknown): FakeReply => ({ ok: true, payload });
 
 export const refusal = (code: string, message: string): FakeReply => ({ ok: false, error: { code, message, recoverable: true } });
@@ -30,6 +39,15 @@ export function installCompare(plugin: FakePlugin, lr: LightroomSim): void {
     const snap = (await snapshot({ photo_uuid: u, name: p["snapshot_name"] }, id)) as { ok: true; payload: { snapshot_id: string } };
     for (const [k, v] of Object.entries(p["settings"] as Record<string, unknown>)) if (v !== REFUSED) s[k] = v;
     return ok({ uuid: u, status: "set", snapshot: { id: snap.payload.snapshot_id, name: p["snapshot_name"] }, read_back: luaize(s), ms: 5 });
+  });
+  // DevelopTools.lua setApproved: another catalog refused; a value no longer the expected one answers changed_since, unwritten.
+  plugin.handlers.set("set_approved_settings", async (p, id) => {
+    if (p["expect_catalog"] !== CATALOG) return refusal("wrong_catalog", `the catalog open in Lightroom is ${CATALOG}, not ${String(p["expect_catalog"])}`);
+    const now = lr.settingsOf(String(p["photo_uuid"]));
+    const expect = p["expect"] as Record<string, unknown>;
+    const changed = Object.keys(p["settings"] as object).filter((k) => now[k] !== expect[k]);
+    if (changed.length > 0) return ok({ uuid: p["photo_uuid"], status: "changed_since", changed_since: changed, read_back: luaize(now), ms: 5 });
+    return plugin.handlers.get("set_develop_settings")!(p, id);
   });
   const apply = plugin.handlers.get("apply_settings")!;
   plugin.handlers.set("apply_settings", (p, id) => apply({ ...p, settings: Object.fromEntries(Object.entries(p["settings"] as Record<string, unknown>).filter(([, v]) => v !== REFUSED)) }, id));

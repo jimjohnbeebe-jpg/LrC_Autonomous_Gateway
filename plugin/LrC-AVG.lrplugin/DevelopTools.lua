@@ -15,6 +15,7 @@
 -- from SDK 6.0 or 7.4 [handle: same page], below LrSdkMinimumVersion 13.0, so Needs.check only names a build that lacks one.
 -- What each call does in Lightroom on Windows is [unverified] until Jim's `npm run develop:check`.
 
+local LrApplication = import 'LrApplication'
 local LrDate = import 'LrDate'
 local LrDevelopController = import 'LrDevelopController'
 local LrTasks = import 'LrTasks'
@@ -235,6 +236,50 @@ function DevelopTools.setSettings(payload)
         if moved(catalog, photo) then return { status = "failed", reason = "another photo became active in Develop before the write; nothing was changed", snapshot = snap } end
         local gated, busy = Gate.write(catalog, historyName, function() photo:applyDevelopSettings(payload.settings, historyName) end)
         if not gated then return { status = "failed", reason = tostring(busy and busy.message), snapshot = snap } end
+        return { status = "set", snapshot = snap }
+    end)
+end
+
+-- As engine\src\params\map.ts canonicalValuesEqual: numbers within 1e-6, tables all the way down.
+local function near(a, b)
+    if type(a) == "number" and type(b) == "number" then return math.abs(a - b) <= 1e-6 end
+    if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+    for k, v in pairs(a) do if not near(v, b[k]) then return false end end
+    for k in pairs(b) do if a[k] == nil then return false end end
+    return true
+end
+
+-- set_approved_settings: set_develop_settings plus `expect_catalog`, the catalog path of the dry run the user approved, and
+-- `expect`, the values it read (issue #309 group 3; PR #321 review). Another catalog open is refused with wrong_catalog
+-- before the photo is looked up: a copied catalog has the same photo uuids. A setting to be written whose value is no
+-- longer the expected one (nil: the photo had none) is answered changed_since and nothing is written. Compared inside the
+-- write gate, so no edit fits between the check and the write; the gate "Provides read/write access to the catalog
+-- database" [handle: LrCatalog.html withWriteAccessDo]. Reading the settings in it is [unverified] in Lightroom. A command
+-- of its own, so that a plugin without the checks refuses it.
+function DevelopTools.setApproved(payload)
+    if type(payload.settings) ~= "table" or next(payload.settings) == nil then return fail("bad_request", "settings must be a non-empty object") end
+    if type(payload.expect) ~= "table" or type(payload.expect_catalog) ~= "string" then return fail("bad_request", "expect and expect_catalog must come from the dry run") end
+    local historyName = payload.history_name
+    if type(historyName) ~= "string" or historyName:sub(1, 4) ~= "AVG " then return fail("bad_request", "history_name must start with 'AVG ' (PRD FR-4.4)") end
+    local open = LrApplication.activeCatalog():getPath()
+    if open ~= payload.expect_catalog then
+        return fail("wrong_catalog", "the catalog open in Lightroom is " .. tostring(open) .. ", not " .. payload.expect_catalog .. ", where the dry run was made; nothing was written")
+    end
+    return run("set_approved_settings", payload, function(catalog, photo, uuid, snapshotName)
+        local snap, failed = snapshot(uuid, snapshotName)
+        if not snap then return failed end
+        if moved(catalog, photo) then return { status = "failed", reason = "another photo became active in Develop before the write; nothing was changed", snapshot = snap } end
+        local changed = {}
+        local gated, busy = Gate.write(catalog, historyName, function()
+            local now = photo:getDevelopSettings()
+            for key in pairs(payload.settings) do
+                if not near(now[key], payload.expect[key]) then changed[#changed + 1] = key end
+            end
+            if #changed == 0 then photo:applyDevelopSettings(payload.settings, historyName) end
+        end)
+        if not gated then return { status = "failed", reason = tostring(busy and busy.message), snapshot = snap } end
+        table.sort(changed)
+        if #changed > 0 then return { status = "changed_since", changed_since = changed, snapshot = snap } end
         return { status = "set", snapshot = snap }
     end)
 end

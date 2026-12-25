@@ -9,7 +9,7 @@ import { IntentLibrary } from "../src/intents/index.js";
 import { Tools } from "../src/mcp/index.js";
 import { findCorrections } from "../src/metrics/index.js";
 import { PreviewService } from "../src/preview/index.js";
-import { addCopy, installCompare } from "./helpers/compare-sim.js";
+import { CATALOG, addCopy, installCompare, openCatalog } from "./helpers/compare-sim.js";
 import { installDevelop } from "./helpers/develop-sim.js";
 import { client, logDir, lr, map, plugin, tmp, useSessionHarness, userDir } from "./helpers/session-harness.js";
 
@@ -37,6 +37,7 @@ it("sends no argument or name the tools refuse, against the simulated Lightroom"
   vi.stubEnv("APPDATA", path.join(tmp, "no presets")); // not this PC's own export presets
   installDevelop(plugin, lr);
   installCompare(plugin, lr);
+  openCatalog(client, CATALOG);
   plugin.handlers.set("get_publish_status", (p) => ({ ok: true, payload: p["collection_id"] !== undefined ? { count: 0, photos: [] } : p["service_id"] !== undefined ? { count: 1, collections: [{ collection_id: 7, path: "A" }] } : { count: 1, services: [{ service_id: 5, name: "Hard Drive" }] } }));
   const [twin, rocks, drawn, leaning] = ["AVG a", "AVG b", "AVG c", "AVG d"].map((n) => addCopy(lr, n)) as [string, string, string, string];
   // The two drawn photos rendered as they are, so that what lr_suggest_corrections says is handed on for real.

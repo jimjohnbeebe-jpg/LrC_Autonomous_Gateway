@@ -26,7 +26,11 @@ describe("DevelopTools", function()
         }
         helper.load('DevelopSession', { Log = helper.log(), Develop = Develop, Catalog = {}, Folders = {} })
         package.loaded.DevelopSession.withPhoto = function(_, _, _, fn) return fn() end
-        DevelopTools = helper.load('DevelopTools', { Photos = { missing = function() end }, Gate = {} })
+        import("LrApplication").activeCatalog = function() return { getPath = function() return "D:\\Main.lrcat" end } end
+        lr.photo.getDevelopSettings = function() return lr.settings end
+        lr.photo.applyDevelopSettings = function(_, settings) for k, v in pairs(settings) do lr.settings[k] = v end end
+        local Gate = { write = function(_, _, fn) if lr.gate then lr.gate() end; fn(); return "executed" end }
+        DevelopTools = helper.load('DevelopTools', { Photos = { missing = function() end }, Gate = Gate })
     end)
 
     local function reset() return DevelopTools.reset({ photo_uuid = "U1", snapshot_name = "AVG pre-reset 1", confirm = true }) end
@@ -67,6 +71,32 @@ describe("DevelopTools", function()
         assert.are.equal("failed", reset().status)
         LDC.resetAllDevelopAdjustments = function() lr.active = {} end
         assert.are.equal("failed", reset().status)
+    end)
+
+    local function approved(expect, catalog)
+        return DevelopTools.setApproved({ photo_uuid = "U1", snapshot_name = "AVG pre-set 1", history_name = "AVG set 1",
+            settings = { Exposure2012 = 0.5, Contrast2012 = 10 }, expect = expect, expect_catalog = catalog or "D:\\Main.lrcat" })
+    end
+
+    it("set_approved_settings writes when the values are the expected ones, none counting as none", function()
+        assert.are.equal("set", approved({ Exposure2012 = 1 + 1e-9 }).status)
+        assert.are.same({ Exposure2012 = 0.5, Contrast2012 = 10 }, lr.settings)
+    end)
+
+    it("set_approved_settings writes nothing over an edit made while it waited for the write gate", function()
+        lr.gate = function() lr.settings.Exposure2012 = 2; lr.settings.Contrast2012 = 3 end
+        local r = approved({ Exposure2012 = 1 })
+        assert.are.same({ "changed_since", { "Contrast2012", "Exposure2012" } }, { r.status, r.changed_since })
+        assert.are.same({ Exposure2012 = 2, Contrast2012 = 3 }, lr.settings)
+    end)
+
+    it("set_approved_settings refuses another catalog, and a call without the expected values", function()
+        local r, err = approved({ Exposure2012 = 1 }, "D:\\Copy.lrcat")
+        assert.is_nil(r)
+        assert.are.equal("wrong_catalog", err.code)
+        assert.is_nil((approved(nil)))
+        assert.are.same({ Exposure2012 = 1 }, lr.settings)
+        assert.are.equal(0, lr.snapshots)
     end)
 
     local function version(v) return DevelopTools.setProcessVersion({ photo_uuid = "U1", snapshot_name = "AVG pre-v 1", confirm = true, version = v }) end

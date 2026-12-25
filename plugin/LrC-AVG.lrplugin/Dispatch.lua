@@ -91,6 +91,7 @@ function Dispatch.handlers(hello)
         reset_develop = DevelopTools.reset,
         set_process_version = DevelopTools.setProcessVersion,
         set_develop_settings = DevelopTools.setSettings,
+        set_approved_settings = DevelopTools.setApproved,
         set_lens_blur = LensBlur.set,
         edit_point_colors = PointColors.edit,
         list_spots = Spots.list,

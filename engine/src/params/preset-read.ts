@@ -10,7 +10,7 @@
 import { isEmptyLook } from "./camera-profiles.js";
 import { CAMERA_PROFILE_PARAM } from "./canonical.js";
 import type { ParamMap, SdkSettings } from "./map.js";
-import { C, M, MASK_TABLE_KEY, WHAT } from "./mask-table.js";
+import { C, M, MASK_TABLE_KEY, WHAT, computed } from "./mask-table.js";
 import { CAMERA_PROFILE_KEY, CONVERT_TO_GRAYSCALE_KEY, LOOK_KEY } from "./preset-keys.js";
 
 export type PresetReading = {
@@ -29,13 +29,17 @@ const corrections = (sdk: Readonly<SdkSettings>): Array<Record<string, unknown>>
   return Array.isArray(table) ? table.filter((c): c is Record<string, unknown> => typeof c === "object" && c !== null) : [];
 };
 
-const hasAiPart = (c: Record<string, unknown>): boolean => {
+const aiParts = (c: Record<string, unknown>): Array<Record<string, unknown>> => {
   const parts = c[C.masks];
-  return Array.isArray(parts) && parts.some((m) => typeof m === "object" && m !== null && (m as Record<string, unknown>)[M.what] === WHAT.image);
+  return Array.isArray(parts) ? parts.filter((m): m is Record<string, unknown> => typeof m === "object" && m !== null && m[M.what] === WHAT.image) : [];
 };
+const hasAiPart = (c: Record<string, unknown>): boolean => aiParts(c).length > 0;
 
 /** True when the settings carry an AI mask (a Mask/Image part), which Lightroom computes per photo [upstream claim: Automaat efce08f]. */
 export const hasAiMask = (sdk: Readonly<SdkSettings>): boolean => corrections(sdk).some(hasAiPart);
+
+/** True when an AI part has no result: Lightroom still computes it, or it found nothing. */
+export const aiMaskUnfinished = (sdk: Readonly<SdkSettings>): boolean => corrections(sdk).some((c) => aiParts(c).some((m) => !computed(m)));
 
 /** The CorrectionIDs of the corrections with an AI part, for update_ai_settings' watch (mask-ops.ts aiWatch). */
 export const aiCorrectionIds = (sdk: Readonly<SdkSettings>): string[] => corrections(sdk).filter(hasAiPart).map((c) => String(c[C.id]));

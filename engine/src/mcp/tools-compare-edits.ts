@@ -6,12 +6,15 @@
 // render of the photo as it is. From the first copy on nothing throws: a variant that fails is a row with its reason,
 // and the copies are removed whatever happened (compare-copies.ts). An engine that is killed in between leaves
 // copies named "AVG compare <hex> <n>": nothing runs then to remove them.
-// Photos with an AI mask are refused, as upstream does (HandlerCompareEdits.lua read()): on a copy Lightroom may compute
-// the mask again [unverified].
+// Upstream refuses photos with an AI mask (HandlerCompareEdits.lua read()). A copy keeps a finished Sky or Subject mask,
+// pixel for pixel [handle: docs\reports\phase11\MASK-COPY-324.md]; the other kinds are [unverified], so the masks Lightroom
+// stored for each copy are compared with the photo's before the write and after the render, and a variant whose masks
+// differ is not shown. An AI mask without a result is refused: Lightroom may finish it at any moment.
 
 import { randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import { aggregate, referenceGap, summarize, type Metrics } from "../metrics/index.js";
-import { RESET_UNNAMED_KEYS, aiCorrectionIds, type SdkSettings } from "../params/index.js";
+import { MASK_TABLE_KEY, RESET_UNNAMED_KEYS, aiMaskUnfinished, hasAiMask, type SdkSettings } from "../params/index.js";
 import { contactSheet, readReferenceJpeg, type ReferenceJpeg, type RenderedPreview } from "../preview/index.js";
 import { UNANSWERED } from "../sync/target.js";
 import { callCancelled } from "./call-context.js";
@@ -29,7 +32,7 @@ export const COMPARE_LONG_EDGE = 1000;
 /** No variant is started later than this; the call itself answers `pending` at the call deadline and goes on (deadline.ts) [inference: the figure]. */
 const COMPARE_BUDGET_MS = 120_000;
 
-/** The supported way on a photo with an AI mask: without it, permanent copies were made instead (issue #324). */
+/** The supported way when copies cannot show an AI mask: without it, permanent copies were made instead (issue #324). */
 const ONE_BY_ONE =
   "Instead, show the user the looks one at a time on the photo itself: lr_begin_session, lr_step, show the preview, then lr_end_session with outcome \"revert\" before the next look. " +
   "Do not make virtual copies for this unless the user asks for them.";
@@ -72,8 +75,8 @@ async function prepare(ctx: ToolContext, args: CompareArgs): Promise<{ filename:
   const missing = originalMissing(photo);
   if (missing) throw missing;
   const before = (await client.request("get_settings", { photo_uuid: args.uuid })).settings;
-  if (aiCorrectionIds(before).length > 0) {
-    throw new ToolError("AI_MASKS_NOT_SUPPORTED", "This photo has an AI mask, which Lightroom may compute again on a copy, so its edits are not compared on copies. No copy was made. " + ONE_BY_ONE, false);
+  if (aiMaskUnfinished(before)) {
+    throw new ToolError("AI_MASK_UNFINISHED", "This photo has an AI mask without a result: Lightroom has not finished it, or found nothing for it. No copy was made. lr_update_ai_settings computes it; then call this again. " + ONE_BY_ONE, false);
   }
   const view = map.fromSdk(before);
   const plans = args.variants.map(({ label, settings }) => {
@@ -157,6 +160,12 @@ async function tryVariant(job: Job, plan: Plan, n: number): Promise<{ row: Row; 
   }
 }
 
+/** On a photo with an AI mask, refuse a copy whose stored masks, Lightroom's computed data included, are not the photo's. */
+function sameAiMasks(photo: SdkSettings, copy: SdkSettings): void {
+  if (!hasAiMask(photo) || isDeepStrictEqual(photo[MASK_TABLE_KEY], copy[MASK_TABLE_KEY])) return;
+  throw new ToolError("COPY_DIFFERS", `The copy's masks are not the photo's: Lightroom changed an AI mask on it, so this variant is not shown. ${ONE_BY_ONE}`, false);
+}
+
 /** A copy, checked to start from the photo's settings, the variant written and read back, and its exact render. */
 async function variant(job: Job, plan: Plan, n: number): Promise<{ row: Row; preview?: RenderedPreview }> {
   const { ctx, before, timing } = job;
@@ -169,6 +178,7 @@ async function variant(job: Job, plan: Plan, n: number): Promise<{ row: Row; pre
   cancelled();
   const own = (await client.request("get_settings", { photo_uuid: copy.uuid })).settings;
   const differs = Object.keys(settingChanges(map, before, own, RESET_UNNAMED_KEYS).changed);
+  sameAiMasks(before, own);
   if (differs.length > 0) throw new ToolError("COPY_DIFFERS", `The copy does not have the settings the photo had when this call started (${differs.join(", ")}), so this variant would not compare.`, true);
   ctx.deps.allowQuiet?.();
   const name = `AVG compare ${job.tag} ${n}`;
@@ -180,6 +190,7 @@ async function variant(job: Job, plan: Plan, n: number): Promise<{ row: Row; pre
   cancelled();
   ctx.deps.allowQuiet?.();
   const preview = await render(ctx, copy.uuid);
+  if (hasAiMask(before)) sameAiMasks(before, (await client.request("get_settings", { photo_uuid: copy.uuid })).settings); // computed again meanwhile
   const { changed } = settingChanges(map, before, r.read_back, plan.raw);
   return { row: { label: plan.label, status: "compared", changed, ...(plan.unranged.length > 0 ? { unranged: plan.unranged } : {}), ...job.measured(preview.metrics) }, preview };
 }

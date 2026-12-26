@@ -3,7 +3,8 @@
 
 import sharp from "sharp";
 import { expect, it } from "vitest";
-import { answerOf, differingFields, imageDiff, measure, type Lab, type Measured } from "../src/devtools/mask-copy-probe.js";
+import { sdkPassthrough, loadDefaultParamMap } from "../src/params/index.js";
+import { VERSIONS, answerOf, compareWrong, differingFields, imageDiff, measure, type Lab, type Measured } from "../src/devtools/mask-copy-probe.js";
 
 const flat = (v: number, part = v): Promise<Buffer> =>
   sharp(Buffer.from(Array.from({ length: 100 * 100 * 3 }, (_, i) => (i < 100 * 50 * 3 ? part : v))), { raw: { width: 100, height: 100, channels: 3 } }).png().toBuffer();
@@ -19,6 +20,19 @@ it("names the mask's fields that differ, wherever they are", () => {
   expect(differingFields(t("x", 1), t("x", 1))).toEqual([]);
   expect(differingFields(t("x", 1), t("y", 2))).toEqual(["amount", "digest"]);
   expect(differingFields(t("x", 1), [])).toEqual(["table"]);
+});
+
+it("says what is wrong with an lr_compare_edits answer", () => {
+  const good = { variants: [{ status: "compared" }, { status: "compared" }], copies_removed: [{}, {}], selection_restored: true };
+  expect(compareWrong(good, true)).toEqual([]);
+  expect(compareWrong({ ...good, left_behind: [{}] }, false)).toEqual(["both copies removed", "the photo not changed"]);
+  expect(compareWrong({ code: "AI_MASK_UNFINISHED" }, true)).toEqual(["both versions compared", "both copies removed", "selection_restored true"]);
+});
+
+it("sends lr_compare_edits settings it takes", () => {
+  const map = loadDefaultParamMap();
+  const context = { processVersion: "15.4", pipeline: "raw" } as const;
+  for (const v of VERSIONS) expect(sdkPassthrough(map, map.toSdk(v.settings, context), context).unranged).toEqual([]);
 });
 
 /** Lightroom in small: a grey picture; exposure moves it, the mask darkens its upper half. `onCopy`: how strong the mask is in a copy's nth render. */

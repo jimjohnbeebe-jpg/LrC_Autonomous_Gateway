@@ -60,6 +60,17 @@ One go covers this report and the two clicks missing from [SOURCE-326.md](SOURCE
 - If Lightroom asks whether to remove the photos: click Remove.
 - If it says "put back: NO": say so to Claude Code.
 
+### The second run: `lr_compare_edits` itself
+
+Since the first run, `lr_compare_edits` takes a photo whose AI masks are finished, and the probe calls it on each photo after its own comparisons. Expected: both versions compared, both copies removed, `selection_restored` true, the photo unchanged. The steps are those above without the first probe:
+
+```powershell
+Set-Location D:\Developer\LrC_Autonomous_Gateway
+npm run mask-copy:probe -- --build <commit>
+```
+
+It also removes the six photos the first run left. Observed: not run yet.
+
 ## Observed (Jim)
 
 Run of 2026-12-25, 18:26 local time, LrC 16.1, build `bfda085` [handle: `MASK-COPY-324\mask_copy_probe.json`]. **Answer: SAME.** The headline says FAILED only because the photos were not removed (below).

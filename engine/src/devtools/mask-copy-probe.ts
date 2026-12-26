@@ -1,6 +1,6 @@
 // What `npm run mask-copy:probe` (mask-copy-probe-cli.ts; GitHub issue #324, suggested fix 7) measures: does a virtual
 // copy of a photo with an AI mask render as the photo itself does, untouched and with the same settings written to both?
-// lr_compare_edits refuses such photos because Lightroom may compute the mask again on a copy [unverified]. What counts is
+// lr_compare_edits refused such photos until this answered SAME (docs\reports\phase11\MASK-COPY-324.md). What counts is
 // the picture; how the mask's stored data differs is recorded beside it. Apart from the CLI so it is tested.
 
 import sharp from "sharp";
@@ -93,6 +93,18 @@ export async function measure(lab: Lab, uuid: string, label: string): Promise<Me
     ...(noise.mean <= NOISE_MEAN ? [] : [`two renders of the photo itself differ (mean ${noise.mean})`]),
   ];
   return { kind, mask_shows, noise, valid, compared };
+}
+
+/** What lr_compare_edits must answer on such a photo, both versions asked for; `untouched`: the photo's settings read as before. */
+export function compareWrong(j: Record<string, unknown>, untouched: boolean): string[] {
+  const rows = Array.isArray(j["variants"]) ? (j["variants"] as Array<Record<string, unknown>>) : [];
+  const checks: Array<[string, boolean]> = [
+    ["both versions compared", rows.length === VERSIONS.length && rows.every((r) => r["status"] === "compared")],
+    ["both copies removed", Array.isArray(j["copies_removed"]) && j["copies_removed"].length === VERSIONS.length && j["left_behind"] === undefined],
+    ["selection_restored true", j["selection_restored"] === true],
+    ["the photo not changed", untouched],
+  ];
+  return checks.filter(([, ok]) => !ok).map(([what]) => what);
 }
 
 export type Answer = "SAME" | "DIFFERENT" | "NOT MEASURED";

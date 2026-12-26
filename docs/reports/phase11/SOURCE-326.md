@@ -66,14 +66,14 @@ After each one is opened, the probe reads `lr_get_catalog_info` and looks the co
 
 The four saved ones were to be made inside the probe's own collection set, so its removal also shows whether `lr_delete_collection` on a set mentions a collection the plugin does not list. The Hard Drive publish service and its folder stay in the checks catalog. Observed: see "Collections made by hand: first run" below.
 
-**After the fixes** the same command asks for less: a new saved web collection, and the published one that is still there. Expected: `kind: "unsupported"` for the first; id, name and a search by id for the second; the set with the web collection in it not deleted without `delete_contents`, and refused with it (`UNSEEN_COLLECTIONS`). The last rests on `getChildren()` holding what `getChildCollections()` leaves out, which is [unverified]; if it does not, the warning in `SET_NOT_EMPTY` is all the plugin can do.
+**After the fixes** the same command asks for less: a new saved web collection, and the published one that is still there. Expected: `kind: "unsupported"` for the first; id, name and a search by id for the second; the set with the web collection in it not deleted without `delete_contents`, and refused with it (`UNSEEN_COLLECTIONS`). The last rests on `getChildren()` holding what `getChildCollections()` leaves out; if it does not, the warning in `SET_NOT_EMPTY` is all the plugin can do.
 
 ```powershell
 Set-Location D:\Developer\LrC_Autonomous_Gateway
 npm run source:probe -- --build <commit> --saved
 ```
 
-Observed: not run yet.
+Observed: see "Collections made by hand: second run" below.
 
 ## Observed (Jim)
 
@@ -111,12 +111,20 @@ Run of 2026-12-26, 10:19 local time, LrC 16.1, build `3fe3329` [handle: `SOURCE-
 - **A set was deleted with its saved collections, without a word about them.** The answer of `lr_delete_collection` lists "Plain" and "Smart" only, and none of the four is in the catalog afterwards [handle: `source_probe-saved.json` `put_back`; `LrC-AVG-Checks-16.lrcat` read with node:sqlite, `AgLibraryCollection`: only "Unsaved Web Gallery" and the like]. That they were inside the set is what Jim was asked to do; the probe could not check it. By the code, a set with only saved ones counted as empty and needed no `delete_contents` [handle: `CollectionTree.lua` at `3fe3329`, `deleteSet`].
 - The log since 2026-12-06 shows this command only on sets of the checks: 2026-12-24 `library:check`, the others `source:probe` [handle: `bridge.log`, `delete_collection_set`; whose they were is [inference] from the times].
 
+### Collections made by hand: second run
+
+Run of 2026-12-26, 11:34 local time, LrC 16.1, build `f46b787` [handle: `SOURCE-326\source_probe-saved-run2.json`]: **FAILED: 2 of 3 YES, put back YES.**
+
+- Saved web collection open: YES, `kind: "unsupported"` with the note.
+- "AVG published" open: YES, and the search with its id was taken. It holds no photo, so that its photos come back is [unverified].
+- The set with "Web" in it: not deleted without `delete_contents`, and the refusal warned of saved collections. **With `delete_contents` it was deleted, not refused**: `getChildren()` does not show the web collection either. As in the first run, that "Web" was in the set is what Jim was asked to do; it is not in the catalog afterwards. The guard was taken out again.
+
 ## Numbers
 
 | Field | Value |
 |---|---|
 | Steps YES | 9 of 9 over two runs; 0 wrong |
-| Made by hand | 1 of 5 before the fixes |
+| Made by hand | 1 of 5 before the fixes, 2 of 3 after |
 
 ## Verdict
 
@@ -124,6 +132,7 @@ Jim's. By the proposed go rule: **go**, all nine YES (seven in the first run, tw
 
 ## Consequences / open questions
 
-- Fixed after the first run of the ones made by hand: `kind: "unsupported"` with a note, a search by a published collection's id, and the deletion of sets. In Lightroom the fixes are [unverified] until the next run.
+- Fixed after the first run of the ones made by hand: `kind: "unsupported"` with a note, a search by a published collection's id, and `delete_contents` with a warning for every set.
+- **No SDK call we tried shows a saved collection in a set**, so `lr_delete_collection` cannot tell whether a deletion takes one along. It can only warn, or leave the set itself for the user to delete: Jim's decision.
 - The product's own read tools have the same 6 s limit outside a session, so a read right after such a stall can answer `BRIDGE_DISCONNECTED`; issue #325 is about the same limit. Not part of this change.
 - An open edit session in Converge mode still stops when the user selects another photo, as before (issue #326, "Related"); not part of this change.

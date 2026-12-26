@@ -10,12 +10,6 @@ describe("CollectionTree", function()
         self.collections, self.sets = {}, {}
         self.getChildCollections = function() return { unpack(self.collections) } end
         self.getChildCollectionSets = function() return { unpack(self.sets) } end
-        self.getChildren = function()
-            local all = { unpack(self.collections) }
-            for _, s in ipairs(self.sets) do all[#all + 1] = s end
-            if self.saved then all[#all + 1] = self.saved end
-            return all
-        end
         return self
     end
 
@@ -217,16 +211,6 @@ describe("CollectionTree", function()
             assert.truthy(err.message:find("Saved web", 1, true))
             assert.are.equal(0, gate.calls)
             assert.are.same({ collections = {}, sets = {} }, Tree.deleteSet({ path = "Empty", delete_contents = true }).remaining)
-        end)
-
-        it("refuses a set, also an inner one, with a child in neither list, also one that came before the gate", function()
-            inner.saved = {}
-            assert.are.equal("unseen_collections", code(Tree.deleteSet({ path = "Trips", delete_contents = true })))
-            assert.are.equal(0, gate.calls)
-            inner.saved = nil
-            gate.first = function() trips.saved = {} end
-            assert.are.equal("set_changed", code(Tree.deleteSet({ path = "Trips", delete_contents = true })))
-            assert.are.equal(rome, byId[1])
         end)
 
         it("deletes nothing when the contents changed before the gate, or cannot all be listed", function()

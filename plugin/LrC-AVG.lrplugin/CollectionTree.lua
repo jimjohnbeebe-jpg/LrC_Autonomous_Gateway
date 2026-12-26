@@ -15,8 +15,8 @@
 --   `collections` is CollectionEdit.before of each, `sets` the paths, `remaining` what the read-back still finds,
 --   `by_hand` the sets create_collection cannot make again: they hold no collection, or have a "/" in their own name.
 --   A saved web, slideshow, print or book collection is in no list the SDK gives us, and goes with its set [handle:
---   docs\reports\phase11\SOURCE-326.md, "Collections made by hand"]. So delete_contents is needed for every set, and
---   a set whose getChildren() holds more than the two lists is refused; that getChildren() does is [unverified].
+--   docs\reports\phase11\SOURCE-326.md, "Collections made by hand"]. getChildren() leaves it out too
+--   (same report), so nothing here can tell: delete_contents is needed for every set, and its refusal warns.
 --
 -- A set is named by the path list_collections shows ("Set / Subset"). A set whose own name holds a "/" can read like a
 -- nested one, so a path that fits more than one set is refused (ambiguous_set). Sets are told apart by path, not by
@@ -180,21 +180,19 @@ function CollectionTree.edit(payload)
         after_error = (not okAfter) and tostring(raised) or (afterErr and afterErr.message) or nil }
 end
 
--- What is in `set`: `collections`, `sets` deepest first with their `paths`, `published` when one is a published one, `unseen` when getChildren() has more,
+-- What is in `set`: `collections`, `sets` deepest first with their `paths`, `published` when one is a published one,
 -- `byHand` (the file header's by_hand, `set` included) and `listed`, one line per item, to tell whether two readings
 -- are the same. Runs inside the caller's gate.
 local function contentsOf(set, path, out)
-    out = out or { collections = {}, sets = {}, paths = {}, listed = {}, byHand = {}, published = false, unseen = false }
+    out = out or { collections = {}, sets = {}, paths = {}, listed = {}, byHand = {}, published = false }
     out.published = out.published or published(set)
     local first = #out.collections
-    local collections, sets = set:getChildCollections() or {}, set:getChildCollectionSets() or {}
-    out.unseen = out.unseen or #(set:getChildren() or {}) > #collections + #sets
-    for _, collection in ipairs(collections) do
+    for _, collection in ipairs(set:getChildCollections() or {}) do
         out.published = out.published or published(collection)
         out.collections[#out.collections + 1] = collection
         out.listed[#out.listed + 1] = tostring(collection.localIdentifier) .. " " .. joined(path, collection:getName())
     end
-    for _, child in ipairs(sets) do
+    for _, child in ipairs(set:getChildCollectionSets() or {}) do
         local childPath = joined(path, child:getName())
         contentsOf(child, childPath, out)
         out.sets[#out.sets + 1] = child
@@ -274,9 +272,6 @@ function CollectionTree.deleteSet(payload)
     end)
     if not set then return nil, shown end
     if contents.published then return nil, problem("published_collection", shown .. " belongs to a publish service: change it in Lightroom") end
-    if contents.unseen then
-        return nil, problem("unseen_collections", shown .. " holds a collection Lightroom does not describe to plugins, such as a saved web, slideshow, print or book: delete it in Lightroom")
-    end
     if payload.delete_contents ~= true then
         return nil, problem("set_not_empty", shown .. " holds " .. #contents.collections .. " collections and " .. #contents.sets ..
             " collection sets that LrC-AVG can see, inner sets counted too. Saved web, slideshow, print and book collections are not counted and would be deleted for good: " ..
@@ -289,7 +284,7 @@ function CollectionTree.deleteSet(payload)
         -- Read again inside the gate that deletes, so that what goes is what `collections` and `sets` say.
         local now, nowShown = findSet(catalog, path)
         local inside = now and contentsOf(now, nowShown)
-        if not inside or inside.published or inside.unseen or not sameContents(inside, contents, held) then
+        if not inside or inside.published or not sameContents(inside, contents, held) then
             refusal = problem("set_changed", shown .. " changed while it was read, so nothing was deleted: call again", true)
             return
         end

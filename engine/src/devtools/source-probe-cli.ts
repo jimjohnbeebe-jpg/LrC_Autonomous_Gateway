@@ -4,7 +4,7 @@
 // collection (that photo in it) and a smart collection, then asks Jim to click one source after another; what the tool says is compared with what was
 // asked for, which is printed. --saved: instead of those nine, a saved web collection, which Jim makes
 // since the SDK has no call for it that we know [unverified], and the published one of the run of 2026-12-26. A step is
-// YES when the tool names the one open, or says that it cannot; then whether a set that holds the web one is deleted.
+// YES when the tool names the one open, or says that it cannot; then whether the set with the web one in it stays without delete_contents.
 // It removes its photo and its collections; the Hard Drive publish service stays. Report: docs\reports\phase11\SOURCE-326.md.
 
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -100,21 +100,15 @@ async function savedOnes(c: StepLog): Promise<void> {
   if ((await ask(`In Lightroom's Library module, open the set "${SET}" in the Collections panel and click the collection "Plain" in it. Is it open?`)) !== "y") throw new Error('"Plain" was not opened');
   await byHand(c, `Open the Web module. Click the + of the Collections panel, then Create Web Gallery. Name it "Web", put it inside the set "${SET}", leave the rest as it is, and click Create. Go back to the Library module and click "Web" in the Collections panel`, "Web");
   await byHand(c, 'Click "AVG published" under Hard Drive in the Publish Services panel on the left of the Library module', "AVG published");
-  await step(c, "the set with \"Web\" in it: expected, not deleted without delete_contents, and refused with it", async () => {
+  await step(c, "the set with \"Web\" in it: expected, not deleted without delete_contents, with a warning", async () => {
     const without = await call(c.tools, "lr_delete_collection", { collection_set: SET, confirm: true });
-    const withIt = await call(c.tools, "lr_delete_collection", { collection_set: SET, delete_contents: true, confirm: true });
-    return { checks: { "not without delete_contents": without["deleted"] !== true, "refused with it": withIt["code"] === "UNSEEN_COLLECTIONS" }, detail: { without, withIt } };
+    return { checks: { refused: without["code"] === "SET_NOT_EMPTY", "saved collections named": String(without["message"]).includes("Saved web") }, detail: { without } };
   });
 }
 
 /** Whether the collections, the photo and its file are gone. */
 async function putBack(tools: Tools): Promise<{ ok: boolean; answer: unknown }> {
-  const remove = (): Promise<Json> => call(tools, "lr_delete_collection", { collection_set: SET, delete_contents: true, confirm: true });
-  let gone = await remove();
-  if (gone["code"] === "UNSEEN_COLLECTIONS") {
-    await ask(`In Lightroom's Collections panel, right-click the set "${SET}" and delete it. Is it gone?`);
-    gone = await remove();
-  }
+  const gone = await call(tools, "lr_delete_collection", { collection_set: SET, delete_contents: true, confirm: true });
   const found = await call(tools, "lr_search_photos", { filename: JPEG });
   const uuids = ((found["photos"] as Json[] | undefined) ?? []).map((p) => p["uuid"]);
   const removed = uuids.length > 0 ? await call(tools, "lr_remove_photos", { uuids, confirm: true }) : null;

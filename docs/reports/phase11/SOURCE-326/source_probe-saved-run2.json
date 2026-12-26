@@ -1,0 +1,148 @@
+{
+  "check": "source-probe",
+  "build": "f46b787b2e07d0fe0e69f623f62224bd4e5e1fd6",
+  "started": "2026-12-26T19-34-32-905Z",
+  "engine_version": "1.10.0",
+  "plugin_version": "1.10.0",
+  "lrc_version": "16.1",
+  "put_back": {
+    "ok": true,
+    "answer": {
+      "gone": {
+        "code": "UNKNOWN_SET",
+        "message": "no collection set is at AVG source probe 12-26T19-34-32 (lr_list_collections shows each collection's set)"
+      },
+      "found": 1,
+      "removed": {
+        "selection_restored": true,
+        "status": "removed",
+        "source": "folders",
+        "removed": [
+          "BA9479F9-4C14-4DBE-BF66-F7BC3D2A2A4F"
+        ],
+        "not_removed": [],
+        "missing": [],
+        "note": "Removed from the catalog only: the files stay on disk, and lr_import_photos imports them again, but what only the catalog held (Develop settings, keywords, collections and other metadata not saved to the files) does not come back."
+      }
+    }
+  },
+  "steps": [
+    {
+      "step": "\"Web\": expected its name, or that it cannot be read",
+      "ok": true,
+      "ms": 45,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "active_sources": [
+            {
+              "kind": "unsupported"
+            }
+          ],
+          "note": "Something is open that Lightroom does not name to plugins, most likely a saved web, slideshow, print or book collection. Do not take another collection for it: tell the user, ask its name, and for its photos ask them to select them all in Lightroom (Ctrl+A), then call lr_get_selected_photos.",
+          "selected_count": 1,
+          "by_name": {
+            "code": "UNKNOWN_COLLECTION",
+            "message": "LrC-AVG finds no collection named \"Web\", which does not mean Lightroom has none: published collections and saved web, print, slideshow and book collections are not listed. lr_list_collections lists the others; for the one open in Lightroom, read `active_sources` from lr_get_catalog_info."
+          },
+          "by_id": null
+        }
+      }
+    },
+    {
+      "step": "\"AVG published\": expected its name, or that it cannot be read",
+      "ok": true,
+      "ms": 49,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "active_sources": [
+            {
+              "kind": "published_collection",
+              "id": 17348,
+              "name": "AVG published",
+              "smart": false,
+              "set": null
+            }
+          ],
+          "selected_count": 0,
+          "by_name": {
+            "code": "UNKNOWN_COLLECTION",
+            "message": "LrC-AVG finds no collection named \"AVG published\", which does not mean Lightroom has none: published collections and saved web, print, slideshow and book collections are not listed. lr_list_collections lists the others; for the one open in Lightroom, read `active_sources` from lr_get_catalog_info."
+          },
+          "by_id": {
+            "count": 0,
+            "offset": 0,
+            "returned": 0,
+            "has_more": false,
+            "photos": []
+          }
+        }
+      }
+    },
+    {
+      "step": "the set with \"Web\" in it: expected, not deleted without delete_contents, and refused with it",
+      "ok": false,
+      "ms": 86,
+      "detail": {
+        "wrong": [
+          "refused with it"
+        ],
+        "seen": {
+          "without": {
+            "code": "SET_NOT_EMPTY",
+            "message": "AVG source probe 12-26T19-34-32 holds 2 collections and 0 collection sets that LrC-AVG can see, inner sets counted too. Saved web, slideshow, print and book collections are not counted and would be deleted for good: ask the user to look in the set. delete_contents: true deletes everything in it"
+          },
+          "withIt": {
+            "deleted": true,
+            "before": {
+              "set": "AVG source probe 12-26T19-34-32",
+              "sets": [
+                "AVG source probe 12-26T19-34-32"
+              ],
+              "collections": [
+                {
+                  "id": 17530,
+                  "name": "Plain",
+                  "set": "AVG source probe 12-26T19-34-32",
+                  "smart": false,
+                  "photo_count": 1,
+                  "member_uuids": [
+                    "BA9479F9-4C14-4DBE-BF66-F7BC3D2A2A4F"
+                  ],
+                  "members_truncated": false
+                },
+                {
+                  "id": 17532,
+                  "name": "Smart",
+                  "set": "AVG source probe 12-26T19-34-32",
+                  "smart": true,
+                  "photo_count": 0,
+                  "rules": {
+                    "rating": 5
+                  },
+                  "search_description": {
+                    "1": {
+                      "operation": "==",
+                      "criteria": "rating",
+                      "value": 5
+                    },
+                    "combine": "intersect"
+                  }
+                }
+              ]
+            },
+            "photos_note": "The photos stay in the catalog.",
+            "undo": "A saved web, slideshow, print or book collection in the set would be gone too, without being listed here: no tool can make it again. To make the collections again, for each entry of `before.collections`: lr_create_collection with the same name and set, then lr_add_to_collection with its `member_uuids`, at most 500 a call; a smart one: lr_create_smart_collection with the same name and set and the filters in its `rules` (one with only a `search_description` has rules the tools cannot make: remake it in Lightroom). A missing set is created with the first collection in it."
+          }
+        }
+      }
+    }
+  ],
+  "lines": [
+    "YES \"Web\": expected its name, or that it cannot be read",
+    "YES \"AVG published\": expected its name, or that it cannot be read",
+    "NO  the set with \"Web\" in it: expected, not deleted without delete_contents, and refused with it: refused with it"
+  ],
+  "headline": "FAILED"
+}

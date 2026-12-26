@@ -8,12 +8,17 @@ import type { ToolContext } from "./tools-shared.js";
 export const SOURCE_PLUGIN_NOTICE =
   "This LrC-AVG plugin is older than the engine and does not say which collection or folder is open: update the plugin and restart Lightroom. Until then ask the user for the collection's name.";
 const NOT_ONE_COLLECTION = "What is open in Lightroom is not one collection: when the user means \"the current collection\", tell them what is open and ask.";
-const COLLECTIONS: ReadonlySet<string> = new Set(["collection", "smart_collection"]);
+/** Lightroom names no source while a saved web, slideshow, print or book collection is open [handle: docs\reports\phase11\SOURCE-326.md, "Collections made by hand"]. */
+const UNSUPPORTED =
+  "Something is open that Lightroom does not name to plugins, most likely a saved web, slideshow, print or book collection. Do not take another collection for it: tell the user, ask its name, and " +
+  "for its photos ask them to select them all in Lightroom (Ctrl+A), then call lr_get_selected_photos.";
+const COLLECTIONS: ReadonlySet<string> = new Set(["collection", "smart_collection", "published_collection"]);
 
 /** `active_sources`, `selected_count`, and `active_sources_note` when what is open is not one collection or is not known. Never throws. */
 export async function sourceFields(ctx: ToolContext): Promise<Record<string, unknown>> {
   try {
     const { selected_count, sources } = await ctx.deps.client.request("get_active_sources", {});
+    if (sources.length === 0) return { active_sources: [{ kind: "unsupported" }], selected_count, active_sources_note: UNSUPPORTED };
     // `set`, as lr_list_collections names it.
     const active_sources = sources.map(({ set_path, ...s }) => ({ ...s, ...(s.kind.includes("collection") && s.id !== undefined ? { set: set_path ?? null } : {}) }));
     const one = sources.length === 1 && COLLECTIONS.has(sources[0]?.kind ?? "");

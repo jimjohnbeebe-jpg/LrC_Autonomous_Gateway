@@ -52,14 +52,15 @@ local function wholeNumber(v, min, max)
 end
 
 -- The photos of the collection with this local id, or nil plus an error. getCollectionByLocalIdentifier
+-- does not find a published collection [handle: docs\reports\phase11\SOURCE-326.md, "Collections made by hand"]; it
 -- also finds collection sets [inference: a local identifier is "unique within this catalog",
 -- https://lrc.mcor.dev/modules/LrCollection.html localIdentifier], so the type is checked.
 local function collectionPhotos(catalog, id)
-    local collection = catalog:getCollectionByLocalIdentifier(id)
+    local collection = catalog:getCollectionByLocalIdentifier(id) or catalog:getPublishedCollectionByLocalIdentifier(id)
     if not collection then return fail("unknown_collection", "no collection has id " .. tostring(id)) end
     local kind
     catalog:withReadAccessDo(function() kind = collection:type() end)
-    if kind ~= "LrCollection" and kind ~= "LrSmartCollection" then return fail("unknown_collection", "id " .. tostring(id) .. " is a " .. tostring(kind) .. ", not a collection") end
+    if kind ~= "LrCollection" and kind ~= "LrSmartCollection" and kind ~= "LrPublishedCollection" then return fail("unknown_collection", "id " .. tostring(id) .. " is a " .. tostring(kind) .. ", not a collection") end
     -- After the gate (plugin 1.5.0): a smart collection's getPhotos searches (Transfer.describeCollection says why).
     return collection:getPhotos() or {}
 end

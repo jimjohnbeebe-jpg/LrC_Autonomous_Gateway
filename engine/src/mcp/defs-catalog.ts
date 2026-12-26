@@ -180,7 +180,7 @@ export const CATALOG_DEFS: ToolDef[] = [
       "List the catalog's collections, those inside collection sets too: id (what lr_search_photos' collection_id takes), name, set (the " +
       "collection sets it is in, \"Set / Subset\", null at the top level), smart (a smart collection) and photo_count. Paged like " +
       "lr_search_photos. With collection_id or collection, that one only, and for a smart one its `rules` as lr_search_photos filters and " +
-      "`editable` true, or, when the filters cannot express them, `editable` false and Lightroom's own `search_description`. Which collection is open now: `active_sources` of lr_get_catalog_info. Changes nothing.",
+      "`editable` true, or, when the filters cannot express them, `editable` false and Lightroom's own `search_description`. Published collections and saved web, print, slideshow and book collections are not listed. Which collection is open now: `active_sources` of lr_get_catalog_info. Changes nothing.",
     schema: collectionArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (tools, args) => tools.listCollections(args as z.infer<typeof collectionArgs>),

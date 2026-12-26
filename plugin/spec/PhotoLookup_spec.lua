@@ -27,6 +27,22 @@ describe("Library.searchPhotos with a union", function()
         end
         assert.is_nil(seen)
     end)
+
+    it("takes a published collection's id, and no published set's", function()
+        local kind = "LrPublishedCollection"
+        import("LrApplication").activeCatalog = function()
+            return {
+                getCollectionByLocalIdentifier = function() return nil end,
+                getPublishedCollectionByLocalIdentifier = function(_, id)
+                    return id == 5 and { type = function() return kind end, getPhotos = function() return { {}, {} } end } or nil
+                end,
+                withReadAccessDo = function(_, fn) fn() end,
+            }
+        end
+        assert.are.equal(2, Library.searchPhotos({ collection_id = 5 }).count)
+        kind = "LrPublishedCollectionSet"
+        for _, id in ipairs({ 5, 6 }) do assert.are.equal("unknown_collection", select(2, Library.searchPhotos({ collection_id = id })).code) end
+    end)
 end)
 
 describe("Metadata.getMetadata and the catalog", function()

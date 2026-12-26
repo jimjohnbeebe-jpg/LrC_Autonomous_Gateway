@@ -142,8 +142,9 @@ function undoSet(r: CommandResult<"delete_collection_set">): string {
   const byHand = `First ask the user to make these sets in Lightroom, which no tool can (no collection in them, or a "/" in their own name): ${r.by_hand.map((s) => JSON.stringify(s)).join(", ")}.`;
   const each = `To make the collections again, for each entry of \`before.collections\`: ${REMAKE}; a smart one: ${REMAKE_SMART}. A missing set is created with the first collection in it.`;
   const slash = 'A collection whose set has a "/" in a set\'s own name: make it with no set, then lr_edit_collection with move_to its set.';
+  const unseen = "A saved web, slideshow, print or book collection in the set would be gone too, without being listed here: no tool can make it again.";
   const some = r.collections.length > 0;
-  return [...(r.by_hand.length > 0 ? [byHand] : []), ...(some ? [each] : []), ...(some && r.by_hand.length > 0 ? [slash] : [])].join(" ");
+  return [unseen, ...(r.by_hand.length > 0 ? [byHand] : []), ...(some ? [each] : []), ...(some && r.by_hand.length > 0 ? [slash] : [])].join(" ");
 }
 
 /** Issue #309: a collection set, with what is in it when delete_contents says so (plugin CollectionTree.lua). */

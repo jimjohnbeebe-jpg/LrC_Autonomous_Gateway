@@ -1,0 +1,186 @@
+{
+  "check": "source-probe",
+  "build": "3fe33297a3f1bd5f21b25d7d39e8b4a867d78e8f",
+  "started": "2026-12-26T18-19-44-594Z",
+  "engine_version": "1.10.0",
+  "plugin_version": "1.10.0",
+  "lrc_version": "16.1",
+  "put_back": {
+    "ok": true,
+    "answer": {
+      "gone": {
+        "deleted": true,
+        "before": {
+          "set": "AVG source probe 12-26T18-19-44",
+          "sets": [
+            "AVG source probe 12-26T18-19-44"
+          ],
+          "collections": [
+            {
+              "id": 17248,
+              "name": "Plain",
+              "set": "AVG source probe 12-26T18-19-44",
+              "smart": false,
+              "photo_count": 1,
+              "member_uuids": [
+                "CB823F6C-6A64-47CC-A94A-27780CF164F2"
+              ],
+              "members_truncated": false
+            },
+            {
+              "id": 17250,
+              "name": "Smart",
+              "set": "AVG source probe 12-26T18-19-44",
+              "smart": true,
+              "photo_count": 0,
+              "rules": {
+                "rating": 5
+              },
+              "search_description": {
+                "1": {
+                  "operation": "==",
+                  "criteria": "rating",
+                  "value": 5
+                },
+                "combine": "intersect"
+              }
+            }
+          ]
+        },
+        "photos_note": "The photos stay in the catalog.",
+        "undo": "To make the collections again, for each entry of `before.collections`: lr_create_collection with the same name and set, then lr_add_to_collection with its `member_uuids`, at most 500 a call; a smart one: lr_create_smart_collection with the same name and set and the filters in its `rules` (one with only a `search_description` has rules the tools cannot make: remake it in Lightroom). A missing set is created with the first collection in it."
+      },
+      "found": 1,
+      "removed": {
+        "selection_restored": true,
+        "status": "removed",
+        "source": "folders",
+        "removed": [
+          "CB823F6C-6A64-47CC-A94A-27780CF164F2"
+        ],
+        "not_removed": [],
+        "missing": [],
+        "note": "Removed from the catalog only: the files stay on disk, and lr_import_photos imports them again, but what only the catalog held (Develop settings, keywords, collections and other metadata not saved to the files) does not come back."
+      }
+    }
+  },
+  "steps": [
+    {
+      "step": "\"Web\": expected its name, or that it cannot be read",
+      "ok": false,
+      "ms": 56,
+      "detail": {
+        "wrong": [
+          "named, or said to be unreadable"
+        ],
+        "seen": {
+          "active_sources": [],
+          "note": "What is open in Lightroom is not one collection: when the user means \"the current collection\", tell them what is open and ask.",
+          "selected_count": 1,
+          "by_name": {
+            "code": "UNKNOWN_COLLECTION",
+            "message": "LrC-AVG finds no collection named \"Web\", which does not mean Lightroom has none: published collections and saved web, print, slideshow and book collections may not be listed. lr_list_collections lists those it finds; for the one open in Lightroom, read `active_sources` from lr_get_catalog_info."
+          },
+          "by_id": null
+        }
+      }
+    },
+    {
+      "step": "\"Slides\": expected its name, or that it cannot be read",
+      "ok": false,
+      "ms": 44,
+      "detail": {
+        "wrong": [
+          "named, or said to be unreadable"
+        ],
+        "seen": {
+          "active_sources": [],
+          "note": "What is open in Lightroom is not one collection: when the user means \"the current collection\", tell them what is open and ask.",
+          "selected_count": 1,
+          "by_name": {
+            "code": "UNKNOWN_COLLECTION",
+            "message": "LrC-AVG finds no collection named \"Slides\", which does not mean Lightroom has none: published collections and saved web, print, slideshow and book collections may not be listed. lr_list_collections lists those it finds; for the one open in Lightroom, read `active_sources` from lr_get_catalog_info."
+          },
+          "by_id": null
+        }
+      }
+    },
+    {
+      "step": "\"Printed\": expected its name, or that it cannot be read",
+      "ok": false,
+      "ms": 44,
+      "detail": {
+        "wrong": [
+          "named, or said to be unreadable"
+        ],
+        "seen": {
+          "active_sources": [],
+          "note": "What is open in Lightroom is not one collection: when the user means \"the current collection\", tell them what is open and ask.",
+          "selected_count": 1,
+          "by_name": {
+            "code": "UNKNOWN_COLLECTION",
+            "message": "LrC-AVG finds no collection named \"Printed\", which does not mean Lightroom has none: published collections and saved web, print, slideshow and book collections may not be listed. lr_list_collections lists those it finds; for the one open in Lightroom, read `active_sources` from lr_get_catalog_info."
+          },
+          "by_id": null
+        }
+      }
+    },
+    {
+      "step": "\"Book\": expected its name, or that it cannot be read",
+      "ok": false,
+      "ms": 41,
+      "detail": {
+        "wrong": [
+          "named, or said to be unreadable"
+        ],
+        "seen": {
+          "active_sources": [],
+          "note": "What is open in Lightroom is not one collection: when the user means \"the current collection\", tell them what is open and ask.",
+          "selected_count": 1,
+          "by_name": {
+            "code": "UNKNOWN_COLLECTION",
+            "message": "LrC-AVG finds no collection named \"Book\", which does not mean Lightroom has none: published collections and saved web, print, slideshow and book collections may not be listed. lr_list_collections lists those it finds; for the one open in Lightroom, read `active_sources` from lr_get_catalog_info."
+          },
+          "by_id": null
+        }
+      }
+    },
+    {
+      "step": "\"AVG published\": expected its name, or that it cannot be read",
+      "ok": true,
+      "ms": 50,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "active_sources": [
+            {
+              "kind": "published_collection",
+              "id": 17348,
+              "name": "AVG published",
+              "smart": false,
+              "set": null
+            }
+          ],
+          "note": "What is open in Lightroom is not one collection: when the user means \"the current collection\", tell them what is open and ask.",
+          "selected_count": 0,
+          "by_name": {
+            "code": "UNKNOWN_COLLECTION",
+            "message": "LrC-AVG finds no collection named \"AVG published\", which does not mean Lightroom has none: published collections and saved web, print, slideshow and book collections may not be listed. lr_list_collections lists those it finds; for the one open in Lightroom, read `active_sources` from lr_get_catalog_info."
+          },
+          "by_id": {
+            "code": "UNKNOWN_COLLECTION",
+            "message": "no collection has id 17348"
+          }
+        }
+      }
+    }
+  ],
+  "lines": [
+    "NO  \"Web\": expected its name, or that it cannot be read: named, or said to be unreadable",
+    "NO  \"Slides\": expected its name, or that it cannot be read: named, or said to be unreadable",
+    "NO  \"Printed\": expected its name, or that it cannot be read: named, or said to be unreadable",
+    "NO  \"Book\": expected its name, or that it cannot be read: named, or said to be unreadable",
+    "YES \"AVG published\": expected its name, or that it cannot be read"
+  ],
+  "headline": "FAILED"
+}

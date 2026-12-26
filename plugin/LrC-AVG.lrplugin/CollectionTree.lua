@@ -14,6 +14,9 @@
 --   sets, deepest first, then the set. Members and rules are compared again in the gate that deletes (set_changed).
 --   `collections` is CollectionEdit.before of each, `sets` the paths, `remaining` what the read-back still finds,
 --   `by_hand` the sets create_collection cannot make again: they hold no collection, or have a "/" in their own name.
+--   A saved web, slideshow, print or book collection is in no list the SDK gives us, and goes with its set [handle:
+--   docs\reports\phase11\SOURCE-326.md, "Collections made by hand"]. getChildren() leaves it out too
+--   (same report), so nothing here can tell: delete_contents is needed for every set, and its refusal warns.
 --
 -- A set is named by the path list_collections shows ("Set / Subset"). A set whose own name holds a "/" can read like a
 -- nested one, so a path that fits more than one set is refused (ambiguous_set). Sets are told apart by path, not by
@@ -269,9 +272,10 @@ function CollectionTree.deleteSet(payload)
     end)
     if not set then return nil, shown end
     if contents.published then return nil, problem("published_collection", shown .. " belongs to a publish service: change it in Lightroom") end
-    if #contents.collections + #contents.sets > 0 and payload.delete_contents ~= true then
+    if payload.delete_contents ~= true then
         return nil, problem("set_not_empty", shown .. " holds " .. #contents.collections .. " collections and " .. #contents.sets ..
-            " collection sets, inner sets counted too: delete_contents: true deletes them with it")
+            " collection sets that LrC-AVG can see, inner sets counted too. Saved web, slideshow, print and book collections are not counted and would be deleted for good: " ..
+            "ask the user to look in the set. delete_contents: true deletes everything in it")
     end
     local collections, held = beforeAll(catalog, contents.collections)
     if not collections then return nil, held end

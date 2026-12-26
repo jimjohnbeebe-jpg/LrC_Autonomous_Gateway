@@ -29,7 +29,7 @@ const deleteArgs = z
     collection_id: z.number().int().min(0).optional().describe("the collection's id from lr_list_collections"),
     collection: collectionName.optional().describe(`or the collection by ${COLLECTION_NAMES}`),
     collection_set: collectionName.optional().describe('or a collection set, by its path as lr_list_collections shows sets ("Set / Subset")'),
-    delete_contents: z.boolean().optional().describe("with collection_set: true also deletes every collection and set inside it; needed when it is not empty"),
+    delete_contents: z.boolean().optional().describe("with collection_set: true also deletes everything inside it, saved web, slideshow, print and book collections included; always needed for a set"),
     confirm: z.boolean().describe("must be true: the user agreed to delete this collection or set"),
   })
   .refine((a) => [a.collection_id, a.collection, a.collection_set].filter((v) => v !== undefined).length === 1, "give collection_id, collection or collection_set, one of them");
@@ -99,8 +99,8 @@ export const ORGANIZE_DEFS: ToolDef[] = [
     title: "Delete a collection or collection set",
     description:
       "Delete a collection or smart collection, named by id or by name, or a collection set by its path; the photos stay in the catalog. Needs " +
-      "confirm: true: ask the user first. A set that is not empty also needs delete_contents: true (SET_NOT_EMPTY counts what is in it), so " +
-      "tell the user those counts. `before` gives what makes each collection again (member_uuids, or a smart one's rules) and `undo` how; " +
+      "confirm: true: ask the user first. A set also needs delete_contents: true: without it SET_NOT_EMPTY counts what is in it, so " +
+      "tell the user those counts, and that saved web, slideshow, print and book collections in it are not counted but deleted for good. `before` gives what makes each collection again (member_uuids, or a smart one's rules) and `undo` how; " +
       "a set whose collections hold more than 5,000 photos in all is refused. Published collections are never touched. " +
       META_WRITE,
     schema: deleteArgs,

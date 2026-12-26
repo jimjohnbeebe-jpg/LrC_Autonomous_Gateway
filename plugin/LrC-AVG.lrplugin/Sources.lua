@@ -6,8 +6,9 @@
 --   what Lightroom calls it) or unreadable (`error` says why): a source is never left out.
 -- catalog:getActiveSources() gives "Array of the currently viewed objects as LrCollection, LrCollectionSet,
 -- LrPublishedCollection, LrPublishedCollectionSet, LrFolder or one of the string constants" [handle: D:\Developer\LightRoom
--- Classic Dev Kit\API Reference\modules\LrCatalog.html getActiveSources]. What it gives in Lightroom, and the names
--- type() has for each, are [unverified] until Jim's `npm run source:probe`.
+-- Classic Dev Kit\API Reference\modules\LrCatalog.html getActiveSources]. Observed in Lightroom 16.1 for a
+-- collection, a smart one, a set, a folder, Quick Collection and Previous Import [handle: docs\reports\phase11\
+-- SOURCE-326\source_probe.json]; several at once, All Photographs and published collections are [unverified].
 -- Read each time, never kept. While a batch of the engine has Lightroom elsewhere, the user's sources are those the
 -- batch keeps (Catalog.heldView); else under the selection lock, so never those of another command half way.
 

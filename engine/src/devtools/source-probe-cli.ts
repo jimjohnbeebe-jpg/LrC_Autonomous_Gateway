@@ -1,8 +1,8 @@
-// `npm run source:probe -- --build <commit>` (GitHub issue #326): does `active_sources` name what is open in Lightroom?
+// `npm run source:probe -- --build <commit> [--missed]` (GitHub issue #326): does `active_sources` name what is open in Lightroom?
 // Run from the repo root with Lightroom open on a catalog `npm run catalog:throwaway` marked (or --i-know), the plugin of
 // this build loaded and Claude Desktop quit. It imports one JPEG it draws, makes a collection set with a
 // collection (that photo in it) and a smart collection, then asks Jim to click one source after another; what the tool says is compared with what was
-// asked for, which is printed. It removes its photo and its collections. Report: docs\reports\phase11\SOURCE-326.md.
+// asked for, which is printed. --missed: only the two clicks the run of 2026-12-25 got no answer for. It removes its photo and its collections. Report: docs\reports\phase11\SOURCE-326.md.
 
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -10,6 +10,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { BridgeClient } from "../bridge/index.js";
 import { IntentLibrary } from "../intents/index.js";
+import { SESSION_SILENCE_MS } from "../mcp/bridge-gate.js";
 import { acquireInstanceLock, BridgeGate, devOverrides, ENGINE_VERSION, Tools } from "../mcp/index.js";
 import { loadDefaultParamMap } from "../params/index.js";
 import { PreviewService } from "../preview/index.js";
@@ -25,11 +26,13 @@ const OUT_DIR = path.join(os.tmpdir(), "LrC-AVG", "source-probe", `run-${stamp}`
 const PHOTOS_DIR = path.join(os.tmpdir(), "LrC-AVG", "source-probe", `photos-${stamp}`);
 const SET = `AVG source probe ${stamp.slice(5, 19)}`;
 const JPEG = `AVGsource${stamp.slice(5, 19)}`;
+const MISSED = process.argv.includes("--missed");
 
 type Source = { kind?: string; id?: number; name?: string; set?: string | null; path?: string };
 const sourcesOf = (j: Json): Source[] => (Array.isArray(j["active_sources"]) ? (j["active_sources"] as Source[]) : []);
 
 async function click(c: StepLog, what: string, kinds: string[], more: (sources: Source[], j: Json) => Promise<Record<string, boolean>> | Record<string, boolean> = () => ({})): Promise<void> {
+  if (MISSED && kinds.length === 1 && kinds[0] !== "all_photographs") return;
   const answer = await ask(`In Lightroom's Library module, ${what}. Is it open?`);
   await step(c, `${what}: expected ${kinds.join(" and ")}`, async () => {
     const j = await call(c.tools, "lr_get_catalog_info", {});
@@ -63,7 +66,7 @@ async function probe(c: StepLog): Promise<void> {
   await click(c, `open the set "${SET}" in the Collections panel and click the collection "Plain" in it`, ["collection"], plain);
   await click(c, 'stay in "Plain" and press Ctrl+D, so that no photo is selected', ["collection"], async (s, j) => ({ ...(await plain(s)), "no photo selected": j["selected_count"] === 0 }));
   await click(c, 'click the smart collection "Smart" beside it', ["smart_collection"], (s) => ({ "its id": s[0]?.id === smart["id"] }));
-  await click(c, 'hold Ctrl and click "Plain", so that "Plain" and "Smart" are both marked', ["collection", "smart_collection"]);
+  await click(c, 'click the smart collection "Smart", then hold Ctrl and click "Plain" in the same set, so that both are marked', ["collection", "smart_collection"]);
   await click(c, `click the set "${SET}" itself`, ["collection_set"], (s) => ({ "its name": s[0]?.name === SET }));
   await click(c, "click any one folder in the Folders panel", ["folder"], async (s) => ({ "the search takes its path": (await call(c.tools, "lr_search_photos", { folder: s[0]?.path, limit: 1 }))["code"] === undefined }));
   await click(c, "click All Photographs in the Catalog panel", ["all_photographs"]);
@@ -84,10 +87,10 @@ async function putBack(tools: Tools): Promise<{ ok: boolean; answer: unknown }> 
 
 async function main(say: (l: string) => void): Promise<number> {
   const build = requireBuild(process.argv.slice(2));
-  say(`Source probe, build ${build.slice(0, 7)}: nine clicks in Lightroom, one after another.`);
+  say(`Source probe, build ${build.slice(0, 7)}: ${MISSED ? "two" : "nine"} clicks in Lightroom, one after another.`);
   const dev = devOverrides();
   const map = loadDefaultParamMap();
-  const client = new BridgeClient({ engineVersion: ENGINE_VERSION, log: (m) => console.error(`  (${m})`), ...dev.bridge });
+  const client = new BridgeClient({ engineVersion: ENGINE_VERSION, log: (m) => console.error(`  (${m})`), silenceAllowanceMs: () => SESSION_SILENCE_MS, ...dev.bridge });
   const gate = new BridgeGate(client, () => acquireInstanceLock(dev.lockPort));
   const tools = new Tools({ client, map, previews: new PreviewService(client), intents: new IntentLibrary({ map }), sessionLogDir: mkdtempSync(path.join(os.tmpdir(), "lrc-avg-source-probe-")), engineVersion: ENGINE_VERSION, ensureBridge: (waitMs) => gate.ready(waitMs), hud: false });
   mkdirSync(OUT_DIR, { recursive: true });

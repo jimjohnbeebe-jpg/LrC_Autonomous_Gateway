@@ -1,8 +1,8 @@
 ---
 report: SOURCE-326
 phase: "11"
-status: template
-authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, 2026-12-25. Observed (Jim): empty, the probe has not run."
+status: observed
+authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, 2026-12-25. Observed: Jim's run of 2026-12-25, read by Claude Code from the saved results. The verdict is Jim's."
 date: 2026-12-25
 ---
 
@@ -61,19 +61,37 @@ One go covers this report and [VIEW-324.md](VIEW-324.md). Before step 1, Claude 
 
 ## Observed (Jim)
 
-Not run yet.
+Run of 2026-12-25, 17:23 local time, LrC 16.1, build `e38259c` [handle: `SOURCE-326\source_probe.json`]: **FAILED: 7 of 9 YES, two clicks got no answer, put back reported NO.** No answer was wrong.
+
+| Click | Result |
+|---|---|
+| Collection "Plain" | YES: id, name, set, and the search with its id |
+| The same, Ctrl+D | YES, `selected_count` 0 |
+| Smart collection "Smart" | YES |
+| Both, with Ctrl | no answer: `BRIDGE_DISCONNECTED` |
+| The set | YES |
+| Any folder | YES |
+| All Photographs | no answer: `BRIDGE_DISCONNECTED` |
+| Quick Collection | YES |
+| Previous Import | YES |
+
+- **Why two got no answer: a fault of the probe.** Lightroom stalled 4.4 to 5.6 s, twice in a row, after those clicks, and the probe's connection gave up after about 6 s of silence [handle: `bridge.log`, 17:27:41-17:27:46 and 17:28:23-17:28:27]. The other checks allow 60 s (`SESSION_SILENCE_MS`); this one did not. Fixed.
+- **Put back.** The connection dropped the same way while the photo was being removed. Lightroom did remove it: "removed in folders, 1 removed, 0 not, 0 missing" [handle: `bridge.log`, 17:29:10.789], and the collections were deleted (`put_back` in the results).
+
+Two earlier starts did nothing to Lightroom: the open catalog was not the checks catalog (17:14), and Lightroom was not connected yet (17:15).
 
 ## Numbers
 
 | Field | Value |
 |---|---|
-| Steps YES | |
+| Steps YES | 7 of 9; 0 wrong, 2 without an answer |
 
 ## Verdict
 
-Jim's.
+Jim's. The go rule foresaw wrong kinds, not missing answers. Proposed [inference]: **conditional**. Collections, smart collections and folders, which the rule turns on, are right; the two missing clicks can be done with `npm run source:probe -- --build <commit> --missed` in the next Lightroom batch.
 
 ## Consequences / open questions
 
-- `getActiveSources` stays [unverified] in the plugin's comments until this probe has run.
+- Several sources at once, All Photographs and published collections stay [unverified] in the plugin's comments.
+- The product's own read tools have the same 6 s limit outside a session, so a read right after such a stall can answer `BRIDGE_DISCONNECTED`; issue #325 is about the same limit. Not part of this change.
 - An open edit session in Converge mode still stops when the user selects another photo, as before (issue #326, "Related"); not part of this change.

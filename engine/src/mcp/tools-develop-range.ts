@@ -5,6 +5,7 @@
 import { pipelineOf, rangeParams } from "../params/index.js";
 import { WRITE_TIMEOUT_MS } from "../sync/target.js";
 import { ToolError } from "./errors.js";
+import { withHeldView } from "./held-view.js";
 import { run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
 export type DevelopRangeArgs = { uuid?: string | undefined; params?: string[] | undefined };
@@ -13,7 +14,7 @@ export function getDevelopRange(ctx: ToolContext, args: DevelopRangeArgs): Promi
   return run(ctx, "lr_get_develop_range", args, async () => {
     const sessions = sessionTools(ctx);
     await ctx.deps.ensureBridge();
-    return sessions.whenIdle("lr_get_develop_range", async () => {
+    return sessions.whenIdle("lr_get_develop_range", () => withHeldView(ctx, async () => {
       const { client, map } = ctx.deps;
       const photo = await client.request("get_settings", args.uuid === undefined ? {} : { photo_uuid: args.uuid });
       const { pipeline } = pipelineOf(photo.settings);
@@ -35,6 +36,6 @@ export function getDevelopRange(ctx: ToolContext, args: DevelopRangeArgs): Promi
         ranges[name] = { min, max, value, ...(min !== own.min || max !== own.max ? { ours: [own.min, own.max] } : {}) };
       }
       return { json: { uuid: photo.uuid, pipeline, ranges, differ, unknown }, log: { uuid: photo.uuid, read: Object.keys(ranges).length, differ, unknown: Object.keys(unknown) } };
-    });
+    }));
   });
 }

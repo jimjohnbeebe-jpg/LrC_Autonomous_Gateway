@@ -13,7 +13,7 @@
 --      4bb9dfe, PR #481]; the answer's `source` says which, "folders" or "all_photographs";
 --   3. removes only when the selection reads back as exactly those photos, Library is still the module and the lock
 --      is still held, then waits until none of them is found;
---   4. puts back the module, the sources and the selection's surviving photos (DevelopSession.restoreView), except
+--   4. puts back the module, the sources and the selection's surviving photos (DevelopSession.putBack), except
 --      when removeFromCatalog ran and the photos are still there: the grid then stays on exactly those photos, so a
 --      confirm dialog Lightroom may be showing removes only them, never the user's own selection put back [inference:
 --      removeFromCatalog acts on the selection, LrSelection.html:641-643; whether Lightroom asks is unverified, below].
@@ -166,18 +166,22 @@ function Remove.photos(payload)
     local refused = copiesLeft(catalog, photos, uuidOf)
     if refused then return nil, refused end
     local result, busy = Catalog.exclusive("remove_photos", function(owns)
-        local view = DevelopSession.captureView(catalog)
+        local mine = DevelopSession.keepView(catalog)
+        local view, restored = mine.view, nil
         local ok, answer, left, stay = LrTasks.pcall(removeSelected, catalog, photos, owns)
         if not (ok and stay) then
             local kept = surviving(catalog, view.selection or {})
             local keep = idSet(kept)
             view.active = (view.active and keep[view.active.localIdentifier]) and view.active or kept[1]
             view.selection = #kept > 0 and kept or nil
-            DevelopSession.restoreView(catalog, view, true)
+            mine.switched = true
+            restored = DevelopSession.putBack(catalog, owns)
+        else
+            DevelopSession.dropView()
         end
         if not ok then error(answer, 0) end
         local leftIds = idSet(left)
-        answer.removed, answer.not_removed = {}, {}
+        answer.removed, answer.not_removed, answer.selection_restored = {}, {}, restored
         for _, p in ipairs(photos) do
             local list = leftIds[p.localIdentifier] and answer.not_removed or answer.removed
             list[#list + 1] = uuidOf[p.localIdentifier]

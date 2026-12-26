@@ -1,0 +1,182 @@
+{
+  "check": "view-probe",
+  "build": "e38259cbbb67e6e98532ff1f49a8c8905b69bbb0",
+  "started": "2026-12-26T01-19-11-983Z",
+  "node": "v24.11.1",
+  "engine_version": "1.10.0",
+  "plugin_version": "1.10.0",
+  "lrc_version": "16.1",
+  "steps": [
+    {
+      "step": "one lr_set_develop_settings call on the three copies",
+      "ok": true,
+      "ms": 107224,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "total_ms": 104801,
+          "calls": 2,
+          "per_photo_ms": [
+            32328,
+            26183,
+            10370
+          ],
+          "selected": {
+            "count": 1,
+            "photos": [
+              {
+                "local_id": 15107,
+                "is_virtual_copy": false,
+                "master_local_id": 15107,
+                "filename": "AVG12-26T01-19-11-stay.JPG",
+                "path": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\view-probe\\photos-2026-12-26T01-19-11-983Z\\AVG12-26T01-19-11-stay.JPG",
+                "uuid": "99FD1719-6D96-4F87-B523-3563D5D86788"
+              }
+            ]
+          },
+          "log": {
+            "did_not_hold": [],
+            "stalls_ms": [
+              4000,
+              3997,
+              14475,
+              10035,
+              8692,
+              5602,
+              2301,
+              5380,
+              10593,
+              9613,
+              10491,
+              8417,
+              5568
+            ]
+          },
+          "answers": [
+            {
+              "photos": [
+                {
+                  "uuid": "1368CF79-A5D2-4841-BACD-1415F275F205",
+                  "snapshot": {
+                    "id": "5AF74A6B-5EB4-4B99-926A-5AD7390B7BBA",
+                    "name": "AVG pre-set c861df"
+                  },
+                  "ms": 32328,
+                  "status": "set",
+                  "history_name": "AVG set develop settings c861df",
+                  "names": "canonical",
+                  "changed": {
+                    "exposure": {
+                      "before": 0,
+                      "after": 0.5
+                    }
+                  }
+                }
+              ],
+              "counts": {
+                "set": 1
+              },
+              "failed": [],
+              "not_yet": [
+                "2BB01860-5B57-4EBB-B54B-671E20CF5FAE",
+                "5E9CD3CB-F378-4EA3-BADC-051582F7FE29"
+              ],
+              "next": "Time is up for this call: call again with uuids = not_yet (2 photos) and the same other arguments.",
+              "undo": "Each photo changed has the snapshot \"AVG pre-set c861df\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step.",
+              "selection_restored": true
+            },
+            {
+              "photos": [
+                {
+                  "uuid": "2BB01860-5B57-4EBB-B54B-671E20CF5FAE",
+                  "snapshot": {
+                    "id": "AA7E4AAC-8839-46BF-8503-D9D6717CC7C5",
+                    "name": "AVG pre-set d4f851"
+                  },
+                  "ms": 26183,
+                  "status": "set",
+                  "history_name": "AVG set develop settings d4f851",
+                  "names": "canonical",
+                  "changed": {
+                    "exposure": {
+                      "before": 0,
+                      "after": 0.5
+                    }
+                  }
+                },
+                {
+                  "uuid": "5E9CD3CB-F378-4EA3-BADC-051582F7FE29",
+                  "snapshot": {
+                    "id": "502C271B-C0BB-4781-BDE1-856F14B544C3",
+                    "name": "AVG pre-set d4f851"
+                  },
+                  "ms": 10370,
+                  "status": "set",
+                  "history_name": "AVG set develop settings d4f851",
+                  "names": "canonical",
+                  "changed": {
+                    "exposure": {
+                      "before": 0,
+                      "after": 0.5
+                    }
+                  }
+                }
+              ],
+              "counts": {
+                "set": 2
+              },
+              "failed": [],
+              "undo": "Each photo changed has the snapshot \"AVG pre-set d4f851\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step.",
+              "selection_restored": true
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "answers": [
+    "y"
+  ],
+  "put_back": {
+    "ok": true,
+    "answer": {
+      "collection": {
+        "deleted": true,
+        "before": {
+          "id": 15281,
+          "name": "AVG view probe 12-26T01-19-11",
+          "set": null,
+          "smart": false,
+          "photo_count": 2,
+          "member_uuids": [
+            "353930B5-5158-40DF-913A-45C856F055F7",
+            "99FD1719-6D96-4F87-B523-3563D5D86788"
+          ],
+          "members_truncated": false
+        },
+        "photos_note": "The photos stay in the catalog.",
+        "undo": "To make it again from `before`, call lr_create_collection with the same name and set, then lr_add_to_collection with its `member_uuids`, at most 500 a call."
+      },
+      "answer": {
+        "selection_restored": true,
+        "status": "removed",
+        "source": "folders",
+        "removed": [
+          "99FD1719-6D96-4F87-B523-3563D5D86788",
+          "5E9CD3CB-F378-4EA3-BADC-051582F7FE29",
+          "2BB01860-5B57-4EBB-B54B-671E20CF5FAE",
+          "1368CF79-A5D2-4841-BACD-1415F275F205",
+          "353930B5-5158-40DF-913A-45C856F055F7"
+        ],
+        "not_removed": [],
+        "missing": [],
+        "note": "Removed from the catalog only: the files stay on disk, and lr_import_photos imports them again, but what only the catalog held (Develop settings, keywords, collections and other metadata not saved to the files) does not come back."
+      }
+    }
+  },
+  "lines": [
+    "YES one lr_set_develop_settings call on the three copies",
+    "YES Jim's answer 1: y"
+  ],
+  "headline": "WORKED"
+}

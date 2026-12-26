@@ -66,6 +66,8 @@ function Dispatch.handlers(hello)
         create_virtual_copies = Catalog.createVirtualCopies,
         select_photo = DevelopSession.selectPhoto,
         get_selection = Catalog.getSelection,
+        hold_view = DevelopSession.holdView,
+        release_view = DevelopSession.releaseView,
         search_photos = Library.searchPhotos,
         list_collections = Library.listCollections,
         list_keywords = Library.listKeywords,

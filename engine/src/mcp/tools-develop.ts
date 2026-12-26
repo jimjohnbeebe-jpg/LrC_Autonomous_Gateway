@@ -13,6 +13,7 @@ import { updateAiOnPhoto } from "../session/index.js";
 import { ParamError, RESET_UNNAMED_KEYS, aiCorrectionIds, differingSettings, resetKept, sdkPassthrough, tableInfo, type ParamMap, type SdkSettings } from "../params/index.js";
 import { WRITE_TIMEOUT_MS } from "../sync/target.js";
 import { ToolError } from "./errors.js";
+import { withHeldView } from "./held-view.js";
 import { eachInBudget, type Budget } from "./tools-files.js";
 import { needPlugin, run, sessionTools, type LastWrite, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
@@ -106,10 +107,10 @@ export async function developTool(ctx: ToolContext, tool: string, args: unknown,
     await ctx.deps.ensureBridge();
     needPlugin(ctx, tool, need.plugin, need.why);
     const snapshotName = `AVG ${prefix} ${randomUUID().slice(0, 6)}`;
-    return sessions.whenIdle(tool, async () => {
+    return sessions.whenIdle(tool, () => withHeldView(ctx, async () => {
       const out = await eachPhoto(ctx, uuids, budget, (uuid, before) => send(uuid, before, snapshotName));
       return { json: { ...out, undo: undoHint(snapshotName) }, log: { snapshot_name: snapshotName, counts: out.counts, not_yet: out.not_yet?.length ?? 0 } };
-    });
+    }));
   });
 }
 
@@ -256,7 +257,7 @@ export function undoLastStep(ctx: ToolContext, args: UndoArgs): Promise<ToolOutp
     needPlugin(ctx, "lr_undo_last_step", DECISIONS_PLUGIN, "it has the undo_last_step command");
     const [left] = sessions.leftOpen();
     if (left) throw new ToolError("SESSION_LEFT_OPEN", `Nothing was undone: session ${left.log.session_id} was left open by an engine that stopped, and Lightroom's undo could reach its steps; end it with lr_end_session first.`, false, { session_id: left.log.session_id });
-    return sessions.whenIdle("lr_undo_last_step", async () => {
+    return sessions.whenIdle("lr_undo_last_step", () => withHeldView(ctx, async () => {
       const last = await stillThere(ctx, ctx.lastWrite);
       ctx.lastWrite = null;
       if (last?.snapshot) {
@@ -280,7 +281,7 @@ export function undoLastStep(ctx: ToolContext, args: UndoArgs): Promise<ToolOutp
         : "Lightroom had nothing to undo; nothing changed.";
       const checked = r.undone && last ? await checkUndone(ctx, last) : {};
       return { json: { ...r, note, ...checked }, log: { ...r, ...checked } };
-    });
+    }));
   });
 }
 

@@ -71,8 +71,9 @@ end
 -- was made [handle: docs\reports\phase4\variants-plugin-smoke\smoke.txt "taken over while running"].
 -- Whether Lightroom's own call yields inside is [unverified].
 -- S6's copies took 212-1017 ms each [handle: docs\reports\phase0\S6\s6_*.json calls[*].ms], so a
--- 4-copy batch should take seconds; 60 s is a generous bound [inference: the figure].
-Catalog.LOCK_MAX_HOLD_SECONDS = 60
+-- 4-copy batch should take seconds. A command that rides out Lightroom's stalls may take 95 s to select a photo and put
+-- the selection back (DevelopSession.lua SELECT_CAP, RESTORE_CAP; issue #324), so the bound is above that [inference: the figure].
+Catalog.LOCK_MAX_HOLD_SECONDS = 120
 local holder = nil -- { name, generation, since }
 
 local function abandoned(h)
@@ -210,6 +211,7 @@ Catalog.MAX_DESCRIBED = 500
 -- queries yield, a get_selection without the lock read a new copy as the selection at 6 of 13 start
 -- times, and with it none [handle: docs\reports\phase4\sync-plugin-smoke\smoke.txt "get_selection
 -- while copies are made"].
+-- While a batch of the engine holds the user's view, it is that view's selection (issue #324).
 local function getSelection(payload)
     local max = payload.max
     if max == nil then max = 100 end
@@ -217,9 +219,11 @@ local function getSelection(payload)
         return fail("bad_request", "max must be a whole number from 1 to " .. Catalog.MAX_DESCRIBED)
     end
     local catalog = LrApplication.activeCatalog()
-    local active = catalog:getTargetPhoto()
+    local held = Catalog.heldView()
+    local active
+    if held then active = held.active else active = catalog:getTargetPhoto() end
     if not active then return fail("no_target_photo", "No photo is selected in Lightroom", true) end
-    local selected = catalog:getTargetPhotos() or {}
+    local selected = held and held.selection or catalog:getTargetPhotos() or {}
     local ordered = { active }
     for _, photo in ipairs(selected) do
         if photo.localIdentifier ~= active.localIdentifier then ordered[#ordered + 1] = photo end
@@ -245,6 +249,7 @@ end
 -- Shared with DevelopSession.lua (issue #190, #214): the selection lock, and selecting one photo alone; with
 -- Copies.lua: one virtual copy.
 Catalog.exclusive = exclusive
+Catalog.heldView = function() return nil end -- set by DevelopSession.lua, which requires this file
 Catalog.selectOnly = selectOnly
 Catalog.copyOnce = copyOnce
 

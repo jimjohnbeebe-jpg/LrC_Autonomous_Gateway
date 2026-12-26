@@ -7,6 +7,7 @@
 
 import { randomUUID } from "node:crypto";
 import { WRITE_TIMEOUT_MS } from "../sync/target.js";
+import { withHeldView } from "./held-view.js";
 import { eachInBudget, type Budget } from "./tools-files.js";
 import { CALL_BUDGET_MS } from "../library/index.js";
 import { needPlugin, run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
@@ -24,7 +25,7 @@ export async function applyDenoise(ctx: ToolContext, args: ApplyDenoiseArgs, bud
     await ctx.deps.ensureBridge();
     needPlugin(ctx, "lr_apply_denoise", DENOISE_PLUGIN, "Lightroom's AI Denoise through the Develop module");
     const snapshotName = `AVG pre-denoise ${randomUUID().slice(0, 6)}`;
-    return sessions.whenIdle("lr_apply_denoise", async () => {
+    return sessions.whenIdle("lr_apply_denoise", () => withHeldView(ctx, async () => {
       const photos: Outcome[] = [];
       // Lightroom can stop answering for 11 s or more just after a Denoise, more than the 6 s heartbeat
       // allowed outside a session [handle: issue #226, bridge.log "stall 10962 ms" after a Z8 NEF]: ride
@@ -48,6 +49,6 @@ export async function applyDenoise(ctx: ToolContext, args: ApplyDenoiseArgs, bud
         ...(left.length > 0 ? { not_yet: left, next: `Time is up for this call: call again with uuids = not_yet (${left.length} photos) and the same amount.` } : {}),
       };
       return { json, log: { amount: args.amount, snapshot_name: snapshotName, counts: json.counts, not_yet: left.length } };
-    });
+    }));
   });
 }

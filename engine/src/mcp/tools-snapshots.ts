@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import { CALL_BUDGET_MS } from "../library/index.js";
 import { WRITE_TIMEOUT_MS } from "../sync/target.js";
 import { ToolError } from "./errors.js";
+import { withHeldView } from "./held-view.js";
 import { DEVELOP_PLUGIN, leftOpenOn, leftOpenReason, settingChanges } from "./tools-develop.js";
 import { eachInBudget, type Budget } from "./tools-files.js";
 import { needPlugin, run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
@@ -80,7 +81,7 @@ export function applySnapshot(ctx: ToolContext, args: SnapshotArgs): Promise<Too
   return run(ctx, "lr_apply_snapshot", args, async () => {
     const sessions = sessionTools(ctx);
     await ready(ctx, "lr_apply_snapshot");
-    return sessions.whenIdle("lr_apply_snapshot", async () => {
+    return sessions.whenIdle("lr_apply_snapshot", () => withHeldView(ctx, async () => {
       const open = leftOpenOn(ctx, args.uuid);
       if (open) throw new ToolError("SESSION_LEFT_OPEN", `Nothing was changed: ${leftOpenReason(open.session_id)}.`, false, { session_id: open.session_id });
       const applied = await findSnapshot(ctx, args.uuid, args.snapshot_id);
@@ -90,7 +91,7 @@ export function applySnapshot(ctx: ToolContext, args: SnapshotArgs): Promise<Too
       const r = await ctx.deps.client.request("apply_snapshot", { photo_uuid: args.uuid, snapshot_id: applied.id, restore_view: true }, { timeoutMs: WRITE_TIMEOUT_MS });
       const json = { uuid: args.uuid, applied, snapshot, ...settingChanges(ctx.deps.map, before, r.read_back), undo: `lr_apply_snapshot with snapshot_id "${snapshot.id}" puts the photo back as it was.` };
       return { json, log: { applied, snapshot, changed: Object.keys(json.changed).length } };
-    });
+    }));
   });
 }
 
@@ -98,7 +99,7 @@ export function deleteSnapshot(ctx: ToolContext, args: SnapshotArgs): Promise<To
   return run(ctx, "lr_delete_snapshot", args, async () => {
     const sessions = sessionTools(ctx);
     await ready(ctx, "lr_delete_snapshot");
-    return sessions.whenIdle("lr_delete_snapshot", async () => {
+    return sessions.whenIdle("lr_delete_snapshot", () => withHeldView(ctx, async () => {
       const snap = await findSnapshot(ctx, args.uuid, args.snapshot_id);
       const session = sessionOf(ctx, args.uuid, snap);
       if (session) {
@@ -106,7 +107,7 @@ export function deleteSnapshot(ctx: ToolContext, args: SnapshotArgs): Promise<To
       }
       await ctx.deps.client.request("delete_snapshot", { photo_uuid: args.uuid, snapshot_id: snap.id }, { timeoutMs: WRITE_TIMEOUT_MS });
       return { json: { uuid: args.uuid, deleted: snap, note: "A deleted snapshot cannot be brought back by a tool." }, log: { deleted: snap } };
-    });
+    }));
   });
 }
 
@@ -114,7 +115,7 @@ export function createVirtualCopies(ctx: ToolContext, args: VirtualCopiesArgs, b
   return run(ctx, "lr_create_virtual_copies", args, async () => {
     const sessions = sessionTools(ctx);
     await ready(ctx, "lr_create_virtual_copies");
-    return sessions.whenIdle("lr_create_virtual_copies", async () => {
+    return sessions.whenIdle("lr_create_virtual_copies", () => withHeldView(ctx, async () => {
       const photos: Array<Record<string, unknown>> = [];
       const { failed, left } = await eachInBudget(args.uuids, budget, () => photos, async (uuid) => {
         const r = await ctx.deps.client.request("copy_photo", { photo_uuid: uuid, ...(args.copy_name !== undefined ? { copy_name: args.copy_name } : {}) }, { timeoutMs: WRITE_TIMEOUT_MS });
@@ -127,6 +128,6 @@ export function createVirtualCopies(ctx: ToolContext, args: VirtualCopiesArgs, b
         ...(left.length > 0 ? { not_yet: left, next: `Time is up for this call: call again with uuids = not_yet (${left.length} photos) and the same copy_name.` } : {}),
       };
       return { json, log: { copied: photos.filter((p) => p["status"] === "copied").length, failed: failed.length, not_yet: left.length } };
-    });
+    }));
   });
 }

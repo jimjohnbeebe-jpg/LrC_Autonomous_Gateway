@@ -1,8 +1,8 @@
 ---
 report: VIEW-324
 phase: "11"
-status: template
-authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, 2026-12-25. Observed (Jim): empty, the probe has not run."
+status: observed
+authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, 2026-12-25. Observed: Jim's run of 2026-12-25, read by Claude Code from the saved results. The verdict is Jim's."
 date: 2026-12-25
 ---
 
@@ -63,20 +63,27 @@ Before step 1, Claude Code puts `D:\Developer\LrC_Autonomous_Gateway` on the com
 
 ## Observed (Jim)
 
-Not run yet.
+Run of 2026-12-25, 17:19 local time, LrC 16.1, build `e38259c` (the branch of issue #326, which holds this fix) [handle: `VIEW-324\view_probe.json`]: **WORKED, put back YES.**
+
+- Jim's answer to "Does Lightroom show the Library grid of the collection, with only the brown photo selected?": **y**.
+- `selection_restored` true, and the selection read afterwards was the brown photo alone.
+- No "did not hold" line. 13 stalls of 2.3 to 14.5 s during the writes, so the fix was tried with stalls longer than the old 5 s limit.
+- The three writes took two calls: the first ran out of its time after one photo and gave the other two as `not_yet`. Each call put the view back.
+
+Two earlier starts did nothing to Lightroom: at 17:14 the open catalog was not the checks catalog, and at 17:15 Lightroom was not connected yet [handle: `%TEMP%\LrC-AVG\view-probe\run-2026-12-26T01-14-23-635Z`, `run-2026-12-26T01-15-20-494Z`].
 
 ## Numbers
 
 | Field | Before | After |
 |---|---|---|
-| Three copies, one call | about 148 s of commands (sum of the three) | |
-| Per photo | 53.1, 47.8, about 47 s [handle: issue #324] | |
-| Stalls seen | 6.7-18.2 s [handle: issue #324] | |
+| Three copies | about 148 s of commands (sum of the three) | 104.8 s, two calls with their put-backs |
+| Per photo | 53.1, 47.8, about 47 s [handle: issue #324] | 32.3, 26.2, 10.4 s, without the put-back |
+| Stalls seen | 6.7-18.2 s [handle: issue #324] | 2.3-14.5 s |
 
 ## Verdict
 
-Jim's.
+Jim's. By the proposed go rule: **go**. One run on one photo set; the times before and after come from different photos, so they are no measure of speed.
 
 ## Consequences / open questions
 
-- The order of the put-back and `selection_restored` in Lightroom are [unverified] until this probe has run.
+- The put-back and `selection_restored` held in this run. That the new order of the put-back is better than the old one was not compared: still [unverified].

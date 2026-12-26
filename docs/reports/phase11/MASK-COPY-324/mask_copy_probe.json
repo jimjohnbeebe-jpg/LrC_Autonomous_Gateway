@@ -1,0 +1,143 @@
+{
+  "check": "mask-copy-probe",
+  "build": "bfda085cae1a431c373f897079b2d509926377ed",
+  "started": "2026-12-26T02-26-50-913Z",
+  "engine_version": "1.10.0",
+  "plugin_version": "1.10.0",
+  "lrc_version": "16.1",
+  "measured": [
+    {
+      "kind": "sky",
+      "mask_shows": {
+        "mean": 16.126,
+        "p999": 87,
+        "max": 97
+      },
+      "noise": {
+        "mean": 0,
+        "p999": 0,
+        "max": 0
+      },
+      "valid": [],
+      "compared": [
+        {
+          "what": "a copy as made",
+          "same": true,
+          "diff": {
+            "mean": 0,
+            "p999": 0,
+            "max": 0
+          },
+          "mask_fields_that_differ": []
+        },
+        {
+          "what": "copy and photo, brighter",
+          "same": true,
+          "diff": {
+            "mean": 0,
+            "p999": 0,
+            "max": 0
+          },
+          "mask_fields_that_differ": []
+        },
+        {
+          "what": "copy and photo, darker, more contrast",
+          "same": true,
+          "diff": {
+            "mean": 0,
+            "p999": 0,
+            "max": 0
+          },
+          "mask_fields_that_differ": []
+        },
+        {
+          "what": "the last copy, rendered again at the end",
+          "same": true,
+          "diff": {
+            "mean": 0,
+            "p999": 0,
+            "max": 0
+          },
+          "mask_fields_that_differ": []
+        }
+      ]
+    },
+    {
+      "kind": "subject",
+      "mask_shows": {
+        "mean": 31.144,
+        "p999": 91,
+        "max": 106
+      },
+      "noise": {
+        "mean": 0,
+        "p999": 0,
+        "max": 0
+      },
+      "valid": [],
+      "compared": [
+        {
+          "what": "a copy as made",
+          "same": true,
+          "diff": {
+            "mean": 0,
+            "p999": 0,
+            "max": 0
+          },
+          "mask_fields_that_differ": []
+        },
+        {
+          "what": "copy and photo, brighter",
+          "same": true,
+          "diff": {
+            "mean": 0,
+            "p999": 0,
+            "max": 0
+          },
+          "mask_fields_that_differ": []
+        },
+        {
+          "what": "copy and photo, darker, more contrast",
+          "same": true,
+          "diff": {
+            "mean": 0,
+            "p999": 0,
+            "max": 0
+          },
+          "mask_fields_that_differ": []
+        },
+        {
+          "what": "the last copy, rendered again at the end",
+          "same": true,
+          "diff": {
+            "mean": 0,
+            "p999": 0,
+            "max": 0
+          },
+          "mask_fields_that_differ": []
+        }
+      ]
+    }
+  ],
+  "put_back": {
+    "ok": false,
+    "answer": {
+      "status": "failed",
+      "reason": "Lightroom did not remove every photo within 10 s (it may be asking to confirm); the Library grid stays on these photos so that a confirm removes only them; check the catalog before trying again",
+      "source": "folders",
+      "removed": [],
+      "not_removed": [
+        "D745DFAF-FBB7-4C39-84E4-4C883DF35825",
+        "2CBCCB5C-BD90-41DC-B899-98652A2BA941",
+        "BAFB22F4-9AC3-4F5F-A3F7-54416B78D580",
+        "968D0B5A-A260-4651-A237-2173110D6758",
+        "C849430D-7AEA-4F88-8577-4358CF8CAD49",
+        "A4197D2E-1BE7-4971-AA9D-CD7161A55F49"
+      ],
+      "missing": [],
+      "note": "Removed from the catalog only: the files stay on disk, and lr_import_photos imports them again, but what only the catalog held (Develop settings, keywords, collections and other metadata not saved to the files) does not come back."
+    }
+  },
+  "answer": "SAME",
+  "headline": "FAILED"
+}

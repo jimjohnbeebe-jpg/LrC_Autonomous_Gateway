@@ -60,7 +60,7 @@ export const DEVELOP_BATCH_DEFS: ToolDef[] = [
       "lr_set_develop_settings or a session. If `left_behind` is in the result, tell the user first: it names each copy that could not be removed and what to do. " +
       "Each variant's `status`: compared (`cell`, `changed`, `metrics`; with a reference `reference_gap`, its value against the reference's, a report and no target), not_taken " +
       "(Lightroom did not take a setting), failed (`reason`) or not_compared (cancelled, or time was up). All settings are checked before the first copy. " +
-      "Lightroom selects photos and shows the Library grid meanwhile, then its view is put back (`selection_restored`). Refused for a photo with an AI mask, below Lightroom " +
+      "Lightroom selects photos and shows the Library grid meanwhile, then its view is put back (`selection_restored`). Refused for a photo with an AI mask that has no result yet, below Lightroom " +
       "Classic 14.3, while a session is open, and on a photo a stopped session left open. A call still busy at 50 seconds returns `pending` with `next`.",
     schema: compareArgs,
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },

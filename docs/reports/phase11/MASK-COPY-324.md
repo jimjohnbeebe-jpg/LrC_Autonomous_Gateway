@@ -2,7 +2,7 @@
 report: MASK-COPY-324
 phase: "11"
 status: observed
-authored_by: "Claude Code (Opus 5.6): purpose, harness, steps, 2026-12-25. Observed: Jim's run of 2026-12-25, read by Claude Code from the saved results. The verdict is Jim's."
+authored_by: "Claude Code (Opus 5.6): purpose, harness, steps, 2026-12-25. Observed: Jim's runs of 2026-12-25 and 2026-12-26, read by Claude Code from the saved results. The verdict is Jim's."
 date: 2026-12-25
 ---
 
@@ -60,6 +60,17 @@ One go covers this report and the two clicks missing from [SOURCE-326.md](SOURCE
 - If Lightroom asks whether to remove the photos: click Remove.
 - If it says "put back: NO": say so to Claude Code.
 
+### The second run: `lr_compare_edits` itself
+
+Since the first run, `lr_compare_edits` takes a photo whose AI masks are finished, and the probe calls it on each photo after its own comparisons. Expected: both versions compared, both copies removed, `selection_restored` true, the photo unchanged. The steps are those above without the first probe:
+
+```powershell
+Set-Location D:\Developer\LrC_Autonomous_Gateway
+npm run mask-copy:probe -- --build <commit>
+```
+
+It also removes the six photos the first run left. Observed: WORKED, see "The second run" below.
+
 ## Observed (Jim)
 
 Run of 2026-12-25, 18:26 local time, LrC 16.1, build `bfda085` [handle: `MASK-COPY-324\mask_copy_probe.json`]. **Answer: SAME.** The headline says FAILED only because the photos were not removed (below).
@@ -70,6 +81,14 @@ Run of 2026-12-25, 18:26 local time, LrC 16.1, build `bfda085` [handle: `MASK-CO
 - Not one cached render shown twice: each copy was rendered with its new settings before the photo itself had them, and the versions differ from each other [handle: `mask-copy-probe.ts` `measure`; Claude Code looked at the saved renders, the masks show on the copies].
 - **Put back: NO.** `lr_remove_photos` answered "Lightroom did not remove every photo within 10 s (it may be asking to confirm)", after stalls of 5.4 and 7.0 s [handle: `bridge.log`, 18:27:39-18:28:02]. The two photos and their four copies were still in the checks catalog at 18:28:59 [handle: `LrC-AVG-Checks-16.lrcat`, a copy read with node:sqlite, 6 rows in `Adobe_images`]. Why is [unverified].
 
+### The second run
+
+Run of 2026-12-26, 09:47 local time, LrC 16.1, build `b587366` [handle: `MASK-COPY-324\mask_copy_probe-run2.json`]. **WORKED. Answer: SAME again**, with the same numbers. **Put back: YES.**
+
+- `lr_compare_edits` on the photo with a Sky mask and on the one with a Subject mask: both versions compared, both copies removed, `selection_restored` true, the photo's settings unchanged.
+- The second version asked for what the photo already had (`changed` is empty), because the probe's own comparisons had left the photo at those settings. So one version for each photo tested a real change.
+- The final removal took all twelve photos: this run's and the six of the first run. It took 13 s, stalls of up to 3.6 s included [handle: `bridge.log`, 09:51:57-09:52:11]. That is near enough to the plugin's 10 s after the last stall that a slow Lightroom may be all that went wrong in the first run [inference].
+
 ## Numbers
 
 | Photo | Mask shows (mean) | Noise (mean) | Largest difference of a copy (mean; 99.9% within) |
@@ -79,7 +98,7 @@ Run of 2026-12-25, 18:26 local time, LrC 16.1, build `bfda085` [handle: `MASK-CO
 
 ## Verdict
 
-Jim's. By the proposed go rule: **SAME**, so the refusal can go, in a PR of its own.
+Jim's. By the proposed go rule: **SAME**, twice, and `lr_compare_edits` works on these photos, so the refusal can go (PR #341).
 
 ## Consequences / open questions
 

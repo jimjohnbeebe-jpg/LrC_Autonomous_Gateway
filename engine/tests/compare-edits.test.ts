@@ -41,6 +41,8 @@ beforeEach(() => {
   });
 });
 
+/** A subject mask as stored; `digest` "": Lightroom has not computed it. */
+const aiMask = (digest: string) => [{ CorrectionID: "C", CorrectionMasks: [{ What: "Mask/Image", MaskSubType: 1, ...(digest ? { MaskDigest: digest } : {}) }] }];
 const two = [{ label: "bright", settings: { Exposure2012: 1 } }, { label: "dark", settings: { Exposure2012: -1 } }];
 const compare = (args: Partial<CompareArgs> = {}, timing: Partial<CompareTiming> = {}): Promise<ToolOutput> =>
   tools.call((ctx, a: CompareArgs) => compareEdits(ctx, a, { ...TIMING, ...timing }), { uuid: lr.uuid, variants: two, ...args });
@@ -92,7 +94,7 @@ describe("lr_compare_edits", () => {
     onlyTheUsers();
   });
 
-  it("refuses before the first copy: a bad variant, an AI mask, an old Lightroom, a session, a bad reference, a failed first render", async () => {
+  it("refuses before the first copy: a bad variant, an unfinished AI mask, an old Lightroom, a session, a bad reference, a failed first render", async () => {
     const code = async (args: Partial<CompareArgs> = {}) => (await fails(compare(args))).code;
     expect(await fails(compare({ variants: [two[0]!, { label: "odd", settings: { NotAKey: 1 } }] }))).toMatchObject({ code: "UNKNOWN_PARAMETER", message: expect.stringMatching(/^Variant "odd"/) });
     expect(await code({ variants: [{ label: "x", settings: { Exposure2012: 9 } }] })).toBe("OUT_OF_RANGE");
@@ -110,9 +112,9 @@ describe("lr_compare_edits", () => {
     expect(await code()).toBe("EXPORT_FAILED");
     lr.exportError = null;
     const { MaskGroupBasedCorrections: had } = lr.settings;
-    lr.settings["MaskGroupBasedCorrections"] = [{ CorrectionID: "C", CorrectionMasks: [{ What: "Mask/Image", MaskSubType: 1 }] }];
-    expect(await code()).toBe("AI_MASKS_NOT_SUPPORTED");
-    expect((await fails(compare({}))).message).toMatch(/lr_begin_session.*"revert".*Do not make virtual copies/); // names the supported way (#324)
+    lr.settings["MaskGroupBasedCorrections"] = aiMask("");
+    expect(await code()).toBe("AI_MASK_UNFINISHED");
+    expect((await fails(compare({}))).message).toMatch(/lr_update_ai_settings.*lr_begin_session.*"revert".*Do not make virtual copies/); // names the supported way (#324)
     if (had === undefined) delete lr.settings["MaskGroupBasedCorrections"];
     else lr.settings["MaskGroupBasedCorrections"] = had;
     await tools.beginSession({ intent_id: "test_plain", return_image: "none" });
@@ -221,6 +223,29 @@ describe("lr_compare_edits: a variant that fails after its copy", () => {
     });
     expect(rows(await compare({ variants: [two[0]!] }))[0]).toMatchObject({ status: "failed", code: "COPY_DIFFERS", reason: expect.stringContaining("contrast") });
     expect(sent("apply_settings")).toEqual([]);
+    onlyTheUsers();
+  });
+
+  it("compares a photo with a finished AI mask, and not a copy whose mask Lightroom changed, before or during its render (#324)", async () => {
+    lr.settings["MaskGroupBasedCorrections"] = aiMask("D1");
+    original = JSON.stringify(lr.settings);
+    expect(rows(await compare()).map((r) => r["status"])).toEqual(["compared", "compared"]);
+    onlyTheUsers();
+    const newest = () => [...lr.copies.values()].at(-1)!.settings;
+    const changed = { status: "failed", code: "COPY_DIFFERS", reason: expect.stringMatching(/masks are not the photo's.*lr_begin_session/) };
+    wrap("copy_photo", async (real, n, p, id) => {
+      const r = await real(p, id);
+      if (n === 0) newest()["MaskGroupBasedCorrections"] = aiMask("D2");
+      return r;
+    });
+    expect(rows(await compare())).toMatchObject([changed, { status: "compared", cell: 2 }]);
+    onlyTheUsers();
+    wrap("export_preview", async (real, n, p, id) => {
+      const r = await real(p, id);
+      if (n === 1) newest()["MaskGroupBasedCorrections"] = aiMask("D2");
+      return r;
+    });
+    expect(rows(await compare())).toMatchObject([changed, { status: "compared", cell: 2 }]);
     onlyTheUsers();
   });
 

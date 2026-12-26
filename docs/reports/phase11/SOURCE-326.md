@@ -78,20 +78,22 @@ Run of 2026-12-25, 17:23 local time, LrC 16.1, build `e38259c` [handle: `SOURCE-
 - **Why two got no answer: a fault of the probe.** Lightroom stalled 4.4 to 5.6 s, twice in a row, after those clicks, and the probe's connection gave up after about 6 s of silence [handle: `bridge.log`, 17:27:41-17:27:46 and 17:28:23-17:28:27]. The other checks allow 60 s (`SESSION_SILENCE_MS`); this one did not. Fixed.
 - **Put back.** The connection dropped the same way while the photo was being removed. Lightroom did remove it: "removed in folders, 1 removed, 0 not, 0 missing" [handle: `bridge.log`, 17:29:10.789], and the collections were deleted (`put_back` in the results).
 
+**The two missing clicks**, run of 2026-12-25, 18:25 local time, build `bfda085`, `--missed` [handle: `SOURCE-326\source_probe-missed.json`]: **WORKED, 2 of 2, put back YES.** Both marked gave `smart_collection` and `collection`; All Photographs gave `all_photographs`.
+
 Two earlier starts did nothing to Lightroom: the open catalog was not the checks catalog (17:14), and Lightroom was not connected yet (17:15).
 
 ## Numbers
 
 | Field | Value |
 |---|---|
-| Steps YES | 7 of 9; 0 wrong, 2 without an answer |
+| Steps YES | 9 of 9 over two runs; 0 wrong |
 
 ## Verdict
 
-Jim's. The go rule foresaw wrong kinds, not missing answers. Proposed [inference]: **conditional**. Collections, smart collections and folders, which the rule turns on, are right; the two missing clicks can be done with `npm run source:probe -- --build <commit> --missed` in the next Lightroom batch.
+Jim's. By the proposed go rule: **go**, all nine YES (seven in the first run, two in the second).
 
 ## Consequences / open questions
 
-- Several sources at once, All Photographs and published collections stay [unverified] in the plugin's comments.
+- Published collections stay [unverified] in the plugin's comments: the probe cannot make one.
 - The product's own read tools have the same 6 s limit outside a session, so a read right after such a stall can answer `BRIDGE_DISCONNECTED`; issue #325 is about the same limit. Not part of this change.
 - An open edit session in Converge mode still stops when the user selects another photo, as before (issue #326, "Related"); not part of this change.

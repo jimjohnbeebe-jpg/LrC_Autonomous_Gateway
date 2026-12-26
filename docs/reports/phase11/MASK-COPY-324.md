@@ -1,8 +1,8 @@
 ---
 report: MASK-COPY-324
 phase: "11"
-status: template
-authored_by: "Claude Code (Opus 5.6): purpose, harness, steps, 2026-12-25. Observed (Jim): empty, the probe has not run."
+status: observed
+authored_by: "Claude Code (Opus 5.6): purpose, harness, steps, 2026-12-25. Observed: Jim's run of 2026-12-25, read by Claude Code from the saved results. The verdict is Jim's."
 date: 2026-12-25
 ---
 
@@ -62,19 +62,26 @@ One go covers this report and the two clicks missing from [SOURCE-326.md](SOURCE
 
 ## Observed (Jim)
 
-Not run yet.
+Run of 2026-12-25, 18:26 local time, LrC 16.1, build `bfda085` [handle: `MASK-COPY-324\mask_copy_probe.json`]. **Answer: SAME.** The headline says FAILED only because the photos were not removed (below).
+
+- Lightroom found a sky on the hills and a subject on the rocks.
+- All eight comparisons, four for each photo, had no difference at all: every pixel of the copy's render equals the photo's.
+- No field of the mask's stored data differed on a copy, before or after a write. Its digests are among those fields, so Lightroom did not compute the mask again [inference].
+- Not one cached render shown twice: each copy was rendered with its new settings before the photo itself had them, and the versions differ from each other [handle: `mask-copy-probe.ts` `measure`; Claude Code looked at the saved renders, the masks show on the copies].
+- **Put back: NO.** `lr_remove_photos` answered "Lightroom did not remove every photo within 10 s (it may be asking to confirm)", after stalls of 5.4 and 7.0 s [handle: `bridge.log`, 18:27:39-18:28:02]. The two photos and their four copies were still in the checks catalog at 18:28:59 [handle: `LrC-AVG-Checks-16.lrcat`, a copy read with node:sqlite, 6 rows in `Adobe_images`]. Why is [unverified].
 
 ## Numbers
 
 | Photo | Mask shows (mean) | Noise (mean) | Largest difference of a copy (mean; 99.9% within) |
 |---|---|---|---|
-| Sky | | | |
-| Subject | | | |
+| Sky | 16.1 | 0 | 0; 0 |
+| Subject | 31.1 | 0 | 0; 0 |
 
 ## Verdict
 
-Jim's.
+Jim's. By the proposed go rule: **SAME**, so the refusal can go, in a PR of its own.
 
 ## Consequences / open questions
 
-- None until the probe has run.
+- Option B of fix 7, comparing on the original, is not needed for these masks.
+- Not measured: the kinds under "Not covered". A mask that is out of date before the copy is made is the likeliest to differ [inference]: `lr_compare_edits` can keep refusing a mask with no result, and it already checks that a copy starts with the photo's settings.

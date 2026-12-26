@@ -1,0 +1,119 @@
+{
+  "check": "source-probe",
+  "build": "bfda085cae1a431c373f897079b2d509926377ed",
+  "started": "2026-12-26T02-25-48-205Z",
+  "engine_version": "1.10.0",
+  "plugin_version": "1.10.0",
+  "lrc_version": "16.1",
+  "put_back": {
+    "ok": true,
+    "answer": {
+      "gone": {
+        "deleted": true,
+        "before": {
+          "set": "AVG source probe 12-26T02-25-48",
+          "sets": [
+            "AVG source probe 12-26T02-25-48"
+          ],
+          "collections": [
+            {
+              "id": 15790,
+              "name": "Plain",
+              "set": "AVG source probe 12-26T02-25-48",
+              "smart": false,
+              "photo_count": 1,
+              "member_uuids": [
+                "CC29B958-CC05-44FC-BBAA-2575D52B7B5D"
+              ],
+              "members_truncated": false
+            },
+            {
+              "id": 15792,
+              "name": "Smart",
+              "set": "AVG source probe 12-26T02-25-48",
+              "smart": true,
+              "photo_count": 0,
+              "rules": {
+                "rating": 5
+              },
+              "search_description": {
+                "1": {
+                  "operation": "==",
+                  "criteria": "rating",
+                  "value": 5
+                },
+                "combine": "intersect"
+              }
+            }
+          ]
+        },
+        "photos_note": "The photos stay in the catalog.",
+        "undo": "To make the collections again, for each entry of `before.collections`: lr_create_collection with the same name and set, then lr_add_to_collection with its `member_uuids`, at most 500 a call; a smart one: lr_create_smart_collection with the same name and set and the filters in its `rules` (one with only a `search_description` has rules the tools cannot make: remake it in Lightroom). A missing set is created with the first collection in it."
+      },
+      "found": 1,
+      "removed": {
+        "selection_restored": true,
+        "status": "removed",
+        "source": "folders",
+        "removed": [
+          "CC29B958-CC05-44FC-BBAA-2575D52B7B5D"
+        ],
+        "not_removed": [],
+        "missing": [],
+        "note": "Removed from the catalog only: the files stay on disk, and lr_import_photos imports them again, but what only the catalog held (Develop settings, keywords, collections and other metadata not saved to the files) does not come back."
+      }
+    }
+  },
+  "steps": [
+    {
+      "step": "click the smart collection \"Smart\", then hold Ctrl and click \"Plain\" in the same set, so that both are marked: expected collection and smart_collection",
+      "ok": true,
+      "ms": 6678,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "active_sources": [
+            {
+              "kind": "smart_collection",
+              "id": 15792,
+              "name": "Smart",
+              "smart": true,
+              "set": "AVG source probe 12-26T02-25-48"
+            },
+            {
+              "kind": "collection",
+              "id": 15790,
+              "name": "Plain",
+              "smart": false,
+              "set": "AVG source probe 12-26T02-25-48"
+            }
+          ],
+          "note": "What is open in Lightroom is not one collection: when the user means \"the current collection\", tell them what is open and ask.",
+          "selected_count": 1
+        }
+      }
+    },
+    {
+      "step": "click All Photographs in the Catalog panel: expected all_photographs",
+      "ok": true,
+      "ms": 3,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "active_sources": [
+            {
+              "kind": "all_photographs"
+            }
+          ],
+          "note": "What is open in Lightroom is not one collection: when the user means \"the current collection\", tell them what is open and ask.",
+          "selected_count": 1
+        }
+      }
+    }
+  ],
+  "lines": [
+    "YES click the smart collection \"Smart\", then hold Ctrl and click \"Plain\" in the same set, so that both are marked: expected collection and smart_collection",
+    "YES click All Photographs in the Catalog panel: expected all_photographs"
+  ],
+  "headline": "WORKED"
+}

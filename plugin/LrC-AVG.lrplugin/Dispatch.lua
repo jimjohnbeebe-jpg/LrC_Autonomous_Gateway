@@ -44,6 +44,7 @@ local Remove = require 'Remove'
 local Rotate = require 'Rotate'
 local SmartPreviews = require 'SmartPreviews'
 local Snapshots = require 'Snapshots'
+local Sources = require 'Sources'
 local Spots = require 'Spots'
 local Transfer = require 'Transfer'
 local Upright = require 'Upright'
@@ -66,6 +67,7 @@ function Dispatch.handlers(hello)
         create_virtual_copies = Catalog.createVirtualCopies,
         select_photo = DevelopSession.selectPhoto,
         get_selection = Catalog.getSelection,
+        get_active_sources = Sources.active,
         hold_view = DevelopSession.holdView,
         release_view = DevelopSession.releaseView,
         search_photos = Library.searchPhotos,

@@ -47,7 +47,9 @@ export const CONTEXT_DEFS: ToolDef[] = [
       "Kelvin on raw, a relative -100..100 on rendered. Rendered photos have their own profiles (Color, Monochrome). Also says whether a session is open on it, and which Lightroom " +
       "version runs (`lightroom`; tell the user its `notices`, empty when the version is supported and tested). `left_open` lists sessions an engine " +
       "that stopped (the AI client closed or restarted it) left open, with `left_open_note`: ask the user, for each, to revert, accept or " +
-      "abandon it, and end it with lr_end_session. Changes nothing.",
+      "abandon it, and end it with lr_end_session. " +
+      "`active_sources` is what is open in Lightroom (as in lr_get_catalog_info) and `selected_count` how many photos are selected. `active_photo_note`: the active photo is not one " +
+      "the last calls were about; ask the user before you change it. Changes nothing.",
     schema: noArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (tools) => tools.getActivePhotoContext(),

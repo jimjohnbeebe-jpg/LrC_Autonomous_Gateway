@@ -17,7 +17,7 @@ import type { KnownLogFolders, PageSettings } from "../settings/index.js";
 import { callLogFields } from "./call-context.js";
 import { collectionPhotos } from "./collection-find.js";
 import { ToolError, toToolError } from "./errors.js";
-import { observeCommand, recordWrites } from "./write-record.js";
+import { observeCommand, photosOf, recordWrites } from "./write-record.js";
 
 /**
  * Preview long edge and JPEG quality outside a session: PRD section 6.2 defaults and range. A session
@@ -119,6 +119,8 @@ export type ToolContext = {
   deck: Deck | null;
   /** This engine's last lr_set_develop_settings write, for lr_undo_last_step (tools-develop.ts); `run` drops it on any other call but KEEPS_LAST_WRITE. */
   lastWrite: LastWrite | null;
+  /** The photos the last call that named any was about (active-source.ts movedPhoto). */
+  lastPhotos: readonly string[];
 };
 
 /** `after`: the write's read-back, so the undo can tell a later edit made in Lightroom (Greptile, PR #253). */
@@ -136,7 +138,7 @@ export const ms = (since: number): number => Math.round((performance.now() - sin
 export function createContext(deps: ToolsDeps): ToolContext {
   const historyPrefix = deps.historyPrefix ?? `AVG ${randomUUID().slice(0, 4)}`;
   if (!historyPrefix.startsWith("AVG ")) throw new Error(`history prefix must start with "AVG ": ${historyPrefix}`);
-  const ctx: ToolContext = { deps, historyPrefix, now: deps.now ?? (() => new Date()), sessions: null, writes: 0, last: null, hud: null, deck: null, lastWrite: null };
+  const ctx: ToolContext = { deps, historyPrefix, now: deps.now ?? (() => new Date()), sessions: null, writes: 0, last: null, hud: null, deck: null, lastWrite: null, lastPhotos: [] };
   if (deps.journal) deps.client.observe = observeCommand;
   const settings = deps.settings;
   const withSessions = deps.intents !== undefined && deps.sessionLogDir !== undefined;
@@ -326,6 +328,8 @@ export async function run(
   try {
     const out = await recordWrites(ctx.deps.journal, tool, args, ctx.now, fn);
     ctx.deps.log?.append({ ts, tool, ok: true, duration_ms: ms(started), args, ...callLogFields(), ...out.log });
+    const photos = [...photosOf(args), ...photosOf(out.json), ...photosOf({ items: out.json["photos"] }), ...(ctx.sessions?.current()?.photos.map((p) => p.uuid) ?? [])];
+    if (photos.length > 0) ctx.lastPhotos = photos;
     return out;
   } catch (err) {
     const error = toToolError(err, ctx.deps.client.hello());

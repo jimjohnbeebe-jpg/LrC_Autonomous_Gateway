@@ -86,7 +86,7 @@ const searchArgs = z
       .describe(`1-${MAX_FILE_NAMES} exact file names with their extension ("_OZ80093.NEF"), case aside; the answer adds \`by_name\`. Not with filename or offset`),
     ignore_extension: z.boolean().optional().describe('with file_names: a photo file extension (.jpg, .nef, ...) does not count, so "IMG_1234.jpg" finds IMG_1234.NEF (default false)'),
     include_virtual_copies: z.boolean().optional().describe("with file_names: virtual copies count in by_name too (default false)"),
-    collection_id: z.number().int().min(0).optional().describe("only photos in this collection (its id from lr_list_collections)"),
+    collection_id: z.number().int().min(0).optional().describe("only photos in this collection (its id from lr_list_collections, or from `active_sources` of lr_get_catalog_info for the one open now)"),
     collection: collectionName.optional().describe(`only photos in the collection of this name or path (${COLLECTION_NAMES}); not with collection_id`),
     folder: z.string().trim().min(1).optional().describe("only photos in the catalog folder at this full path, as a listing's `path` shows its folder (D:\\Photos\\2026\\2026-09-07)"),
     include_subfolders: z.boolean().optional().describe("with folder: the photos of its subfolders too (default false)"),
@@ -168,7 +168,7 @@ export const CATALOG_DEFS: ToolDef[] = [
     title: "The photos selected in Lightroom",
     description:
       "List the photos selected in Lightroom, the active one first. `count` is how many are selected, `photos` at most `limit` of them. " +
-      `${LISTED} Refused with NO_ACTIVE_PHOTO when none is selected. Changes nothing.`,
+      `${LISTED} \`active_sources\` is what is open in Lightroom and \`active_photo_note\` says when the active photo is not one the last calls were about, both as in lr_get_active_photo_context. Refused with NO_ACTIVE_PHOTO when none is selected (lr_get_catalog_info still says what is open). Changes nothing.`,
     schema: selectedArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (tools, args) => tools.getSelectedPhotos(args as z.infer<typeof selectedArgs>),
@@ -180,7 +180,7 @@ export const CATALOG_DEFS: ToolDef[] = [
       "List the catalog's collections, those inside collection sets too: id (what lr_search_photos' collection_id takes), name, set (the " +
       "collection sets it is in, \"Set / Subset\", null at the top level), smart (a smart collection) and photo_count. Paged like " +
       "lr_search_photos. With collection_id or collection, that one only, and for a smart one its `rules` as lr_search_photos filters and " +
-      "`editable` true, or, when the filters cannot express them, `editable` false and Lightroom's own `search_description`. Changes nothing.",
+      "`editable` true, or, when the filters cannot express them, `editable` false and Lightroom's own `search_description`. Which collection is open now: `active_sources` of lr_get_catalog_info. Changes nothing.",
     schema: collectionArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (tools, args) => tools.listCollections(args as z.infer<typeof collectionArgs>),

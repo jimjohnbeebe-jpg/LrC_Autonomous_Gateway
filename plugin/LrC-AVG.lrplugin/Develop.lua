@@ -190,6 +190,7 @@ function Develop.getContext(payload)
     ctx.availability_error = availabilityError
     ctx.sdk_available = signals.sdk_available
     ctx.file_exists = signals.file_exists
+    Log.info(string.format("get_context: photo %s (%s)", tostring(uuid), tostring(ctx.filename))) -- issue #324: which photo it was
     return ctx
 end
 

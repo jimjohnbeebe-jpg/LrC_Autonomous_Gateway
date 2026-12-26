@@ -212,6 +212,7 @@ Catalog.MAX_DESCRIBED = 500
 -- times, and with it none [handle: docs\reports\phase4\sync-plugin-smoke\smoke.txt "get_selection
 -- while copies are made"].
 -- While a batch of the engine holds the user's view, it is that view's selection (issue #324).
+local logged -- the last selection logged; the Deck asks every 2 s
 local function getSelection(payload)
     local max = payload.max
     if max == nil then max = 100 end
@@ -231,7 +232,13 @@ local function getSelection(payload)
     local page = {}
     for i = 1, math.min(max, #ordered) do page[i] = ordered[i] end
     -- In batches, outside any gate, yielding between batches (Photos.describePage, issue #212).
-    return { count = #ordered, photos = Photos.describePage(catalog, page, { where = true }) }
+    local photos = Photos.describePage(catalog, page, { where = true })
+    local line = string.format("get_selection: %d selected, active photo %s", #ordered, tostring(photos[1] and photos[1].uuid))
+    if line ~= logged then
+        logged = line
+        Log.info(line)
+    end
+    return { count = #ordered, photos = photos }
 end
 
 function Catalog.createVirtualCopies(payload)

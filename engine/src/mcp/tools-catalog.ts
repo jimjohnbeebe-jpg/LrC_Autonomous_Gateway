@@ -33,6 +33,7 @@ import {
 } from "../library/index.js";
 import { WRITE_TIMEOUT_MS } from "../sync/target.js";
 
+import { movedPhoto, sourceFields } from "./active-source.js";
 import { findCollection } from "./collection-find.js";
 import { oneCollection } from "./tools-collection-edit.js";
 import { ToolError, toToolError } from "./errors.js";
@@ -120,7 +121,10 @@ export async function getSelectedPhotos(ctx: ToolContext, args: { limit?: number
     const w = where(ctx);
     const photos = res.photos.map((p) => listing(p, w.where));
     const notice = w.notice !== undefined ? { notice: w.notice } : {};
-    return { json: { count: res.count, returned: photos.length, has_more: photos.length < res.count, photos, ...notice }, log: { count: res.count } };
+    const { selected_count: _count, ...source } = await sourceFields(ctx); // `count` says it
+    const active = res.photos[0];
+    const moved = movedPhoto(ctx, active?.uuid, active?.filename);
+    return { json: { count: res.count, returned: photos.length, has_more: photos.length < res.count, ...moved, ...source, photos, ...notice }, log: { count: res.count, active: active?.uuid } };
   });
 }
 

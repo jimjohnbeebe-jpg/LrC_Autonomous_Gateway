@@ -159,6 +159,13 @@ export const CATALOG_RESULTS = {
     detail: z.string().optional(),
     write_error: z.string().optional(),
   }),
+  // Issue #326 (Sources.lua). `kind` is the plugin's list; a string, so that a newer plugin's kind is no error.
+  get_active_sources: z.object({
+    selected_count: z.number(),
+    sources: z.array(
+      z.object({ kind: z.string(), id: z.number().optional(), name: z.string().optional(), set_path: z.string().optional(), smart: z.boolean().optional(), path: z.string().optional(), error: z.string().optional() }),
+    ),
+  }),
   get_catalog_info: z.object({
     path: z.string().min(1),
     platform: z.string(),

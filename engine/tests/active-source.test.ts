@@ -1,0 +1,63 @@
+// GitHub issues #326 and #324: active_sources, selected_count and active_photo_note, against the simulated Lightroom;
+// the plugin's side is plugin\spec\Sources_spec.lua.
+
+import { describe, expect, it } from "vitest";
+import { getCatalogInfo } from "../src/mcp/tools-photos.js";
+import { addCopy, lr, plugin, sent, tools, useSyncHarness } from "./helpers/sync-harness.js";
+
+useSyncHarness();
+
+const ok = (payload: unknown) => ({ ok: true as const, payload });
+const opened = (sources: unknown[], selected_count = 1): void => void plugin.handlers.set("get_active_sources", () => ok({ sources, selected_count }));
+const trip = { kind: "collection", id: 7, name: "Trip", set_path: "2026 / May", smart: false };
+const info = (): void => void plugin.handlers.set("get_catalog_info", () => ok({ path: "D:\\Cat\\Main.lrcat", platform: "windows", features: [] }));
+
+describe("active_sources", () => {
+  it("names the open collection with no photo selected, and the next one after a change", async () => {
+    info();
+    lr.selected = "";
+    opened([trip], 0);
+    const first = (await tools.call(getCatalogInfo, {})).json;
+    expect(first).toMatchObject({ active_sources: [{ kind: "collection", id: 7, name: "Trip", set: "2026 / May" }], selected_count: 0 });
+    expect(first["active_sources_note"]).toBeUndefined();
+    opened([{ kind: "smart_collection", id: 8, name: "Best", smart: true }], 0);
+    expect((await tools.call(getCatalogInfo, {})).json["active_sources"]).toEqual([{ kind: "smart_collection", id: 8, name: "Best", smart: true, set: null }]);
+    expect(sent("get_active_sources")).toHaveLength(2);
+  });
+
+  it.each([[[trip, { ...trip, id: 9 }]], [[{ kind: "folder", name: "F", path: "D:\\F" }]], [[{ kind: "collection_set", id: 5, name: "2026" }]], [[]]])("says when it is not one collection: %j", async (sources) => {
+    info();
+    opened(sources);
+    expect((await tools.call(getCatalogInfo, {})).json["active_sources_note"]).toMatch(/not one collection/);
+  });
+
+  it("is in the photo context and the selection too", async () => {
+    opened([trip], 3);
+    expect((await tools.getActivePhotoContext()).json).toMatchObject({ active_sources: [{ id: 7 }], selected_count: 3 });
+    expect((await tools.getSelectedPhotos({})).json).toMatchObject({ active_sources: [{ id: 7 }], count: expect.any(Number) });
+  });
+
+  it("says that an older plugin does not know, and keeps the rest of the answer", async () => {
+    plugin.handlers.set("get_active_sources", () => ({ ok: false, error: { code: "unknown_command", message: "x", recoverable: false } }));
+    expect((await tools.getActivePhotoContext()).json).toMatchObject({ uuid: lr.selected, active_sources: null, active_sources_note: expect.stringContaining("update the plugin") });
+    plugin.handlers.set("get_active_sources", () => ({ ok: false, error: { code: "busy", message: "waited 60 s", recoverable: true } }));
+    expect((await tools.getActivePhotoContext()).json["active_sources_note"]).toMatch(/waited 60 s/);
+  });
+});
+
+describe("active_photo_note", () => {
+  it("flags a photo no earlier call was about, once, and not the photo worked on", async () => {
+    opened([trip]);
+    const master = lr.selected;
+    const copy = addCopy(1);
+    expect((await tools.getActivePhotoContext()).json["active_photo_note"]).toBeUndefined(); // nothing earlier
+    lr.selected = copy;
+    expect((await tools.getSelectedPhotos({})).json["active_photo_note"]).toMatch(/ask the user/);
+    expect((await tools.getActivePhotoContext()).json["active_photo_note"]).toBeUndefined(); // reported by now
+    plugin.handlers.set("search_photos", () => ok({ count: 1, photos: [{ uuid: master, local_id: 1, filename: "a.NEF", rating: 0 }] }));
+    await tools.searchPhotos({ filename: "a" }); // a search is about the photos it lists
+    expect((await tools.getActivePhotoContext()).json["active_photo_note"]).toContain(master);
+    await tools.setRating({ uuids: [master], rating: 3 });
+    expect((await tools.getActivePhotoContext()).json["active_photo_note"]).toContain(master);
+  });
+});

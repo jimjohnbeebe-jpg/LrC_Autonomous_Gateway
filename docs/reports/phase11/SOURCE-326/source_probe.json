@@ -1,0 +1,233 @@
+{
+  "check": "source-probe",
+  "build": "e38259cbbb67e6e98532ff1f49a8c8905b69bbb0",
+  "started": "2026-12-26T01-23-33-888Z",
+  "engine_version": "1.10.0",
+  "plugin_version": "1.10.0",
+  "lrc_version": "16.1",
+  "put_back": {
+    "ok": false,
+    "answer": {
+      "gone": {
+        "deleted": true,
+        "before": {
+          "set": "AVG source probe 12-26T01-23-33",
+          "sets": [
+            "AVG source probe 12-26T01-23-33"
+          ],
+          "collections": [
+            {
+              "id": 15576,
+              "name": "Plain",
+              "set": "AVG source probe 12-26T01-23-33",
+              "smart": false,
+              "photo_count": 1,
+              "member_uuids": [
+                "73D086DF-2085-44C9-8677-8C8DDEC4D530"
+              ],
+              "members_truncated": false
+            },
+            {
+              "id": 15580,
+              "name": "Smart",
+              "set": "AVG source probe 12-26T01-23-33",
+              "smart": true,
+              "photo_count": 0,
+              "rules": {
+                "rating": 5
+              },
+              "search_description": {
+                "1": {
+                  "operation": "==",
+                  "criteria": "rating",
+                  "value": 5
+                },
+                "combine": "intersect"
+              }
+            }
+          ]
+        },
+        "photos_note": "The photos stay in the catalog.",
+        "undo": "To make the collections again, for each entry of `before.collections`: lr_create_collection with the same name and set, then lr_add_to_collection with its `member_uuids`, at most 500 a call; a smart one: lr_create_smart_collection with the same name and set and the filters in its `rules` (one with only a `search_description` has rules the tools cannot make: remake it in Lightroom). A missing set is created with the first collection in it."
+      },
+      "found": 1,
+      "removed": {
+        "code": "BRIDGE_DISCONNECTED",
+        "message": "Lightroom is not connected. Lightroom Classic must be open with the LrC-AVG plugin enabled (File > Plug-in Manager). (bridge dropped: heartbeat: no message from the plugin for 7295 ms)"
+      }
+    }
+  },
+  "steps": [
+    {
+      "step": "open the set \"AVG source probe 12-26T01-23-33\" in the Collections panel and click the collection \"Plain\" in it: expected collection",
+      "ok": true,
+      "ms": 16,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "active_sources": [
+            {
+              "kind": "collection",
+              "id": 15576,
+              "name": "Plain",
+              "smart": false,
+              "set": "AVG source probe 12-26T01-23-33"
+            }
+          ],
+          "selected_count": 1
+        }
+      }
+    },
+    {
+      "step": "stay in \"Plain\" and press Ctrl+D, so that no photo is selected: expected collection",
+      "ok": true,
+      "ms": 15,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "active_sources": [
+            {
+              "kind": "collection",
+              "id": 15576,
+              "name": "Plain",
+              "smart": false,
+              "set": "AVG source probe 12-26T01-23-33"
+            }
+          ],
+          "selected_count": 0
+        }
+      }
+    },
+    {
+      "step": "click the smart collection \"Smart\" beside it: expected smart_collection",
+      "ok": true,
+      "ms": 7,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "active_sources": [
+            {
+              "kind": "smart_collection",
+              "id": 15580,
+              "name": "Smart",
+              "smart": true,
+              "set": "AVG source probe 12-26T01-23-33"
+            }
+          ],
+          "selected_count": 0
+        }
+      }
+    },
+    {
+      "step": "hold Ctrl and click \"Plain\", so that \"Plain\" and \"Smart\" are both marked: expected collection and smart_collection",
+      "ok": false,
+      "ms": 4935,
+      "detail": {
+        "wrong": [
+          "the kind"
+        ],
+        "seen": {
+          "error": "BRIDGE_DISCONNECTED"
+        }
+      }
+    },
+    {
+      "step": "click the set \"AVG source probe 12-26T01-23-33\" itself: expected collection_set",
+      "ok": true,
+      "ms": 5,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "active_sources": [
+            {
+              "kind": "collection_set",
+              "id": 15574,
+              "name": "AVG source probe 12-26T01-23-33",
+              "set": null
+            }
+          ],
+          "note": "What is open in Lightroom is not one collection: when the user means \"the current collection\", tell them what is open and ask.",
+          "selected_count": 1
+        }
+      }
+    },
+    {
+      "step": "click any one folder in the Folders panel: expected folder",
+      "ok": true,
+      "ms": 8,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "active_sources": [
+            {
+              "kind": "folder",
+              "name": "photos-2026-12-24T13-42-08-118Z",
+              "path": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\library-check\\photos-2026-12-24T13-42-08-118Z"
+            }
+          ],
+          "note": "What is open in Lightroom is not one collection: when the user means \"the current collection\", tell them what is open and ask.",
+          "selected_count": 0
+        }
+      }
+    },
+    {
+      "step": "click All Photographs in the Catalog panel: expected all_photographs",
+      "ok": false,
+      "ms": 3784,
+      "detail": {
+        "wrong": [
+          "the kind"
+        ],
+        "seen": {
+          "error": "BRIDGE_DISCONNECTED"
+        }
+      }
+    },
+    {
+      "step": "click Quick Collection in the Catalog panel: expected quick_collection",
+      "ok": true,
+      "ms": 3,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "active_sources": [
+            {
+              "kind": "quick_collection"
+            }
+          ],
+          "note": "What is open in Lightroom is not one collection: when the user means \"the current collection\", tell them what is open and ask.",
+          "selected_count": 0
+        }
+      }
+    },
+    {
+      "step": "click Previous Import in the Catalog panel: expected previous_import",
+      "ok": true,
+      "ms": 3,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "active_sources": [
+            {
+              "kind": "previous_import"
+            }
+          ],
+          "note": "What is open in Lightroom is not one collection: when the user means \"the current collection\", tell them what is open and ask.",
+          "selected_count": 0
+        }
+      }
+    }
+  ],
+  "lines": [
+    "YES open the set \"AVG source probe 12-26T01-23-33\" in the Collections panel and click the collection \"Plain\" in it: expected collection",
+    "YES stay in \"Plain\" and press Ctrl+D, so that no photo is selected: expected collection",
+    "YES click the smart collection \"Smart\" beside it: expected smart_collection",
+    "NO  hold Ctrl and click \"Plain\", so that \"Plain\" and \"Smart\" are both marked: expected collection and smart_collection: the kind",
+    "YES click the set \"AVG source probe 12-26T01-23-33\" itself: expected collection_set",
+    "YES click any one folder in the Folders panel: expected folder",
+    "NO  click All Photographs in the Catalog panel: expected all_photographs: the kind",
+    "YES click Quick Collection in the Catalog panel: expected quick_collection",
+    "YES click Previous Import in the Catalog panel: expected previous_import"
+  ],
+  "headline": "FAILED"
+}

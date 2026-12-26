@@ -61,7 +61,7 @@ export async function checkBegin(ctx: SessionContext, given: BeginArgs): Promise
   // The page first: its intents folder is where the intent is looked up (settings\folders.ts).
   const page = await (ctx.deps.readPage ?? (() => readPage(ctx.deps.client)))();
   if (mode === "variants" && args.intent_id === undefined) {
-    throw new ToolError("INVALID_ARGUMENTS", 'mode "variants" takes its looks from an intent with variants: name one with intent_id (lr_list_intents). To show the user looks of your own side by side, call lr_compare_edits: it uses temporary copies.', false);
+    throw new ToolError("INVALID_ARGUMENTS", 'mode "variants" takes its looks from an intent with variants: name one with intent_id (lr_list_intents). To show the user looks of your own side by side, call lr_compare_edits, which uses temporary copies (full tool profile only: with LRC_AVG_TOOLS=edit it is not there; tell the user that setting must go from the client\'s lrc-avg entry, then a restart of the client).', false);
   }
   const loaded = args.intent_id === undefined ? NO_INTENT : ctx.deps.intents.get(args.intent_id); // IntentError -> INTENT_NOT_FOUND
   const settings = resolveSessionSettings(args, loaded.intent.guardrail_overrides ?? {}, page.values);

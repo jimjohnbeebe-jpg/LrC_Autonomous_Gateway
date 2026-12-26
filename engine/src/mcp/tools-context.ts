@@ -8,6 +8,7 @@ import { boxProblem, summarize, type Metrics, type Region, type RegionBox, type 
 import { ParamError, WHITE_BALANCE_UNITS, processVersionLabel, type FromSdkResult } from "../params/index.js";
 import { cropRegion, type RenderedPreview } from "../preview/index.js";
 import { LEFT_OPEN_NOTE, leftOpenJson, type SessionManager, type SessionView, type TargetId } from "../session/index.js";
+import { movedPhoto, sourceFields } from "./active-source.js";
 import { ToolError, originalMissing, toToolError } from "./errors.js";
 import { fastPreview } from "./tools-preview-fast.js";
 import { DEFAULT_LONG_EDGE, EXPORT_MAX_LONG_EDGE as REGION_EXPORT_MAX, PREVIEW_QUALITY, describe, openSession, readPageFolders, render, renderRequest, run, type ToolContext, type ToolOutput } from "./tools-shared.js";
@@ -76,6 +77,8 @@ export async function getActivePhotoContext(ctx: ToolContext): Promise<ToolOutpu
         notices: [...lightroomNotices(photo.lrc_version), ...updateNotices(hello?.plugin_version, ctx.deps.engineVersion)],
       },
       uuid: photo.uuid,
+      ...movedPhoto(ctx, photo.uuid, photo["filename"]),
+      ...(await sourceFields(ctx)),
       local_id: photo.local_id,
       filename: field("filename"),
       path: field("path"),

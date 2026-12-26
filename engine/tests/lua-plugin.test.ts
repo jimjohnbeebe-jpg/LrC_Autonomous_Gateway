@@ -23,7 +23,7 @@ describe("lua: every plugin file", () => {
       "HudView.lua", "Info.lua", "Json.lua", "KeywordEdit.lua", "KeywordTree.lua", "LensBlur.lua", "Library.lua", "Log.lua", "MaskClean.lua", "MaskControl.lua", "MaskProbe.lua",
       "MaskSwatches.lua", "Masks.lua", "MenuAbort.lua", "MenuAccept.lua", "MenuApprove.lua", "MenuHud.lua", "MenuPickA.lua", "MenuPickB.lua", "MenuPickC.lua", "MenuStatus.lua",
       "Metadata.lua", "MetadataDefinition.lua", "MetadataPresets.lua", "Needs.lua", "Pending.lua", "Photos.lua", "PluginDisable.lua", "PluginEnable.lua", "PluginInfoProvider.lua", "PluginInit.lua",
-      "PluginMetadata.lua", "PluginShutdown.lua", "PointColors.lua", "Prefs.lua", "Presets.lua", "Preview.lua", "Publish.lua", "Remove.lua", "Rotate.lua", "SmartPreviews.lua", "Snapshots.lua", "Sockets.lua",
+      "PluginMetadata.lua", "PluginShutdown.lua", "PointColors.lua", "Prefs.lua", "Presets.lua", "Preview.lua", "Publish.lua", "Remove.lua", "Rotate.lua", "SmartPreviews.lua", "Snapshots.lua", "Sockets.lua", "Sources.lua",
       "Spots.lua", "Stall.lua", "Transfer.lua", "Upright.lua", "Writes.lua",
     ]);
   });

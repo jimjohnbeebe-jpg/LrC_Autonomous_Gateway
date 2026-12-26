@@ -7,7 +7,8 @@ describe("a photo's own folder as the source", function()
     local lr, Catalog, DevelopSession, Folders, Remove
 
     local function photo(id, folder)
-        return { localIdentifier = id, uuid = "U" .. id, path = folder .. "/" .. id .. ".NEF", folder = folder }
+        return { localIdentifier = id, uuid = "U" .. id, path = folder .. "/" .. id .. ".NEF", folder = folder,
+            getRawMetadata = function(p, key) return p[key] end }
     end
 
     -- Which photos the active source shows, and only once that source is ready.
@@ -230,7 +231,7 @@ describe("a photo's own folder as the source", function()
             local t0 = lr.now
             assert.are.same({ selection_restored = false }, DevelopSession.releaseView({ hold_id = "b1" }))
             assert.is_true(lr.now - t0 < 50)
-            assert.truthy(lr.log.lines[1]:find("did not hold (wanted photo 1, active photo", 1, true))
+            assert.truthy(lr.log.lines[1]:find("did not hold (wanted photo U1, active photo none)", 1, true))
             lr.catalog.setSelectedPhotos = select
             local count = captures()
             assert.is_true(open(photo(3, "C:/a")).selection_restored)

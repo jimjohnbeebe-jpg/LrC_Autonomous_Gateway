@@ -74,6 +74,14 @@ local function activeId(catalog)
     return photo and photo.localIdentifier or nil
 end
 
+-- For the log.
+local function uuidOf(catalog, photo)
+    if not photo then return "none" end
+    local uuid
+    catalog:withReadAccessDo(function() local _; _, uuid = LrTasks.pcall(photo.getRawMetadata, photo, "uuid") end)
+    return tostring(uuid)
+end
+
 -- `active` nil: nothing is selected.
 local function isSelected(catalog, active, selection)
     local now = catalog:getTargetPhoto()
@@ -105,7 +113,7 @@ local function selectAgain(catalog, active, selection, owns)
         end, AGAIN_SECONDS, RESTORE_CAP - (LrDate.currentTime() - t0))
         if held then return true end
     end
-    Log.warn(string.format("restore: the selection from before did not hold (wanted photo %s, active photo %s)", tostring(active and active.localIdentifier), tostring(activeId(catalog))))
+    Log.warn(string.format("restore: the selection from before did not hold (wanted photo %s, active photo %s)", uuidOf(catalog, active), uuidOf(catalog, catalog:getTargetPhoto())))
     return false
 end
 

@@ -77,12 +77,19 @@ export const HELP_TEXT = [
     "A Lightroom restart also works: the engine then puts the photo back and ends the session (later calls naming it get SESSION_ENDED). " +
     "For the rest of the session prefer linear or radial masks to AI masks. AI_MASK_FAILED (Lightroom's update over, no result " +
     "within the wait) is different: the user saves their work and restarts Lightroom.",
+  "",
+  "10. \"The current collection\". The user changes collections and photos at any time. For \"current\", \"active\" or \"this\" collection, first read " +
+    "`active_sources` (lr_get_catalog_info, which needs no photo selected), tell the user its name, then get its photos once with lr_search_photos and its id as " +
+    "collection_id, and work on those uuids, so that a later change of collection does not change the request. Read it again for each new request; never go by an " +
+    "earlier one. When it is not one collection (several, a set, a folder), say so and ask. When a result has `active_photo_note` or `selection_note`, say which " +
+    "photo is active and ask before you change it.",
 ].join("\n");
 
 /** The server's instructions (MCP initialize result): a pointer to lr_help, kept short. */
 export const INSTRUCTIONS =
   "LrC-AVG edits the photo selected in Lightroom Classic with native Develop settings, one measured pass at a time.\n" +
   "Call lr_help once for how sessions, passes, previews and metrics work.\n" +
+  "For \"the current collection\", first read active_sources with lr_get_catalog_info.\n" +
   "The user's request comes first; intents and suggestions are starting points.\n" +
   "When the user asks for an edit without naming an intent, you may offer 2-3 fitting looks from lr_list_intents, or none.";
 

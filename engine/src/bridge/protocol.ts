@@ -109,6 +109,8 @@ export type CommandPayloads = {
   /** max: how many photos to describe, 1-500 (the plugin's default 100). Refused with no_target_photo when none is selected. */
   get_selection: { max?: number };
   /** Issue #324 (DevelopSession.lua): from hold_view on, the commands that move the view keep the one the first of them found; release_view puts it back, once. */
+  /** Issue #326 (Sources.lua): what the user has open in Lightroom; works with no photo selected. */
+  get_active_sources: Record<string, never>;
   hold_view: { hold_id: string };
   release_view: { hold_id: string };
   /** The criteria intersected; with `collection_id`, only that collection's photos; with `folder` (plugin 0.22.0, a full path), only that folder's. limit 1-500. */

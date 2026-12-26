@@ -48,7 +48,10 @@ export const PHOTO_DEFS: ToolDef[] = [
     title: "The open catalog and this Lightroom",
     description:
       "Which catalog is open (path, name), the platform, the Lightroom Classic, plugin and engine versions with any `notices`, and `features`: those that need a " +
-      "newer Lightroom Classic, each with the tools it is for, available or not, and the reason when not. Needs no photo selected and works at any time. " +
+      "newer Lightroom Classic, each with the tools it is for, available or not, and the reason when not. `active_sources`: what the user has open in Lightroom now, each with its " +
+      "`kind` (collection, smart_collection, collection_set, published_collection, published_collection_set, folder, all_photographs, quick_collection, previous_import, …), name, " +
+      "`set` and id (a collection's or smart collection's id is lr_search_photos' collection_id) or a folder's `path`; `selected_count`: how many photos are selected. For \"the current collection\" read this first, " +
+      "anew for each request, and tell the user its name. Needs no photo selected and works at any time. " +
       "Changes nothing.",
     schema: noArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },

@@ -61,6 +61,7 @@
     "import:check": "npm run build && node engine/dist/devtools/import-check-cli.js",
     "looks:eval": "npm run build && node engine/dist/devtools/looks-eval-cli.js",
     "view:probe": "npm run build && node engine/dist/devtools/view-probe-cli.js",
+    "source:probe": "npm run build && node engine/dist/devtools/source-probe-cli.js",
     "effects:probe": "npm run build && node engine/dist/devtools/effects-probe-cli.js",
     "stall:check": "npm run build && node engine/dist/devtools/stall-check-cli.js",
     "intents:check": "npm run build && node engine/dist/devtools/intents-check-cli.js",

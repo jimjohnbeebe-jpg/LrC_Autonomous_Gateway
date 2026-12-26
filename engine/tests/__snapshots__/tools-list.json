@@ -16,7 +16,7 @@
   {
     "name": "lr_get_active_photo_context",
     "title": "Active photo context",
-    "description": "Describe the photo selected in Lightroom Classic: file, GPS position (`gps`, null for none), EXIF (ISO, shutter in seconds, aperture, focal length, lens, camera), rating/label/pick, process version, camera profile, and every Develop setting under its canonical name (`settings`; these names are the ones lr_step takes). `pipeline` is \"raw\" (camera raw files) or \"rendered\" (JPEG, TIFF, PNG, PSD, HEIC, AVIF and other non-raw files): `white_balance_unit` says what temperature and tint mean on this photo, Kelvin on raw, a relative -100..100 on rendered. Rendered photos have their own profiles (Color, Monochrome). Also says whether a session is open on it, and which Lightroom version runs (`lightroom`; tell the user its `notices`, empty when the version is supported and tested). `left_open` lists sessions an engine that stopped (the AI client closed or restarted it) left open, with `left_open_note`: ask the user, for each, to revert, accept or abandon it, and end it with lr_end_session. Changes nothing.",
+    "description": "Describe the photo selected in Lightroom Classic: file, GPS position (`gps`, null for none), EXIF (ISO, shutter in seconds, aperture, focal length, lens, camera), rating/label/pick, process version, camera profile, and every Develop setting under its canonical name (`settings`; these names are the ones lr_step takes). `pipeline` is \"raw\" (camera raw files) or \"rendered\" (JPEG, TIFF, PNG, PSD, HEIC, AVIF and other non-raw files): `white_balance_unit` says what temperature and tint mean on this photo, Kelvin on raw, a relative -100..100 on rendered. Rendered photos have their own profiles (Color, Monochrome). Also says whether a session is open on it, and which Lightroom version runs (`lightroom`; tell the user its `notices`, empty when the version is supported and tested). `left_open` lists sessions an engine that stopped (the AI client closed or restarted it) left open, with `left_open_note`: ask the user, for each, to revert, accept or abandon it, and end it with lr_end_session. `active_sources` is what is open in Lightroom (as in lr_get_catalog_info) and `selected_count` how many photos are selected. `active_photo_note`: the active photo is not one the last calls were about; ask the user before you change it. Changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {}
@@ -2693,7 +2693,7 @@
           "type": "boolean"
         },
         "collection_id": {
-          "description": "only photos in this collection (its id from lr_list_collections)",
+          "description": "only photos in this collection (its id from lr_list_collections, or from `active_sources` of lr_get_catalog_info for the one open now)",
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
@@ -2735,7 +2735,7 @@
   {
     "name": "lr_get_selected_photos",
     "title": "The photos selected in Lightroom",
-    "description": "List the photos selected in Lightroom, the active one first. `count` is how many are selected, `photos` at most `limit` of them. Each photo: uuid (what lr_set_rating, lr_set_keywords, lr_set_gps and lr_sync_series take), filename, rating (0 = none), capture_time, virtual_copy, copy_name, gps ({latitude, longitude}, null for none) and path (the file); `notice` when the plugin is too old for gps and path. Refused with NO_ACTIVE_PHOTO when none is selected. Changes nothing.",
+    "description": "List the photos selected in Lightroom, the active one first. `count` is how many are selected, `photos` at most `limit` of them. Each photo: uuid (what lr_set_rating, lr_set_keywords, lr_set_gps and lr_sync_series take), filename, rating (0 = none), capture_time, virtual_copy, copy_name, gps ({latitude, longitude}, null for none) and path (the file); `notice` when the plugin is too old for gps and path. `active_sources` is what is open in Lightroom and `active_photo_note` says when the active photo is not one the last calls were about, both as in lr_get_active_photo_context. Refused with NO_ACTIVE_PHOTO when none is selected (lr_get_catalog_info still says what is open). Changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2755,7 +2755,7 @@
   {
     "name": "lr_list_collections",
     "title": "The catalog's collections",
-    "description": "List the catalog's collections, those inside collection sets too: id (what lr_search_photos' collection_id takes), name, set (the collection sets it is in, \"Set / Subset\", null at the top level), smart (a smart collection) and photo_count. Paged like lr_search_photos. With collection_id or collection, that one only, and for a smart one its `rules` as lr_search_photos filters and `editable` true, or, when the filters cannot express them, `editable` false and Lightroom's own `search_description`. Changes nothing.",
+    "description": "List the catalog's collections, those inside collection sets too: id (what lr_search_photos' collection_id takes), name, set (the collection sets it is in, \"Set / Subset\", null at the top level), smart (a smart collection) and photo_count. Paged like lr_search_photos. With collection_id or collection, that one only, and for a smart one its `rules` as lr_search_photos filters and `editable` true, or, when the filters cannot express them, `editable` false and Lightroom's own `search_description`. Which collection is open now: `active_sources` of lr_get_catalog_info. Changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5017,7 +5017,7 @@
   {
     "name": "lr_get_catalog_info",
     "title": "The open catalog and this Lightroom",
-    "description": "Which catalog is open (path, name), the platform, the Lightroom Classic, plugin and engine versions with any `notices`, and `features`: those that need a newer Lightroom Classic, each with the tools it is for, available or not, and the reason when not. Needs no photo selected and works at any time. Changes nothing.",
+    "description": "Which catalog is open (path, name), the platform, the Lightroom Classic, plugin and engine versions with any `notices`, and `features`: those that need a newer Lightroom Classic, each with the tools it is for, available or not, and the reason when not. `active_sources`: what the user has open in Lightroom now, each with its `kind` (collection, smart_collection, collection_set, published_collection, published_collection_set, folder, all_photographs, quick_collection, previous_import, …), name, `set` and id (a collection's or smart collection's id is lr_search_photos' collection_id) or a folder's `path`; `selected_count`: how many photos are selected. For \"the current collection\" read this first, anew for each request, and tell the user its name. Needs no photo selected and works at any time. Changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {}

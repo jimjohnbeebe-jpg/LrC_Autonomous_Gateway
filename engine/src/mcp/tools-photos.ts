@@ -6,6 +6,7 @@
 import { lightroomNotices, updateNotices, type CommandResult } from "../bridge/index.js";
 import { CALL_BUDGET_MS, TURNS, catalogRef, writeEach, type Turn } from "../library/index.js";
 import { WRITE_TIMEOUT_MS } from "../sync/target.js";
+import { sourceFields } from "./active-source.js";
 import { ToolError } from "./errors.js";
 import { written } from "./tools-catalog.js";
 import { leftOpenOn, leftOpenReason } from "./tools-develop.js";
@@ -114,10 +115,12 @@ export function getCatalogInfo(ctx: ToolContext, args: Record<string, never>): P
   return run(ctx, "lr_get_catalog_info", args, async () => {
     await ctx.deps.ensureBridge();
     const r = await ctx.deps.client.request("get_catalog_info", {});
+    const source = await sourceFields(ctx);
     const hello = ctx.deps.client.hello();
     const engine = ctx.deps.engineVersion ?? null;
     const json = {
       catalog: catalogRef(r.path),
+      ...source,
       platform: r.platform,
       lightroom_version: hello?.lrc_version ?? null,
       plugin_version: hello?.plugin_version ?? null,

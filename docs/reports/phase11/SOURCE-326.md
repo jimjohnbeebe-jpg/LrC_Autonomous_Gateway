@@ -16,7 +16,7 @@ date: 2026-12-25
 
 ## Harness
 
-`npm run source:probe -- --build <commit>` (`engine\src\devtools\source-probe-cli.ts`). It makes one collection set with a collection (holding one photo of the catalog) and a smart collection. Jim clicks nine sources one after another. After each `y` the probe reads `lr_get_catalog_info` once and compares it with what was asked for:
+`npm run source:probe -- --build <commit>` (`engine\src\devtools\source-probe-cli.ts`). It imports one JPEG it draws, and makes one collection set with a collection (holding that photo) and a smart collection. Jim clicks nine sources one after another. After each `y` the probe reads `lr_get_catalog_info` once and compares it with what was asked for:
 
 | Click | Expected |
 |---|---|
@@ -28,12 +28,13 @@ date: 2026-12-25
 | Any folder | `folder`; `lr_search_photos` takes its path |
 | All Photographs, Quick Collection, Previous Import | `all_photographs`, `quick_collection`, `previous_import` |
 
-It changes no photo, and deletes its set and collections.
+It removes its photo, its set and its collections.
 
 ## Pre-run findings (Claude Code)
 
 - Adobe's reference lists what the call gives: collections, sets, published ones, folders, or one of five constants [handle: `D:\Developer\LightRoom Classic Dev Kit\API Reference\modules\LrCatalog.html`, `getActiveSources`]. It does not list the names that `type()` returns, which the plugin relies on to tell them apart [handle: the same folder, `LrCollection.html`]: [unverified] until this probe.
 - Tested without Lightroom: every kind, a source that cannot be read, no photo selected, a batch under way, an older plugin [handle: `plugin\spec\Sources_spec.lua`, `engine\tests\active-source.test.ts`, 2026-12-25].
+- The checks catalog holds no photo and 19 folders [handle: `LrC-AVG-Checks-16.lrcat` read with node:sqlite, `select count(*) from Adobe_images` → 0, 2026-12-25], so the probe brings its own.
 - **Not covered by the probe**: published collections, which it cannot make.
 
 ## Steps for Jim

@@ -1,12 +1,13 @@
 // `npm run source:probe -- --build <commit>` (GitHub issue #326): does `active_sources` name what is open in Lightroom?
 // Run from the repo root with Lightroom open on a catalog `npm run catalog:throwaway` marked (or --i-know), the plugin of
-// this build loaded and Claude Desktop quit. It makes a collection set with a collection (one photo of the catalog in it)
-// and a smart collection, then asks Jim to click one source after another; what the tool says is compared with what was
-// asked for, which is printed. It changes no photo and deletes its collections. Report: docs\reports\phase11\SOURCE-326.md.
+// this build loaded and Claude Desktop quit. It imports one JPEG it draws, makes a collection set with a
+// collection (that photo in it) and a smart collection, then asks Jim to click one source after another; what the tool says is compared with what was
+// asked for, which is printed. It removes its photo and its collections. Report: docs\reports\phase11\SOURCE-326.md.
 
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import sharp from "sharp";
 import { BridgeClient } from "../bridge/index.js";
 import { IntentLibrary } from "../intents/index.js";
 import { acquireInstanceLock, BridgeGate, devOverrides, ENGINE_VERSION, Tools } from "../mcp/index.js";
@@ -21,7 +22,9 @@ import { requireThrowaway } from "./throwaway.js";
 
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 const OUT_DIR = path.join(os.tmpdir(), "LrC-AVG", "source-probe", `run-${stamp}`);
+const PHOTOS_DIR = path.join(os.tmpdir(), "LrC-AVG", "source-probe", `photos-${stamp}`);
 const SET = `AVG source probe ${stamp.slice(5, 19)}`;
+const JPEG = `AVGsource${stamp.slice(5, 19)}`;
 
 type Source = { kind?: string; id?: number; name?: string; set?: string | null; path?: string };
 const sourcesOf = (j: Json): Source[] => (Array.isArray(j["active_sources"]) ? (j["active_sources"] as Source[]) : []);
@@ -39,9 +42,11 @@ async function click(c: StepLog, what: string, kinds: string[], more: (sources: 
 }
 
 async function probe(c: StepLog): Promise<void> {
-  const some = await call(c.tools, "lr_search_photos", { limit: 1 });
-  const uuid = (some["photos"] as Json[] | undefined)?.[0]?.["uuid"];
-  if (typeof uuid !== "string") throw new Error("the catalog has no photo to put in a collection");
+  mkdirSync(PHOTOS_DIR, { recursive: true });
+  writeFileSync(path.join(PHOTOS_DIR, `${JPEG}.JPG`), await sharp({ create: { width: 900, height: 600, channels: 3, background: "#305080" } }).jpeg().toBuffer());
+  const imported = await call(c.tools, "lr_import_photos", { source: PHOTOS_DIR });
+  const uuid = (imported["imported"] as Json[] | undefined)?.[0]?.["uuid"];
+  if (typeof uuid !== "string") throw new Error(`the photo was not imported: ${JSON.stringify(imported).slice(0, 600)}`);
   const made = await call(c.tools, "lr_create_collection", { name: "Plain", set: SET });
   const smart = await call(c.tools, "lr_create_smart_collection", { name: "Smart", set: SET, rating: 5 });
   if (typeof made["id"] !== "number" || typeof smart["id"] !== "number") throw new Error(`the collections were not made: ${JSON.stringify([made, smart]).slice(0, 600)}`);
@@ -64,6 +69,17 @@ async function probe(c: StepLog): Promise<void> {
   await click(c, "click All Photographs in the Catalog panel", ["all_photographs"]);
   await click(c, "click Quick Collection in the Catalog panel", ["quick_collection"]);
   await click(c, "click Previous Import in the Catalog panel", ["previous_import"]);
+}
+
+/** Whether the collections, the photo and its file are gone. */
+async function putBack(tools: Tools): Promise<{ ok: boolean; answer: unknown }> {
+  const gone = await call(tools, "lr_delete_collection", { collection_set: SET, delete_contents: true, confirm: true });
+  const found = await call(tools, "lr_search_photos", { filename: JPEG });
+  const uuids = ((found["photos"] as Json[] | undefined) ?? []).map((p) => p["uuid"]);
+  const removed = uuids.length > 0 ? await call(tools, "lr_remove_photos", { uuids, confirm: true }) : null;
+  const ok = (gone["code"] === undefined || gone["code"] === "UNKNOWN_SET") && Array.isArray(found["photos"]) && (removed === null || removed["status"] === "removed");
+  if (ok) rmSync(PHOTOS_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+  return { ok: ok && !existsSync(PHOTOS_DIR), answer: { gone, found: found["count"], removed } };
 }
 
 async function main(say: (l: string) => void): Promise<number> {
@@ -90,9 +106,10 @@ async function main(say: (l: string) => void): Promise<number> {
     say(`Stopped: ${describeError(err)}`);
   } finally {
     if (writes) {
-      const gone = await call(tools, "lr_delete_collection", { collection_set: SET, delete_contents: true, confirm: true });
-      r["put_back"] = gone;
-      back = gone["code"] === undefined || gone["code"] === "UNKNOWN_SET";
+      say("Removing the probe's photo and collections. If Lightroom asks whether to remove the photo, click Remove.");
+      const done = await putBack(tools).catch((err: unknown) => ({ ok: false, answer: describeError(err) }));
+      r["put_back"] = done;
+      back = done.ok;
     }
     await gate.release();
   }
@@ -104,7 +121,7 @@ async function main(say: (l: string) => void): Promise<number> {
   say("");
   for (const line of v.lines) say(`  ${line}`);
   say(`Source probe: ${worked ? "WORKED" : "FAILED"}`);
-  say(`put back: ${back ? "YES" : `NO: right-click the collection set "${SET}" and delete it`}`);
+  say(`put back: ${back ? "YES" : `NO: the collection set "${SET}" or the photo ${JPEG}.JPG may still be in the catalog`}`);
   say(`Results saved automatically: ${redactHome(file, os.homedir())}`);
   say('Nothing to copy. Tell Claude Code "done".');
   return worked ? 0 : 1;

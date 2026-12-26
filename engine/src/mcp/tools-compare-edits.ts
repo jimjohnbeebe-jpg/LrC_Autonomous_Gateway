@@ -29,6 +29,11 @@ export const COMPARE_LONG_EDGE = 1000;
 /** No variant is started later than this; the call itself answers `pending` at the call deadline and goes on (deadline.ts) [inference: the figure]. */
 const COMPARE_BUDGET_MS = 120_000;
 
+/** The supported way on a photo with an AI mask: without it, permanent copies were made instead (issue #324). */
+const ONE_BY_ONE =
+  "Instead, show the user the looks one at a time on the photo itself: lr_begin_session, lr_step, show the preview, then lr_end_session with outcome \"revert\" before the next look. " +
+  "Do not make virtual copies for this unless the user asks for them.";
+
 export type CompareArgs = { uuid: string; variants: Array<{ label: string; settings: SetDevelopSettingsArgs["settings"] }>; reference_path?: string | undefined };
 export type CompareTiming = Budget & CopyTiming;
 const realTiming = (): CompareTiming => ({ now: () => performance.now(), ms: COMPARE_BUDGET_MS, ...COPY_TIMING });
@@ -68,7 +73,7 @@ async function prepare(ctx: ToolContext, args: CompareArgs): Promise<{ filename:
   if (missing) throw missing;
   const before = (await client.request("get_settings", { photo_uuid: args.uuid })).settings;
   if (aiCorrectionIds(before).length > 0) {
-    throw new ToolError("AI_MASKS_NOT_SUPPORTED", "This photo has an AI mask, which Lightroom may compute again on a copy, so its edits are not compared on copies. No copy was made.", false);
+    throw new ToolError("AI_MASKS_NOT_SUPPORTED", "This photo has an AI mask, which Lightroom may compute again on a copy, so its edits are not compared on copies. No copy was made. " + ONE_BY_ONE, false);
   }
   const view = map.fromSdk(before);
   const plans = args.variants.map(({ label, settings }) => {

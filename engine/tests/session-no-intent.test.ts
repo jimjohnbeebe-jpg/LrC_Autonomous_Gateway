@@ -53,7 +53,9 @@ describe.each(PIPELINES)("lr_begin_session, the user's request first (%s pipelin
   it("refuses a profile of the other pipeline before the snapshot, and Variants mode without an intent", async () => {
     clean();
     expect((await fails(manager.begin({ max_passes: 4, profile: other }))).code).toBe("WRONG_PIPELINE");
-    expect((await fails(manager.begin({ max_passes: 4, mode: "variants" }))).code).toBe("INVALID_ARGUMENTS");
+    const refused = await fails(manager.begin({ max_passes: 4, mode: "variants" }));
+    expect(refused.code).toBe("INVALID_ARGUMENTS");
+    expect(refused.message).toMatch(/intent_id.*lr_compare_edits.*LRC_AVG_TOOLS=edit/); // both ways on, and when the second is missing (#324)
     expect(lr.snapshots.size).toBe(0);
     expect(lr.history).toEqual([]);
   });

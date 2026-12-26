@@ -112,6 +112,7 @@ describe("lr_compare_edits", () => {
     const { MaskGroupBasedCorrections: had } = lr.settings;
     lr.settings["MaskGroupBasedCorrections"] = [{ CorrectionID: "C", CorrectionMasks: [{ What: "Mask/Image", MaskSubType: 1 }] }];
     expect(await code()).toBe("AI_MASKS_NOT_SUPPORTED");
+    expect((await fails(compare({}))).message).toMatch(/lr_begin_session.*"revert".*Do not make virtual copies/); // names the supported way (#324)
     if (had === undefined) delete lr.settings["MaskGroupBasedCorrections"];
     else lr.settings["MaskGroupBasedCorrections"] = had;
     await tools.beginSession({ intent_id: "test_plain", return_image: "none" });

@@ -133,6 +133,6 @@ Jim's. By the proposed go rule: **go**, all nine YES (seven in the first run, tw
 ## Consequences / open questions
 
 - Fixed after the first run of the ones made by hand: `kind: "unsupported"` with a note, a search by a published collection's id, and `delete_contents` with a warning for every set.
-- **No SDK call we tried shows a saved collection in a set**, so `lr_delete_collection` cannot tell whether a deletion takes one along. It can only warn, or leave the set itself for the user to delete: Jim's decision.
+- **No SDK call we tried shows a saved collection in a set**, so `lr_delete_collection` cannot tell whether a deletion takes one along. It can only warn, or leave the set itself for the user to delete. Decided: the warning is enough [stated: Jim, 2026-12-26, "Warning is enough"].
 - The product's own read tools have the same 6 s limit outside a session, so a read right after such a stall can answer `BRIDGE_DISCONNECTED`; issue #325 is about the same limit. Not part of this change.
 - An open edit session in Converge mode still stops when the user selects another photo, as before (issue #326, "Related"); not part of this change.

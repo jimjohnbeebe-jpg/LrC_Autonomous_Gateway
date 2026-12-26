@@ -6,5 +6,5 @@ export type Source = { kind?: string; id?: number; name?: string; set?: string |
 export function saysWhichOrThatItCannot(sources: readonly Source[], name: string): boolean {
   const [s, ...rest] = sources;
   if (s === undefined || rest.length > 0) return false;
-  return s.kind === "other" || s.kind === "unreadable" || (s.name === name && s.kind?.includes("collection") === true && !s.kind.endsWith("_set"));
+  return s.kind === "unsupported" || s.kind === "other" || s.kind === "unreadable" || (s.name === name && s.kind?.includes("collection") === true && !s.kind.endsWith("_set"));
 }

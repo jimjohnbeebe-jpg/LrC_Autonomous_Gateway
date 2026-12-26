@@ -188,6 +188,7 @@ describe("lr_delete_collection of a set", () => {
       return (await tools.call(deleteCollection, { collection_set: "Trips", delete_contents: true, confirm: true })).json["undo"];
     };
     expect(await undo({})).not.toContain("ask the user");
+    expect(await undo({})).toContain("saved web");
     const some = await undo({ by_hand: ["Trips / Italy / Rome"] });
     expect(some).toContain('make these sets in Lightroom, which no tool can (no collection in them, or a "/" in their own name): "Trips / Italy / Rome".');
     expect(some).toContain("lr_edit_collection with move_to");

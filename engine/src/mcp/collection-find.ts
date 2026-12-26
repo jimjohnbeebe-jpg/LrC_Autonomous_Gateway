@@ -23,7 +23,7 @@ export async function findCollection(client: BridgeClient, name: string): Promis
   const want = fold(name);
   const byPath = res.collections.filter((c) => fold(pathOf(c)) === want);
   const found = byPath.length > 0 ? byPath : res.collections.filter((c) => fold(c.name) === want);
-  if (found.length === 0) throw new ToolError("UNKNOWN_COLLECTION", `LrC-AVG finds no collection named "${name}", which does not mean Lightroom has none: published collections and saved web, print, slideshow and book collections may not be listed. lr_list_collections lists those it finds; for the one open in Lightroom, read \`active_sources\` from lr_get_catalog_info.`, false);
+  if (found.length === 0) throw new ToolError("UNKNOWN_COLLECTION", `LrC-AVG finds no collection named "${name}", which does not mean Lightroom has none: published collections and saved web, print, slideshow and book collections are not listed. lr_list_collections lists the others; for the one open in Lightroom, read \`active_sources\` from lr_get_catalog_info.`, false);
   if (found.length > 1) {
     const candidates = found.map((c) => ({ id: c.local_id, name: c.name, set: c.set_path ?? null, smart: c.smart }));
     throw new ToolError("AMBIGUOUS_COLLECTION", `${found.length} collections are named "${name}": give its set path ("Set / Name") or its id.`, false, { candidates });

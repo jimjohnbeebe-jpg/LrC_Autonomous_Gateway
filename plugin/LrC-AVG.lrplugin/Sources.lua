@@ -8,7 +8,8 @@
 -- LrPublishedCollection, LrPublishedCollectionSet, LrFolder or one of the string constants" [handle: D:\Developer\LightRoom
 -- Classic Dev Kit\API Reference\modules\LrCatalog.html getActiveSources]. Observed in Lightroom 16.1 for a
 -- collection, a smart one, a set, a folder, several at once and three of the constants [handle: docs\reports\phase11\
--- SOURCE-326.md]; published collections are [unverified].
+-- SOURCE-326.md], and a published collection. With a saved web, slideshow, print or book collection open the array is
+-- empty (same report): the engine says so.
 -- Read each time, never kept. While a batch of the engine has Lightroom elsewhere, the user's sources are those the
 -- batch keeps (Catalog.heldView); else under the selection lock, so never those of another command half way.
 

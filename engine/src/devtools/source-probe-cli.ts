@@ -2,9 +2,9 @@
 // Run from the repo root with Lightroom open on a catalog `npm run catalog:throwaway` marked (or --i-know), the plugin of
 // this build loaded and Claude Desktop quit. It imports one JPEG it draws, makes a collection set with a
 // collection (that photo in it) and a smart collection, then asks Jim to click one source after another; what the tool says is compared with what was
-// asked for, which is printed. --saved: instead of those nine, a web, a print, a slideshow and a book collection and a
-// published one, which Jim makes, since the SDK has no call for them that we know [unverified]. What the plugin says of
-// them is not known: a step is YES when it names the one open, or says that it cannot; never none, never another.
+// asked for, which is printed. --saved: instead of those nine, a saved web collection, which Jim makes
+// since the SDK has no call for it that we know [unverified], and the published one of the run of 2026-12-26. A step is
+// YES when the tool names the one open, or says that it cannot; then whether a set that holds the web one is deleted.
 // It removes its photo and its collections; the Hard Drive publish service stays. Report: docs\reports\phase11\SOURCE-326.md.
 
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -31,8 +31,6 @@ const PHOTOS_DIR = path.join(os.tmpdir(), "LrC-AVG", "source-probe", `photos-${s
 const SET = `AVG source probe ${stamp.slice(5, 19)}`;
 const JPEG = `AVGsource${stamp.slice(5, 19)}`;
 const SAVED = process.argv.includes("--saved");
-/** Module, menu item under the + of the Collections panel, name [handle for web, slideshow, print: helpx.adobe.com/lightroom-classic/help/photo-collections.html and the pages it links; the book: community.adobe.com posts, [community]]. */
-const MADE_BY_HAND = [["Web", "Create Web Gallery", "Web"], ["Slideshow", "Create Slideshow", "Slides"], ["Print", "Create Print", "Printed"], ["Book", "Create Book", "Book"]] as const;
 
 const sourcesOf = (j: Json): Source[] => (Array.isArray(j["active_sources"]) ? (j["active_sources"] as Source[]) : []);
 
@@ -86,12 +84,13 @@ async function byHand(c: StepLog, how: string, name: string): Promise<void> {
     const j = await call(c.tools, "lr_get_catalog_info", {});
     const sources = sourcesOf(j);
     const id = sources[0]?.id;
+    const byId = id === undefined ? null : await call(c.tools, "lr_search_photos", { collection_id: id, limit: 5 });
     return {
-      checks: { "Jim opened it": answer === "y", "named, or said to be unreadable": saysWhichOrThatItCannot(sources, name) },
+      checks: { "Jim opened it": answer === "y", "named, or said to be unreadable": saysWhichOrThatItCannot(sources, name), "a search takes its id": id === undefined || byId?.["code"] === undefined },
       detail: {
         active_sources: j["active_sources"], note: j["active_sources_note"], selected_count: j["selected_count"], error: j["code"],
         by_name: await call(c.tools, "lr_list_collections", { collection: name }),
-        by_id: id === undefined ? null : await call(c.tools, "lr_search_photos", { collection_id: id, limit: 5 }),
+        by_id: byId,
       },
     };
   });
@@ -99,15 +98,23 @@ async function byHand(c: StepLog, how: string, name: string): Promise<void> {
 
 async function savedOnes(c: StepLog): Promise<void> {
   if ((await ask(`In Lightroom's Library module, open the set "${SET}" in the Collections panel and click the collection "Plain" in it. Is it open?`)) !== "y") throw new Error('"Plain" was not opened');
-  for (const [module, item, name] of MADE_BY_HAND) {
-    await byHand(c, `Open the ${module} module. Click the + of the Collections panel, then ${item}. Name it "${name}", put it inside the set "${SET}", leave the rest as it is, and click Create. Go back to the Library module and click "${name}" in the Collections panel`, name);
-  }
-  await byHand(c, 'In the Publish Services panel on the left of the Library module, click Set Up beside Hard Drive, then Save. Right-click Hard Drive, choose Create Published Folder, name it "AVG published" and click Create. Click "AVG published" in that panel', "AVG published");
+  await byHand(c, `Open the Web module. Click the + of the Collections panel, then Create Web Gallery. Name it "Web", put it inside the set "${SET}", leave the rest as it is, and click Create. Go back to the Library module and click "Web" in the Collections panel`, "Web");
+  await byHand(c, 'Click "AVG published" under Hard Drive in the Publish Services panel on the left of the Library module', "AVG published");
+  await step(c, "the set with \"Web\" in it: expected, not deleted without delete_contents, and refused with it", async () => {
+    const without = await call(c.tools, "lr_delete_collection", { collection_set: SET, confirm: true });
+    const withIt = await call(c.tools, "lr_delete_collection", { collection_set: SET, delete_contents: true, confirm: true });
+    return { checks: { "not without delete_contents": without["deleted"] !== true, "refused with it": withIt["code"] === "UNSEEN_COLLECTIONS" }, detail: { without, withIt } };
+  });
 }
 
 /** Whether the collections, the photo and its file are gone. */
 async function putBack(tools: Tools): Promise<{ ok: boolean; answer: unknown }> {
-  const gone = await call(tools, "lr_delete_collection", { collection_set: SET, delete_contents: true, confirm: true });
+  const remove = (): Promise<Json> => call(tools, "lr_delete_collection", { collection_set: SET, delete_contents: true, confirm: true });
+  let gone = await remove();
+  if (gone["code"] === "UNSEEN_COLLECTIONS") {
+    await ask(`In Lightroom's Collections panel, right-click the set "${SET}" and delete it. Is it gone?`);
+    gone = await remove();
+  }
   const found = await call(tools, "lr_search_photos", { filename: JPEG });
   const uuids = ((found["photos"] as Json[] | undefined) ?? []).map((p) => p["uuid"]);
   const removed = uuids.length > 0 ? await call(tools, "lr_remove_photos", { uuids, confirm: true }) : null;
@@ -118,7 +125,7 @@ async function putBack(tools: Tools): Promise<{ ok: boolean; answer: unknown }> 
 
 async function main(say: (l: string) => void): Promise<number> {
   const build = requireBuild(process.argv.slice(2));
-  say(`Source probe, build ${build.slice(0, 7)}: ${SAVED ? "five collections to make and open" : "nine clicks"} in Lightroom, one after another.`);
+  say(`Source probe, build ${build.slice(0, 7)}: ${SAVED ? "one collection to make, two to open" : "nine clicks"} in Lightroom, one after another.`);
   const dev = devOverrides();
   const map = loadDefaultParamMap();
   const client = new BridgeClient({ engineVersion: ENGINE_VERSION, log: (m) => console.error(`  (${m})`), silenceAllowanceMs: () => SESSION_SILENCE_MS, ...dev.bridge });

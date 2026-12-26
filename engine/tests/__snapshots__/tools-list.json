@@ -2755,7 +2755,7 @@
   {
     "name": "lr_list_collections",
     "title": "The catalog's collections",
-    "description": "List the catalog's collections, those inside collection sets too: id (what lr_search_photos' collection_id takes), name, set (the collection sets it is in, \"Set / Subset\", null at the top level), smart (a smart collection) and photo_count. Paged like lr_search_photos. With collection_id or collection, that one only, and for a smart one its `rules` as lr_search_photos filters and `editable` true, or, when the filters cannot express them, `editable` false and Lightroom's own `search_description`. Published collections and saved web, print, slideshow and book collections may not be listed. Which collection is open now: `active_sources` of lr_get_catalog_info. Changes nothing.",
+    "description": "List the catalog's collections, those inside collection sets too: id (what lr_search_photos' collection_id takes), name, set (the collection sets it is in, \"Set / Subset\", null at the top level), smart (a smart collection) and photo_count. Paged like lr_search_photos. With collection_id or collection, that one only, and for a smart one its `rules` as lr_search_photos filters and `editable` true, or, when the filters cannot express them, `editable` false and Lightroom's own `search_description`. Published collections and saved web, print, slideshow and book collections are not listed. Which collection is open now: `active_sources` of lr_get_catalog_info. Changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4606,7 +4606,7 @@
   {
     "name": "lr_delete_collection",
     "title": "Delete a collection or collection set",
-    "description": "Delete a collection or smart collection, named by id or by name, or a collection set by its path; the photos stay in the catalog. Needs confirm: true: ask the user first. A set that is not empty also needs delete_contents: true (SET_NOT_EMPTY counts what is in it), so tell the user those counts. `before` gives what makes each collection again (member_uuids, or a smart one's rules) and `undo` how; a set whose collections hold more than 5,000 photos in all is refused. Published collections are never touched. Tell the user what will change before calling. Runs only between editing sessions. If Lightroom stops answering, the call stops and the error lists what was done.",
+    "description": "Delete a collection or smart collection, named by id or by name, or a collection set by its path; the photos stay in the catalog. Needs confirm: true: ask the user first. A set also needs delete_contents: true: without it SET_NOT_EMPTY counts what is in it, so tell the user those counts, and that saved web, slideshow, print and book collections in it are not counted but deleted for good. `before` gives what makes each collection again (member_uuids, or a smart one's rules) and `undo` how; a set whose collections hold more than 5,000 photos in all is refused. Published collections are never touched. Tell the user what will change before calling. Runs only between editing sessions. If Lightroom stops answering, the call stops and the error lists what was done.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4629,7 +4629,7 @@
           "maxLength": 1000
         },
         "delete_contents": {
-          "description": "with collection_set: true also deletes every collection and set inside it; needed when it is not empty",
+          "description": "with collection_set: true also deletes everything inside it, saved web, slideshow, print and book collections included; always needed for a set",
           "type": "boolean"
         },
         "confirm": {

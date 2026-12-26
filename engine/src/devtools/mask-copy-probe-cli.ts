@@ -6,7 +6,7 @@
 // earlier run left included. The renders are kept beside the results.
 // Report: docs\reports\phase11\MASK-COPY-324.md.
 
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -110,10 +110,13 @@ async function probe(rig: Rig, all: Measured[], compared: Compared[]): Promise<v
 async function putBack(tools: Tools): Promise<{ ok: boolean; answer: unknown }> {
   const found = await call(tools, "lr_search_photos", { filename: "AVGmask", limit: 100 });
   if (!Array.isArray(found["photos"])) return { ok: false, answer: found };
-  const uuids = rows(found, "photos").filter((p) => OURS.test(String(p["filename"]))).map((p) => p["uuid"]);
+  const ours = rows(found, "photos").filter((p) => OURS.test(String(p["filename"])));
+  const uuids = ours.map((p) => p["uuid"]);
+  // Only the folders of photos that were in this catalog: another catalog may hold those of another run.
+  const folders = new Set([PHOTOS_DIR, ...ours.map((p) => path.dirname(String(p["path"])))].filter((d) => path.dirname(d) === ROOT && path.basename(d).startsWith("photos-")));
   const removed = uuids.length > 0 ? await call(tools, "lr_remove_photos", { uuids, confirm: true }) : null;
   const ok = removed === null || removed["status"] === "removed";
-  if (ok) for (const d of readdirSync(ROOT)) if (d.startsWith("photos-")) rmSync(path.join(ROOT, d), { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+  if (ok) for (const d of folders) rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
   return { ok: ok && !existsSync(PHOTOS_DIR), answer: removed };
 }
 

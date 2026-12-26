@@ -77,9 +77,15 @@ end
 
 function Sources.active()
     local catalog = LrApplication.activeCatalog()
-    local held = Catalog.heldView()
-    if held and held.sources then return answer(catalog, held.sources, held.active, held.selection) end
+    local function kept()
+        local held = Catalog.heldView()
+        return held and held.sources and answer(catalog, held.sources, held.active, held.selection) or nil
+    end
+    local r = kept()
+    if r then return r end
     return Catalog.exclusive("get_active_sources", function()
+        r = kept() -- a batch may have begun while this waited for the lock
+        if r then return r end
         local ok, sources = LrTasks.pcall(function() return catalog:getActiveSources() end)
         if not ok or type(sources) ~= "table" then
             return nil, { code = "read_failed", recoverable = true, message = "Lightroom did not say what is open: " .. tostring(sources) }

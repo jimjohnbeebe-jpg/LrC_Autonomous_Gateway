@@ -54,6 +54,9 @@ describe("active_photo_note", () => {
     lr.selected = copy;
     expect((await tools.getSelectedPhotos({})).json["active_photo_note"]).toMatch(/ask the user/);
     expect((await tools.getActivePhotoContext()).json["active_photo_note"]).toBeUndefined(); // reported by now
+    plugin.handlers.set("search_photos", () => ok({ count: 1, photos: [{ uuid: master, local_id: 1, filename: "a.NEF", rating: 0 }] }));
+    await tools.searchPhotos({ filename: "a" }); // a search is about the photos it lists
+    expect((await tools.getActivePhotoContext()).json["active_photo_note"]).toContain(master);
     await tools.setRating({ uuids: [master], rating: 3 });
     expect((await tools.getActivePhotoContext()).json["active_photo_note"]).toContain(master);
   });

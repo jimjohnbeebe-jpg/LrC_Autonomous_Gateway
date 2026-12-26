@@ -2,7 +2,7 @@
 local helper = require 'spec_helper'
 
 describe("Sources.active", function()
-    local catalog, Sources, held
+    local catalog, Sources, held, whileWaiting
 
     -- A collection-like object; `gone` makes a getter raise, as an invalid folder does.
     local function object(class, id, name, more)
@@ -13,12 +13,12 @@ describe("Sources.active", function()
     end
 
     before_each(function()
-        held = nil
+        held, whileWaiting = nil, function() end
         catalog = helper.catalog({ getTargetPhoto = function() return nil end, getTargetPhotos = function() return { 1, 2, 3 } end })
         catalog.kAllPhotos, catalog.kQuickCollectionIdentifier, catalog.kPreviousImport = "all_photos", "quick", "previous"
         import("LrApplication").activeCatalog = function() return catalog end
         local Transfer = { setPathOf = function(c) return c:getParent() and c:getParent():getName() or nil end }
-        local Catalog = { heldView = function() return held end, exclusive = function(_, fn) return fn(function() return true end) end }
+        local Catalog = { heldView = function() return held end, exclusive = function(_, fn) whileWaiting(); return fn(function() return true end) end }
         Sources = helper.load('Sources', { Catalog = Catalog, Transfer = Transfer })
     end)
 
@@ -63,6 +63,10 @@ describe("Sources.active", function()
         local r = Sources.active()
         assert.are.equal("Trip", r.sources[1].name)
         assert.are.equal(2, r.selected_count)
+        local view
+        held, view = nil, held
+        whileWaiting = function() held = view end -- the batch began while this read waited for the lock
+        assert.are.equal("Trip", Sources.active().sources[1].name)
     end)
 
     it("fails with a code when Lightroom does not answer", function()

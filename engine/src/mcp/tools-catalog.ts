@@ -124,7 +124,6 @@ export async function getSelectedPhotos(ctx: ToolContext, args: { limit?: number
     const { selected_count: _count, ...source } = await sourceFields(ctx); // `count` says it
     const active = res.photos[0];
     const moved = movedPhoto(ctx, active?.uuid, active?.filename);
-    if (active?.uuid) ctx.lastPhotos = [active.uuid];
     return { json: { count: res.count, returned: photos.length, has_more: photos.length < res.count, ...moved, ...source, photos, ...notice }, log: { count: res.count, active: active?.uuid } };
   });
 }

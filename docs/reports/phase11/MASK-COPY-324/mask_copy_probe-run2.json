@@ -1,0 +1,889 @@
+{
+  "check": "mask-copy-probe",
+  "build": "b587366d170e19898fbf01ca582beaf0ff000f19",
+  "started": "2026-12-26T17-47-59-049Z",
+  "engine_version": "1.10.0",
+  "plugin_version": "1.10.0",
+  "lrc_version": "16.1",
+  "measured": [
+    {
+      "kind": "sky",
+      "mask_shows": {
+        "mean": 16.126,
+        "p999": 87,
+        "max": 97
+      },
+      "noise": {
+        "mean": 0,
+        "p999": 0,
+        "max": 0
+      },
+      "valid": [],
+      "compared": [
+        {
+          "what": "a copy as made",
+          "same": true,
+          "diff": {
+            "mean": 0,
+            "p999": 0,
+            "max": 0
+          },
+          "mask_fields_that_differ": []
+        },
+        {
+          "what": "copy and photo, brighter",
+          "same": true,
+          "diff": {
+            "mean": 0,
+            "p999": 0,
+            "max": 0
+          },
+          "mask_fields_that_differ": []
+        },
+        {
+          "what": "copy and photo, darker, more contrast",
+          "same": true,
+          "diff": {
+            "mean": 0,
+            "p999": 0,
+            "max": 0
+          },
+          "mask_fields_that_differ": []
+        },
+        {
+          "what": "the last copy, rendered again at the end",
+          "same": true,
+          "diff": {
+            "mean": 0,
+            "p999": 0,
+            "max": 0
+          },
+          "mask_fields_that_differ": []
+        }
+      ]
+    },
+    {
+      "kind": "subject",
+      "mask_shows": {
+        "mean": 31.144,
+        "p999": 91,
+        "max": 106
+      },
+      "noise": {
+        "mean": 0,
+        "p999": 0,
+        "max": 0
+      },
+      "valid": [],
+      "compared": [
+        {
+          "what": "a copy as made",
+          "same": true,
+          "diff": {
+            "mean": 0,
+            "p999": 0,
+            "max": 0
+          },
+          "mask_fields_that_differ": []
+        },
+        {
+          "what": "copy and photo, brighter",
+          "same": true,
+          "diff": {
+            "mean": 0,
+            "p999": 0,
+            "max": 0
+          },
+          "mask_fields_that_differ": []
+        },
+        {
+          "what": "copy and photo, darker, more contrast",
+          "same": true,
+          "diff": {
+            "mean": 0,
+            "p999": 0,
+            "max": 0
+          },
+          "mask_fields_that_differ": []
+        },
+        {
+          "what": "the last copy, rendered again at the end",
+          "same": true,
+          "diff": {
+            "mean": 0,
+            "p999": 0,
+            "max": 0
+          },
+          "mask_fields_that_differ": []
+        }
+      ]
+    }
+  ],
+  "compared": [
+    {
+      "photo": "sky",
+      "wrong": [],
+      "answer": {
+        "ok": true,
+        "uuid": "AA241AC8-7F8B-4647-BE17-B543047C4B63",
+        "copies_removed": [
+          {
+            "uuid": "8089C4A8-F9D9-44FD-9B3A-718841DA65F2",
+            "copy_name": "AVG compare 57fd1620 1"
+          },
+          {
+            "uuid": "E6D0FA55-3967-438C-B48F-80DF1CCBEAB8",
+            "copy_name": "AVG compare 57fd1620 2"
+          }
+        ],
+        "selection_restored": true,
+        "image": {
+          "width": 2000,
+          "height": 1374,
+          "cells": 3
+        },
+        "now": {
+          "cell": 1,
+          "metrics": {
+            "luma_mean": 42.337,
+            "luma_std": 21.542,
+            "luma_percentiles": {
+              "p1": 9,
+              "p5": 12,
+              "p50": 40,
+              "p95": 77,
+              "p99": 94
+            },
+            "dynamic_range": 0.3333,
+            "channel_mean": {
+              "r": 46.869,
+              "g": 41.307,
+              "b": 39.193
+            },
+            "rb_ratio": 1.1958,
+            "clip_high_pct": 0,
+            "clip_high_tone_pct": 0,
+            "clip_low_pct": 0.001,
+            "clip_high_pct_by_channel": {
+              "r": 0,
+              "g": 0,
+              "b": 0
+            },
+            "clip_low_pct_by_channel": {
+              "r": 0.0021,
+              "g": 0.0084,
+              "b": 0.0597
+            },
+            "saturation_mean": 40.122,
+            "chromatic_pct": 86.2468,
+            "hue_mean": 20.33,
+            "hue_histogram": [
+              11.6972,
+              62.6289,
+              0.9669,
+              0.0045,
+              0.0002,
+              0.0002,
+              0.0019,
+              24.3894,
+              0.1335,
+              0.0384,
+              0.0136,
+              0.1253
+            ],
+            "sharpness": 218.509,
+            "perceptual": {
+              "L": {
+                "p2": 2.8,
+                "p5": 3.5,
+                "p20": 6.9,
+                "p50": 16.6,
+                "p80": 26.5,
+                "p95": 32.8,
+                "p98": 36.2
+              },
+              "zones": [
+                2.8,
+                33.2,
+                29,
+                30.2,
+                4.2,
+                0.5,
+                0.1,
+                0,
+                0,
+                0,
+                0
+              ],
+              "cast": {
+                "sh": {
+                  "a": 2.5,
+                  "b": 2.5,
+                  "C": 3.5,
+                  "h": 44,
+                  "wheel": 23
+                },
+                "mid": {
+                  "a": 1,
+                  "b": 1.9,
+                  "C": 2.2,
+                  "h": 63,
+                  "wheel": 38
+                },
+                "hi": null
+              },
+              "bands": {
+                "red": 3.9,
+                "orange": 62.6,
+                "yellow": 8.9,
+                "green": 0,
+                "aqua": 0,
+                "blue": 24.5,
+                "purple": 0.1,
+                "magenta": 0
+              },
+              "cf": 19.8,
+              "rms": 0.098
+            }
+          }
+        },
+        "variants": [
+          {
+            "label": "brighter",
+            "status": "compared",
+            "changed": {
+              "contrast": {
+                "before": 40,
+                "after": 0
+              },
+              "exposure": {
+                "before": -1,
+                "after": 1
+              }
+            },
+            "metrics": {
+              "luma_mean": 140.997,
+              "luma_std": 31.506,
+              "luma_percentiles": {
+                "p1": 80,
+                "p5": 89,
+                "p50": 142,
+                "p95": 187,
+                "p99": 202
+              },
+              "dynamic_range": 0.4784,
+              "channel_mean": {
+                "r": 149.384,
+                "g": 139.07,
+                "b": 135.396
+              },
+              "rb_ratio": 1.1033,
+              "clip_high_pct": 0,
+              "clip_high_tone_pct": 0,
+              "clip_low_pct": 0,
+              "clip_high_pct_by_channel": {
+                "r": 0,
+                "g": 0,
+                "b": 0
+              },
+              "clip_low_pct_by_channel": {
+                "r": 0,
+                "g": 0,
+                "b": 0
+              },
+              "saturation_mean": 20.569,
+              "chromatic_pct": 92.9357,
+              "hue_mean": 16.54,
+              "hue_histogram": [
+                19.26,
+                56.4065,
+                0.6906,
+                0.0019,
+                0,
+                0,
+                0.0016,
+                22.9592,
+                0.5065,
+                0.0015,
+                0.0016,
+                0.1705
+              ],
+              "sharpness": 408.768,
+              "perceptual": {
+                "L": {
+                  "p2": 35.5,
+                  "p5": 38.1,
+                  "p20": 46.5,
+                  "p50": 59.3,
+                  "p80": 70.3,
+                  "p95": 76,
+                  "p98": 78.8
+                },
+                "zones": [
+                  0,
+                  0,
+                  0,
+                  0.3,
+                  13.8,
+                  28.2,
+                  30.4,
+                  25.4,
+                  1.8,
+                  0.1,
+                  0
+                ],
+                "cast": {
+                  "sh": {
+                    "a": 10.6,
+                    "b": 2.8,
+                    "C": 10.9,
+                    "h": 15,
+                    "wheel": 4
+                  },
+                  "mid": {
+                    "a": 3.9,
+                    "b": 2.4,
+                    "C": 4.6,
+                    "h": 32,
+                    "wheel": 20
+                  },
+                  "hi": {
+                    "a": 2.8,
+                    "b": 7.5,
+                    "C": 8,
+                    "h": 69,
+                    "wheel": 41
+                  }
+                },
+                "bands": {
+                  "red": 10.4,
+                  "orange": 58.2,
+                  "yellow": 7.8,
+                  "green": 0,
+                  "aqua": 0,
+                  "blue": 23.5,
+                  "purple": 0,
+                  "magenta": 0
+                },
+                "cf": 32.3,
+                "rms": 0.121
+              }
+            },
+            "cell": 2
+          },
+          {
+            "label": "darker, more contrast",
+            "status": "compared",
+            "changed": {},
+            "metrics": {
+              "luma_mean": 42.337,
+              "luma_std": 21.542,
+              "luma_percentiles": {
+                "p1": 9,
+                "p5": 12,
+                "p50": 40,
+                "p95": 77,
+                "p99": 94
+              },
+              "dynamic_range": 0.3333,
+              "channel_mean": {
+                "r": 46.869,
+                "g": 41.307,
+                "b": 39.193
+              },
+              "rb_ratio": 1.1958,
+              "clip_high_pct": 0,
+              "clip_high_tone_pct": 0,
+              "clip_low_pct": 0.001,
+              "clip_high_pct_by_channel": {
+                "r": 0,
+                "g": 0,
+                "b": 0
+              },
+              "clip_low_pct_by_channel": {
+                "r": 0.0021,
+                "g": 0.0084,
+                "b": 0.0597
+              },
+              "saturation_mean": 40.122,
+              "chromatic_pct": 86.2468,
+              "hue_mean": 20.33,
+              "hue_histogram": [
+                11.6972,
+                62.6289,
+                0.9669,
+                0.0045,
+                0.0002,
+                0.0002,
+                0.0019,
+                24.3894,
+                0.1335,
+                0.0384,
+                0.0136,
+                0.1253
+              ],
+              "sharpness": 218.509,
+              "perceptual": {
+                "L": {
+                  "p2": 2.8,
+                  "p5": 3.5,
+                  "p20": 6.9,
+                  "p50": 16.6,
+                  "p80": 26.5,
+                  "p95": 32.8,
+                  "p98": 36.2
+                },
+                "zones": [
+                  2.8,
+                  33.2,
+                  29,
+                  30.2,
+                  4.2,
+                  0.5,
+                  0.1,
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "cast": {
+                  "sh": {
+                    "a": 2.5,
+                    "b": 2.5,
+                    "C": 3.5,
+                    "h": 44,
+                    "wheel": 23
+                  },
+                  "mid": {
+                    "a": 1,
+                    "b": 1.9,
+                    "C": 2.2,
+                    "h": 63,
+                    "wheel": 38
+                  },
+                  "hi": null
+                },
+                "bands": {
+                  "red": 3.9,
+                  "orange": 62.6,
+                  "yellow": 8.9,
+                  "green": 0,
+                  "aqua": 0,
+                  "blue": 24.5,
+                  "purple": 0.1,
+                  "magenta": 0
+                },
+                "cf": 19.8,
+                "rms": 0.098
+              }
+            },
+            "cell": 3
+          }
+        ],
+        "undo_note": "The photo itself was not changed. Lightroom's Edit > Undo may bring a removed copy back: do not call lr_undo_last_step for this."
+      }
+    },
+    {
+      "photo": "subject",
+      "wrong": [],
+      "answer": {
+        "ok": true,
+        "uuid": "CA7BC72A-1FDC-48C0-A6BF-EA918E43CF63",
+        "copies_removed": [
+          {
+            "uuid": "748E6638-C60F-41AB-ACE6-065480383D51",
+            "copy_name": "AVG compare 40dba33b 1"
+          },
+          {
+            "uuid": "F688C15D-EADD-4F62-A1BF-50D93B0171B9",
+            "copy_name": "AVG compare 40dba33b 2"
+          }
+        ],
+        "selection_restored": true,
+        "image": {
+          "width": 2000,
+          "height": 1374,
+          "cells": 3
+        },
+        "now": {
+          "cell": 1,
+          "metrics": {
+            "luma_mean": 86.102,
+            "luma_std": 82.509,
+            "luma_percentiles": {
+              "p1": 0,
+              "p5": 2,
+              "p50": 53,
+              "p95": 222,
+              "p99": 253
+            },
+            "dynamic_range": 0.9922,
+            "channel_mean": {
+              "r": 75.072,
+              "g": 88.074,
+              "b": 99.04
+            },
+            "rb_ratio": 0.758,
+            "clip_high_pct": 2.291,
+            "clip_high_tone_pct": 1.3394,
+            "clip_low_pct": 2.0307,
+            "clip_high_pct_by_channel": {
+              "r": 1.2486,
+              "g": 1.3417,
+              "b": 2.1244
+            },
+            "clip_low_pct_by_channel": {
+              "r": 10.9975,
+              "g": 6.9817,
+              "b": 2.4706
+            },
+            "saturation_mean": 36.906,
+            "chromatic_pct": 36.2168,
+            "hue_mean": 205.72,
+            "hue_histogram": [
+              0.409,
+              6.4703,
+              4.2096,
+              1.2262,
+              0.5088,
+              0.825,
+              2.8924,
+              80.3346,
+              2.8324,
+              0.1718,
+              0.0733,
+              0.0468
+            ],
+            "sharpness": 4050.767,
+            "perceptual": {
+              "L": {
+                "p2": 0.3,
+                "p5": 0.6,
+                "p20": 1.9,
+                "p50": 22.2,
+                "p80": 73.4,
+                "p95": 88.7,
+                "p98": 98
+              },
+              "zones": [
+                29.1,
+                16.6,
+                4.2,
+                4.2,
+                4.2,
+                6,
+                9.2,
+                13.3,
+                8.7,
+                2,
+                2.4
+              ],
+              "cast": {
+                "sh": {
+                  "a": -0.8,
+                  "b": -4.2,
+                  "C": 4.3,
+                  "h": 259,
+                  "wheel": 226
+                },
+                "mid": {
+                  "a": -1.6,
+                  "b": -12.3,
+                  "C": 12.4,
+                  "h": 263,
+                  "wheel": 227
+                },
+                "hi": {
+                  "a": -3,
+                  "b": -13.6,
+                  "C": 14,
+                  "h": 258,
+                  "wheel": 223
+                }
+              },
+              "bands": {
+                "red": 0.2,
+                "orange": 4.3,
+                "yellow": 5.6,
+                "green": 3.2,
+                "aqua": 1.5,
+                "blue": 85,
+                "purple": 0.2,
+                "magenta": 0
+              },
+              "cf": 46.2,
+              "rms": 0.339
+            }
+          }
+        },
+        "variants": [
+          {
+            "label": "brighter",
+            "status": "compared",
+            "changed": {
+              "contrast": {
+                "before": 40,
+                "after": 0
+              },
+              "exposure": {
+                "before": -1,
+                "after": 1
+              }
+            },
+            "metrics": {
+              "luma_mean": 148.535,
+              "luma_std": 87.857,
+              "luma_percentiles": {
+                "p1": 7,
+                "p5": 19,
+                "p50": 150,
+                "p95": 253,
+                "p99": 255
+              },
+              "dynamic_range": 0.9725,
+              "channel_mean": {
+                "r": 141.017,
+                "g": 149.845,
+                "b": 157.697
+              },
+              "rb_ratio": 0.8942,
+              "clip_high_pct": 23.7607,
+              "clip_high_tone_pct": 5.6241,
+              "clip_low_pct": 0.01,
+              "clip_high_pct_by_channel": {
+                "r": 5.7639,
+                "g": 5.6706,
+                "b": 22.2466
+              },
+              "clip_low_pct_by_channel": {
+                "r": 0.9121,
+                "g": 0.0646,
+                "b": 0.0243
+              },
+              "saturation_mean": 21.232,
+              "chromatic_pct": 49.4909,
+              "hue_mean": 207.22,
+              "hue_histogram": [
+                0.0618,
+                0.8906,
+                0.6846,
+                0.2572,
+                0.2336,
+                0.8219,
+                5.8987,
+                89.7959,
+                1.282,
+                0.056,
+                0.0082,
+                0.0094
+              ],
+              "sharpness": 3936.655,
+              "perceptual": {
+                "L": {
+                  "p2": 2.8,
+                  "p5": 6.2,
+                  "p20": 23.7,
+                  "p50": 62.3,
+                  "p80": 96.6,
+                  "p95": 99.3,
+                  "p98": 100
+                },
+                "zones": [
+                  2.1,
+                  6.6,
+                  9.2,
+                  14.1,
+                  10.3,
+                  5.7,
+                  3.9,
+                  4.5,
+                  7.8,
+                  18.2,
+                  17.6
+                ],
+                "cast": {
+                  "sh": {
+                    "a": -2,
+                    "b": -9,
+                    "C": 9.2,
+                    "h": 257,
+                    "wheel": 224
+                  },
+                  "mid": {
+                    "a": -2.1,
+                    "b": -7.7,
+                    "C": 8,
+                    "h": 255,
+                    "wheel": 223
+                  },
+                  "hi": {
+                    "a": -0.8,
+                    "b": -3.7,
+                    "C": 3.8,
+                    "h": 257,
+                    "wheel": 224
+                  }
+                },
+                "bands": {
+                  "red": 0,
+                  "orange": 0.6,
+                  "yellow": 0.8,
+                  "green": 1,
+                  "aqua": 2.3,
+                  "blue": 95.2,
+                  "purple": 0.1,
+                  "magenta": 0
+                },
+                "cf": 19.8,
+                "rms": 0.343
+              }
+            },
+            "cell": 2
+          },
+          {
+            "label": "darker, more contrast",
+            "status": "compared",
+            "changed": {},
+            "metrics": {
+              "luma_mean": 86.102,
+              "luma_std": 82.509,
+              "luma_percentiles": {
+                "p1": 0,
+                "p5": 2,
+                "p50": 53,
+                "p95": 222,
+                "p99": 253
+              },
+              "dynamic_range": 0.9922,
+              "channel_mean": {
+                "r": 75.072,
+                "g": 88.074,
+                "b": 99.04
+              },
+              "rb_ratio": 0.758,
+              "clip_high_pct": 2.291,
+              "clip_high_tone_pct": 1.3394,
+              "clip_low_pct": 2.0307,
+              "clip_high_pct_by_channel": {
+                "r": 1.2486,
+                "g": 1.3417,
+                "b": 2.1244
+              },
+              "clip_low_pct_by_channel": {
+                "r": 10.9975,
+                "g": 6.9817,
+                "b": 2.4706
+              },
+              "saturation_mean": 36.906,
+              "chromatic_pct": 36.2168,
+              "hue_mean": 205.72,
+              "hue_histogram": [
+                0.409,
+                6.4703,
+                4.2096,
+                1.2262,
+                0.5088,
+                0.825,
+                2.8924,
+                80.3346,
+                2.8324,
+                0.1718,
+                0.0733,
+                0.0468
+              ],
+              "sharpness": 4050.767,
+              "perceptual": {
+                "L": {
+                  "p2": 0.3,
+                  "p5": 0.6,
+                  "p20": 1.9,
+                  "p50": 22.2,
+                  "p80": 73.4,
+                  "p95": 88.7,
+                  "p98": 98
+                },
+                "zones": [
+                  29.1,
+                  16.6,
+                  4.2,
+                  4.2,
+                  4.2,
+                  6,
+                  9.2,
+                  13.3,
+                  8.7,
+                  2,
+                  2.4
+                ],
+                "cast": {
+                  "sh": {
+                    "a": -0.8,
+                    "b": -4.2,
+                    "C": 4.3,
+                    "h": 259,
+                    "wheel": 226
+                  },
+                  "mid": {
+                    "a": -1.6,
+                    "b": -12.3,
+                    "C": 12.4,
+                    "h": 263,
+                    "wheel": 227
+                  },
+                  "hi": {
+                    "a": -3,
+                    "b": -13.6,
+                    "C": 14,
+                    "h": 258,
+                    "wheel": 223
+                  }
+                },
+                "bands": {
+                  "red": 0.2,
+                  "orange": 4.3,
+                  "yellow": 5.6,
+                  "green": 3.2,
+                  "aqua": 1.5,
+                  "blue": 85,
+                  "purple": 0.2,
+                  "magenta": 0
+                },
+                "cf": 46.2,
+                "rms": 0.339
+              }
+            },
+            "cell": 3
+          }
+        ],
+        "undo_note": "The photo itself was not changed. Lightroom's Edit > Undo may bring a removed copy back: do not call lr_undo_last_step for this."
+      }
+    }
+  ],
+  "put_back": {
+    "ok": true,
+    "answer": {
+      "selection_restored": true,
+      "status": "removed",
+      "source": "folders",
+      "removed": [
+        "CA7BC72A-1FDC-48C0-A6BF-EA918E43CF63",
+        "3A0FFBB6-7A2B-4956-BCF5-2056255685BE",
+        "BEA5972F-56A0-4FE7-AC85-18CEC4CB3DF6",
+        "D745DFAF-FBB7-4C39-84E4-4C883DF35825",
+        "2CBCCB5C-BD90-41DC-B899-98652A2BA941",
+        "BAFB22F4-9AC3-4F5F-A3F7-54416B78D580",
+        "AA241AC8-7F8B-4647-BE17-B543047C4B63",
+        "6ED731B6-3F52-4B06-996C-D740E68985BA",
+        "5AF5C607-CE57-4C0A-8CAA-4EA1EFCE0325",
+        "968D0B5A-A260-4651-A237-2173110D6758",
+        "C849430D-7AEA-4F88-8577-4358CF8CAD49",
+        "A4197D2E-1BE7-4971-AA9D-CD7161A55F49"
+      ],
+      "not_removed": [],
+      "missing": [],
+      "note": "Removed from the catalog only: the files stay on disk, and lr_import_photos imports them again, but what only the catalog held (Develop settings, keywords, collections and other metadata not saved to the files) does not come back."
+    }
+  },
+  "answer": "SAME",
+  "headline": "WORKED"
+}

@@ -59,6 +59,19 @@ One go covers this report and [VIEW-324.md](VIEW-324.md). Before step 1, Claude 
 - If Lightroom asks whether to remove the photos: click Remove.
 - If it says "put back: NO": do what the line says.
 
+### Collections made by hand
+
+Issue #326's comment of 2026-12-25 asks what the tools say of a saved web, print, slideshow or book collection ("Web Gallery" was open and `lr_list_collections` did not find it), and the main list asks for a published one. Jim makes one of each in the checks catalog, since the plugin has no command for it:
+
+```powershell
+Set-Location D:\Developer\LrC_Autonomous_Gateway
+npm run source:probe -- --build <commit> --saved
+```
+
+After each one is opened, the probe reads `lr_get_catalog_info` and looks the collection up by its name and, if it got an id, by that. **Expected:** not known. A step is YES when the tool names the open collection or says that it cannot read it, and NO when it says none or another. Where Lightroom's menus have these items: https://helpx.adobe.com/lightroom-classic/help/photo-collections.html and https://helpx.adobe.com/lightroom-classic/help/export-hard-drive-using-publish.html; the book's is [community].
+
+The four saved ones are made inside the probe's own collection set, so its removal also shows whether `lr_delete_collection` on a set mentions a collection the plugin does not list. The Hard Drive publish service and its folder stay in the checks catalog. Observed: not run yet.
+
 ## Observed (Jim)
 
 Run of 2026-12-25, 17:23 local time, LrC 16.1, build `e38259c` [handle: `SOURCE-326\source_probe.json`]: **FAILED: 7 of 9 YES, two clicks got no answer, put back reported NO.** No answer was wrong.

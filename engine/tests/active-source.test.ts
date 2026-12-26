@@ -2,8 +2,10 @@
 // the plugin's side is plugin\spec\Sources_spec.lua.
 
 import { describe, expect, it } from "vitest";
+import { saysWhichOrThatItCannot } from "../src/devtools/source-probe.js";
+import { collectionPhotos } from "../src/mcp/collection-find.js";
 import { getCatalogInfo } from "../src/mcp/tools-photos.js";
-import { addCopy, lr, plugin, sent, tools, useSyncHarness } from "./helpers/sync-harness.js";
+import { addCopy, client, lr, plugin, sent, tools, useSyncHarness } from "./helpers/sync-harness.js";
 
 useSyncHarness();
 
@@ -43,6 +45,19 @@ describe("active_sources", () => {
     plugin.handlers.set("get_active_sources", () => ({ ok: false, error: { code: "busy", message: "waited 60 s", recoverable: true } }));
     expect((await tools.getActivePhotoContext()).json["active_sources_note"]).toMatch(/waited 60 s/);
   });
+});
+
+it("a collection not found by its name is not said to be missing from Lightroom", async () => {
+  plugin.handlers.set("list_collections", () => ok({ collections: [] }));
+  await expect(collectionPhotos(client, "Web Gallery", 5)).rejects.toMatchObject({ code: "UNKNOWN_COLLECTION", message: expect.stringMatching(/does not mean Lightroom has none.*web, print, slideshow and book/) });
+});
+
+it("source:probe --saved takes the open collection's name or a plain cannot, never none or another", () => {
+  const says = (...sources: Parameters<typeof saysWhichOrThatItCannot>[0]) => saysWhichOrThatItCannot(sources, "Web");
+  for (const s of [{ kind: "collection", name: "Web" }, { kind: "published_collection", name: "Web" }, { kind: "other", name: "LrWeb" }, { kind: "unreadable" }]) expect(says(s)).toBe(true);
+  for (const s of [{ kind: "collection", name: "Plain" }, { kind: "collection_set", name: "Web" }, { kind: "folder", name: "Web" }]) expect(says(s)).toBe(false);
+  expect(says()).toBe(false);
+  expect(says({ kind: "other" }, { kind: "other" })).toBe(false);
 });
 
 describe("active_photo_note", () => {

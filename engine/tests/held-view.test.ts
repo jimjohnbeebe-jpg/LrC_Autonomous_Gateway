@@ -81,6 +81,9 @@ describe("the view held around a call", () => {
     expect(err?.message).toContain(SELECTION_MOVED);
     expect(err?.details).toMatchObject({ selection_restored: false });
     expect(names().at(-1)).toBe("release_view");
+    plugin.handlers.set("release_view", () => ({ ok: false, error: { code: "busy", message: "busy", recoverable: true } }));
+    const unknown = await tools.applySnapshot({ uuid: lr.uuid, snapshot_id: "S1", confirm: true }).then(() => null, (e: unknown) => toToolError(e));
+    expect(unknown).toMatchObject({ code: err?.code, message: expect.stringContaining(SELECTION_UNKNOWN), details: { selection_restored: null } });
   });
 
   it("a plugin without hold_view works as before", async () => {

@@ -164,10 +164,12 @@ end
 
 -- hold_view { hold_id }: from here on withPhoto keeps the view its first command found and puts nothing back, until
 -- release_view { hold_id } does it once and answers { selection_restored }, without the field when no command moved
--- Lightroom. A photo the user selects in between is not kept. When the engine never releases it, a task does.
+-- Lightroom. A photo the user selects in between is not kept. When the engine never releases it, a task does; when a
+-- new engine holds the view before that, the new hold takes the old one's over, unless the user has moved on.
 function DevelopSession.holdView(payload)
     if type(payload.hold_id) ~= "string" or payload.hold_id == "" then return nil, { code = "bad_request", message = "hold_id must be a non-empty string", recoverable = false } end
     local mine = { id = payload.hold_id, touched = LrDate.currentTime() }
+    if hold and kept and kept.hold == hold and (kept.left == nil or kept.left == activeId(LrApplication.activeCatalog())) then kept.hold = mine end
     hold = mine
     LrTasks.startAsyncTask(function()
         while hold == mine do

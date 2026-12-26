@@ -207,6 +207,20 @@ describe("a photo's own folder as the source", function()
             assert.are.same({ other }, lr.selected)
         end)
 
+        it("a new hold takes over the view of an engine that stopped, unless the user has moved on", function()
+            hold("b1")
+            open(photo(2, "C:/a"))
+            hold("b2")
+            assert.are.same({ selection_restored = true }, DevelopSession.releaseView({ hold_id = "b2" }))
+            assert.are.same({ mine }, lr.selected)
+            hold("b3")
+            open(photo(2, "C:/a"))
+            lr.selected = { other }
+            hold("b4")
+            assert.are.same({}, DevelopSession.releaseView({ hold_id = "b4" }))
+            assert.are.same({ other }, lr.selected)
+        end)
+
         it("says when the selection did not hold, within its cap, and tries for the same view next time", function()
             local select = lr.catalog.setSelectedPhotos
             lr.catalog.setSelectedPhotos = function(self, p, list) if p ~= mine then select(self, p, list) end end

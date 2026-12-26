@@ -46,9 +46,10 @@ export async function withHeldView(ctx: ToolContext, fn: () => Promise<ToolOutpu
     out = await fn();
   } catch (err) {
     const fields = await release(FAILED_RELEASE_MS);
-    if (fields["selection_restored"] !== false) throw err;
+    const note = fields["selection_note"]; // the selection is not back, or that is not known
+    if (note === undefined) throw err;
     const e = toToolError(err, client.hello());
-    throw new ToolError(e.code, `${e.message} ${SELECTION_MOVED}`, e.recoverable, { ...(e.details as object | undefined), ...fields });
+    throw new ToolError(e.code, `${e.message} ${String(note)}`, e.recoverable, { ...(e.details as object | undefined), ...fields });
   }
   const fields = await release(WRITE_TIMEOUT_MS);
   const { selection_note: _note, ...logged } = fields;

@@ -171,6 +171,12 @@ export type CommandPayloads = {
   /** Issue #309 (DevelopRange.lua): Lightroom's range and value per slider; switches to Develop, then puts the view back. */
   get_develop_range: { photo_uuid: string; params: Array<{ name: string; candidates: string[] }> };
   clear_pending_ai: { photo_uuid: string };
+  /**
+   * Issue #347, a spike (BatchProbe.lua), for the checks only: one batch write on photos this check made. route "photo": photo:applyDevelopSettings
+   * on each, today's way; "catalog": catalog:applyDevelopSettings (SDK 16.0); "paste": the active photo's settings copied, then
+   * catalog:pasteSettings. source_uuid: the photo copied from ("paste"). 1-100 photos, history_name "AVG …".
+   */
+  batch_probe: { route: "photo" | "catalog" | "paste"; photo_uuids: string[]; settings?: Record<string, unknown>; history_name?: string; update_ai: boolean; replace_masks?: boolean; source_uuid?: string };
   /** Issue #350 (AiStatus.lua): what Lightroom says of each photo's AI edits and lock; reads only. 1-100 photos. */
   ai_status: { photo_uuids: string[] };
   /** Plugin 1.1.0 (Denoise.lua): AI Denoise at `amount` 1-100 on the photo with that uuid, after a snapshot named snapshot_name ("AVG …"); switches Lightroom to Develop and selects the photo, then puts both back. */

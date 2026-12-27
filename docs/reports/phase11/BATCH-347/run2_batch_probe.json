@@ -1,0 +1,987 @@
+{
+  "check": "batch-probe",
+  "started": "2026-12-27T09-53-24-515Z",
+  "engine_version": "1.10.0",
+  "offline": false,
+  "timing": false,
+  "hello": {
+    "protocol": 1,
+    "plugin_version": "1.10.0",
+    "lrc_version": "16.1",
+    "sdk_declared": 16.1,
+    "ports": {
+      "receive": 8765,
+      "send": 8766
+    },
+    "process_started_at": "2026-12-27T09:10:20Z",
+    "catalog_path": "D:\\LrC-AVG-Checks-16\\LrC-AVG-Checks-16.lrcat"
+  },
+  "folder": "D:\\LrC-AVG-Checks-16\\AVG batch probe 2026-12-27T09-53-24-515Z",
+  "steps": [
+    {
+      "step": "virtual copies",
+      "ms": 332379,
+      "ok": true,
+      "detail": {
+        "timing": [
+          "43FDACB4-0FC4-4D1C-99A4-91C69862C86A",
+          "AA318FB5-3969-4C14-B095-F92DE566C303",
+          "747A2264-72B9-4B55-87DE-307B41EF08DC",
+          "81FBED25-5476-454E-8278-C063EEEA166D",
+          "C5CC5CB8-FF99-476F-9304-290D8826FF3D",
+          "6051B269-4FD3-40B1-A3D2-B90BD774194E",
+          "D034696A-97CA-4C0F-9FB4-74481122601A",
+          "65FAE64D-4FF4-440E-9C2D-93943798B294"
+        ],
+        "refB": "DD7B06AB-E903-4A6E-8160-A14861FC0E83",
+        "refC": "6420CB38-D4C3-4E77-93C4-F0835A499C13",
+        "targets": [
+          {
+            "variant": {
+              "name": "catalog, update_ai true",
+              "route": "catalog",
+              "update_ai": true
+            },
+            "photos": [
+              "7634DECD-4ADA-42C6-ABBF-F4C74A63A876",
+              "CB66B8AE-A30C-4BAD-AD80-1B917CF7CEA8"
+            ]
+          },
+          {
+            "variant": {
+              "name": "catalog, update_ai false",
+              "route": "catalog",
+              "update_ai": false
+            },
+            "photos": [
+              "664644D2-952B-4BC4-BCF5-3D9529FDC556",
+              "1A188281-FBE2-4783-8524-DD442EB631F9"
+            ]
+          },
+          {
+            "variant": {
+              "name": "paste, merge",
+              "route": "paste",
+              "update_ai": true,
+              "replace_masks": false
+            },
+            "photos": [
+              "E970359A-A96A-440B-9256-9C310E021912",
+              "E91AD854-C532-4C5E-B8D4-405113D97422"
+            ]
+          },
+          {
+            "variant": {
+              "name": "paste, replace",
+              "route": "paste",
+              "update_ai": true,
+              "replace_masks": true
+            },
+            "photos": [
+              "51BBE49B-CC01-4864-BB52-91FD4F422C4A",
+              "8FDE3626-E94C-41B5-BF4D-A1927A3AD981"
+            ]
+          }
+        ],
+        "lock": "DFC15035-0F75-42A2-AFB9-0639B3BBE1ED"
+      }
+    },
+    {
+      "step": "question 1: masks",
+      "ms": 184104,
+      "ok": true,
+      "detail": {
+        "subject_mask_on_a": true,
+        "variants": [
+          {
+            "variant": "catalog, update_ai true",
+            "value": {
+              "route": "catalog",
+              "photos": 2,
+              "call_ms": 4142.0783996582,
+              "total_ms": 4155.153632164,
+              "locked": [],
+              "record_history": true
+            },
+            "ms": 4210,
+            "pings": {
+              "sent": 9,
+              "failed": 0,
+              "late": 0,
+              "max_ms": 19
+            },
+            "targets": [
+              {
+                "masks": [
+                  "AVG dark sky",
+                  "AVG subject"
+                ],
+                "own_mask_kept": false,
+                "ai_parts": [
+                  {
+                    "mask": "AVG dark sky",
+                    "fields": {
+                      "MaskDigest": "BC3C47BFBB81F99B3BBB83FFAAFAB93F",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 234881976,
+                      "Origin": "761,0",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    },
+                    "differs_from_a": {
+                      "MaskDigest": true,
+                      "InputDigest": false,
+                      "LocalInputDigest": false,
+                      "InputDigestVersion": false,
+                      "LocalInputDigestVersion": false,
+                      "ModelVersion": false,
+                      "Origin": true,
+                      "FullMaskSize": false,
+                      "WholeImageArea": false
+                    }
+                  },
+                  {
+                    "mask": "AVG subject",
+                    "fields": {
+                      "MaskDigest": "3B802FF370F043B94C7D3AD6FE1A7EAD",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 318769633,
+                      "Origin": "0,0",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    },
+                    "differs_from_a": {
+                      "MaskDigest": true,
+                      "InputDigest": false,
+                      "LocalInputDigest": false,
+                      "InputDigestVersion": false,
+                      "LocalInputDigestVersion": false,
+                      "ModelVersion": false,
+                      "Origin": true,
+                      "FullMaskSize": false,
+                      "WholeImageArea": false
+                    }
+                  }
+                ],
+                "source_ai_parts": [
+                  {
+                    "mask": "AVG dark sky",
+                    "fields": {
+                      "MaskDigest": "C01EB64ED17978ACE45A3E916CB88300",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 234881976,
+                      "Origin": "0,0",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    }
+                  },
+                  {
+                    "mask": "AVG subject",
+                    "fields": {
+                      "MaskDigest": "D5AE8CCC58A13AB6A55D0035C062AAD9",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 318769633,
+                      "Origin": "0,88",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    }
+                  }
+                ],
+                "waited_for_digest_ms": 126,
+                "changed_px": 4546,
+                "own_px": 4546,
+                "own_only_px": 1735,
+                "source_only_px": 12553,
+                "own_share": 1,
+                "source_only_share": 0,
+                "own_only_share": 1,
+                "where": "the target's sky"
+              },
+              {
+                "masks": [
+                  "AVG dark sky",
+                  "AVG subject"
+                ],
+                "own_mask_kept": false,
+                "ai_parts": [
+                  {
+                    "mask": "AVG dark sky",
+                    "fields": {
+                      "MaskDigest": "23EC6EE00E4F4AED807898D08DC8E483",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 234881976,
+                      "Origin": "0,0",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    },
+                    "differs_from_a": {
+                      "MaskDigest": true,
+                      "InputDigest": false,
+                      "LocalInputDigest": false,
+                      "InputDigestVersion": false,
+                      "LocalInputDigestVersion": false,
+                      "ModelVersion": false,
+                      "Origin": false,
+                      "FullMaskSize": false,
+                      "WholeImageArea": false
+                    }
+                  },
+                  {
+                    "mask": "AVG subject",
+                    "fields": {
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "InputDigestVersion": 2,
+                      "ModelVersion": 318769633,
+                      "ErrorReason": 1
+                    },
+                    "differs_from_a": {
+                      "InputDigest": false,
+                      "InputDigestVersion": false,
+                      "ModelVersion": false,
+                      "ErrorReason": true
+                    }
+                  }
+                ],
+                "source_ai_parts": [
+                  {
+                    "mask": "AVG dark sky",
+                    "fields": {
+                      "MaskDigest": "C01EB64ED17978ACE45A3E916CB88300",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 234881976,
+                      "Origin": "0,0",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    }
+                  },
+                  {
+                    "mask": "AVG subject",
+                    "fields": {
+                      "MaskDigest": "D5AE8CCC58A13AB6A55D0035C062AAD9",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 318769633,
+                      "Origin": "0,88",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    }
+                  }
+                ],
+                "waited_for_digest_ms": 53,
+                "changed_px": 13943,
+                "own_px": 13943,
+                "own_only_px": 1927,
+                "source_only_px": 3348,
+                "own_share": 1,
+                "source_only_share": 0,
+                "own_only_share": 1,
+                "where": "the target's sky"
+              }
+            ]
+          },
+          {
+            "variant": "catalog, update_ai false",
+            "value": {
+              "route": "catalog",
+              "photos": 2,
+              "call_ms": 3.2175779342651,
+              "total_ms": 29.240012168884,
+              "locked": [],
+              "record_history": true
+            },
+            "ms": 111,
+            "pings": {
+              "sent": 1,
+              "failed": 0,
+              "late": 0,
+              "max_ms": 50
+            },
+            "targets": [
+              {
+                "masks": [
+                  "AVG dark sky",
+                  "AVG subject"
+                ],
+                "own_mask_kept": false,
+                "ai_parts": [
+                  {
+                    "mask": "AVG dark sky",
+                    "fields": {
+                      "MaskDigest": "C01EB64ED17978ACE45A3E916CB88300",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 234881976,
+                      "Origin": "0,0",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    },
+                    "differs_from_a": {
+                      "MaskDigest": false,
+                      "InputDigest": false,
+                      "LocalInputDigest": false,
+                      "InputDigestVersion": false,
+                      "LocalInputDigestVersion": false,
+                      "ModelVersion": false,
+                      "Origin": false,
+                      "FullMaskSize": false,
+                      "WholeImageArea": false
+                    }
+                  },
+                  {
+                    "mask": "AVG subject",
+                    "fields": {
+                      "MaskDigest": "D5AE8CCC58A13AB6A55D0035C062AAD9",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 318769633,
+                      "Origin": "0,88",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    },
+                    "differs_from_a": {
+                      "MaskDigest": false,
+                      "InputDigest": false,
+                      "LocalInputDigest": false,
+                      "InputDigestVersion": false,
+                      "LocalInputDigestVersion": false,
+                      "ModelVersion": false,
+                      "Origin": false,
+                      "FullMaskSize": false,
+                      "WholeImageArea": false
+                    }
+                  }
+                ],
+                "source_ai_parts": [
+                  {
+                    "mask": "AVG dark sky",
+                    "fields": {
+                      "MaskDigest": "C01EB64ED17978ACE45A3E916CB88300",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 234881976,
+                      "Origin": "0,0",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    }
+                  },
+                  {
+                    "mask": "AVG subject",
+                    "fields": {
+                      "MaskDigest": "D5AE8CCC58A13AB6A55D0035C062AAD9",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 318769633,
+                      "Origin": "0,88",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    }
+                  }
+                ],
+                "waited_for_digest_ms": 107,
+                "changed_px": 2919,
+                "own_px": 4546,
+                "own_only_px": 1735,
+                "source_only_px": 12553,
+                "own_share": 0.591,
+                "source_only_share": 0.018,
+                "own_only_share": 0,
+                "where": "neither"
+              },
+              {
+                "masks": [
+                  "AVG dark sky",
+                  "AVG subject"
+                ],
+                "own_mask_kept": false,
+                "ai_parts": [
+                  {
+                    "mask": "AVG dark sky",
+                    "fields": {
+                      "MaskDigest": "C01EB64ED17978ACE45A3E916CB88300",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 234881976,
+                      "Origin": "0,0",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    },
+                    "differs_from_a": {
+                      "MaskDigest": false,
+                      "InputDigest": false,
+                      "LocalInputDigest": false,
+                      "InputDigestVersion": false,
+                      "LocalInputDigestVersion": false,
+                      "ModelVersion": false,
+                      "Origin": false,
+                      "FullMaskSize": false,
+                      "WholeImageArea": false
+                    }
+                  },
+                  {
+                    "mask": "AVG subject",
+                    "fields": {
+                      "MaskDigest": "D5AE8CCC58A13AB6A55D0035C062AAD9",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 318769633,
+                      "Origin": "0,88",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    },
+                    "differs_from_a": {
+                      "MaskDigest": false,
+                      "InputDigest": false,
+                      "LocalInputDigest": false,
+                      "InputDigestVersion": false,
+                      "LocalInputDigestVersion": false,
+                      "ModelVersion": false,
+                      "Origin": false,
+                      "FullMaskSize": false,
+                      "WholeImageArea": false
+                    }
+                  }
+                ],
+                "source_ai_parts": [
+                  {
+                    "mask": "AVG dark sky",
+                    "fields": {
+                      "MaskDigest": "C01EB64ED17978ACE45A3E916CB88300",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 234881976,
+                      "Origin": "0,0",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    }
+                  },
+                  {
+                    "mask": "AVG subject",
+                    "fields": {
+                      "MaskDigest": "D5AE8CCC58A13AB6A55D0035C062AAD9",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 318769633,
+                      "Origin": "0,88",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    }
+                  }
+                ],
+                "waited_for_digest_ms": 60,
+                "changed_px": 14333,
+                "own_px": 13943,
+                "own_only_px": 1927,
+                "source_only_px": 3348,
+                "own_share": 0.836,
+                "source_only_share": 0.76,
+                "own_only_share": 0.039,
+                "where": "the source's sky"
+              }
+            ]
+          },
+          {
+            "variant": "paste, merge",
+            "value": {
+              "route": "paste",
+              "photos": 2,
+              "call_ms": 10767.580747604,
+              "total_ms": 68057.465553284,
+              "locked": [],
+              "record_history": true
+            },
+            "ms": 68160,
+            "pings": {
+              "sent": 22,
+              "failed": 0,
+              "late": 4,
+              "max_ms": 15913
+            },
+            "targets": [
+              {
+                "masks": [
+                  "AVG own",
+                  "AVG dark sky",
+                  "AVG subject"
+                ],
+                "own_mask_kept": true,
+                "ai_parts": [
+                  {
+                    "mask": "AVG dark sky",
+                    "fields": {
+                      "MaskDigest": "BC3C47BFBB81F99B3BBB83FFAAFAB93F",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 234881976,
+                      "Origin": "761,0",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    },
+                    "differs_from_a": {
+                      "MaskDigest": true,
+                      "InputDigest": false,
+                      "LocalInputDigest": false,
+                      "InputDigestVersion": false,
+                      "LocalInputDigestVersion": false,
+                      "ModelVersion": false,
+                      "Origin": true,
+                      "FullMaskSize": false,
+                      "WholeImageArea": false
+                    }
+                  },
+                  {
+                    "mask": "AVG subject",
+                    "fields": {
+                      "MaskDigest": "3B802FF370F043B94C7D3AD6FE1A7EAD",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 318769633,
+                      "Origin": "0,0",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    },
+                    "differs_from_a": {
+                      "MaskDigest": true,
+                      "InputDigest": false,
+                      "LocalInputDigest": false,
+                      "InputDigestVersion": false,
+                      "LocalInputDigestVersion": false,
+                      "ModelVersion": false,
+                      "Origin": true,
+                      "FullMaskSize": false,
+                      "WholeImageArea": false
+                    }
+                  }
+                ],
+                "source_ai_parts": [
+                  {
+                    "mask": "AVG dark sky",
+                    "fields": {
+                      "MaskDigest": "C01EB64ED17978ACE45A3E916CB88300",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 234881976,
+                      "Origin": "0,0",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    }
+                  },
+                  {
+                    "mask": "AVG subject",
+                    "fields": {
+                      "MaskDigest": "D5AE8CCC58A13AB6A55D0035C062AAD9",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 318769633,
+                      "Origin": "0,88",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    }
+                  }
+                ],
+                "waited_for_digest_ms": 15,
+                "changed_px": 4546,
+                "own_px": 4546,
+                "own_only_px": 1735,
+                "source_only_px": 12553,
+                "own_share": 1,
+                "source_only_share": 0,
+                "own_only_share": 1,
+                "where": "the target's sky"
+              },
+              {
+                "masks": [
+                  "AVG own",
+                  "AVG dark sky",
+                  "AVG subject"
+                ],
+                "own_mask_kept": true,
+                "ai_parts": [
+                  {
+                    "mask": "AVG dark sky",
+                    "fields": {
+                      "MaskDigest": "23EC6EE00E4F4AED807898D08DC8E483",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 234881976,
+                      "Origin": "0,0",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    },
+                    "differs_from_a": {
+                      "MaskDigest": true,
+                      "InputDigest": false,
+                      "LocalInputDigest": false,
+                      "InputDigestVersion": false,
+                      "LocalInputDigestVersion": false,
+                      "ModelVersion": false,
+                      "Origin": false,
+                      "FullMaskSize": false,
+                      "WholeImageArea": false
+                    }
+                  },
+                  {
+                    "mask": "AVG subject",
+                    "fields": {
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "InputDigestVersion": 2,
+                      "ModelVersion": 318769633,
+                      "ErrorReason": 1
+                    },
+                    "differs_from_a": {
+                      "InputDigest": false,
+                      "InputDigestVersion": false,
+                      "ModelVersion": false,
+                      "ErrorReason": true
+                    }
+                  }
+                ],
+                "source_ai_parts": [
+                  {
+                    "mask": "AVG dark sky",
+                    "fields": {
+                      "MaskDigest": "C01EB64ED17978ACE45A3E916CB88300",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 234881976,
+                      "Origin": "0,0",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    }
+                  },
+                  {
+                    "mask": "AVG subject",
+                    "fields": {
+                      "MaskDigest": "D5AE8CCC58A13AB6A55D0035C062AAD9",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 318769633,
+                      "Origin": "0,88",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    }
+                  }
+                ],
+                "waited_for_digest_ms": 54,
+                "changed_px": 13943,
+                "own_px": 13943,
+                "own_only_px": 1927,
+                "source_only_px": 3348,
+                "own_share": 1,
+                "source_only_share": 0,
+                "own_only_share": 1,
+                "where": "the target's sky"
+              }
+            ]
+          },
+          {
+            "variant": "paste, replace",
+            "value": {
+              "route": "paste",
+              "photos": 2,
+              "call_ms": 4516.5631771088,
+              "total_ms": 60333.867192268,
+              "locked": [],
+              "record_history": true
+            },
+            "ms": 60435,
+            "pings": {
+              "sent": 23,
+              "failed": 0,
+              "late": 4,
+              "max_ms": 16103
+            },
+            "targets": [
+              {
+                "masks": [
+                  "AVG dark sky",
+                  "AVG subject"
+                ],
+                "own_mask_kept": false,
+                "ai_parts": [
+                  {
+                    "mask": "AVG dark sky",
+                    "fields": {
+                      "MaskDigest": "BC3C47BFBB81F99B3BBB83FFAAFAB93F",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 234881976,
+                      "Origin": "761,0",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    },
+                    "differs_from_a": {
+                      "MaskDigest": true,
+                      "InputDigest": false,
+                      "LocalInputDigest": false,
+                      "InputDigestVersion": false,
+                      "LocalInputDigestVersion": false,
+                      "ModelVersion": false,
+                      "Origin": true,
+                      "FullMaskSize": false,
+                      "WholeImageArea": false
+                    }
+                  },
+                  {
+                    "mask": "AVG subject",
+                    "fields": {
+                      "MaskDigest": "3B802FF370F043B94C7D3AD6FE1A7EAD",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 318769633,
+                      "Origin": "0,0",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    },
+                    "differs_from_a": {
+                      "MaskDigest": true,
+                      "InputDigest": false,
+                      "LocalInputDigest": false,
+                      "InputDigestVersion": false,
+                      "LocalInputDigestVersion": false,
+                      "ModelVersion": false,
+                      "Origin": true,
+                      "FullMaskSize": false,
+                      "WholeImageArea": false
+                    }
+                  }
+                ],
+                "source_ai_parts": [
+                  {
+                    "mask": "AVG dark sky",
+                    "fields": {
+                      "MaskDigest": "C01EB64ED17978ACE45A3E916CB88300",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 234881976,
+                      "Origin": "0,0",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    }
+                  },
+                  {
+                    "mask": "AVG subject",
+                    "fields": {
+                      "MaskDigest": "D5AE8CCC58A13AB6A55D0035C062AAD9",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 318769633,
+                      "Origin": "0,88",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    }
+                  }
+                ],
+                "waited_for_digest_ms": 12,
+                "changed_px": 4546,
+                "own_px": 4546,
+                "own_only_px": 1735,
+                "source_only_px": 12553,
+                "own_share": 1,
+                "source_only_share": 0,
+                "own_only_share": 1,
+                "where": "the target's sky"
+              },
+              {
+                "masks": [
+                  "AVG dark sky",
+                  "AVG subject"
+                ],
+                "own_mask_kept": false,
+                "ai_parts": [
+                  {
+                    "mask": "AVG dark sky",
+                    "fields": {
+                      "MaskDigest": "23EC6EE00E4F4AED807898D08DC8E483",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 234881976,
+                      "Origin": "0,0",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    },
+                    "differs_from_a": {
+                      "MaskDigest": true,
+                      "InputDigest": false,
+                      "LocalInputDigest": false,
+                      "InputDigestVersion": false,
+                      "LocalInputDigestVersion": false,
+                      "ModelVersion": false,
+                      "Origin": false,
+                      "FullMaskSize": false,
+                      "WholeImageArea": false
+                    }
+                  },
+                  {
+                    "mask": "AVG subject",
+                    "fields": {
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "InputDigestVersion": 2,
+                      "ModelVersion": 318769633,
+                      "ErrorReason": 1
+                    },
+                    "differs_from_a": {
+                      "InputDigest": false,
+                      "InputDigestVersion": false,
+                      "ModelVersion": false,
+                      "ErrorReason": true
+                    }
+                  }
+                ],
+                "source_ai_parts": [
+                  {
+                    "mask": "AVG dark sky",
+                    "fields": {
+                      "MaskDigest": "C01EB64ED17978ACE45A3E916CB88300",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 234881976,
+                      "Origin": "0,0",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    }
+                  },
+                  {
+                    "mask": "AVG subject",
+                    "fields": {
+                      "MaskDigest": "D5AE8CCC58A13AB6A55D0035C062AAD9",
+                      "InputDigest": "D01EAE1986659337966F8C8185E3FF86",
+                      "LocalInputDigest": "82BF0DA5ECFEB3E614A39E98F71EFDFD",
+                      "InputDigestVersion": 2,
+                      "LocalInputDigestVersion": 1,
+                      "ModelVersion": 318769633,
+                      "Origin": "0,88",
+                      "FullMaskSize": "2880,1920",
+                      "WholeImageArea": "0/1,0/1,1920/1,2880/1"
+                    }
+                  }
+                ],
+                "waited_for_digest_ms": 52,
+                "changed_px": 13943,
+                "own_px": 13943,
+                "own_only_px": 1927,
+                "source_only_px": 3348,
+                "own_share": 1,
+                "source_only_share": 0,
+                "own_only_share": 1,
+                "where": "the target's sky"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "step": "question 5: a locked photo",
+      "ms": 90942,
+      "ok": true,
+      "detail": {
+        "locked_seen": true,
+        "attempts": 10,
+        "denoise": {
+          "done": true,
+          "status": "applied"
+        },
+        "value": {
+          "route": "catalog",
+          "photos": 3,
+          "call_ms": 3.0127763748169,
+          "total_ms": 5.9983730316162,
+          "locked": [
+            "DFC15035-0F75-42A2-AFB9-0639B3BBE1ED"
+          ],
+          "record_history": true,
+          "error": "Cannot apply develop settings: the settings write was refused."
+        },
+        "ms": 51,
+        "pings": {
+          "sent": 1,
+          "failed": 0,
+          "late": 0,
+          "max_ms": 2
+        },
+        "written_at_once": [
+          false,
+          false,
+          false
+        ],
+        "gate_after": {
+          "status": "executed",
+          "ms": 1.0000467300415,
+          "update": {
+            "uuid": "6420CB38-D4C3-4E77-93C4-F0835A499C13",
+            "state": "done"
+          }
+        },
+        "written_after_denoise": [
+          false,
+          false,
+          false
+        ],
+        "photo_order": "the locked photo first"
+      }
+    }
+  ],
+  "headline": "WORKED"
+}

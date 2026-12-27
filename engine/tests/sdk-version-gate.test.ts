@@ -30,6 +30,10 @@ const GATES = [
   { feature: "Lens Blur", version: "13.3", prefix: "LrDevelopController.", object: "LrDevelopController", names: ["getSelectedLensBlurBokeh", "setLensBlurBokeh"], file: "LensBlur.lua" },
   { feature: "Point Color", version: "13.2", prefix: "LrDevelopController.", object: "LrDevelopController", names: ["getSelectedPointColorSwatchIndex", "selectPointColorSwatch", "addPointColorSwatch", "updateSelectedPointColorSwatch", "deletePointColorSwatch"], file: "PointColors.lua" },
   { feature: "The Remove tool's spots", version: "14.1", prefix: "LrDevelopController.", object: "LrDevelopController", names: ["getAllSpots", "goToRemove", "getSelectedSpotIndex", "setSelectedSpotIndex", "getSelectedSpotParams", "setSelectedSpotParams", "deleteSelectedSpot"], file: "Spots.lua" },
+  // Issue #347, the spike BatchProbe.lua [handle: API Reference\modules\LrCatalog.html and LrPhoto.html of SDK 16.1, each "First supported"].
+  { feature: "Asking whether a photo is locked", version: "15.3", prefix: "photo:", object: "photo", names: ["isAvailableForEditing"], file: "BatchProbe.lua" },
+  { feature: "Batch develop settings", version: "16.0", prefix: "catalog:", object: "catalog", names: ["applyDevelopSettings"], file: "BatchProbe.lua" },
+  { feature: "Pasting develop settings", version: "16.0", prefix: "catalog:", object: "catalog", names: ["copySettingsOfActiveSelection", "pasteSettings"], file: "BatchProbe.lua" },
 ] as const;
 const [AI_MASK, DENOISE] = GATES;
 

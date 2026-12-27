@@ -1,0 +1,401 @@
+{
+  "check": "batch-probe",
+  "started": "2026-12-27T09-20-06-766Z",
+  "engine_version": "1.10.0",
+  "offline": false,
+  "hello": {
+    "protocol": 1,
+    "plugin_version": "1.10.0",
+    "lrc_version": "16.1",
+    "sdk_declared": 16.1,
+    "ports": {
+      "receive": 8765,
+      "send": 8766
+    },
+    "process_started_at": "2026-12-27T09:10:20Z",
+    "catalog_path": "D:\\LrC-AVG-Checks-16\\LrC-AVG-Checks-16.lrcat"
+  },
+  "folder": "D:\\LrC-AVG-Checks-16\\AVG batch probe 2026-12-27T09-20-06-766Z",
+  "history_to_look": {
+    "panel": "History, in Develop",
+    "open": {
+      "AVGbatch12-27T09-20-06-a.NEF": [
+        "AVG batch probe n10 photo 1",
+        "AVG batch probe n10 catalog 1",
+        "AVG batch probe n10 photo 2",
+        "AVG batch probe n10 catalog 2",
+        "AVG batch probe n50 photo 1",
+        "AVG batch probe n50 catalog 1",
+        "AVG batch probe n50 photo 2",
+        "AVG batch probe n50 catalog 2"
+      ],
+      "the virtual copy \"AVG batch probe 45\" of AVGbatch12-27T09-20-06-e.NEF": [
+        "AVG batch probe n50 photo 1",
+        "AVG batch probe n50 catalog 1",
+        "AVG batch probe n50 photo 2",
+        "AVG batch probe n50 catalog 2"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step": "virtual copies",
+      "ms": 1160716,
+      "ok": true,
+      "detail": {
+        "timing": [
+          "72FE0AD6-D2E1-490C-B1A0-E5838623B7D2",
+          "FA3637EA-A890-42EE-AF0E-A6E05E7FFEE0",
+          "9F49A660-0B2D-4569-9E45-4C978BF9844A",
+          "A86CBE86-5DF3-4549-A812-EF2B2ABEAE6A",
+          "62ED5A01-F90F-4725-89A3-7801ED83B505",
+          "43DD7E10-56E5-4EBD-BA04-071BC19426B4",
+          "54E87B82-8593-4C8D-A557-0972BDA3E58C",
+          "7FBAB493-AA9C-4819-B62F-3EBD06829DDF",
+          "2D644E56-8ECF-42C0-B0A6-E17EAE9738F4",
+          "8899B2B7-7A62-4CD9-B68A-523C044FE3B8",
+          "0058C8B5-43FC-41E8-851A-AF78051FB8CF",
+          "A6E159BA-5885-4661-8303-E897BE2AB1C8",
+          "683B7F19-7335-414A-8F9D-4955049284DA",
+          "C38C80AA-DFAD-41A9-B696-414FE50A8BA3",
+          "BDCE1A8F-6E27-4175-8152-BE8AEE79D637",
+          "BDD86218-F097-4C65-A378-4C6F7B611D17",
+          "C9FF29D7-A408-48AF-823C-DBC80814E9E7",
+          "2FE2F249-B1E5-4BBF-8CDA-F9D7308ABBF4",
+          "C634A6E0-0888-4BDD-BAFD-9DD54E7D3744",
+          "18148BE8-6C42-48C2-8E9F-D859942E35F2",
+          "BD14F22D-1665-4D86-BE19-0D82E5EFB27B",
+          "450FD5A2-D490-4090-B478-03AEDB97EB5D",
+          "5A62B09E-E958-4540-ACE9-92DE554103A4",
+          "83577421-B517-43FB-AC1B-7E79F0FCA100",
+          "AAE2CAD6-FDBB-4ED8-8CA5-691CBEA618D5",
+          "C09D5677-1575-4A33-B5E4-F521CE1B9823",
+          "BCF0BD5A-97C7-4D6D-8EFE-AB8DBB3577BD",
+          "01C30673-454C-41EF-98D3-99E8770C209A",
+          "4F9C4340-03A5-4045-81F3-25B617F53800",
+          "2B0FB4EE-D00D-4F14-8548-2B8C0493610C",
+          "CC6CD181-2A58-490F-A640-7D121ECDB52D",
+          "F24C8307-FB71-47F8-BCE1-8499DB525B1D",
+          "5BEB913E-2830-474B-A1BC-9D2E49DD6DFE",
+          "B6049DB4-9606-42C6-ADE9-DB8547D5A3A5",
+          "4C7030F7-6556-4CBC-A492-DC2A181A58F0",
+          "6A0AE47C-2989-4B43-A196-68ED3C3345A3",
+          "C0A8F7D8-C613-4961-AA83-9DB0FC17B346",
+          "6BC900BE-ED79-4C72-A729-C230AFC7A93E",
+          "2CE86809-B14A-4B11-A175-FBA85642B507",
+          "76306393-382A-4D15-8141-8CEEB7B47391",
+          "92F3C218-09E9-495C-8B19-0B1EBA916936",
+          "F2D84A1E-C8D2-4C89-9DF9-0C22C396B1A9",
+          "2AE98E65-4760-4D86-BF1D-8B8A324E2907",
+          "37411E02-210A-479D-8D55-EB7E1C004C0A",
+          "16363AED-7B33-40E3-ACDE-525E781A9853",
+          "6C87B7E1-4C22-4310-BD46-9F2E832DC09F",
+          "131B0481-7135-4BF6-A9FC-3520F96060D6",
+          "D3E33E52-5BFB-4B30-B73B-C3B47DF06F96",
+          "ECF6B37D-4ACA-4375-AA31-9B2C24F0CC4F",
+          "AF5E8F72-2E13-4DBA-B759-6A90A2950182"
+        ],
+        "refB": "62FDA9F0-EAC6-4E3A-A1ED-5E4E3A757B18",
+        "refC": "07AB4BA2-CEDC-4AAD-BFC8-67E72646977B",
+        "targets": [
+          {
+            "variant": {
+              "name": "catalog, update_ai true",
+              "route": "catalog",
+              "update_ai": true
+            },
+            "photos": [
+              "A728625D-A6AE-4C52-B77A-972DFC343099",
+              "89B8CC71-9CB5-46C4-AC0A-1D1E32B4FC39"
+            ]
+          },
+          {
+            "variant": {
+              "name": "catalog, update_ai false",
+              "route": "catalog",
+              "update_ai": false
+            },
+            "photos": [
+              "940190C9-FE26-4C3E-AD65-7EC45A20F7FC",
+              "A35EA231-B700-475D-8542-4F25F0801237"
+            ]
+          },
+          {
+            "variant": {
+              "name": "paste, merge",
+              "route": "paste",
+              "update_ai": true,
+              "replace_masks": false
+            },
+            "photos": [
+              "88B39650-7913-453A-A660-7E4547C6D108",
+              "147EB8A4-E49D-4FA0-9EC6-4942F346633D"
+            ]
+          },
+          {
+            "variant": {
+              "name": "paste, replace",
+              "route": "paste",
+              "update_ai": true,
+              "replace_masks": true
+            },
+            "photos": [
+              "4BE07426-6E6C-4CC2-B7F9-32FF9EAADBE2",
+              "189592EE-2250-45FC-8F2B-F16F9BCC71C9"
+            ]
+          }
+        ],
+        "lock": "E7B386A2-DC1B-4648-B55B-F92EC9E91EC0"
+      }
+    },
+    {
+      "step": "question 2: time",
+      "ms": 18309,
+      "ok": true,
+      "detail": [
+        {
+          "photos": 10,
+          "route": "photo",
+          "round": 1,
+          "history_name": "AVG batch probe n10 photo 1",
+          "value": {
+            "route": "photo",
+            "photos": 10,
+            "call_ms": 121.53935432434,
+            "total_ms": 947.88646697998,
+            "locked": [],
+            "record_history": true
+          },
+          "ms": 1032,
+          "pings": {
+            "sent": 2,
+            "failed": 0,
+            "late": 0,
+            "max_ms": 94
+          },
+          "written": 10,
+          "readback_ms": 239
+        },
+        {
+          "photos": 10,
+          "route": "catalog",
+          "round": 1,
+          "history_name": "AVG batch probe n10 catalog 1",
+          "value": {
+            "route": "catalog",
+            "photos": 10,
+            "call_ms": 8.9679956436157,
+            "total_ms": 67.47841835022,
+            "locked": [],
+            "record_history": true
+          },
+          "ms": 150,
+          "pings": {
+            "sent": 1,
+            "failed": 0,
+            "late": 0,
+            "max_ms": 1
+          },
+          "written": 10,
+          "readback_ms": 211
+        },
+        {
+          "photos": 10,
+          "route": "photo",
+          "round": 2,
+          "history_name": "AVG batch probe n10 photo 2",
+          "value": {
+            "route": "photo",
+            "photos": 10,
+            "call_ms": 67.035317420959,
+            "total_ms": 1001.8656253815,
+            "locked": [],
+            "record_history": true
+          },
+          "ms": 1078,
+          "pings": {
+            "sent": 2,
+            "failed": 0,
+            "late": 0,
+            "max_ms": 70
+          },
+          "written": 10,
+          "readback_ms": 143
+        },
+        {
+          "photos": 10,
+          "route": "catalog",
+          "round": 2,
+          "history_name": "AVG batch probe n10 catalog 2",
+          "value": {
+            "route": "catalog",
+            "photos": 10,
+            "call_ms": 7.9983472824097,
+            "total_ms": 77.06880569458,
+            "locked": [],
+            "record_history": true
+          },
+          "ms": 162,
+          "pings": {
+            "sent": 1,
+            "failed": 0,
+            "late": 0,
+            "max_ms": 1
+          },
+          "written": 10,
+          "readback_ms": 220
+        },
+        {
+          "photos": 50,
+          "route": "photo",
+          "round": 1,
+          "history_name": "AVG batch probe n50 photo 1",
+          "value": {
+            "route": "photo",
+            "photos": 50,
+            "call_ms": 393.90897750854,
+            "total_ms": 4877.1167993546,
+            "locked": [],
+            "record_history": true
+          },
+          "ms": 5280,
+          "pings": {
+            "sent": 10,
+            "failed": 0,
+            "late": 0,
+            "max_ms": 73
+          },
+          "written": 50,
+          "readback_ms": 749
+        },
+        {
+          "photos": 50,
+          "route": "catalog",
+          "round": 1,
+          "history_name": "AVG batch probe n50 catalog 1",
+          "value": {
+            "route": "catalog",
+            "photos": 50,
+            "call_ms": 58.590412139893,
+            "total_ms": 224.60317611694,
+            "locked": [],
+            "record_history": true
+          },
+          "ms": 609,
+          "pings": {
+            "sent": 2,
+            "failed": 0,
+            "late": 0,
+            "max_ms": 2
+          },
+          "written": 50,
+          "readback_ms": 816
+        },
+        {
+          "photos": 50,
+          "route": "photo",
+          "round": 2,
+          "history_name": "AVG batch probe n50 photo 2",
+          "value": {
+            "route": "photo",
+            "photos": 50,
+            "call_ms": 149.86896514893,
+            "total_ms": 4951.3295888901,
+            "locked": [],
+            "record_history": true
+          },
+          "ms": 5361,
+          "pings": {
+            "sent": 10,
+            "failed": 0,
+            "late": 0,
+            "max_ms": 103
+          },
+          "written": 50,
+          "readback_ms": 688
+        },
+        {
+          "photos": 50,
+          "route": "catalog",
+          "round": 2,
+          "history_name": "AVG batch probe n50 catalog 2",
+          "value": {
+            "route": "catalog",
+            "photos": 50,
+            "call_ms": 38.820743560791,
+            "total_ms": 216.34554862976,
+            "locked": [],
+            "record_history": true
+          },
+          "ms": 605,
+          "pings": {
+            "sent": 2,
+            "failed": 0,
+            "late": 0,
+            "max_ms": 2
+          },
+          "written": 50,
+          "readback_ms": 826
+        }
+      ]
+    },
+    {
+      "step": "question 1: masks",
+      "ms": 78757,
+      "ok": false,
+      "detail": "Lightroom made no computed Sky mask on A",
+      "not_measured": "it did not run to its end"
+    },
+    {
+      "step": "question 5: a locked photo",
+      "ms": 46856,
+      "ok": false,
+      "detail": {
+        "locked_seen": false,
+        "attempts": 2,
+        "create": {
+          "done": true
+        },
+        "value": {
+          "route": "catalog",
+          "photos": 3,
+          "call_ms": 3.9999485015869,
+          "total_ms": 2199.1024017334,
+          "locked": [],
+          "record_history": true
+        },
+        "ms": 2249,
+        "pings": {
+          "sent": 2,
+          "failed": 0,
+          "late": 0,
+          "max_ms": 1806
+        },
+        "written_at_once": [
+          true,
+          true,
+          true
+        ],
+        "gate_after": {
+          "status": "executed",
+          "ms": 1.9984245300293,
+          "update": {
+            "uuid": "554FB0DF-C1AF-468C-8EBB-6C633076844B",
+            "request_id": "2657bb99-65b9-4bf4-9d32-cf22453585b5",
+            "state": "done"
+          }
+        },
+        "mask_computed": false,
+        "waited_at_most_ms": 120000,
+        "written_after_compute": [
+          true,
+          true,
+          true
+        ],
+        "photo_order": "the locked photo first"
+      },
+      "not_measured": "no photo was seen locked, so no write to a locked photo was tried"
+    }
+  ],
+  "headline": "FAILED"
+}

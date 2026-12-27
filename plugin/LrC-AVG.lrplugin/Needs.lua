@@ -18,6 +18,8 @@
 --   setEnhance                       15.3 documented [handle: API Reference\modules\LrDevelopController.html:2181, SDK
 --                                    16.1]; absent from the 15.2 reference. The gate stays at 14.5, that of the two
 --                                    calls beside it: whether 14.5 to 15.2 already have setEnhance is [unverified].
+--   isAvailableForEditing 15.3, catalog batch writes and paste 16.0 (pasteSettings itself 15.3): BatchProbe.lua, a
+--                                    spike [handle: API Reference 16.1, each "First supported"]
 -- The mask calls (getAllMasks, createNewMask, ...) are from 11.0 [handle: LrDevelopController.html, "First supported
 -- in version 11.0"], below LrSdkMinimumVersion 13.0, so they have no gate of their own; MaskProbe.lua still probes
 -- them, to name a build that lacks one.

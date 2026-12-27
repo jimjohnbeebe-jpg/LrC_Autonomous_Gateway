@@ -17,7 +17,8 @@ function staysBehind(e: Correction): string | null {
     const kind = componentKind(m);
     if (kind === "brush") return "a brush is painted for this one photo";
     if (kind === "color_range") return "a color range is sampled from this one photo";
-    if (isAiKind(kind) && AI_KINDS[kind].point) return "one person's mask needs that person to be found on each photo";
+    // "ai": 3 + 13, what Lightroom made of one person's entry (mask-table.ts TRUSTED_PAIRS) (Greptile, PR #392).
+    if (kind === "ai" || (isAiKind(kind) && AI_KINDS[kind].point)) return "one person's mask needs that person to be found on each photo";
     if (isAiPart(m) && aiError(m) !== null) return "Lightroom found nothing for it on the source photo";
   }
   return null;

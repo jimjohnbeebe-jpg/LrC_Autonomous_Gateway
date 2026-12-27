@@ -114,12 +114,13 @@ describe("carriedMasks", () => {
     const nothing = image({ [IMAGE.errorReason]: 1 });
     const brush = structuredClone(captureTable[0]) as Correction;
     (partsOf(brush)[0] as Json)[M.what] = WHAT.aggregate;
-    const list = [person, nothing, brush];
+    const rewritten = image({ [IMAGE.subType]: 3, [IMAGE.subCategory]: 13 }); // one person, as Lightroom stored it (Greptile, PR #392)
+    const list = [person, rewritten, nothing, brush];
     const before = JSON.stringify(list);
     const got = carriedMasks(list);
     expect(got.entries).toEqual([]);
     expect(got.ai).toBe(false);
-    expect(got.left.map((l) => l.reason)).toEqual([expect.stringMatching(/person/), expect.stringMatching(/found nothing/), expect.stringMatching(/brush/)]);
+    expect(got.left.map((l) => l.reason)).toEqual([expect.stringMatching(/person/), expect.stringMatching(/person/), expect.stringMatching(/found nothing/), expect.stringMatching(/brush/)]);
     expect(JSON.stringify(list)).toBe(before);
   });
 });

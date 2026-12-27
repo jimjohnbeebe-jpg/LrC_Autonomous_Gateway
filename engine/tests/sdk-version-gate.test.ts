@@ -1,4 +1,4 @@
-// The version gates (GitHub issue #209). Info.lua declares LrSdkVersion 15.2 and LrSdkMinimumVersion 13.0, so a feature from a
+// The version gates (GitHub issue #209). Info.lua declares LrSdkVersion 16.1 and LrSdkMinimumVersion 13.0, so a feature from a
 // later Lightroom Classic checks its SDK call first (plugin\LrC-AVG.lrplugin\Needs.lua) and answers feature_unavailable,
 // "<feature> needs Lightroom Classic N or later: ...". No Lua runs here (rule 01-stack), so the plugin half is a static check
 // that no such call bypasses the gate; the engine half drives each gated tool with a plugin that answers like the gate does.
@@ -41,7 +41,7 @@ const refusal = (gate: (typeof GATES)[number]): string => `${gate.feature} needs
 describe("plugin: the declared SDK versions", () => {
   it("declares the newest SDK the plugin was written against and keeps 13.0 as the minimum", () => {
     const info = lua("Info.lua");
-    expect(info).toMatch(/^\s*LrSdkVersion = 15\.2,/m);
+    expect(info).toMatch(/^\s*LrSdkVersion = 16\.1,/m);
     expect(info).toMatch(/^\s*LrSdkMinimumVersion = 13\.0,/m);
   });
 });

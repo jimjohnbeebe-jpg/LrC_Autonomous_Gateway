@@ -18,8 +18,8 @@
 -- the walk runs outside any gate, as rule 03 asks of catalog queries that may yield, since whether
 -- these yield is [unverified]. Automaat found LrKeyword getters yielding [upstream claim: commit 11c0b93
 -- message, "Yielding is not allowed within a C or metamethod call" from a sort comparator], so names
--- are read before sorting, never in a table.sort comparator. The walk yields every YIELD_EVERY
--- keywords (PRD NFR-1). A photo's own keywords get their paths outside the gate too
+-- are read before sorting, never in a table.sort comparator. The walk yields by the clock
+-- (YIELD_SECONDS), in the loop that reads the names too (PRD NFR-1, issue #325). A photo's own keywords get their paths outside the gate too
 -- (KeywordTree.ofPhoto); plugin 0.8.0 read their names inside a read gate in Lightroom [handle: vault
 -- LR_SDK_NOTES "Recorded in Phase 6", catalog search and metadata]. keyword:getAttributes(), whose table holds
 -- keywordName, synonyms and includeOnExport [handle: D:\Developer\LightRoom Classic Dev Kit\API Reference\
@@ -40,13 +40,16 @@ local LrStringUtils = import 'LrStringUtils'
 local LrTasks = import 'LrTasks'
 
 local Gate = require 'Gate'
+local Log = require 'Log'
 
 local KeywordTree = {}
 
 KeywordTree.SEPARATOR = "|"
 
--- Keywords walked between yields [inference: the figure].
-local YIELD_EVERY = 50
+-- The longest the walk runs on before it yields, unless one SDK call takes longer [inference: the figure].
+local YIELD_SECONDS = 0.05
+-- A walk that has not moved for this long is taken for dead (its task is gone), and nobody waits for it [inference].
+local DEAD_SECONDS = 60
 
 -- A name of 7-bit ASCII only is folded with Lua's string.lower, which gives the same result for those
 -- characters [inference], so the walk makes one SDK call fewer per keyword (issue #212; that this saves time is
@@ -145,13 +148,25 @@ function KeywordTree.find(catalog, parts)
 end
 
 -- Every keyword under `parent` (nil: the whole tree) appended to `out` as its path, depth first, a
--- parent before its children, siblings in folded-name order, so that pages follow on stably.
-function KeywordTree.walk(catalog, parent, prefix, out)
+-- parent before its children, siblings in folded-name order, so that pages follow on stably. `w` is the
+-- walk's record (KeywordTree.paths): `at`, when it last yielded, and for the log `gap`, the longest time
+-- between two yields, and `siblings`, the longest list of children.
+local function pause(w)
+    local now = LrDate.currentTime()
+    if now - w.at < YIELD_SECONDS then return end
+    w.gap = math.max(w.gap, now - w.at)
+    LrTasks.yield()
+    w.at = LrDate.currentTime()
+end
+
+function KeywordTree.walk(catalog, parent, prefix, out, w)
     local kids = {}
     for _, child in ipairs(children(catalog, parent)) do
         local name = child:getName()
         kids[#kids + 1] = { keyword = child, name = name, folded = KeywordTree.fold(name) }
+        pause(w)
     end
+    w.siblings = math.max(w.siblings, #kids)
     table.sort(kids, function(a, b)
         if a.folded ~= b.folded then return a.folded < b.folded end
         return a.name < b.name
@@ -159,8 +174,8 @@ function KeywordTree.walk(catalog, parent, prefix, out)
     for _, kid in ipairs(kids) do
         local path = prefix .. kid.name
         out[#out + 1] = path
-        if #out % YIELD_EVERY == 0 then LrTasks.yield() end -- PRD NFR-1
-        KeywordTree.walk(catalog, kid.keyword, path .. KeywordTree.SEPARATOR, out)
+        pause(w)
+        KeywordTree.walk(catalog, kid.keyword, path .. KeywordTree.SEPARATOR, out, w)
     end
     return out
 end
@@ -171,14 +186,28 @@ end
 -- vault LR_SDK_NOTES "Recorded in Phase 6", keywords: 17555 ms], so lr_list_keywords pages through one walk.
 -- Every keyword write this plugin makes drops it (KeywordTree.forget: Library.lua set_keywords, KeywordEdit.lua
 -- rename, Transfer.lua import); a keyword changed by hand in Lightroom shows once the walk is older than CACHE_SECONDS [inference:
--- nothing here hears of that change]. Returns the paths and whether they came from the cache.
+-- nothing here hears of that change]. A call that comes while a walk runs waits for it and takes its paths,
+-- unless a keyword was written since it began (issue #325). Returns the paths and whether they came from the cache.
 KeywordTree.CACHE_SECONDS = 120 -- [stated: Jim, 2026-10-28, "Go with recommendation": 120 s]
 function KeywordTree.paths(catalog, refresh)
     local kept, now = _G.LrCAVG_KeywordPaths, LrDate.currentTime()
     if not refresh and kept and now - kept.at < KeywordTree.CACHE_SECONDS then return kept.paths, true end
-    local writes = _G.LrCAVG_KeywordWrites
-    local paths = KeywordTree.walk(catalog, nil, "", {}) -- yields: a write may run meanwhile
-    if writes == _G.LrCAVG_KeywordWrites then _G.LrCAVG_KeywordPaths = { paths = paths, at = now } end
+    local running = _G.LrCAVG_KeywordWalk
+    if running and running.writes == _G.LrCAVG_KeywordWrites then
+        while not running.done and LrDate.currentTime() - running.at < DEAD_SECONDS do LrTasks.sleep(0.05) end
+        if running.paths and running.writes == _G.LrCAVG_KeywordWrites then return running.paths, false end
+        now = LrDate.currentTime()
+    end
+    local w = { at = now, gap = 0, siblings = 0, writes = _G.LrCAVG_KeywordWrites }
+    _G.LrCAVG_KeywordWalk = w
+    local ok, paths = LrTasks.pcall(KeywordTree.walk, catalog, nil, "", {}, w) -- yields: a write may run meanwhile
+    local ended = LrDate.currentTime()
+    w.done, w.paths, w.gap = true, ok and paths or nil, math.max(w.gap, ended - w.at)
+    if _G.LrCAVG_KeywordWalk == w then _G.LrCAVG_KeywordWalk = nil end
+    Log.info(string.format("keywords: walk %s after %d ms, %d keywords, longest list %d, longest time without a yield %d ms",
+        ok and "done" or "failed", (ended - now) * 1000, ok and #paths or 0, w.siblings, w.gap * 1000))
+    if not ok then error(paths, 0) end
+    if w.writes == _G.LrCAVG_KeywordWrites then _G.LrCAVG_KeywordPaths = { paths = paths, at = now } end
     return paths, false
 end
 

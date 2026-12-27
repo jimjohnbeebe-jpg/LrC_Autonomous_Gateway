@@ -194,7 +194,8 @@ export const CATALOG_DEFS: ToolDef[] = [
       "paths that contain it, case aside. Paged like lr_search_photos: `count` is how many matched, and when more follow, `has_more` is " +
       "true and `truncated` says how to get the rest. The plugin keeps the tree it read for 2 minutes, so paging through it is quick, and " +
       "reads it again after every keyword change the tools make (`cached`: whether this answer used the kept copy); keywords changed by hand " +
-      "in Lightroom show after at most 2 minutes, or at once with refresh: true. Changes nothing.",
+      "in Lightroom show after at most 2 minutes, or at once with refresh: true: pass it only then. " +
+      "The first call, and one with refresh, can take 10-25 s on a catalog with many thousands of keywords. Changes nothing.",
     schema: keywordListArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (tools, args) => tools.listKeywords(args as z.infer<typeof keywordListArgs>),

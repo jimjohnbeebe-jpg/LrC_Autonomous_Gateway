@@ -29,7 +29,7 @@
 // vendor\automaat\server\src\index.ts:194-206].
 
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
-import { BridgeClient } from "../bridge/index.js";
+import { RetryingBridgeClient } from "../bridge/index.js";
 import { IntentLibrary } from "../intents/index.js";
 import { purgeExports } from "../library/files.js";
 import { ToolLog, WriteJournal, defaultLogDir } from "../log/index.js";
@@ -46,6 +46,7 @@ import { PROFILE_ENV, toolProfile } from "./profiles.js";
 import { createServer } from "./server.js";
 import { Tools } from "./tools.js";
 import { ENGINE_VERSION } from "./version.js";
+import { retryableRead } from "./write-record.js";
 
 const say = (message: string): void => console.error(`[lrc-avg] ${message}`);
 /**
@@ -60,7 +61,7 @@ const dev = devOverrides();
 let sessionOpen = (): boolean => false;
 /** Until when a tool outside a session (lr_apply_denoise) asked for the session's allowance (issue #226). */
 let quietUntil = 0;
-const client = new BridgeClient({
+const client = new RetryingBridgeClient(retryableRead, {
   engineVersion: ENGINE_VERSION,
   log: say,
   silenceAllowanceMs: () => (sessionOpen() || Date.now() < quietUntil ? SESSION_SILENCE_MS : 0),

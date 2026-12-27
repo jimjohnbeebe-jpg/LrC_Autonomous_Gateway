@@ -17,6 +17,11 @@ const READS: ReadonlySet<CommandName> = new Set<CommandName>([
   "audit_photos", "write_status", "hold_view", "release_view", "get_active_sources",
 ]);
 
+/** Reads that render, select or hold the view in Lightroom: sent again after a drop, they could run twice at once. */
+const TOUCHES_VIEW: ReadonlySet<CommandName> = new Set<CommandName>(["hello", "ping", "export_preview", "thumbnail_preview", "select_photo", "hud_update", "hud_deck", "probe_write_gate", "get_develop_range", "hold_view", "release_view"]);
+/** Whether a command the bridge dropped may be sent once more (bridge\retrying-client.ts, issue #325). */
+export const retryableRead = (name: CommandName): boolean => READS.has(name) && !TOUCHES_VIEW.has(name);
+
 const store = new AsyncLocalStorage<JournalWriter>();
 
 type Fields = Record<string, unknown>;

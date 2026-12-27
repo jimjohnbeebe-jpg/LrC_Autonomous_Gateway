@@ -5,153 +5,190 @@
     "LrApplication": {
       "LrApplication.activeCatalog": {
         "args": "",
-        "hash": "e907457e"
+        "hash": "e907457e",
+        "since": "1.3"
       },
       "LrApplication.addDevelopPresetForPlugin": {
         "args": "plugin, presetName, presetValue",
-        "hash": "1739da0e"
+        "hash": "1739da0e",
+        "since": "3.0"
       },
       "LrApplication.addHapticObserver": {
         "args": "functionContext, observer, callback",
-        "hash": "3032e933"
+        "hash": "3032e933",
+        "since": "15.0"
       },
       "LrApplication.appStoreReceiptHash": {
         "args": "",
-        "hash": "51d91ae7"
+        "hash": "51d91ae7",
+        "since": "4.1"
       },
       "LrApplication.backupAtNextShutdown": {
         "args": "pluginId",
-        "hash": "1e45e97d"
+        "hash": "1e45e97d",
+        "since": "4.0"
       },
       "LrApplication.developPresetByUuid": {
         "args": "uuid",
-        "hash": "ce3e7a4c"
+        "hash": "ce3e7a4c",
+        "since": "3.0"
       },
       "LrApplication.developPresetFolders": {
         "args": "",
-        "hash": "72593237"
+        "hash": "72593237",
+        "since": "3.0"
       },
       "LrApplication.filenamePresets": {
         "args": "",
-        "hash": "abf3e911"
+        "hash": "abf3e911",
+        "since": "3.0"
       },
       "LrApplication.getDevelopPresetsForPlugin": {
         "args": "plugin, uuid",
-        "hash": "f05ae425"
+        "hash": "f05ae425",
+        "since": "3.0"
       },
       "LrApplication.macAddressHash": {
         "args": "",
-        "hash": "d9a59de6"
+        "hash": "d9a59de6",
+        "since": "4.1"
       },
       "LrApplication.metadataPresets": {
         "args": "",
-        "hash": "bbe3fd42"
+        "hash": "bbe3fd42",
+        "since": "3.0"
       },
       "LrApplication.purchaseSource": {
         "args": "",
-        "hash": "5f7fa35d"
+        "hash": "5f7fa35d",
+        "since": "4.1"
       },
       "LrApplication.serialNumberHash": {
         "args": "",
-        "hash": "5c70a80d"
+        "hash": "5c70a80d",
+        "since": "3.0"
       },
       "LrApplication.shutdown": {
         "args": "",
-        "hash": "83ef106f"
+        "hash": "83ef106f",
+        "since": "14.3"
       },
       "LrApplication.versionString": {
         "args": "",
-        "hash": "c6521922"
+        "hash": "c6521922",
+        "since": "2.0"
       },
       "LrApplication.versionTable": {
         "args": "",
-        "hash": "8e66056d"
+        "hash": "8e66056d",
+        "since": "2.0"
       },
       "LrApplication.viewFilterPresets": {
         "args": "",
-        "hash": "b106e0fa"
+        "hash": "b106e0fa",
+        "since": "3.0"
       }
     },
     "LrApplicationView": {
       "LrApplicationView.cycleLoupeViewInfo": {
         "args": "",
-        "hash": "24c6a652"
+        "hash": "24c6a652",
+        "since": "7.4"
       },
       "LrApplicationView.fullscreenHidePanels": {
         "args": "",
-        "hash": "3968c055"
+        "hash": "3968c055",
+        "since": "7.4"
       },
       "LrApplicationView.fullscreenPreview": {
         "args": "",
-        "hash": "a2f22f75"
+        "hash": "a2f22f75",
+        "since": "7.4"
       },
       "LrApplicationView.getCurrentModuleName": {
         "args": "",
-        "hash": "8ca45a37"
+        "hash": "8ca45a37",
+        "since": "6.0"
       },
       "LrApplicationView.getSecondaryViewName": {
         "args": "",
-        "hash": "3dfabc77"
+        "hash": "3dfabc77",
+        "since": "6.0"
       },
       "LrApplicationView.gridView": {
         "args": "",
-        "hash": "29c14ab2"
+        "hash": "29c14ab2",
+        "since": "7.4"
       },
       "LrApplicationView.gridViewStyle": {
         "args": "",
-        "hash": "87ddf853"
+        "hash": "87ddf853",
+        "since": "7.4"
       },
       "LrApplicationView.isSecondaryDisplayOn": {
         "args": "",
-        "hash": "c6796179"
+        "hash": "c6796179",
+        "since": "6.0"
       },
       "LrApplicationView.nextScreenMode": {
         "args": "",
-        "hash": "481e036c"
+        "hash": "481e036c",
+        "since": "7.4"
       },
       "LrApplicationView.showSecondaryView": {
         "args": "viewName",
-        "hash": "6c4cae78"
+        "hash": "6c4cae78",
+        "since": "6.0"
       },
       "LrApplicationView.showView": {
         "args": "viewName",
-        "hash": "aa4b9e85"
+        "hash": "aa4b9e85",
+        "since": "6.0"
       },
       "LrApplicationView.switchToModule": {
         "args": "moduleName",
-        "hash": "991d5ae7"
+        "hash": "991d5ae7",
+        "since": "6.0"
       },
       "LrApplicationView.toggleLoupe": {
         "args": "",
-        "hash": "96576bd7"
+        "hash": "96576bd7",
+        "since": "7.4"
       },
       "LrApplicationView.toggleSecondaryDisplay": {
         "args": "",
-        "hash": "b336d1fe"
+        "hash": "b336d1fe",
+        "since": "6.0"
       },
       "LrApplicationView.toggleSecondaryDisplayFullscreen": {
         "args": "",
-        "hash": "a384ce9e"
+        "hash": "a384ce9e",
+        "since": "6.0"
       },
       "LrApplicationView.toggleZoom": {
         "args": "",
-        "hash": "deadfc71"
+        "hash": "deadfc71",
+        "since": "6.0"
       },
       "LrApplicationView.zoomIn": {
         "args": "",
-        "hash": "7a2e7e82"
+        "hash": "7a2e7e82",
+        "since": "6.0"
       },
       "LrApplicationView.zoomInSome": {
         "args": "",
-        "hash": "9ea29e81"
+        "hash": "9ea29e81",
+        "since": "6.0"
       },
       "LrApplicationView.zoomOut": {
         "args": "",
-        "hash": "d4c5ed3a"
+        "hash": "d4c5ed3a",
+        "since": "6.0"
       },
       "LrApplicationView.zoomOutSome": {
         "args": "",
-        "hash": "cc297c63"
+        "hash": "cc297c63",
+        "since": "6.0"
       },
       "LrApplicationView.zoomToFill": {
         "args": "",
@@ -163,87 +200,107 @@
       },
       "LrApplicationView.zoomToOneToOne": {
         "args": "",
-        "hash": "20759e40"
+        "hash": "20759e40",
+        "since": "10.0"
       }
     },
     "LrBinding": {
       "LrBinding.andAllKeys": {
         "args": "optObject, keys",
-        "hash": "168d3861"
+        "hash": "168d3861",
+        "since": "1.3"
       },
       "LrBinding.kUnsupportedDirection": {
         "args": "",
-        "hash": "b9115aaf"
+        "hash": "b9115aaf",
+        "since": "1.3"
       },
       "LrBinding.keyEquals": {
         "args": "key, compareValue, optObject",
-        "hash": "548b693c"
+        "hash": "548b693c",
+        "since": "1.3"
       },
       "LrBinding.keyIsNil": {
         "args": "key, optObject",
-        "hash": "7ef82dbd"
+        "hash": "7ef82dbd",
+        "since": "1.3"
       },
       "LrBinding.keyIsNot": {
         "args": "key, compareValue, optObject",
-        "hash": "8fb734bb"
+        "hash": "8fb734bb",
+        "since": "1.3"
       },
       "LrBinding.keyIsNotNil": {
         "args": "key, optObject",
-        "hash": "484bbc01"
+        "hash": "484bbc01",
+        "since": "1.3"
       },
       "LrBinding.makePropertyTable": {
         "args": "functionContext",
-        "hash": "8e67e8d0"
+        "hash": "8e67e8d0",
+        "since": "1.3"
       },
       "LrBinding.negativeOfKey": {
         "args": "key, optObject",
-        "hash": "3502d018"
+        "hash": "3502d018",
+        "since": "1.3"
       },
       "LrBinding.orAllKeys": {
         "args": "optObject, keys",
-        "hash": "7043b276"
+        "hash": "7043b276",
+        "since": "1.3"
       }
     },
     "LrCatalog": {
       "catalog.hasPrivateWriteAccess": {
         "args": "",
-        "hash": "7b8b63b9"
+        "hash": "7b8b63b9",
+        "since": "2.0"
       },
       "catalog.hasWriteAccess": {
         "args": "",
-        "hash": "3806a599"
+        "hash": "3806a599",
+        "since": "2.0"
       },
       "catalog.kAllPhotos": {
         "args": "",
-        "hash": "2b1b80d2"
+        "hash": "2b1b80d2",
+        "since": "3.0"
       },
       "catalog.kLastCatalogExport": {
         "args": "",
-        "hash": "b7b63f8a"
+        "hash": "b7b63f8a",
+        "since": "3.0"
       },
       "catalog.kPreviousImport": {
         "args": "",
-        "hash": "78865232"
+        "hash": "78865232",
+        "since": "3.0"
       },
       "catalog.kQuickCollectionIdentifier": {
         "args": "",
-        "hash": "f5ab5e00"
+        "hash": "f5ab5e00",
+        "since": "3.0"
       },
       "catalog.kTargetCollection": {
         "args": "",
-        "hash": "946e798f"
+        "hash": "946e798f",
+        "since": "3.0"
       },
       "catalog.kTemporaryImages": {
         "args": "",
-        "hash": "08073cac"
+        "hash": "08073cac",
+        "since": "3.0"
       },
       "catalog:addPhoto": {
         "args": "path, stackWithPhoto, position, metadataPresetUUID, developPresetUUID",
-        "hash": "134907ea"
+        "hash": "134907ea",
+        "since": "2.0"
       },
       "catalog:addToQuickCollection": {
         "args": "photos",
-        "hash": "8a8fc2f1"
+        "hash": "8a8fc2f1",
+        "since": "16.1"
       },
       "catalog:applyDevelopPreset": {
         "args": "photos, preset, plugin, presetAmount, updateAISettings",
@@ -251,888 +308,1105 @@
       },
       "catalog:applyDevelopSettings": {
         "args": "photos, settings, optHistoryName, optFlattenAutoNow, optUpdateAISettings, optProgressScopeName",
-        "hash": "dd984de7"
+        "hash": "dd984de7",
+        "since": "16.0"
       },
       "catalog:assertHasPrivateWriteAccess": {
         "args": "funcName",
-        "hash": "98242435"
+        "hash": "98242435",
+        "since": "2.0"
       },
       "catalog:assertHasWriteAccess": {
         "args": "funcName",
-        "hash": "8881577a"
+        "hash": "8881577a",
+        "since": "2.0"
       },
       "catalog:batchGetFormattedMetadata": {
         "args": "photos, keys",
-        "hash": "a50d8732"
+        "hash": "a50d8732",
+        "since": "3.0"
       },
       "catalog:batchGetPropertyForPlugin": {
         "args": "photos, plugin, fieldIds",
-        "hash": "8ab205d7"
+        "hash": "8ab205d7",
+        "since": "3.0"
       },
       "catalog:batchGetRawMetadata": {
         "args": "photos, keys",
-        "hash": "3e5b7f6d"
+        "hash": "3e5b7f6d",
+        "since": "3.0"
       },
       "catalog:buildSmartPreviews": {
         "args": "photos",
-        "hash": "33e999e8"
+        "hash": "33e999e8",
+        "since": "5.0"
       },
       "catalog:copySettingsOfActiveSelection": {
         "args": "optPreset, optSettingsGroups",
-        "hash": "eaffbb01"
+        "hash": "eaffbb01",
+        "since": "16.0"
       },
       "catalog:createCollection": {
         "args": "name, parent, canReturnPrior",
-        "hash": "da48a9b5"
+        "hash": "da48a9b5",
+        "since": "3.0"
       },
       "catalog:createCollectionSet": {
         "args": "name, parent, canReturnPrior",
-        "hash": "5d38082f"
+        "hash": "5d38082f",
+        "since": "3.0"
       },
       "catalog:createKeyword": {
         "args": "keywordName, synonyms, includeOnExport, parent, returnExisting",
-        "hash": "3602b6d9"
+        "hash": "3602b6d9",
+        "since": "3.0"
       },
       "catalog:createSmartCollection": {
         "args": "name, searchDesc, parent, canReturnPrior",
-        "hash": "afff56bf"
+        "hash": "afff56bf",
+        "since": "3.0"
       },
       "catalog:createVirtualCopies": {
         "args": "copyName",
-        "hash": "1062f07d"
+        "hash": "1062f07d",
+        "since": "5.0"
       },
       "catalog:deleteAllEmptyMasks": {
         "args": "photos",
-        "hash": "e6fcc14a"
+        "hash": "e6fcc14a",
+        "since": "14.0"
       },
       "catalog:findPhotoByPath": {
         "args": "path, caseSensitivity",
-        "hash": "69e17694"
+        "hash": "69e17694",
+        "since": "2.0"
       },
       "catalog:findPhotoByUuid": {
         "args": "path",
-        "hash": "e2c7eafb"
+        "hash": "e2c7eafb",
+        "since": "2.0"
       },
       "catalog:findPhotos": {
         "args": "args",
-        "hash": "772d6ca3"
+        "hash": "772d6ca3",
+        "since": "2.0"
       },
       "catalog:findPhotosWithProperty": {
         "args": "pluginId, fieldName, optFieldVersion",
-        "hash": "f1ee844b"
+        "hash": "f1ee844b",
+        "since": "2.0"
       },
       "catalog:getActiveSources": {
         "args": "",
-        "hash": "013e6a92"
+        "hash": "013e6a92",
+        "since": "3.0"
       },
       "catalog:getAllPhotos": {
         "args": "",
-        "hash": "126305bb"
+        "hash": "126305bb",
+        "since": "3.0"
       },
       "catalog:getChildCollectionSets": {
         "args": "",
-        "hash": "4d4d45a0"
+        "hash": "4d4d45a0",
+        "since": "3.0"
       },
       "catalog:getChildCollections": {
         "args": "",
-        "hash": "9481c69e"
+        "hash": "9481c69e",
+        "since": "3.0"
       },
       "catalog:getCollectionByLocalIdentifier": {
         "args": "id",
-        "hash": "7dbd3edf"
+        "hash": "7dbd3edf",
+        "since": "3.0"
       },
       "catalog:getCurrentViewFilter": {
         "args": "",
-        "hash": "a9f97d4b"
+        "hash": "a9f97d4b",
+        "since": "3.0"
       },
       "catalog:getFolderByPath": {
         "args": "path",
-        "hash": "f1735e1c"
+        "hash": "f1735e1c",
+        "since": "3.0"
       },
       "catalog:getFolders": {
         "args": "",
-        "hash": "6860319c"
+        "hash": "6860319c",
+        "since": "3.0"
       },
       "catalog:getKeywords": {
         "args": "",
-        "hash": "352b7e71"
+        "hash": "352b7e71",
+        "since": "3.0"
       },
       "catalog:getKeywordsByLocalId": {
         "args": "ids",
-        "hash": "e7b1081d"
+        "hash": "e7b1081d",
+        "since": "4.1"
       },
       "catalog:getLabelMapToColorName": {
         "args": "",
-        "hash": "8060e670"
+        "hash": "8060e670",
+        "since": "3.0"
       },
       "catalog:getMultipleSelectedOrAllPhotos": {
         "args": "",
-        "hash": "cc0c8d08"
+        "hash": "cc0c8d08",
+        "since": "3.0"
       },
       "catalog:getPath": {
         "args": "",
-        "hash": "665e4eb2"
+        "hash": "665e4eb2",
+        "since": "3.0"
       },
       "catalog:getPhotosAvailableForEditing": {
         "args": "photos",
-        "hash": "49fa5182"
+        "hash": "49fa5182",
+        "since": "15.3"
       },
       "catalog:getPropertyForPlugin": {
         "args": "plugin, fieldId",
-        "hash": "8b01f4fb"
+        "hash": "8b01f4fb",
+        "since": "3.0"
       },
       "catalog:getPublishServices": {
         "args": "pluginId",
-        "hash": "ddc57a19"
+        "hash": "ddc57a19",
+        "since": "3.0"
       },
       "catalog:getPublishedCollectionByLocalIdentifier": {
         "args": "id",
-        "hash": "fb490f7b"
+        "hash": "fb490f7b",
+        "since": "3.0"
       },
       "catalog:getRecordDevelopHistory": {
         "args": "",
-        "hash": "1f88b41a"
+        "hash": "1f88b41a",
+        "since": "16.1"
       },
       "catalog:getTargetPhoto": {
         "args": "",
-        "hash": "74e8a69e"
+        "hash": "74e8a69e",
+        "since": "3.0"
       },
       "catalog:getTargetPhotos": {
         "args": "",
-        "hash": "8ca97dd8"
+        "hash": "8ca97dd8",
+        "since": "3.0"
       },
       "catalog:pasteSettings": {
         "args": "photos, updateAISettings, replaceMasks",
-        "hash": "08c40fac"
+        "hash": "08c40fac",
+        "since": "15.3"
       },
       "catalog:recordDevelopHistory": {
         "args": "active",
-        "hash": "73c54702"
+        "hash": "73c54702",
+        "since": "16.0"
       },
       "catalog:removeFromQuickCollection": {
         "args": "photos",
-        "hash": "ee85049c"
+        "hash": "ee85049c",
+        "since": "16.1"
       },
       "catalog:setActiveSources": {
         "args": "sources",
-        "hash": "109f2424"
+        "hash": "109f2424",
+        "since": "3.0"
       },
       "catalog:setPropertyForPlugin": {
         "args": "plugin, fieldId, value",
-        "hash": "30811e14"
+        "hash": "30811e14",
+        "since": "3.0"
       },
       "catalog:setSelectedPhotos": {
         "args": "activePhoto, otherSelectedPhotos",
-        "hash": "37aff5b3"
+        "hash": "37aff5b3",
+        "since": "3.0"
       },
       "catalog:setViewFilter": {
         "args": "filter, showFilterBar",
-        "hash": "d7e9bfac"
+        "hash": "d7e9bfac",
+        "since": "3.0"
       },
       "catalog:triggerImportFromPathWithPreviousSettings": {
         "args": "path",
-        "hash": "b6eae782"
+        "hash": "b6eae782",
+        "since": "4.0"
       },
       "catalog:triggerImportUI": {
         "args": "path",
-        "hash": "47a7efca"
+        "hash": "47a7efca",
+        "since": "4.0"
       },
       "catalog:type": {
         "args": "",
-        "hash": "d6c2de2d"
+        "hash": "d6c2de2d",
+        "since": "4.1"
       },
       "catalog:updateAISettings": {
         "args": "photos",
-        "hash": "7178e530"
+        "hash": "7178e530",
+        "since": "13.3"
       },
       "catalog:withPrivateWriteAccessDo": {
         "args": "func, timeoutParams",
-        "hash": "28467f62"
+        "hash": "28467f62",
+        "since": "2.0"
       },
       "catalog:withProlongedWriteAccessDo": {
         "args": "params, timeoutParams",
-        "hash": "6a4227b9"
+        "hash": "6a4227b9",
+        "since": "2.0"
       },
       "catalog:withWriteAccessDo": {
         "args": "actionName, func, timeoutParams",
-        "hash": "01ff4b63"
+        "hash": "01ff4b63",
+        "since": "2.0"
       }
     },
     "LrCollection": {
       "collection.catalog": {
         "args": "",
-        "hash": "dbef6a8c"
+        "hash": "dbef6a8c",
+        "since": "3.0"
       },
       "collection.localIdentifier": {
         "args": "",
-        "hash": "2a916c28"
+        "hash": "2a916c28",
+        "since": "3.0"
       },
       "collection:addPhotos": {
         "args": "photos",
-        "hash": "d2ee3724"
+        "hash": "d2ee3724",
+        "since": "3.0"
       },
       "collection:delete": {
         "args": "",
-        "hash": "f2766a88"
+        "hash": "f2766a88",
+        "since": "3.0"
       },
       "collection:getName": {
         "args": "",
-        "hash": "537bbae8"
+        "hash": "537bbae8",
+        "since": "3.0"
       },
       "collection:getParent": {
         "args": "",
-        "hash": "a2d0e29b"
+        "hash": "a2d0e29b",
+        "since": "3.0"
       },
       "collection:getPhotos": {
         "args": "",
-        "hash": "f46b49ca"
+        "hash": "f46b49ca",
+        "since": "3.0"
       },
       "collection:getSearchDescription": {
         "args": "",
-        "hash": "2f6337ff"
+        "hash": "2f6337ff",
+        "since": "5.0"
       },
       "collection:isSmartCollection": {
         "args": "",
-        "hash": "84d5fdf3"
+        "hash": "84d5fdf3",
+        "since": "3.0"
       },
       "collection:removeAllPhotos": {
         "args": "",
-        "hash": "79aad577"
+        "hash": "79aad577",
+        "since": "3.0"
       },
       "collection:removePhotos": {
         "args": "photos",
-        "hash": "fda8dba6"
+        "hash": "fda8dba6",
+        "since": "3.0"
       },
       "collection:setName": {
         "args": "name",
-        "hash": "ccb6417b"
+        "hash": "ccb6417b",
+        "since": "3.0"
       },
       "collection:setParent": {
         "args": "parent",
-        "hash": "2a573b67"
+        "hash": "2a573b67",
+        "since": "3.0"
       },
       "collection:setSearchDescription": {
         "args": "searchDesc",
-        "hash": "fb2f99b3"
+        "hash": "fb2f99b3",
+        "since": "3.0"
       },
       "collection:type": {
         "args": "",
-        "hash": "083c8528"
+        "hash": "083c8528",
+        "since": "3.0"
       }
     },
     "LrCollectionSet": {
       "collectionSet.catalog": {
         "args": "",
-        "hash": "d15f664c"
+        "hash": "d15f664c",
+        "since": "3.0"
       },
       "collectionSet.localIdentifier": {
         "args": "",
-        "hash": "f7191618"
+        "hash": "f7191618",
+        "since": "3.0"
       },
       "collectionSet:delete": {
         "args": "",
-        "hash": "23467567"
+        "hash": "23467567",
+        "since": "3.0"
       },
       "collectionSet:getChildCollectionSets": {
         "args": "",
-        "hash": "936fc0bb"
+        "hash": "936fc0bb",
+        "since": "3.0"
       },
       "collectionSet:getChildCollections": {
         "args": "",
-        "hash": "160146a5"
+        "hash": "160146a5",
+        "since": "3.0"
       },
       "collectionSet:getChildren": {
         "args": "",
-        "hash": "273bb0d5"
+        "hash": "273bb0d5",
+        "since": "3.0"
       },
       "collectionSet:getName": {
         "args": "",
-        "hash": "c146882b"
+        "hash": "c146882b",
+        "since": "3.0"
       },
       "collectionSet:getParent": {
         "args": "",
-        "hash": "c22804a3"
+        "hash": "c22804a3",
+        "since": "3.0"
       },
       "collectionSet:setName": {
         "args": "name",
-        "hash": "ecd7c927"
+        "hash": "ecd7c927",
+        "since": "3.0"
       },
       "collectionSet:setParent": {
         "args": "parent",
-        "hash": "0bb4b068"
+        "hash": "0bb4b068",
+        "since": "3.0"
       },
       "collectionSet:type": {
         "args": "",
-        "hash": "d0c04a1a"
+        "hash": "d0c04a1a",
+        "since": "3.0"
       }
     },
     "LrColor": {
       "LrColor": {
         "args": "...",
-        "hash": "b4c111cd"
+        "hash": "b4c111cd",
+        "since": "1.3"
       },
       "color:alpha": {
         "args": "",
-        "hash": "42a2005b"
+        "hash": "42a2005b",
+        "since": "1.3"
       },
       "color:blue": {
         "args": "",
-        "hash": "77343a58"
+        "hash": "77343a58",
+        "since": "1.3"
       },
       "color:green": {
         "args": "",
-        "hash": "5b713764"
+        "hash": "5b713764",
+        "since": "1.3"
       },
       "color:red": {
         "args": "",
-        "hash": "b4528ed3"
+        "hash": "b4528ed3",
+        "since": "1.3"
       },
       "color:type": {
         "args": "",
-        "hash": "a00878c7"
+        "hash": "a00878c7",
+        "since": "4.1"
       }
     },
     "LrDate": {
       "LrDate.currentTime": {
         "args": "",
-        "hash": "2f84c929"
+        "hash": "2f84c929",
+        "since": "1.3"
       },
       "LrDate.formatLongDate": {
         "args": "time",
-        "hash": "a01e9921"
+        "hash": "a01e9921",
+        "since": "3.0"
       },
       "LrDate.formatMediumDate": {
         "args": "time",
-        "hash": "bda8c749"
+        "hash": "bda8c749",
+        "since": "3.0"
       },
       "LrDate.formatMediumTime": {
         "args": "time",
-        "hash": "6b09a456"
+        "hash": "6b09a456",
+        "since": "3.0"
       },
       "LrDate.formatShortDate": {
         "args": "time",
-        "hash": "4f53fe4b"
+        "hash": "4f53fe4b",
+        "since": "3.0"
       },
       "LrDate.formatShortTime": {
         "args": "time",
-        "hash": "aed93136"
+        "hash": "aed93136",
+        "since": "3.0"
       },
       "LrDate.timeFromComponents": {
         "args": "year, month, day, hour, minute, second, timeZone",
-        "hash": "bafedee4"
+        "hash": "bafedee4",
+        "since": "1.3"
       },
       "LrDate.timeFromPosixDate": {
         "args": "time",
-        "hash": "b841c6ba"
+        "hash": "b841c6ba",
+        "since": "3.0"
       },
       "LrDate.timeToIsoDate": {
         "args": "time",
-        "hash": "75f6a08b"
+        "hash": "75f6a08b",
+        "since": "1.3"
       },
       "LrDate.timeToPosixDate": {
         "args": "time",
-        "hash": "5f31769d"
+        "hash": "5f31769d",
+        "since": "3.0"
       },
       "LrDate.timeToUserFormat": {
         "args": "time, format, isGMT",
-        "hash": "a346e42f"
+        "hash": "a346e42f",
+        "since": "1.3"
       },
       "LrDate.timeToW3CDate": {
         "args": "time",
-        "hash": "07419c4c"
+        "hash": "07419c4c",
+        "since": "1.3"
       },
       "LrDate.timeZone": {
         "args": "",
-        "hash": "c8b3a921"
+        "hash": "c8b3a921",
+        "since": "2.0"
       },
       "LrDate.timestampToComponents": {
         "args": "time, optTimeZone",
-        "hash": "a4fad88d"
+        "hash": "a4fad88d",
+        "since": "2.0"
       }
     },
     "LrDevelopController": {
       "LrDevelopController.addAdjustmentChangeObserver": {
         "args": "functionContext, observer, callback",
-        "hash": "29504d2b"
+        "hash": "29504d2b",
+        "since": "6.0"
       },
       "LrDevelopController.addPointColorSwatch": {
         "args": "swatchTable, isForMasking",
-        "hash": "83d85bdd"
+        "hash": "83d85bdd",
+        "since": "13.2"
       },
       "LrDevelopController.addToCurrentMask": {
         "args": "maskType, maskSubtype",
-        "hash": "d829c193"
+        "hash": "d829c193",
+        "since": "11.0"
       },
       "LrDevelopController.applyRemovalOnDetectedDistractingPeople": {
         "args": "callback, callbackFuncArgTable",
-        "hash": "ec847269"
+        "hash": "ec847269",
+        "since": "14.5"
       },
       "LrDevelopController.changeDenoiseAmount": {
         "args": "amount",
-        "hash": "e398493f"
+        "hash": "e398493f",
+        "since": "14.5"
       },
       "LrDevelopController.changeReflectionRemovalAmount": {
         "args": "amount",
-        "hash": "f89a4e70"
+        "hash": "f89a4e70",
+        "since": "14.5"
       },
       "LrDevelopController.changeReflectionRemovalQuality": {
         "args": "quality, callback, callbackFuncArgTable",
-        "hash": "5c7d3dc7"
+        "hash": "5c7d3dc7",
+        "since": "14.5"
       },
       "LrDevelopController.countAllSpots": {
         "args": "whichFeature",
-        "hash": "ec9166a8"
+        "hash": "ec9166a8",
+        "since": "14.1"
       },
       "LrDevelopController.createNewMask": {
         "args": "maskType, maskSubtype",
-        "hash": "b8b47d3a"
+        "hash": "b8b47d3a",
+        "since": "11.0"
       },
       "LrDevelopController.decrement": {
         "args": "param, withClippingOn",
-        "hash": "7a7d775c"
+        "hash": "7a7d775c",
+        "since": "6.0"
       },
       "LrDevelopController.deleteMask": {
         "args": "id, param",
-        "hash": "9b86bde4"
+        "hash": "9b86bde4",
+        "since": "11.0"
       },
       "LrDevelopController.deleteMaskTool": {
         "args": "id, param",
-        "hash": "b4996b59"
+        "hash": "b4996b59",
+        "since": "11.0"
       },
       "LrDevelopController.deletePointColorSwatch": {
         "args": "deleteAll, deleteAtIndex, isForMasking",
-        "hash": "f67826a2"
+        "hash": "f67826a2",
+        "since": "13.2"
       },
       "LrDevelopController.deleteSelectedSpot": {
         "args": "whichFeature",
-        "hash": "17238b2d"
+        "hash": "17238b2d",
+        "since": "14.1"
       },
       "LrDevelopController.deleteSelectedVariation": {
         "args": "whichFeature",
-        "hash": "ae3149d9"
+        "hash": "ae3149d9",
+        "since": "14.1"
       },
       "LrDevelopController.detectDistractingPeople": {
         "args": "",
-        "hash": "16f234f0"
+        "hash": "16f234f0",
+        "since": "14.5"
       },
       "LrDevelopController.duplicateAndInvertMask": {
         "args": "id, param",
-        "hash": "a742c3f6"
+        "hash": "a742c3f6",
+        "since": "11.4"
       },
       "LrDevelopController.editInPhotoshop": {
         "args": "",
-        "hash": "0467458e"
+        "hash": "0467458e",
+        "since": "7.4"
       },
       "LrDevelopController.getActiveColorGradingView": {
         "args": "",
-        "hash": "f1ca0dbb"
+        "hash": "f1ca0dbb",
+        "since": "10.0"
       },
       "LrDevelopController.getAllMasks": {
         "args": "",
-        "hash": "bed79a1a"
+        "hash": "bed79a1a",
+        "since": "11.0"
       },
       "LrDevelopController.getAllSpots": {
         "args": "whichFeature",
-        "hash": "d81d1eda"
+        "hash": "d81d1eda",
+        "since": "14.1"
       },
       "LrDevelopController.getEnhancePanelState": {
         "args": "",
-        "hash": "33efb1c0"
+        "hash": "33efb1c0",
+        "since": "14.5"
       },
       "LrDevelopController.getProcessVersion": {
         "args": "",
-        "hash": "7a58eab5"
+        "hash": "7a58eab5",
+        "since": "6.0"
       },
       "LrDevelopController.getRange": {
         "args": "param",
-        "hash": "3bb99f57"
+        "hash": "3bb99f57",
+        "since": "6.0"
       },
       "LrDevelopController.getReflectionRemovalPanelState": {
         "args": "",
-        "hash": "cb71b934"
+        "hash": "cb71b934",
+        "since": "14.5"
       },
       "LrDevelopController.getRemovePanelPreferences": {
         "args": "",
-        "hash": "0ac7e5f4"
+        "hash": "0ac7e5f4",
+        "since": "14.1"
       },
       "LrDevelopController.getSelectedLensBlurBokeh": {
         "args": "",
-        "hash": "ebfa84b3"
+        "hash": "ebfa84b3",
+        "since": "13.3"
       },
       "LrDevelopController.getSelectedMask": {
         "args": "",
-        "hash": "133d2fdb"
+        "hash": "133d2fdb",
+        "since": "11.0"
       },
       "LrDevelopController.getSelectedMaskTool": {
         "args": "",
-        "hash": "03584b58"
+        "hash": "03584b58",
+        "since": "11.0"
       },
       "LrDevelopController.getSelectedPointColorSwatchIndex": {
         "args": "isForMasking",
-        "hash": "9c83c319"
+        "hash": "9c83c319",
+        "since": "13.2"
       },
       "LrDevelopController.getSelectedSpotIndex": {
         "args": "whichFeature",
-        "hash": "8d2bd9e9"
+        "hash": "8d2bd9e9",
+        "since": "14.1"
       },
       "LrDevelopController.getSelectedSpotParams": {
         "args": "whichFeature",
-        "hash": "04f2450a"
+        "hash": "04f2450a",
+        "since": "14.1"
       },
       "LrDevelopController.getSelectedSpotType": {
         "args": "",
-        "hash": "01fe2b5b"
+        "hash": "01fe2b5b",
+        "since": "14.1"
       },
       "LrDevelopController.getSelectedTool": {
         "args": "",
-        "hash": "191c8f21"
+        "hash": "191c8f21",
+        "since": "6.0"
       },
       "LrDevelopController.getValue": {
         "args": "param",
-        "hash": "1081fa91"
+        "hash": "1081fa91",
+        "since": "6.0"
       },
       "LrDevelopController.goToDevelopGraduatedFilter": {
         "args": "",
-        "hash": "30c423c3"
+        "hash": "30c423c3",
+        "since": "7.4"
       },
       "LrDevelopController.goToDevelopRadialFilter": {
         "args": "",
-        "hash": "b75b950a"
+        "hash": "b75b950a",
+        "since": "7.4"
       },
       "LrDevelopController.goToEyeCorrection": {
         "args": "eyeCorrectionType",
-        "hash": "ba4963fe"
+        "hash": "ba4963fe",
+        "since": "14.1"
       },
       "LrDevelopController.goToHealing": {
         "args": "",
-        "hash": "9c56992c"
+        "hash": "9c56992c",
+        "since": "12.0"
       },
       "LrDevelopController.goToMasking": {
         "args": "",
-        "hash": "7712b0fd"
+        "hash": "7712b0fd",
+        "since": "11.0"
       },
       "LrDevelopController.goToRemove": {
         "args": "spotType, whichFeature",
-        "hash": "7bf48f79"
+        "hash": "7bf48f79",
+        "since": "14.1"
       },
       "LrDevelopController.goToSpotRemoval": {
         "args": "",
-        "hash": "ddec52ca"
+        "hash": "ddec52ca",
+        "since": "7.4"
       },
       "LrDevelopController.gotoNextVariation": {
         "args": "whichFeature",
-        "hash": "7037062c"
+        "hash": "7037062c",
+        "since": "14.1"
       },
       "LrDevelopController.gotoPreviousVariation": {
         "args": "whichFeature",
-        "hash": "95b7b112"
+        "hash": "95b7b112",
+        "since": "14.1"
       },
       "LrDevelopController.hasFilterWithName": {
         "args": "name",
-        "hash": "cac63868"
+        "hash": "cac63868",
+        "since": "14.5"
       },
       "LrDevelopController.increment": {
         "args": "param, withClippingOn",
-        "hash": "fbd9c523"
+        "hash": "fbd9c523",
+        "since": "6.0"
       },
       "LrDevelopController.intersectWithCurrentMask": {
         "args": "maskType, maskSubtype",
-        "hash": "247bd2da"
+        "hash": "247bd2da",
+        "since": "11.0"
       },
       "LrDevelopController.invertMask": {
         "args": "id, param",
-        "hash": "959fa1a2"
+        "hash": "959fa1a2",
+        "since": "11.4"
       },
       "LrDevelopController.moveSelectedSpot": {
         "args": "leftOrRight, upOrDown, horizontalUnits, verticalUnits, shouldMoveSourceArea",
-        "hash": "41bd7eb0"
+        "hash": "41bd7eb0",
+        "since": "14.1"
       },
       "LrDevelopController.refreshSelectedSpot": {
         "args": "whichFeature",
-        "hash": "c988c147"
+        "hash": "c988c147",
+        "since": "14.1"
       },
       "LrDevelopController.resetAllDevelopAdjustments": {
         "args": "",
-        "hash": "476b8404"
+        "hash": "476b8404",
+        "since": "6.0"
       },
       "LrDevelopController.resetBrushing": {
         "args": "",
-        "hash": "71e810ce"
+        "hash": "71e810ce",
+        "since": "6.0"
       },
       "LrDevelopController.resetCircularGradient": {
         "args": "",
-        "hash": "588e0c84"
+        "hash": "588e0c84",
+        "since": "6.0"
       },
       "LrDevelopController.resetCrop": {
         "args": "",
-        "hash": "0c9d1218"
+        "hash": "0c9d1218",
+        "since": "6.0"
       },
       "LrDevelopController.resetFilterWithName": {
         "args": "name",
-        "hash": "9d8d9eec"
+        "hash": "9d8d9eec",
+        "since": "14.5"
       },
       "LrDevelopController.resetGradient": {
         "args": "",
-        "hash": "3abfab6e"
+        "hash": "3abfab6e",
+        "since": "6.0"
       },
       "LrDevelopController.resetHealing": {
         "args": "",
-        "hash": "1f069bcf"
+        "hash": "1f069bcf",
+        "since": "12.0"
       },
       "LrDevelopController.resetMasking": {
         "args": "",
-        "hash": "727bcde1"
+        "hash": "727bcde1",
+        "since": "11.0"
       },
       "LrDevelopController.resetRedeye": {
         "args": "",
-        "hash": "180033b2"
+        "hash": "180033b2",
+        "since": "6.0"
       },
       "LrDevelopController.resetSpotRemoval": {
         "args": "",
-        "hash": "2484f841"
+        "hash": "2484f841",
+        "since": "6.0"
       },
       "LrDevelopController.resetToDefault": {
         "args": "param",
-        "hash": "2eb80b02"
+        "hash": "2eb80b02",
+        "since": "6.0"
       },
       "LrDevelopController.resetTransforms": {
         "args": "",
-        "hash": "2b7d257b"
+        "hash": "2b7d257b",
+        "since": "6.6"
       },
       "LrDevelopController.revealAdjustedControls": {
         "args": "reveal",
-        "hash": "12d698fd"
+        "hash": "12d698fd",
+        "since": "6.0"
       },
       "LrDevelopController.revealPanel": {
         "args": "paramOrPanelID, subPanelID",
-        "hash": "d539fbb2"
+        "hash": "d539fbb2",
+        "since": "6.0"
       },
       "LrDevelopController.revealPanelIfVisible": {
         "args": "paramOrPanelID, subPanelID",
-        "hash": "41da7260"
+        "hash": "41da7260",
+        "since": "8.1"
       },
       "LrDevelopController.selectMask": {
         "args": "id, param",
-        "hash": "9b10ad9d"
+        "hash": "9b10ad9d",
+        "since": "11.0"
       },
       "LrDevelopController.selectMaskTool": {
         "args": "id, param",
-        "hash": "8953e720"
+        "hash": "8953e720",
+        "since": "11.0"
       },
       "LrDevelopController.selectPointColorSwatch": {
         "args": "value, isForMasking",
-        "hash": "eff95dc5"
+        "hash": "eff95dc5",
+        "since": "13.2"
       },
       "LrDevelopController.selectTool": {
         "args": "tool",
-        "hash": "d2a38513"
+        "hash": "d2a38513",
+        "since": "6.0"
       },
       "LrDevelopController.setActiveColorGradingView": {
         "args": "value",
-        "hash": "6de03d38"
+        "hash": "6de03d38",
+        "since": "10.0"
       },
       "LrDevelopController.setAutoTone": {
         "args": "",
-        "hash": "b88a5e5f"
+        "hash": "b88a5e5f",
+        "since": "7.4"
       },
       "LrDevelopController.setAutoWhiteBalance": {
         "args": "",
-        "hash": "f6e97d4a"
+        "hash": "f6e97d4a",
+        "since": "7.4"
       },
       "LrDevelopController.setEnhance": {
         "args": "paramName, value, denoiseAmount",
-        "hash": "a5f21723"
+        "hash": "a5f21723",
+        "since": "15.3"
       },
       "LrDevelopController.setLensBlurBokeh": {
         "args": "bokeh",
-        "hash": "82085f20"
+        "hash": "82085f20",
+        "since": "13.3"
       },
       "LrDevelopController.setMultipleAdjustmentThreshold": {
         "args": "seconds",
-        "hash": "c27d04c4"
+        "hash": "c27d04c4",
+        "since": "6.0"
       },
       "LrDevelopController.setProcessVersion": {
         "args": "value",
-        "hash": "2a2cd975"
+        "hash": "2a2cd975",
+        "since": "6.0"
       },
       "LrDevelopController.setRemovePanelPreferences": {
         "args": "preferencesTable",
-        "hash": "eb1a253a"
+        "hash": "eb1a253a",
+        "since": "14.1"
       },
       "LrDevelopController.setSelectedSpotIndex": {
         "args": "spotIndex, whichFeature",
-        "hash": "bc8e861e"
+        "hash": "bc8e861e",
+        "since": "14.1"
       },
       "LrDevelopController.setSelectedSpotParams": {
         "args": "spotParams",
-        "hash": "99cbf71a"
+        "hash": "99cbf71a",
+        "since": "14.1"
       },
       "LrDevelopController.setSelectedSpotType": {
         "args": "spotType, useGenAI",
-        "hash": "2b0072ea"
+        "hash": "2b0072ea",
+        "since": "14.1"
       },
       "LrDevelopController.setTrackingDelay": {
         "args": "seconds",
-        "hash": "05e90e19"
+        "hash": "05e90e19",
+        "since": "6.0"
       },
       "LrDevelopController.setValue": {
         "args": "param, value, withClippingOn",
-        "hash": "e376abcc"
+        "hash": "e376abcc",
+        "since": "6.0"
       },
       "LrDevelopController.showClipping": {
         "args": "",
-        "hash": "e027bc0e"
+        "hash": "e027bc0e",
+        "since": "7.4"
       },
       "LrDevelopController.startTracking": {
         "args": "param",
-        "hash": "8aaf3bbb"
+        "hash": "8aaf3bbb",
+        "since": "6.0"
       },
       "LrDevelopController.stopTracking": {
         "args": "isLocalParam",
-        "hash": "daf131a1"
+        "hash": "daf131a1",
+        "since": "6.0"
       },
       "LrDevelopController.subtractFromCurrentMask": {
         "args": "maskType, maskSubtype",
-        "hash": "3d0a4763"
+        "hash": "3d0a4763",
+        "since": "11.0"
       },
       "LrDevelopController.toggleEnhance": {
         "args": "paramName, denoiseAmount, callback, callbackFuncArgTable",
-        "hash": "5c6c12ff"
+        "hash": "5c6c12ff",
+        "since": "14.5"
       },
       "LrDevelopController.toggleHideMask": {
         "args": "id, param",
-        "hash": "7379513c"
+        "hash": "7379513c",
+        "since": "11.0"
       },
       "LrDevelopController.toggleHideMaskTool": {
         "args": "id, param",
-        "hash": "e033d7ee"
+        "hash": "e033d7ee",
+        "since": "11.0"
       },
       "LrDevelopController.toggleInvertMaskTool": {
         "args": "id, param",
-        "hash": "d7351f5e"
+        "hash": "d7351f5e",
+        "since": "11.0"
       },
       "LrDevelopController.toggleLensBlurDepthVisualization": {
         "args": "",
-        "hash": "c0e1df1e"
+        "hash": "c0e1df1e",
+        "since": "13.3"
       },
       "LrDevelopController.toggleOverlay": {
         "args": "",
-        "hash": "ad593fb6"
+        "hash": "ad593fb6",
+        "since": "7.4"
       },
       "LrDevelopController.togglePointColorRangeVisualization": {
         "args": "isForMasking",
-        "hash": "9a67a586"
+        "hash": "9a67a586",
+        "since": "13.2"
       },
       "LrDevelopController.toggleReflectionRemoval": {
         "args": "amount, quality, callback, callbackFuncArgTable",
-        "hash": "1555bc2b"
+        "hash": "1555bc2b",
+        "since": "14.5"
       },
       "LrDevelopController.updateSelectedPointColorSwatch": {
         "args": "colorSwatchTable, isForMasking",
-        "hash": "16f9fbe4"
+        "hash": "16f9fbe4",
+        "since": "13.2"
       }
     },
     "LrDevelopPreset": {
       "preset:getFile": {
         "args": "",
-        "hash": "b124bf75"
+        "hash": "b124bf75",
+        "since": "3.0"
       },
       "preset:getName": {
         "args": "",
-        "hash": "bb3b96bc"
+        "hash": "bb3b96bc",
+        "since": "3.0"
       },
       "preset:getParent": {
         "args": "",
-        "hash": "d9fbf32d"
+        "hash": "d9fbf32d",
+        "since": "3.0"
       },
       "preset:getSetting": {
         "args": "",
-        "hash": "d9ddad95"
+        "hash": "d9ddad95",
+        "since": "3.0"
       },
       "preset:getUuid": {
         "args": "",
-        "hash": "112e1033"
+        "hash": "112e1033",
+        "since": "3.0"
       },
       "preset:type": {
         "args": "",
-        "hash": "446a37b3"
+        "hash": "446a37b3",
+        "since": "4.1"
       }
     },
     "LrDevelopPresetFolder": {
       "folder:getDevelopPresets": {
         "args": "",
-        "hash": "d7e05326"
+        "hash": "d7e05326",
+        "since": "3.0"
       },
       "folder:getName": {
         "args": "",
-        "hash": "2c62d17d"
+        "hash": "2c62d17d",
+        "since": "3.0"
       },
       "folder:getPath": {
         "args": "",
-        "hash": "70c8c4e0"
+        "hash": "70c8c4e0",
+        "since": "3.0"
       },
       "folder:type": {
         "args": "",
-        "hash": "57bf1500"
+        "hash": "57bf1500",
+        "since": "4.1"
       }
     },
     "LrDevelopSettingsGroups": {},
     "LrDialogs": {
       "LrDialogs.attachErrorDialogToFunctionContext": {
         "args": "context",
-        "hash": "26a925a1"
+        "hash": "26a925a1",
+        "since": "1.3"
       },
       "LrDialogs.confirm": {
         "args": "message, info, actionVerb, cancelVerb, otherVerb",
-        "hash": "3f585728"
+        "hash": "3f585728",
+        "since": "1.3"
       },
       "LrDialogs.message": {
         "args": "message, info, style",
-        "hash": "9a3caac1"
+        "hash": "9a3caac1",
+        "since": "1.3"
       },
       "LrDialogs.messageWithDoNotShow": {
         "args": "args",
-        "hash": "f09c15d4"
+        "hash": "f09c15d4",
+        "since": "1.3"
       },
       "LrDialogs.presentFloatingDialog": {
         "args": "plugin, args",
-        "hash": "4757e8da"
+        "hash": "4757e8da",
+        "since": "5.0"
       },
       "LrDialogs.presentModalDialog": {
         "args": "args",
-        "hash": "3fa28c16"
+        "hash": "3fa28c16",
+        "since": "1.3"
       },
       "LrDialogs.promptForActionWithDoNotShow": {
         "args": "args",
-        "hash": "deba7004"
+        "hash": "deba7004",
+        "since": "1.3"
       },
       "LrDialogs.resetDoNotShowFlag": {
         "args": "actionPrefKey",
-        "hash": "4fb0da84"
+        "hash": "4fb0da84",
+        "since": "3.0"
       },
       "LrDialogs.runOpenPanel": {
         "args": "args",
-        "hash": "f6aa3e37"
+        "hash": "f6aa3e37",
+        "since": "1.3"
       },
       "LrDialogs.runSavePanel": {
         "args": "args",
-        "hash": "9e527199"
+        "hash": "9e527199",
+        "since": "1.3"
       },
       "LrDialogs.showBezel": {
         "args": "message, fadeDelay",
-        "hash": "13baf5b5"
+        "hash": "13baf5b5",
+        "since": "5.0"
       },
       "LrDialogs.showError": {
         "args": "errorString",
-        "hash": "8fe5cde5"
+        "hash": "8fe5cde5",
+        "since": "1.3"
       },
       "LrDialogs.showModalProgressDialog": {
         "args": "params",
-        "hash": "82c1293d"
+        "hash": "82c1293d",
+        "since": "2.0"
       },
       "LrDialogs.stopModalWithResult": {
         "args": "dialog, result",
-        "hash": "4ecf7b8a"
+        "hash": "4ecf7b8a",
+        "since": "1.3"
       }
     },
     "LrDigest": {
@@ -1164,1499 +1438,1856 @@
     "LrErrors": {
       "LrErrors.isCanceledError": {
         "args": "errorString",
-        "hash": "137b3563"
+        "hash": "137b3563",
+        "since": "1.3"
       },
       "LrErrors.throwCanceled": {
         "args": "",
-        "hash": "8b166a04"
+        "hash": "8b166a04",
+        "since": "1.3"
       },
       "LrErrors.throwUserError": {
         "args": "text",
-        "hash": "c56de1e6"
+        "hash": "c56de1e6",
+        "since": "1.3"
       }
     },
     "LrExportContext": {
       "exportContext.exportSession": {
         "args": "",
-        "hash": "314cda0d"
+        "hash": "314cda0d",
+        "since": "1.3"
       },
       "exportContext.propertyTable": {
         "args": "",
-        "hash": "d878f0be"
+        "hash": "d878f0be",
+        "since": "1.3"
       },
       "exportContext.publishService": {
         "args": "",
-        "hash": "c834b205"
+        "hash": "c834b205",
+        "since": "3.0"
       },
       "exportContext.publishedCollection": {
         "args": "",
-        "hash": "77a536ff"
+        "hash": "77a536ff",
+        "since": "3.0"
       },
       "exportContext.publishedCollectionInfo": {
         "args": "",
-        "hash": "573f4db0"
+        "hash": "573f4db0",
+        "since": "3.0"
       },
       "exportContext:configureProgress": {
         "args": "args",
-        "hash": "fabc4664"
+        "hash": "fabc4664",
+        "since": "1.3"
       },
       "exportContext:renditions": {
         "args": "args",
-        "hash": "b3f30091"
+        "hash": "b3f30091",
+        "since": "1.3"
       },
       "exportContext:startRendering": {
         "args": "",
-        "hash": "1daecd33"
+        "hash": "1daecd33",
+        "since": "1.3"
       }
     },
     "LrExportRendition": {
       "exportRendition.destinationPath": {
         "args": "",
-        "hash": "885ef72b"
+        "hash": "885ef72b",
+        "since": "1.3"
       },
       "exportRendition.photo": {
         "args": "",
-        "hash": "cba770d6"
+        "hash": "cba770d6",
+        "since": "1.3"
       },
       "exportRendition.publishedPhotoId": {
         "args": "",
-        "hash": "dfb8c942"
+        "hash": "dfb8c942",
+        "since": "3.0"
       },
       "exportRendition.wasSkipped": {
         "args": "",
-        "hash": "6decab00"
+        "hash": "6decab00",
+        "since": "3.0"
       },
       "exportRendition:recordPublishedPhotoId": {
         "args": "publishedId",
-        "hash": "d6d81d7b"
+        "hash": "d6d81d7b",
+        "since": "3.0"
       },
       "exportRendition:recordPublishedPhotoUrl": {
         "args": "publishedUrl",
-        "hash": "fc6897a7"
+        "hash": "fc6897a7",
+        "since": "3.0"
       },
       "exportRendition:renditionIsDone": {
         "args": "success, message",
-        "hash": "d34f3eda"
+        "hash": "d34f3eda",
+        "since": "2.0"
       },
       "exportRendition:skipRender": {
         "args": "",
-        "hash": "ca890690"
+        "hash": "ca890690",
+        "since": "3.0"
       },
       "exportRendition:type": {
         "args": "",
-        "hash": "6d8bf585"
+        "hash": "6d8bf585",
+        "since": "4.1"
       },
       "exportRendition:uploadFailed": {
         "args": "message",
-        "hash": "09465a8e"
+        "hash": "09465a8e",
+        "since": "2.0"
       },
       "exportRendition:waitForRender": {
         "args": "",
-        "hash": "6ea28fe1"
+        "hash": "6ea28fe1",
+        "since": "1.3"
       }
     },
     "LrExportSession": {
       "LrExportSession": {
         "args": "params",
-        "hash": "ef072f7d"
+        "hash": "ef072f7d",
+        "since": "1.3"
       },
       "exportSession.catalog": {
         "args": "",
-        "hash": "bab16ac0"
+        "hash": "bab16ac0",
+        "since": "1.3"
       },
       "exportSession:countRenditions": {
         "args": "",
-        "hash": "40588c94"
+        "hash": "40588c94",
+        "since": "1.3"
       },
       "exportSession:doExportOnCurrentTask": {
         "args": "",
-        "hash": "3c6239af"
+        "hash": "3c6239af",
+        "since": "1.3"
       },
       "exportSession:doExportOnNewTask": {
         "args": "",
-        "hash": "0384f3f9"
+        "hash": "0384f3f9",
+        "since": "1.3"
       },
       "exportSession:photosToExport": {
         "args": "",
-        "hash": "d6299a86"
+        "hash": "d6299a86",
+        "since": "1.3"
       },
       "exportSession:recordRemoteCollectionId": {
         "args": "remoteId",
-        "hash": "fa2e4017"
+        "hash": "fa2e4017",
+        "since": "3.0"
       },
       "exportSession:recordRemoteCollectionUrl": {
         "args": "remoteUrl",
-        "hash": "7df133a5"
+        "hash": "7df133a5",
+        "since": "3.0"
       },
       "exportSession:removePhoto": {
         "args": "photo",
-        "hash": "f092fcf6"
+        "hash": "f092fcf6",
+        "since": "1.3"
       },
       "exportSession:renditions": {
         "args": "params",
-        "hash": "cfd4a5ee"
+        "hash": "cfd4a5ee",
+        "since": "1.3"
       },
       "exportSession:renditionsForFilter": {
         "args": "params",
-        "hash": "fe804176"
+        "hash": "fe804176",
+        "since": "2.0"
       },
       "exportSession:type": {
         "args": "",
-        "hash": "f467d955"
+        "hash": "f467d955",
+        "since": "4.1"
       }
     },
     "LrExportSettings": {
       "LrExportSettings.addVideoExportPresets": {
         "args": "definition, pluginObject",
-        "hash": "d38ecb42"
+        "hash": "d38ecb42",
+        "since": "4.0"
       },
       "LrExportSettings.applyVideoExportPreset": {
         "args": "exportSettings, preset",
-        "hash": "91ec2bb9"
+        "hash": "91ec2bb9",
+        "since": "4.0"
       },
       "LrExportSettings.extensionForFormat": {
         "args": "format",
-        "hash": "87927e92"
+        "hash": "87927e92",
+        "since": "1.3"
       },
       "LrExportSettings.removeVideoExportPreset": {
         "args": "presetObject, pluginObject",
-        "hash": "b4f7d9f5"
+        "hash": "b4f7d9f5",
+        "since": "4.0"
       },
       "LrExportSettings.supportableVideoExportFormats": {
         "args": "",
-        "hash": "e743bb95"
+        "hash": "e743bb95",
+        "since": "4.0"
       },
       "LrExportSettings.videoExportPresets": {
         "args": "",
-        "hash": "963bfa32"
+        "hash": "963bfa32",
+        "since": "4.0"
       },
       "LrExportSettings.videoExportPresetsForPlugin": {
         "args": "pluginObject",
-        "hash": "0ee100a0"
+        "hash": "0ee100a0",
+        "since": "4.0"
       }
     },
     "LrFileUtils": {
       "LrFileUtils.chooseUniqueFileName": {
         "args": "path",
-        "hash": "42ed7c74"
+        "hash": "42ed7c74",
+        "since": "1.3"
       },
       "LrFileUtils.copy": {
         "args": "srcPath, destPath",
-        "hash": "5e156869"
+        "hash": "5e156869",
+        "since": "1.3"
       },
       "LrFileUtils.createAllDirectories": {
         "args": "path",
-        "hash": "d275d13d"
+        "hash": "d275d13d",
+        "since": "1.3"
       },
       "LrFileUtils.createDirectory": {
         "args": "path",
-        "hash": "eb45ee58"
+        "hash": "eb45ee58",
+        "since": "1.3"
       },
       "LrFileUtils.delete": {
         "args": "path",
-        "hash": "2b3a61df"
+        "hash": "2b3a61df",
+        "since": "1.3"
       },
       "LrFileUtils.directoryEntries": {
         "args": "pathToFolder",
-        "hash": "35e392a0"
+        "hash": "35e392a0",
+        "since": "2.0"
       },
       "LrFileUtils.exists": {
         "args": "path",
-        "hash": "6b1f5425"
+        "hash": "6b1f5425",
+        "since": "1.3"
       },
       "LrFileUtils.fileAttributes": {
         "args": "path",
-        "hash": "550f9ee9"
+        "hash": "550f9ee9",
+        "since": "1.3"
       },
       "LrFileUtils.files": {
         "args": "pathToFolder",
-        "hash": "c35b8a6c"
+        "hash": "c35b8a6c",
+        "since": "2.0"
       },
       "LrFileUtils.hasNoVisibleFiles": {
         "args": "path",
-        "hash": "f134ca89"
+        "hash": "f134ca89",
+        "since": "1.3"
       },
       "LrFileUtils.isDeletable": {
         "args": "path",
-        "hash": "74bf822c"
+        "hash": "74bf822c",
+        "since": "1.3"
       },
       "LrFileUtils.isEmptyDirectory": {
         "args": "path",
-        "hash": "7dab3b92"
+        "hash": "7dab3b92",
+        "since": "1.3"
       },
       "LrFileUtils.isReadable": {
         "args": "path",
-        "hash": "0e29479a"
+        "hash": "0e29479a",
+        "since": "1.3"
       },
       "LrFileUtils.isWritable": {
         "args": "path",
-        "hash": "3bce5dbe"
+        "hash": "3bce5dbe",
+        "since": "1.3"
       },
       "LrFileUtils.makeFileWritable": {
         "args": "path",
-        "hash": "da4b41e6"
+        "hash": "da4b41e6",
+        "since": "1.3"
       },
       "LrFileUtils.move": {
         "args": "srcPath, destPath",
-        "hash": "df3418b9"
+        "hash": "df3418b9",
+        "since": "1.3"
       },
       "LrFileUtils.moveToTrash": {
         "args": "path",
-        "hash": "6bc92187"
+        "hash": "6bc92187",
+        "since": "1.3"
       },
       "LrFileUtils.pathsAreOnSameVolume": {
         "args": "path1, path2",
-        "hash": "39efd83d"
+        "hash": "39efd83d",
+        "since": "1.3"
       },
       "LrFileUtils.readFile": {
         "args": "path",
-        "hash": "80d8c16f"
+        "hash": "80d8c16f",
+        "since": "2.2"
       },
       "LrFileUtils.recursiveDirectoryEntries": {
         "args": "pathToFolder",
-        "hash": "dc7fbff2"
+        "hash": "dc7fbff2",
+        "since": "2.0"
       },
       "LrFileUtils.recursiveFiles": {
         "args": "pathToFolder",
-        "hash": "06ff51c0"
+        "hash": "06ff51c0",
+        "since": "2.0"
       },
       "LrFileUtils.resolveAlias": {
         "args": "path",
-        "hash": "9bae29b9"
+        "hash": "9bae29b9",
+        "since": "1.3"
       },
       "LrFileUtils.resolveAllAliases": {
         "args": "path",
-        "hash": "6bd6bb15"
+        "hash": "6bd6bb15",
+        "since": "1.3"
       },
       "LrFileUtils.volumeAttributes": {
         "args": "path",
-        "hash": "ac365ca1"
+        "hash": "ac365ca1",
+        "since": "1.3"
       }
     },
     "LrFilterContext": {
       "filterContext.propertyTable": {
         "args": "",
-        "hash": "894cefe0"
+        "hash": "894cefe0",
+        "since": "2.0"
       },
       "filterContext.renditionsToSatisfy": {
         "args": "",
-        "hash": "fe2dba25"
+        "hash": "fe2dba25",
+        "since": "2.0"
       },
       "filterContext.sourceExportSession": {
         "args": "",
-        "hash": "2b3c5268"
+        "hash": "2b3c5268",
+        "since": "2.0"
       },
       "filterContext:renditions": {
         "args": "params",
-        "hash": "834317bf"
+        "hash": "834317bf",
+        "since": "2.0"
       }
     },
     "LrFolder": {
       "folder.catalog": {
         "args": "",
-        "hash": "6b20999e"
+        "hash": "6b20999e",
+        "since": "3.0"
       },
       "folder:getChildren": {
         "args": "",
-        "hash": "789d277d"
+        "hash": "789d277d",
+        "since": "3.0"
       },
       "folder:getName": {
         "args": "",
-        "hash": "2c62d17d"
+        "hash": "2c62d17d",
+        "since": "3.0"
       },
       "folder:getParent": {
         "args": "",
-        "hash": "f3342078"
+        "hash": "f3342078",
+        "since": "3.0"
       },
       "folder:getPath": {
         "args": "",
-        "hash": "70c8c4e0"
+        "hash": "70c8c4e0",
+        "since": "3.0"
       },
       "folder:getPhotos": {
         "args": "includeChildren",
-        "hash": "1ad9b548"
+        "hash": "1ad9b548",
+        "since": "3.0"
       },
       "folder:type": {
         "args": "",
-        "hash": "da9edd29"
+        "hash": "da9edd29",
+        "since": "3.0"
       }
     },
     "LrFtp": {
       "LrFtp.appendFtpPaths": {
         "args": "root, child",
-        "hash": "7cf23bb5"
+        "hash": "7cf23bb5",
+        "since": "1.3"
       },
       "LrFtp.create": {
         "args": "params, autoNegotiate",
-        "hash": "061693ae"
+        "hash": "061693ae",
+        "since": "1.3"
       },
       "LrFtp.ftpPathValidator": {
         "args": "view, inValue",
-        "hash": "cfb85a63"
+        "hash": "cfb85a63",
+        "since": "1.3"
       },
       "LrFtp.makeFtpPresetPopup": {
         "args": "params",
-        "hash": "473de04e"
+        "hash": "473de04e",
+        "since": "1.3"
       },
       "LrFtp.queryForPasswordIfNeeded": {
         "args": "ftpSettings",
-        "hash": "358928ba"
+        "hash": "358928ba",
+        "since": "2.0"
       },
       "ftpConnection.connected": {
         "args": "",
-        "hash": "9fbcbbb7"
+        "hash": "9fbcbbb7",
+        "since": "1.3"
       },
       "ftpConnection.passive": {
         "args": "",
-        "hash": "9e2a2f28"
+        "hash": "9e2a2f28",
+        "since": "1.3"
       },
       "ftpConnection.password": {
         "args": "",
-        "hash": "b42e7bf3"
+        "hash": "b42e7bf3",
+        "since": "1.3"
       },
       "ftpConnection.path": {
         "args": "",
-        "hash": "6521ade3"
+        "hash": "6521ade3",
+        "since": "1.3"
       },
       "ftpConnection.port": {
         "args": "",
-        "hash": "0b0f25e7"
+        "hash": "0b0f25e7",
+        "since": "1.3"
       },
       "ftpConnection.protocol": {
         "args": "",
-        "hash": "776abb18"
+        "hash": "776abb18",
+        "since": "1.3"
       },
       "ftpConnection.server": {
         "args": "",
-        "hash": "720ba874"
+        "hash": "720ba874",
+        "since": "1.3"
       },
       "ftpConnection.username": {
         "args": "",
-        "hash": "a9a7bc86"
+        "hash": "a9a7bc86",
+        "since": "1.3"
       },
       "ftpConnection:disconnect": {
         "args": "",
-        "hash": "2b7ac7cf"
+        "hash": "2b7ac7cf",
+        "since": "1.3"
       },
       "ftpConnection:exists": {
         "args": "filename",
-        "hash": "8865671a"
+        "hash": "8865671a",
+        "since": "1.3"
       },
       "ftpConnection:getContents": {
         "args": "remoteFileName",
-        "hash": "614804d9"
+        "hash": "614804d9",
+        "since": "1.3"
       },
       "ftpConnection:makeDirectory": {
         "args": "directoryName",
-        "hash": "ce849c09"
+        "hash": "ce849c09",
+        "since": "1.3"
       },
       "ftpConnection:pRemoveDirectory": {
         "args": "directoryName",
-        "hash": "a2020c0e"
+        "hash": "a2020c0e",
+        "since": "1.3"
       },
       "ftpConnection:pRemoveFile": {
         "args": "filename",
-        "hash": "032b1ec0"
+        "hash": "032b1ec0",
+        "since": "1.3"
       },
       "ftpConnection:putFile": {
         "args": "theLocalFilePath, destFileName",
-        "hash": "f2f780cf"
+        "hash": "f2f780cf",
+        "since": "1.3"
       },
       "ftpConnection:removeDirectory": {
         "args": "directoryName",
-        "hash": "129aad83"
+        "hash": "129aad83",
+        "since": "1.3"
       },
       "ftpConnection:removeFile": {
         "args": "filename",
-        "hash": "c68f2ece"
+        "hash": "c68f2ece",
+        "since": "1.3"
       },
       "ftpConnection:toTable": {
         "args": "",
-        "hash": "4be3718a"
+        "hash": "4be3718a",
+        "since": "1.3"
       }
     },
     "LrFunctionContext": {
       "LrFunctionContext.callWithContext": {
         "args": "name, func, ...",
-        "hash": "6687192f"
+        "hash": "6687192f",
+        "since": "1.3"
       },
       "LrFunctionContext.callWithContext_noyield": {
         "args": "name, func, ...",
-        "hash": "d004a893"
+        "hash": "d004a893",
+        "since": "2.0"
       },
       "LrFunctionContext.callWithEmptyEnvironment": {
         "args": "func, ...",
-        "hash": "98292ce7"
+        "hash": "98292ce7",
+        "since": "3.0"
       },
       "LrFunctionContext.callWithEnvironment": {
         "args": "func, env, ...",
-        "hash": "09ba7ba9"
+        "hash": "09ba7ba9",
+        "since": "3.0"
       },
       "LrFunctionContext.pcallWithContext": {
         "args": "name, func, ...",
-        "hash": "3d39e44d"
+        "hash": "3d39e44d",
+        "since": "1.3"
       },
       "LrFunctionContext.pcallWithContext_noyield": {
         "args": "name, func, ...",
-        "hash": "1a9b0e81"
+        "hash": "1a9b0e81",
+        "since": "2.0"
       },
       "LrFunctionContext.pcallWithEmptyEnvironment": {
         "args": "func, ...",
-        "hash": "88282eb1"
+        "hash": "88282eb1",
+        "since": "3.0"
       },
       "LrFunctionContext.pcallWithEnvironment": {
         "args": "func, env, ...",
-        "hash": "5a407789"
+        "hash": "5a407789",
+        "since": "3.0"
       },
       "LrFunctionContext.postAsyncTaskWithContext": {
         "args": "name, func",
-        "hash": "e6091bf2"
+        "hash": "e6091bf2",
+        "since": "1.3"
       },
       "functionContext:addCleanupHandler": {
         "args": "func",
-        "hash": "0d268669"
+        "hash": "0d268669",
+        "since": "1.3"
       },
       "functionContext:addFailureHandler": {
         "args": "func",
-        "hash": "4f48f32d"
+        "hash": "4f48f32d",
+        "since": "1.3"
       },
       "functionContext:addOperationTitleForError": {
         "args": "title",
-        "hash": "092f2fda"
+        "hash": "092f2fda",
+        "since": "3.0"
       }
     },
     "LrHttp": {
       "LrHttp.get": {
         "args": "url, headers, timeout",
-        "hash": "89d75df7"
+        "hash": "89d75df7",
+        "since": "1.3"
       },
       "LrHttp.openUrlInBrowser": {
         "args": "url",
-        "hash": "f50a3e88"
+        "hash": "f50a3e88",
+        "since": "1.3"
       },
       "LrHttp.parseCookie": {
         "args": "cookie, decodeUrlEncoding",
-        "hash": "417506ea"
+        "hash": "417506ea",
+        "since": "1.3"
       },
       "LrHttp.post": {
         "args": "url, postBody, headers, method, timeout, totalSize",
-        "hash": "95d0a1cd"
+        "hash": "95d0a1cd",
+        "since": "1.3"
       },
       "LrHttp.postMultipart": {
         "args": "url, content, headers, timeout, callbackFn, suppressFormData",
-        "hash": "75bb3ebe"
+        "hash": "75bb3ebe",
+        "since": "1.3"
       }
     },
     "LrKeyword": {
       "keyword.catalog": {
         "args": "",
-        "hash": "1798d14b"
+        "hash": "1798d14b",
+        "since": "3.0"
       },
       "keyword.localIdentifier": {
         "args": "",
-        "hash": "17756ff1"
+        "hash": "17756ff1",
+        "since": "3.0"
       },
       "keyword.type": {
         "args": "_",
-        "hash": "2b6fc6bd"
+        "hash": "2b6fc6bd",
+        "since": "3.0"
       },
       "keyword:getAttributes": {
         "args": "",
-        "hash": "f12941ac"
+        "hash": "f12941ac",
+        "since": "3.0"
       },
       "keyword:getChildren": {
         "args": "",
-        "hash": "b5f06962"
+        "hash": "b5f06962",
+        "since": "3.0"
       },
       "keyword:getName": {
         "args": "",
-        "hash": "6c60747c"
+        "hash": "6c60747c",
+        "since": "3.0"
       },
       "keyword:getParent": {
         "args": "",
-        "hash": "d393f1c5"
+        "hash": "d393f1c5",
+        "since": "3.0"
       },
       "keyword:getPhotos": {
         "args": "",
-        "hash": "89b00bd8"
+        "hash": "89b00bd8",
+        "since": "3.0"
       },
       "keyword:getSynonyms": {
         "args": "",
-        "hash": "cc472b58"
+        "hash": "cc472b58",
+        "since": "3.0"
       },
       "keyword:setAttributes": {
         "args": "keywordInfo",
-        "hash": "4a886065"
+        "hash": "4a886065",
+        "since": "3.0"
       },
       "keyword:setParent": {
         "args": "parent",
-        "hash": "0739d725"
+        "hash": "0739d725",
+        "since": "13.0"
       }
     },
     "LrLocalization": {
       "LOC": {
         "args": "string, ...",
-        "hash": "2ec8f367"
+        "hash": "2ec8f367",
+        "since": "1.3"
       },
       "LrLocalization.currentLanguage": {
         "args": "",
-        "hash": "dbd02979"
+        "hash": "dbd02979",
+        "since": "3.0"
       },
       "LrLocalization.encodeUtf8Character": {
         "args": "ch",
-        "hash": "3c02a2e3"
+        "hash": "3c02a2e3",
+        "since": "1.3"
       },
       "LrLocalization.translateForPlugin": {
         "args": "pluginId, string, ...",
-        "hash": "02546fb1"
+        "hash": "02546fb1",
+        "since": "1.3"
       }
     },
     "LrLogger": {
       "LrLogger": {
         "args": "name",
-        "hash": "bf004822"
+        "hash": "bf004822",
+        "since": "1.3"
       },
       "logger:debug": {
         "args": "...",
-        "hash": "4644a707"
+        "hash": "4644a707",
+        "since": "1.3"
       },
       "logger:debugf": {
         "args": "format, ...",
-        "hash": "fe11f5b5"
+        "hash": "fe11f5b5",
+        "since": "2.0"
       },
       "logger:disable": {
         "args": "",
-        "hash": "ceae66bb"
+        "hash": "ceae66bb",
+        "since": "1.3"
       },
       "logger:enable": {
         "args": "actions",
-        "hash": "267217ec"
+        "hash": "267217ec",
+        "since": "1.3"
       },
       "logger:error": {
         "args": "...",
-        "hash": "afe6d3ae"
+        "hash": "afe6d3ae",
+        "since": "1.3"
       },
       "logger:errorf": {
         "args": "format, ...",
-        "hash": "e17bf8dd"
+        "hash": "e17bf8dd",
+        "since": "2.0"
       },
       "logger:fatal": {
         "args": "...",
-        "hash": "4f67c6ca"
+        "hash": "4f67c6ca",
+        "since": "1.3"
       },
       "logger:fatalf": {
         "args": "format, ...",
-        "hash": "7b2e498f"
+        "hash": "7b2e498f",
+        "since": "2.0"
       },
       "logger:info": {
         "args": "...",
-        "hash": "0a7a5e9f"
+        "hash": "0a7a5e9f",
+        "since": "1.3"
       },
       "logger:infof": {
         "args": "format, ...",
-        "hash": "9db954d1"
+        "hash": "9db954d1",
+        "since": "2.0"
       },
       "logger:quick": {
         "args": "...",
-        "hash": "dd613c2e"
+        "hash": "dd613c2e",
+        "since": "1.3"
       },
       "logger:quickf": {
         "args": "...",
-        "hash": "aeab4345"
+        "hash": "aeab4345",
+        "since": "2.0"
       },
       "logger:trace": {
         "args": "...",
-        "hash": "811ba1c4"
+        "hash": "811ba1c4",
+        "since": "1.3"
       },
       "logger:tracef": {
         "args": "format, ...",
-        "hash": "50f4a9b8"
+        "hash": "50f4a9b8",
+        "since": "2.0"
       },
       "logger:type": {
         "args": "",
-        "hash": "589e935d"
+        "hash": "589e935d",
+        "since": "4.1"
       },
       "logger:warn": {
         "args": "...",
-        "hash": "87f7686b"
+        "hash": "87f7686b",
+        "since": "1.3"
       },
       "logger:warnf": {
         "args": "format, ...",
-        "hash": "75b7cc5c"
+        "hash": "75b7cc5c",
+        "since": "2.0"
       }
     },
     "LrMD5": {
       "LrMD5.digest": {
         "args": "data",
-        "hash": "c6e785bb"
+        "hash": "c6e785bb",
+        "since": "1.3"
       }
     },
     "LrMath": {
       "LrMath.bitAnd": {
         "args": "a, b",
-        "hash": "f7d24d61"
+        "hash": "f7d24d61",
+        "since": "3.0"
       },
       "LrMath.bitOr": {
         "args": "a, b",
-        "hash": "032aac48"
+        "hash": "032aac48",
+        "since": "3.0"
       },
       "LrMath.bitXor": {
         "args": "a, b",
-        "hash": "5e09bbdd"
+        "hash": "5e09bbdd",
+        "since": "3.0"
       }
     },
     "LrObservableTable": {
       "observableTable:addObserver": {
         "args": "condition, table, func",
-        "hash": "32a7f14e"
+        "hash": "32a7f14e",
+        "since": "1.3"
       },
       "observableTable:pairs": {
         "args": "",
-        "hash": "51061256"
+        "hash": "51061256",
+        "since": "1.3"
       },
       "observableTable:removeObserver": {
         "args": "condition, table",
-        "hash": "15560131"
+        "hash": "15560131",
+        "since": "1.3"
       }
     },
     "LrPasswords": {
       "LrPasswords.retrieve": {
         "args": "keystring, salt, pluginId",
-        "hash": "51d6f44f"
+        "hash": "51d6f44f",
+        "since": "3.0"
       },
       "LrPasswords.store": {
         "args": "keystring, myPassword, salt, pluginId",
-        "hash": "8bd12047"
+        "hash": "8bd12047",
+        "since": "3.0"
       }
     },
     "LrPathUtils": {
       "LrPathUtils.addExtension": {
         "args": "path, extension",
-        "hash": "3d5755df"
+        "hash": "3d5755df",
+        "since": "1.3"
       },
       "LrPathUtils.child": {
         "args": "path, child",
-        "hash": "4aff4e8f"
+        "hash": "4aff4e8f",
+        "since": "1.3"
       },
       "LrPathUtils.extension": {
         "args": "path",
-        "hash": "c15751ca"
+        "hash": "c15751ca",
+        "since": "1.3"
       },
       "LrPathUtils.getStandardFilePath": {
         "args": "which",
-        "hash": "1f69a9a7"
+        "hash": "1f69a9a7",
+        "since": "1.3"
       },
       "LrPathUtils.isAbsolute": {
         "args": "path",
-        "hash": "cfcbd8e6"
+        "hash": "cfcbd8e6",
+        "since": "1.3"
       },
       "LrPathUtils.isRelative": {
         "args": "path",
-        "hash": "4139962b"
+        "hash": "4139962b",
+        "since": "1.3"
       },
       "LrPathUtils.leafName": {
         "args": "path",
-        "hash": "1ec05767"
+        "hash": "1ec05767",
+        "since": "1.3"
       },
       "LrPathUtils.makeAbsolute": {
         "args": "path, base",
-        "hash": "98013631"
+        "hash": "98013631",
+        "since": "1.3"
       },
       "LrPathUtils.makeRelative": {
         "args": "path, base",
-        "hash": "a57d67ae"
+        "hash": "a57d67ae",
+        "since": "1.3"
       },
       "LrPathUtils.maxPathLength": {
         "args": "",
-        "hash": "f16e050d"
+        "hash": "f16e050d",
+        "since": "1.3"
       },
       "LrPathUtils.parent": {
         "args": "path",
-        "hash": "46cc0b66"
+        "hash": "46cc0b66",
+        "since": "1.3"
       },
       "LrPathUtils.removeExtension": {
         "args": "path",
-        "hash": "d94b29bc"
+        "hash": "d94b29bc",
+        "since": "1.3"
       },
       "LrPathUtils.replaceExtension": {
         "args": "path, extension",
-        "hash": "cc9d1be5"
+        "hash": "cc9d1be5",
+        "since": "1.3"
       },
       "LrPathUtils.standardizePath": {
         "args": "path",
-        "hash": "822a10e5"
+        "hash": "822a10e5",
+        "since": "1.3"
       }
     },
     "LrPhoto": {
       "photo.catalog": {
         "args": "",
-        "hash": "03ffca43"
+        "hash": "03ffca43",
+        "since": "1.3"
       },
       "photo.localIdentifier": {
         "args": "",
-        "hash": "5f544098"
+        "hash": "5f544098",
+        "since": "4.0"
       },
       "photo:addKeyword": {
         "args": "keyword",
-        "hash": "f581df33"
+        "hash": "f581df33",
+        "since": "3.0"
       },
       "photo:addOrRemoveFromTargetCollection": {
         "args": "include_selected",
-        "hash": "a7b8d5d5"
+        "hash": "a7b8d5d5",
+        "since": "7.4"
       },
       "photo:applyDevelopPreset": {
         "args": "preset, plugin, presetAmount, updateAISettings",
-        "hash": "dbf1b1e7"
+        "hash": "dbf1b1e7",
+        "since": "3.0"
       },
       "photo:applyDevelopSettings": {
         "args": "settings, optHistoryName, optFlattenAutoNow, optUpdateAISettings, optProgressScopeName",
-        "hash": "f2f13390"
+        "hash": "f2f13390",
+        "since": "6.0"
       },
       "photo:applyDevelopSnapshot": {
         "args": "id",
-        "hash": "91918952"
+        "hash": "91918952",
+        "since": "3.2"
       },
       "photo:applyMetadataPreset": {
         "args": "presetId",
-        "hash": "bd741a63"
+        "hash": "bd741a63",
+        "since": "3.0"
       },
       "photo:buildSmartPreview": {
         "args": "",
-        "hash": "b903a3fe"
+        "hash": "b903a3fe",
+        "since": "5.0"
       },
       "photo:checkPhotoAvailability": {
         "args": "",
-        "hash": "af4a12fa"
+        "hash": "af4a12fa",
+        "since": "2.0"
       },
       "photo:copySettings": {
         "args": "optPreset, optSettingsGroups",
-        "hash": "9a459021"
+        "hash": "9a459021",
+        "since": "10.3"
       },
       "photo:createDevelopSnapshot": {
         "args": "snapshotName, updateInPlace",
-        "hash": "1437e71c"
+        "hash": "1437e71c",
+        "since": "3.0"
       },
       "photo:deleteDevelopSnapshot": {
         "args": "id",
-        "hash": "9d86ccc4"
+        "hash": "9d86ccc4",
+        "since": "5.0"
       },
       "photo:deleteSmartPreview": {
         "args": "",
-        "hash": "265a99b5"
+        "hash": "265a99b5",
+        "since": "5.0"
       },
       "photo:getContainedCollections": {
         "args": "",
-        "hash": "53d23d57"
+        "hash": "53d23d57",
+        "since": "3.0"
       },
       "photo:getContainedPublishedCollections": {
         "args": "",
-        "hash": "5db7c299"
+        "hash": "5db7c299",
+        "since": "3.0"
       },
       "photo:getDevelopSettings": {
         "args": "",
-        "hash": "91c7b937"
+        "hash": "91c7b937",
+        "since": "3.0"
       },
       "photo:getDevelopSnapshots": {
         "args": "",
-        "hash": "af9cbab1"
+        "hash": "af9cbab1",
+        "since": "3.2"
       },
       "photo:getFormattedMetadata": {
         "args": "key",
-        "hash": "d7bfd0fd"
+        "hash": "d7bfd0fd",
+        "since": "1.3"
       },
       "photo:getNameViaPreset": {
         "args": "filenamePresetId, customString, sequenceNumber",
-        "hash": "6323b25b"
+        "hash": "6323b25b",
+        "since": "3.0"
       },
       "photo:getPropertyForPlugin": {
         "args": "plugin, fieldId, optVersion, noThrow",
-        "hash": "365049c8"
+        "hash": "365049c8",
+        "since": "2.0"
       },
       "photo:getRawMetadata": {
         "args": "key",
-        "hash": "98dd7c4d"
+        "hash": "98dd7c4d",
+        "since": "1.3"
       },
       "photo:isAvailableForEditing": {
         "args": "",
-        "hash": "c2b67c06"
+        "hash": "c2b67c06",
+        "since": "15.3"
       },
       "photo:needsUpdateAISettings": {
         "args": "",
-        "hash": "09569d73"
+        "hash": "09569d73",
+        "since": "15.3"
       },
       "photo:openExportDialog": {
         "args": "",
-        "hash": "96570303"
+        "hash": "96570303",
+        "since": "7.4"
       },
       "photo:openExportWithPreviousDialog": {
         "args": "",
-        "hash": "50ff52ce"
+        "hash": "50ff52ce",
+        "since": "7.4"
       },
       "photo:pasteSettings": {
         "args": "updateAISettings, replaceMasks",
-        "hash": "a3d7fd60"
+        "hash": "a3d7fd60",
+        "since": "10.3"
       },
       "photo:quickDevelopAdjustImage": {
         "args": "settingName, size",
-        "hash": "28b50a53"
+        "hash": "28b50a53",
+        "since": "7.4"
       },
       "photo:quickDevelopAdjustWhiteBalance": {
         "args": "settingName, amount",
-        "hash": "1d6bb478"
+        "hash": "1d6bb478",
+        "since": "7.4"
       },
       "photo:quickDevelopCropAspect": {
         "args": "aspectRatio",
-        "hash": "b10ba11e"
+        "hash": "b10ba11e",
+        "since": "7.4"
       },
       "photo:quickDevelopSetTreatment": {
         "args": "value",
-        "hash": "1a157aeb"
+        "hash": "1a157aeb",
+        "since": "7.4"
       },
       "photo:quickDevelopSetWhiteBalacne": {
         "args": "value",
-        "hash": "8434fbc3"
+        "hash": "8434fbc3",
+        "since": "7.4"
       },
       "photo:quickDevelopSetWhiteBalance": {
         "args": "value",
-        "hash": "54c820d9"
+        "hash": "54c820d9",
+        "since": "7.4"
       },
       "photo:removeKeyword": {
         "args": "keyword",
-        "hash": "cea19ecf"
+        "hash": "cea19ecf",
+        "since": "3.0"
       },
       "photo:requestJpegThumbnail": {
         "args": "width, height, callback",
-        "hash": "05a57a78"
+        "hash": "05a57a78",
+        "since": "5.0"
       },
       "photo:rotateLeft": {
         "args": "",
-        "hash": "47eff922"
+        "hash": "47eff922",
+        "since": "7.4"
       },
       "photo:rotateRight": {
         "args": "",
-        "hash": "ec9ab811"
+        "hash": "ec9ab811",
+        "since": "7.4"
       },
       "photo:setPropertyForPlugin": {
         "args": "plugin, fieldId, value, optVersion",
-        "hash": "aee092e9"
+        "hash": "aee092e9",
+        "since": "2.0"
       },
       "photo:setRawMetadata": {
         "args": "key, value",
-        "hash": "cdb3d99b"
+        "hash": "cdb3d99b",
+        "since": "2.0"
       },
       "photo:type": {
         "args": "",
-        "hash": "2d458d1f"
+        "hash": "2d458d1f",
+        "since": "4.1"
       },
       "photo:updateAISettings": {
         "args": "updateOne",
-        "hash": "ac53d9f4"
+        "hash": "ac53d9f4",
+        "since": "13.3"
       }
     },
     "LrPhotoInfo": {
       "LrPhotoInfo.fileAttributes": {
         "args": "path",
-        "hash": "5e9bfcc1"
+        "hash": "5e9bfcc1",
+        "since": "2.0"
       }
     },
     "LrPlugin": {
       "plugin.enabled": {
         "args": "",
-        "hash": "aea85c63"
+        "hash": "aea85c63",
+        "since": "3.0"
       },
       "plugin.id": {
         "args": "",
-        "hash": "1456a608"
+        "hash": "1456a608",
+        "since": "1.3"
       },
       "plugin.path": {
         "args": "",
-        "hash": "686ae9d9"
+        "hash": "686ae9d9",
+        "since": "1.3"
       },
       "plugin:hasResource": {
         "args": "name",
-        "hash": "82f1e329"
+        "hash": "82f1e329",
+        "since": "1.3"
       },
       "plugin:resourceId": {
         "args": "name",
-        "hash": "0c6a3169"
+        "hash": "0c6a3169",
+        "since": "1.3"
       },
       "plugin:type": {
         "args": "",
-        "hash": "3e990227"
+        "hash": "3e990227",
+        "since": "4.1"
       }
     },
     "LrPrefs": {
       "LrPrefs.prefsForPlugin": {
         "args": "pluginId",
-        "hash": "d88b4f41"
+        "hash": "d88b4f41",
+        "since": "1.3"
       }
     },
     "LrProgressScope": {
       "LrProgressScope": {
         "args": "params",
-        "hash": "b9793c55"
+        "hash": "b9793c55",
+        "since": "1.3"
       },
       "progressScope:attachToFunctionContext": {
         "args": "context",
-        "hash": "e75ec488"
+        "hash": "e75ec488",
+        "since": "1.3"
       },
       "progressScope:cancel": {
         "args": "",
-        "hash": "e0f9b93d"
+        "hash": "e0f9b93d",
+        "since": "1.3"
       },
       "progressScope:done": {
         "args": "dismissalStrategy",
-        "hash": "e32a0316"
+        "hash": "e32a0316",
+        "since": "1.3"
       },
       "progressScope:getParentScope": {
         "args": "",
-        "hash": "e1645521"
+        "hash": "e1645521",
+        "since": "4.0"
       },
       "progressScope:getPortionComplete": {
         "args": "",
-        "hash": "89e42436"
+        "hash": "89e42436",
+        "since": "1.3"
       },
       "progressScope:isCancelable": {
         "args": "",
-        "hash": "0691442e"
+        "hash": "0691442e",
+        "since": "1.3"
       },
       "progressScope:isCanceled": {
         "args": "",
-        "hash": "2b754865"
+        "hash": "2b754865",
+        "since": "1.3"
       },
       "progressScope:isDone": {
         "args": "",
-        "hash": "5eca330e"
+        "hash": "5eca330e",
+        "since": "1.3"
       },
       "progressScope:isIndeterminate": {
         "args": "",
-        "hash": "9888554f"
+        "hash": "9888554f",
+        "since": "1.3"
       },
       "progressScope:isLowUiPriority": {
         "args": "",
-        "hash": "447ae013"
+        "hash": "447ae013",
+        "since": "8.4"
       },
       "progressScope:isPausable": {
         "args": "",
-        "hash": "a4d04338"
+        "hash": "a4d04338",
+        "since": "7.5"
       },
       "progressScope:isPaused": {
         "args": "",
-        "hash": "bfea7c89"
+        "hash": "bfea7c89",
+        "since": "7.5"
       },
       "progressScope:pause": {
         "args": "",
-        "hash": "5cce3871"
+        "hash": "5cce3871",
+        "since": "7.5"
       },
       "progressScope:setCancelable": {
         "args": "cancelable",
-        "hash": "20c861cf"
+        "hash": "20c861cf",
+        "since": "1.3"
       },
       "progressScope:setCaption": {
         "args": "caption",
-        "hash": "664b2842"
+        "hash": "664b2842",
+        "since": "1.3"
       },
       "progressScope:setIndeterminate": {
         "args": "",
-        "hash": "a0c3f43d"
+        "hash": "a0c3f43d",
+        "since": "1.3"
       },
       "progressScope:setLowUiPriority": {
         "args": "inPrior",
-        "hash": "8c6e102f"
+        "hash": "8c6e102f",
+        "since": "8.4"
       },
       "progressScope:setPausable": {
         "args": "pausable, cancelable",
-        "hash": "85a013cf"
+        "hash": "85a013cf",
+        "since": "7.5"
       },
       "progressScope:setPortionComplete": {
         "args": "amountDone, totalAmount",
-        "hash": "90559b82"
+        "hash": "90559b82",
+        "since": "1.3"
       },
       "progressScope:type": {
         "args": "",
-        "hash": "f32582a8"
+        "hash": "f32582a8",
+        "since": "4.1"
       }
     },
     "LrPublishService": {
       "publishService.catalog": {
         "args": "",
-        "hash": "ee994acd"
+        "hash": "ee994acd",
+        "since": "3.0"
       },
       "publishService.localIdentifier": {
         "args": "",
-        "hash": "c5c9eb24"
+        "hash": "c5c9eb24",
+        "since": "3.0"
       },
       "publishService:createPublishedCollection": {
         "args": "name, parent, canReturnExisting",
-        "hash": "2589b50d"
+        "hash": "2589b50d",
+        "since": "3.0"
       },
       "publishService:createPublishedCollectionSet": {
         "args": "name, parent, canReturnExisting",
-        "hash": "5063a373"
+        "hash": "5063a373",
+        "since": "3.0"
       },
       "publishService:createPublishedSmartCollection": {
         "args": "name, searchDesc, parent, canReturnExisting",
-        "hash": "38552cd3"
+        "hash": "38552cd3",
+        "since": "3.0"
       },
       "publishService:getChildCollectionSets": {
         "args": "",
-        "hash": "a427ff45"
+        "hash": "a427ff45",
+        "since": "3.0"
       },
       "publishService:getChildCollections": {
         "args": "",
-        "hash": "6d235af6"
+        "hash": "6d235af6",
+        "since": "3.0"
       },
       "publishService:getName": {
         "args": "",
-        "hash": "d29399fb"
+        "hash": "d29399fb",
+        "since": "3.0"
       },
       "publishService:getPluginId": {
         "args": "",
-        "hash": "d35715ae"
+        "hash": "d35715ae",
+        "since": "3.0"
       },
       "publishService:getPublishSettings": {
         "args": "",
-        "hash": "a560597b"
+        "hash": "a560597b",
+        "since": "3.0"
       },
       "publishService:type": {
         "args": "",
-        "hash": "3d685017"
+        "hash": "3d685017",
+        "since": "3.0"
       }
     },
     "LrPublishedCollection": {
       "pubCollection.catalog": {
         "args": "",
-        "hash": "908f8523"
+        "hash": "908f8523",
+        "since": "3.0"
       },
       "pubCollection.localIdentifier": {
         "args": "",
-        "hash": "24bb4a98"
+        "hash": "24bb4a98",
+        "since": "3.0"
       },
       "pubCollection:addPhotoByRemoteId": {
         "args": "photo, remoteID, remoteUrl, published",
-        "hash": "b9bc6067"
+        "hash": "b9bc6067",
+        "since": "3.0"
       },
       "pubCollection:addPhotos": {
         "args": "photos",
-        "hash": "af6b0deb"
+        "hash": "af6b0deb",
+        "since": "3.0"
       },
       "pubCollection:addPublishedPhotos": {
         "args": "publishedPhotos",
-        "hash": "49762bd6"
+        "hash": "49762bd6",
+        "since": "3.0"
       },
       "pubCollection:delete": {
         "args": "",
-        "hash": "cdda41f2"
+        "hash": "cdda41f2",
+        "since": "3.0"
       },
       "pubCollection:getCollectionInfoSummary": {
         "args": "",
-        "hash": "9ec916c9"
+        "hash": "9ec916c9",
+        "since": "3.0"
       },
       "pubCollection:getName": {
         "args": "",
-        "hash": "b324c3be"
+        "hash": "b324c3be",
+        "since": "3.0"
       },
       "pubCollection:getParent": {
         "args": "",
-        "hash": "412429bc"
+        "hash": "412429bc",
+        "since": "3.0"
       },
       "pubCollection:getPhotos": {
         "args": "",
-        "hash": "67dfe39d"
+        "hash": "67dfe39d",
+        "since": "3.0"
       },
       "pubCollection:getPublishedPhotos": {
         "args": "",
-        "hash": "8efba9f0"
+        "hash": "8efba9f0",
+        "since": "3.0"
       },
       "pubCollection:getRemoteId": {
         "args": "",
-        "hash": "69e8dc6a"
+        "hash": "69e8dc6a",
+        "since": "3.0"
       },
       "pubCollection:getRemoteUrl": {
         "args": "",
-        "hash": "40d5090b"
+        "hash": "40d5090b",
+        "since": "3.0"
       },
       "pubCollection:getSearchDescription": {
         "args": "",
-        "hash": "bdc853c4"
+        "hash": "bdc853c4",
+        "since": "5.0"
       },
       "pubCollection:getService": {
         "args": "",
-        "hash": "ed50ddb4"
+        "hash": "ed50ddb4",
+        "since": "3.0"
       },
       "pubCollection:isSmartCollection": {
         "args": "",
-        "hash": "a583d43f"
+        "hash": "a583d43f",
+        "since": "3.0"
       },
       "pubCollection:publishNow": {
         "args": "doneCallback",
-        "hash": "c90416dd"
+        "hash": "c90416dd",
+        "since": "4.0"
       },
       "pubCollection:removeAllPhotos": {
         "args": "",
-        "hash": "9906d1ad"
+        "hash": "9906d1ad",
+        "since": "3.0"
       },
       "pubCollection:removePhotos": {
         "args": "photos",
-        "hash": "78642e88"
+        "hash": "78642e88",
+        "since": "3.0"
       },
       "pubCollection:setCollectionSettings": {
         "args": "settings",
-        "hash": "45ea3144"
+        "hash": "45ea3144",
+        "since": "3.0"
       },
       "pubCollection:setName": {
         "args": "name",
-        "hash": "3903f829"
+        "hash": "3903f829",
+        "since": "3.0"
       },
       "pubCollection:setParent": {
         "args": "parent",
-        "hash": "6571a412"
+        "hash": "6571a412",
+        "since": "3.0"
       },
       "pubCollection:setRemoteId": {
         "args": "remoteId",
-        "hash": "ab38d770"
+        "hash": "ab38d770",
+        "since": "3.0"
       },
       "pubCollection:setRemoteUrl": {
         "args": "url",
-        "hash": "65d48f1b"
+        "hash": "65d48f1b",
+        "since": "3.0"
       },
       "pubCollection:setSearchDescription": {
         "args": "searchDesc",
-        "hash": "afb2e032"
+        "hash": "afb2e032",
+        "since": "3.0"
       },
       "pubCollection:type": {
         "args": "",
-        "hash": "ae781a9a"
+        "hash": "ae781a9a",
+        "since": "3.0"
       }
     },
     "LrPublishedCollectionSet": {
       "pubCollectionSet.catalog": {
         "args": "",
-        "hash": "62474e2e"
+        "hash": "62474e2e",
+        "since": "3.0"
       },
       "pubCollectionSet.localIdentifier": {
         "args": "",
-        "hash": "47a520b1"
+        "hash": "47a520b1",
+        "since": "3.0"
       },
       "pubCollectionSet:delete": {
         "args": "",
-        "hash": "569388a6"
+        "hash": "569388a6",
+        "since": "3.0"
       },
       "pubCollectionSet:getChildCollectionSets": {
         "args": "",
-        "hash": "b2d8e52f"
+        "hash": "b2d8e52f",
+        "since": "3.0"
       },
       "pubCollectionSet:getChildCollections": {
         "args": "",
-        "hash": "8caf1d5c"
+        "hash": "8caf1d5c",
+        "since": "3.0"
       },
       "pubCollectionSet:getChildren": {
         "args": "",
-        "hash": "a6b6d077"
+        "hash": "a6b6d077",
+        "since": "3.0"
       },
       "pubCollectionSet:getCollectionSetInfoSummary": {
         "args": "",
-        "hash": "0b86dd48"
+        "hash": "0b86dd48",
+        "since": "3.0"
       },
       "pubCollectionSet:getName": {
         "args": "",
-        "hash": "17007fa6"
+        "hash": "17007fa6",
+        "since": "3.0"
       },
       "pubCollectionSet:getParent": {
         "args": "",
-        "hash": "fbb8c3fa"
+        "hash": "fbb8c3fa",
+        "since": "3.0"
       },
       "pubCollectionSet:getRemoteId": {
         "args": "",
-        "hash": "e329204d"
+        "hash": "e329204d",
+        "since": "3.0"
       },
       "pubCollectionSet:getRemoteUrl": {
         "args": "",
-        "hash": "aadec342"
+        "hash": "aadec342",
+        "since": "3.0"
       },
       "pubCollectionSet:getService": {
         "args": "",
-        "hash": "948df4ef"
+        "hash": "948df4ef",
+        "since": "3.0"
       },
       "pubCollectionSet:setCollectionSetSettings": {
         "args": "settings",
-        "hash": "91da0bab"
+        "hash": "91da0bab",
+        "since": "3.0"
       },
       "pubCollectionSet:setName": {
         "args": "name",
-        "hash": "bdf227f6"
+        "hash": "bdf227f6",
+        "since": "3.0"
       },
       "pubCollectionSet:setParent": {
         "args": "parent",
-        "hash": "e25a37b2"
+        "hash": "e25a37b2",
+        "since": "3.0"
       },
       "pubCollectionSet:setRemoteId": {
         "args": "remoteId",
-        "hash": "267c988d"
+        "hash": "267c988d",
+        "since": "3.0"
       },
       "pubCollectionSet:setRemoteUrl": {
         "args": "url",
-        "hash": "ecba1dda"
+        "hash": "ecba1dda",
+        "since": "3.0"
       },
       "pubCollectionSet:type": {
         "args": "",
-        "hash": "11e7acb7"
+        "hash": "11e7acb7",
+        "since": "3.0"
       }
     },
     "LrPublishedPhoto": {
       "publishedPhoto.catalog": {
         "args": "",
-        "hash": "aa4404c2"
+        "hash": "aa4404c2",
+        "since": "3.0"
       },
       "publishedPhoto:getEditedFlag": {
         "args": "",
-        "hash": "f5581a12"
+        "hash": "f5581a12",
+        "since": "3.0"
       },
       "publishedPhoto:getPhoto": {
         "args": "",
-        "hash": "eb7b7df2"
+        "hash": "eb7b7df2",
+        "since": "3.0"
       },
       "publishedPhoto:getPublishCount": {
         "args": "",
-        "hash": "f571e7dd"
+        "hash": "f571e7dd",
+        "since": "3.0"
       },
       "publishedPhoto:getRemoteId": {
         "args": "",
-        "hash": "1a551542"
+        "hash": "1a551542",
+        "since": "3.0"
       },
       "publishedPhoto:getRemoteUrl": {
         "args": "",
-        "hash": "8271d9a9"
+        "hash": "8271d9a9",
+        "since": "3.0"
       },
       "publishedPhoto:setEditedFlag": {
         "args": "edited",
-        "hash": "d3ecd782"
+        "hash": "d3ecd782",
+        "since": "3.0"
       },
       "publishedPhoto:setRemoteId": {
         "args": "remoteID",
-        "hash": "fbe1e203"
+        "hash": "fbe1e203",
+        "since": "3.0"
       },
       "publishedPhoto:setRemoteUrl": {
         "args": "url",
-        "hash": "12176614"
+        "hash": "12176614",
+        "since": "3.0"
       },
       "publishedPhoto:type": {
         "args": "",
-        "hash": "84331e9b"
+        "hash": "84331e9b",
+        "since": "4.1"
       }
     },
     "LrRecursionGuard": {
       "LrRecursionGuard": {
         "args": "name",
-        "hash": "cd4f7f64"
+        "hash": "cd4f7f64",
+        "since": "2.0"
       },
       "recursionGuard.active": {
         "args": "",
-        "hash": "4133da24"
+        "hash": "4133da24",
+        "since": "2.0"
       },
       "recursionGuard:performWithGuard": {
         "args": "func, ...",
-        "hash": "6b790515"
+        "hash": "6b790515",
+        "since": "2.0"
       }
     },
     "LrSelection": {
       "LrSelection.clearLabels": {
         "args": "",
-        "hash": "7dd8fdf5"
+        "hash": "7dd8fdf5",
+        "since": "6.0"
       },
       "LrSelection.decreaseRating": {
         "args": "",
-        "hash": "a2690075"
+        "hash": "a2690075",
+        "since": "6.0"
       },
       "LrSelection.deselectActive": {
         "args": "",
-        "hash": "709d42b4"
+        "hash": "709d42b4",
+        "since": "6.0"
       },
       "LrSelection.deselectOthers": {
         "args": "",
-        "hash": "9f8efad4"
+        "hash": "9f8efad4",
+        "since": "6.0"
       },
       "LrSelection.extendSelection": {
         "args": "direction, amount",
-        "hash": "d54a6658"
+        "hash": "d54a6658",
+        "since": "6.0"
       },
       "LrSelection.flagAsPick": {
         "args": "",
-        "hash": "cba4a2cb"
+        "hash": "cba4a2cb",
+        "since": "6.0"
       },
       "LrSelection.flagAsReject": {
         "args": "",
-        "hash": "80ec9942"
+        "hash": "80ec9942",
+        "since": "6.0"
       },
       "LrSelection.getColorLabel": {
         "args": "",
-        "hash": "149f9e84"
+        "hash": "149f9e84",
+        "since": "6.0"
       },
       "LrSelection.getFlag": {
         "args": "",
-        "hash": "6b89965c"
+        "hash": "6b89965c",
+        "since": "6.0"
       },
       "LrSelection.getRating": {
         "args": "",
-        "hash": "a037196c"
+        "hash": "a037196c",
+        "since": "6.0"
       },
       "LrSelection.increaseRating": {
         "args": "",
-        "hash": "41ab83b9"
+        "hash": "41ab83b9",
+        "since": "6.0"
       },
       "LrSelection.nextPhoto": {
         "args": "",
-        "hash": "5ab21e43"
+        "hash": "5ab21e43",
+        "since": "6.0"
       },
       "LrSelection.previousPhoto": {
         "args": "",
-        "hash": "c124eca7"
+        "hash": "c124eca7",
+        "since": "6.0"
       },
       "LrSelection.removeFlag": {
         "args": "",
-        "hash": "37468852"
+        "hash": "37468852",
+        "since": "6.0"
       },
       "LrSelection.removeFromCatalog": {
         "args": "",
-        "hash": "9a5a4fb4"
+        "hash": "9a5a4fb4",
+        "since": "14.3"
       },
       "LrSelection.selectAll": {
         "args": "",
-        "hash": "e2f4be94"
+        "hash": "e2f4be94",
+        "since": "6.0"
       },
       "LrSelection.selectFirstPhoto": {
         "args": "",
-        "hash": "a19a031a"
+        "hash": "a19a031a",
+        "since": "6.0"
       },
       "LrSelection.selectInverse": {
         "args": "",
-        "hash": "06793b95"
+        "hash": "06793b95",
+        "since": "6.0"
       },
       "LrSelection.selectLastPhoto": {
         "args": "",
-        "hash": "713c0baa"
+        "hash": "713c0baa",
+        "since": "6.0"
       },
       "LrSelection.selectNone": {
         "args": "",
-        "hash": "cfddca4f"
+        "hash": "cfddca4f",
+        "since": "6.0"
       },
       "LrSelection.setColorLabel": {
         "args": "label",
-        "hash": "9f113ea6"
+        "hash": "9f113ea6",
+        "since": "6.0"
       },
       "LrSelection.setRating": {
         "args": "rating",
-        "hash": "d6c0bede"
+        "hash": "d6c0bede",
+        "since": "6.0"
       },
       "LrSelection.toggleBlueLabel": {
         "args": "",
-        "hash": "72622a44"
+        "hash": "72622a44",
+        "since": "6.0"
       },
       "LrSelection.toggleGreenLabel": {
         "args": "",
-        "hash": "a4517928"
+        "hash": "a4517928",
+        "since": "6.0"
       },
       "LrSelection.togglePurpleLabel": {
         "args": "",
-        "hash": "1d9d1135"
+        "hash": "1d9d1135",
+        "since": "6.0"
       },
       "LrSelection.toggleRedLabel": {
         "args": "",
-        "hash": "b8a88bd2"
+        "hash": "b8a88bd2",
+        "since": "6.0"
       },
       "LrSelection.toggleYellowLabel": {
         "args": "",
-        "hash": "26999068"
+        "hash": "26999068",
+        "since": "6.0"
       }
     },
     "LrShell": {
       "LrShell.openFilesInApp": {
         "args": "files, appPath",
-        "hash": "85e038b2"
+        "hash": "85e038b2",
+        "since": "1.3"
       },
       "LrShell.openPathsViaCommandLine": {
         "args": "files, appPath, extraArgs",
-        "hash": "5d988183"
+        "hash": "5d988183",
+        "since": "3.0"
       },
       "LrShell.revealInShell": {
         "args": "path",
-        "hash": "d0795831"
+        "hash": "d0795831",
+        "since": "1.3"
       }
     },
     "LrSlideshow": {
       "LrSlideshow.startSlideshow": {
         "args": "",
-        "hash": "b1a685dd"
+        "hash": "b1a685dd",
+        "since": "6.0"
       },
       "LrSlideshow.stopSlideshow": {
         "args": "",
-        "hash": "ef8b89bb"
+        "hash": "ef8b89bb",
+        "since": "6.0"
       }
     },
     "LrSocket": {
       "LrSocket.bind": {
         "args": "params",
-        "hash": "acd52c84"
+        "hash": "acd52c84",
+        "since": "6.0"
       },
       "socket:close": {
         "args": "",
-        "hash": "641c0ae5"
+        "hash": "641c0ae5",
+        "since": "6.0"
       },
       "socket:reconnect": {
         "args": "",
-        "hash": "cd3e8493"
+        "hash": "cd3e8493",
+        "since": "6.0"
       },
       "socket:send": {
         "args": "message",
-        "hash": "06820890"
+        "hash": "06820890",
+        "since": "6.0"
       },
       "socket:type": {
         "args": "",
-        "hash": "c7c90656"
+        "hash": "c7c90656",
+        "since": "6.0"
       }
     },
     "LrSounds": {
       "LrSounds.getSystemSounds": {
         "args": "",
-        "hash": "590072a9"
+        "hash": "590072a9",
+        "since": "6.0"
       },
       "LrSounds.playSystemSound": {
         "args": "systemSound",
-        "hash": "43567b2c"
+        "hash": "43567b2c",
+        "since": "6.0"
       }
     },
     "LrStringUtils": {
       "LrStringUtils.byteString": {
         "args": "number, precision",
-        "hash": "761501d1"
+        "hash": "761501d1",
+        "since": "1.3"
       },
       "LrStringUtils.compareStrings": {
         "args": "string1, string2, treatNumberAsString",
-        "hash": "7d5f7eae"
+        "hash": "7d5f7eae",
+        "since": "1.3"
       },
       "LrStringUtils.decodeBase64": {
         "args": "string",
-        "hash": "69631a9b"
+        "hash": "69631a9b",
+        "since": "1.3"
       },
       "LrStringUtils.encodeBase64": {
         "args": "string",
-        "hash": "56d06333"
+        "hash": "56d06333",
+        "since": "1.3"
       },
       "LrStringUtils.isOnlyAscii": {
         "args": "string",
-        "hash": "3cb2d5ad"
+        "hash": "3cb2d5ad",
+        "since": "1.3"
       },
       "LrStringUtils.localizedStringSort": {
         "args": "strings",
-        "hash": "a9c2417c"
+        "hash": "a9c2417c",
+        "since": "1.3"
       },
       "LrStringUtils.lower": {
         "args": "string",
-        "hash": "6908060e"
+        "hash": "6908060e",
+        "since": "1.3"
       },
       "LrStringUtils.numberToString": {
         "args": "number, precision",
-        "hash": "e0b6a0e9"
+        "hash": "e0b6a0e9",
+        "since": "1.3"
       },
       "LrStringUtils.numberToStringWithSeparators": {
         "args": "number, precision",
@@ -2664,15 +3295,18 @@
       },
       "LrStringUtils.trimWhitespace": {
         "args": "string",
-        "hash": "23cd849e"
+        "hash": "23cd849e",
+        "since": "1.3"
       },
       "LrStringUtils.truncate": {
         "args": "string, maxBytes",
-        "hash": "31f84f30"
+        "hash": "31f84f30",
+        "since": "1.3"
       },
       "LrStringUtils.upper": {
         "args": "string",
-        "hash": "453a67e9"
+        "hash": "453a67e9",
+        "since": "1.3"
       }
     },
     "LrSystemInfo": {
@@ -2690,11 +3324,13 @@
       },
       "LrSystemInfo.getAll": {
         "args": "",
-        "hash": "ad26a833"
+        "hash": "ad26a833",
+        "since": "16.1"
       },
       "LrSystemInfo.ipAddress": {
         "args": "",
-        "hash": "c3e09b26"
+        "hash": "c3e09b26",
+        "since": "6.0"
       },
       "LrSystemInfo.is64Bit": {
         "args": "",
@@ -2728,127 +3364,156 @@
     "LrTasks": {
       "LrTasks.canYield": {
         "args": "",
-        "hash": "365f45df"
+        "hash": "365f45df",
+        "since": "1.3"
       },
       "LrTasks.execute": {
         "args": "cmd",
-        "hash": "fc9ea748"
+        "hash": "fc9ea748",
+        "since": "1.3"
       },
       "LrTasks.pcall": {
         "args": "func, ...",
-        "hash": "5b7ddcc8"
+        "hash": "5b7ddcc8",
+        "since": "1.3"
       },
       "LrTasks.sleep": {
         "args": "delay",
-        "hash": "b445ae3d"
+        "hash": "b445ae3d",
+        "since": "2.0"
       },
       "LrTasks.startAsyncTask": {
         "args": "func, optName",
-        "hash": "b8baf61d"
+        "hash": "b8baf61d",
+        "since": "1.3"
       },
       "LrTasks.startAsyncTaskWithoutErrorHandler": {
         "args": "func, optName",
-        "hash": "41b616ea"
+        "hash": "41b616ea",
+        "since": "1.3"
       },
       "LrTasks.yield": {
         "args": "",
-        "hash": "24d62a9b"
+        "hash": "24d62a9b",
+        "since": "1.3"
       }
     },
     "LrTether": {
       "LrTether.getAdvanceSelectionOnTetheredCapture": {
         "args": "",
-        "hash": "1dd0e091"
+        "hash": "1dd0e091",
+        "since": "6.0"
       },
       "LrTether.isTetherActive": {
         "args": "",
-        "hash": "1f405b50"
+        "hash": "1f405b50",
+        "since": "6.0"
       },
       "LrTether.numDownloadsPending": {
         "args": "",
-        "hash": "f4edfff7"
+        "hash": "f4edfff7",
+        "since": "6.0"
       },
       "LrTether.setAdvanceSelectionOnTetheredCapture": {
         "args": "advance",
-        "hash": "2bd87174"
+        "hash": "2bd87174",
+        "since": "6.0"
       },
       "LrTether.startTether": {
         "args": "",
-        "hash": "cff92d1d"
+        "hash": "cff92d1d",
+        "since": "6.0"
       },
       "LrTether.stopTether": {
         "args": "",
-        "hash": "a052a9ae"
+        "hash": "a052a9ae",
+        "since": "6.1"
       },
       "LrTether.triggerCapture": {
         "args": "",
-        "hash": "27af5812"
+        "hash": "27af5812",
+        "since": "6.0"
       },
       "LrTether.triggerCaptureBlocking": {
         "args": "",
-        "hash": "0ba33cbe"
+        "hash": "0ba33cbe",
+        "since": "6.0"
       }
     },
     "LrUndo": {
       "LrUndo.canRedo": {
         "args": "",
-        "hash": "512b1664"
+        "hash": "512b1664",
+        "since": "6.0"
       },
       "LrUndo.canUndo": {
         "args": "",
-        "hash": "dc8acfa8"
+        "hash": "dc8acfa8",
+        "since": "6.0"
       },
       "LrUndo.redo": {
         "args": "",
-        "hash": "3c7ba1c6"
+        "hash": "3c7ba1c6",
+        "since": "6.0"
       },
       "LrUndo.undo": {
         "args": "",
-        "hash": "f607f442"
+        "hash": "f607f442",
+        "since": "6.0"
       }
     },
     "LrVideoExportPreset": {
       "videoExportPreset:extension": {
         "args": "",
-        "hash": "0c32de46"
+        "hash": "0c32de46",
+        "since": "4.0"
       },
       "videoExportPreset:formatID": {
         "args": "",
-        "hash": "dc94104a"
+        "hash": "dc94104a",
+        "since": "4.0"
       },
       "videoExportPreset:name": {
         "args": "",
-        "hash": "3d9987d8"
+        "hash": "3d9987d8",
+        "since": "4.0"
       },
       "videoExportPreset:presetPath": {
         "args": "",
-        "hash": "0783bfb3"
+        "hash": "0783bfb3",
+        "since": "4.0"
       },
       "videoExportPreset:targetInfo": {
         "args": "",
-        "hash": "b1bb3032"
+        "hash": "b1bb3032",
+        "since": "4.0"
       },
       "videoExportPreset:type": {
         "args": "",
-        "hash": "abaea902"
+        "hash": "abaea902",
+        "since": "4.1"
       }
     },
     "LrView": {
       "LrView.bind": {
         "args": "binding",
-        "hash": "16adfb07"
+        "hash": "16adfb07",
+        "since": "1.3"
       },
       "LrView.conditionalItem": {
         "args": "condition, view",
-        "hash": "f2a5c64c"
+        "hash": "f2a5c64c",
+        "since": "2.0"
       },
       "LrView.osFactory": {
         "args": "",
-        "hash": "2e1b8c19"
+        "hash": "2e1b8c19",
+        "since": "1.3"
       },
       "LrView.share": {
         "args": "name",
-        "hash": "bdd8f1c4"
+        "hash": "bdd8f1c4",
+        "since": "1.3"
       },
       "kIgnoredView": {
         "args": "",
@@ -2856,161 +3521,199 @@
       },
       "view": {
         "args": "_, dict, args",
-        "hash": "fa10814c"
+        "hash": "fa10814c",
+        "since": "1.3"
       },
       "viewFactory:catalog_photo": {
         "args": "args",
-        "hash": "d7a79be0"
+        "hash": "d7a79be0",
+        "since": "4.0"
       },
       "viewFactory:checkbox": {
         "args": "args",
-        "hash": "1aac722d"
+        "hash": "1aac722d",
+        "since": "1.3"
       },
       "viewFactory:color_well": {
         "args": "args",
-        "hash": "78278a3d"
+        "hash": "78278a3d",
+        "since": "1.3"
       },
       "viewFactory:column": {
         "args": "args",
-        "hash": "5180a1a7"
+        "hash": "5180a1a7",
+        "since": "1.3"
       },
       "viewFactory:combo_box": {
         "args": "args",
-        "hash": "c5e0b41a"
+        "hash": "c5e0b41a",
+        "since": "1.3"
       },
       "viewFactory:control_spacing": {
         "args": "",
-        "hash": "fd928f0c"
+        "hash": "fd928f0c",
+        "since": "1.3"
       },
       "viewFactory:dialog_spacing": {
         "args": "",
-        "hash": "6ae517b0"
+        "hash": "6ae517b0",
+        "since": "1.3"
       },
       "viewFactory:edit_field": {
         "args": "args",
-        "hash": "6d3735a3"
+        "hash": "6d3735a3",
+        "since": "1.3"
       },
       "viewFactory:group_box": {
         "args": "args",
-        "hash": "a76b76bc"
+        "hash": "a76b76bc",
+        "since": "1.3"
       },
       "viewFactory:label_spacing": {
         "args": "",
-        "hash": "0094434c"
+        "hash": "0094434c",
+        "since": "1.3"
       },
       "viewFactory:password_field": {
         "args": "args",
-        "hash": "b1929263"
+        "hash": "b1929263",
+        "since": "1.3"
       },
       "viewFactory:picture": {
         "args": "args",
-        "hash": "3ca3e111"
+        "hash": "3ca3e111",
+        "since": "1.3"
       },
       "viewFactory:popup_menu": {
         "args": "args",
-        "hash": "a97997f1"
+        "hash": "a97997f1",
+        "since": "1.3"
       },
       "viewFactory:push_button": {
         "args": "args",
-        "hash": "4ac83f03"
+        "hash": "4ac83f03",
+        "since": "1.3"
       },
       "viewFactory:radio_button": {
         "args": "args",
-        "hash": "2ff4ba3a"
+        "hash": "2ff4ba3a",
+        "since": "1.3"
       },
       "viewFactory:row": {
         "args": "args",
-        "hash": "a04cfc6f"
+        "hash": "a04cfc6f",
+        "since": "1.3"
       },
       "viewFactory:scrolled_view": {
         "args": "args",
-        "hash": "3e243cce"
+        "hash": "3e243cce",
+        "since": "4.0"
       },
       "viewFactory:separator": {
         "args": "args",
-        "hash": "b96a7920"
+        "hash": "b96a7920",
+        "since": "1.3"
       },
       "viewFactory:simple_list": {
         "args": "args",
-        "hash": "66b4857c"
+        "hash": "66b4857c",
+        "since": "4.0"
       },
       "viewFactory:slider": {
         "args": "args",
-        "hash": "fbcc5e22"
+        "hash": "fbcc5e22",
+        "since": "1.3"
       },
       "viewFactory:spacer": {
         "args": "args",
-        "hash": "61cef830"
+        "hash": "61cef830",
+        "since": "1.3"
       },
       "viewFactory:static_text": {
         "args": "args",
-        "hash": "bcf0bce1"
+        "hash": "bcf0bce1",
+        "since": "1.3"
       },
       "viewFactory:tab_view": {
         "args": "args",
-        "hash": "58710dc8"
+        "hash": "58710dc8",
+        "since": "1.3"
       },
       "viewFactory:tab_view_item": {
         "args": "args",
-        "hash": "094afc82"
+        "hash": "094afc82",
+        "since": "1.3"
       }
     },
     "LrView child layout properties": {
       "margin": {
         "args": "",
-        "hash": "c4be8c9f"
+        "hash": "c4be8c9f",
+        "since": "1.3"
       },
       "margin_bottom": {
         "args": "",
-        "hash": "4b5e65d6"
+        "hash": "4b5e65d6",
+        "since": "1.3"
       },
       "margin_horizontal": {
         "args": "",
-        "hash": "ec8a9ea5"
+        "hash": "ec8a9ea5",
+        "since": "1.3"
       },
       "margin_left": {
         "args": "",
-        "hash": "331b88ce"
+        "hash": "331b88ce",
+        "since": "1.3"
       },
       "margin_right": {
         "args": "",
-        "hash": "2a0d6fe3"
+        "hash": "2a0d6fe3",
+        "since": "1.3"
       },
       "margin_top": {
         "args": "",
-        "hash": "1c781e51"
+        "hash": "1c781e51",
+        "since": "1.3"
       },
       "margin_vertical": {
         "args": "",
-        "hash": "d2f70f31"
+        "hash": "d2f70f31",
+        "since": "1.3"
       },
       "place": {
         "args": "",
-        "hash": "4bc32520"
+        "hash": "4bc32520",
+        "since": "1.3"
       },
       "spacing": {
         "args": "",
-        "hash": "eef8d033"
+        "hash": "eef8d033",
+        "since": "1.3"
       }
     },
     "LrView control view properties": {
       "enabled": {
         "args": "",
-        "hash": "70ffc7a7"
+        "hash": "70ffc7a7",
+        "since": "1.3"
       },
       "font": {
         "args": "",
-        "hash": "dc066685"
+        "hash": "dc066685",
+        "since": "1.3"
       },
       "size": {
         "args": "",
-        "hash": "a9aacae9"
+        "hash": "a9aacae9",
+        "since": "1.3"
       }
     },
     "LrView edit view properties": {
       "alignment": {
         "args": "",
-        "hash": "841bdbd0"
+        "hash": "841bdbd0",
+        "since": "1.3"
       },
       "auto_completion": {
         "args": "",
@@ -3018,31 +3721,38 @@
       },
       "completion": {
         "args": "",
-        "hash": "15828682"
+        "hash": "15828682",
+        "since": "1.3"
       },
       "completion_delimiters": {
         "args": "",
-        "hash": "28da787a"
+        "hash": "28da787a",
+        "since": "1.3"
       },
       "immediate": {
         "args": "",
-        "hash": "dd6e220d"
+        "hash": "dd6e220d",
+        "since": "1.3"
       },
       "increment": {
         "args": "",
-        "hash": "0e92a63f"
+        "hash": "0e92a63f",
+        "since": "1.3"
       },
       "large_increment": {
         "args": "",
-        "hash": "26bc29f2"
+        "hash": "26bc29f2",
+        "since": "1.3"
       },
       "max": {
         "args": "",
-        "hash": "5bd97fb4"
+        "hash": "5bd97fb4",
+        "since": "1.3"
       },
       "min": {
         "args": "",
-        "hash": "31023664"
+        "hash": "31023664",
+        "since": "1.3"
       },
       "placeholder_string": {
         "args": "",
@@ -3050,11 +3760,13 @@
       },
       "precision": {
         "args": "",
-        "hash": "bfd9191d"
+        "hash": "bfd9191d",
+        "since": "1.3"
       },
       "string_to_value": {
         "args": "",
-        "hash": "328c9640"
+        "hash": "328c9640",
+        "since": "1.3"
       },
       "text_color": {
         "args": "",
@@ -3062,15 +3774,18 @@
       },
       "validate": {
         "args": "",
-        "hash": "ea70a40a"
+        "hash": "ea70a40a",
+        "since": "1.3"
       },
       "value": {
         "args": "",
-        "hash": "f4eaa26e"
+        "hash": "f4eaa26e",
+        "since": "1.3"
       },
       "value_to_string": {
         "args": "",
-        "hash": "2b93c201"
+        "hash": "2b93c201",
+        "since": "1.3"
       },
       "wraps": {
         "args": "",
@@ -3080,85 +3795,104 @@
     "LrView node layout properties": {
       "fill": {
         "args": "",
-        "hash": "b0f002d7"
+        "hash": "b0f002d7",
+        "since": "1.3"
       },
       "fill_horizontal": {
         "args": "",
-        "hash": "999dd359"
+        "hash": "999dd359",
+        "since": "1.3"
       },
       "fill_vertical": {
         "args": "",
-        "hash": "13a48a8b"
+        "hash": "13a48a8b",
+        "since": "1.3"
       },
       "height": {
         "args": "",
-        "hash": "4bb0e1d3"
+        "hash": "4bb0e1d3",
+        "since": "1.3"
       },
       "place_horizontal": {
         "args": "",
-        "hash": "4d718ab2"
+        "hash": "4d718ab2",
+        "since": "1.3"
       },
       "place_vertical": {
         "args": "",
-        "hash": "c327def1"
+        "hash": "c327def1",
+        "since": "1.3"
       },
       "width": {
         "args": "",
-        "hash": "beaf18da"
+        "hash": "beaf18da",
+        "since": "1.3"
       }
     },
     "LrView text properties": {
       "height_in_lines": {
         "args": "",
-        "hash": "0b22bc5b"
+        "hash": "0b22bc5b",
+        "since": "1.3"
       },
       "width_in_chars": {
         "args": "",
-        "hash": "ad3ad445"
+        "hash": "ad3ad445",
+        "since": "1.3"
       },
       "width_in_digits": {
         "args": "",
-        "hash": "50a33296"
+        "hash": "50a33296",
+        "since": "1.3"
       }
     },
     "LrView view properties": {
       "bind_to_object": {
         "args": "",
-        "hash": "b15746b6"
+        "hash": "b15746b6",
+        "since": "1.3"
       },
       "enable_composite_picture": {
         "args": "",
-        "hash": "15733ac5"
+        "hash": "15733ac5",
+        "since": "16.1"
       },
       "tooltip": {
         "args": "",
-        "hash": "d15c72dd"
+        "hash": "d15c72dd",
+        "since": "1.3"
       },
       "visible": {
         "args": "",
-        "hash": "bde97a27"
+        "hash": "bde97a27",
+        "since": "1.3"
       }
     },
     "LrWebViewFactory": {
       "webViewFactory:checkbox_and_color_row": {
         "args": "args",
-        "hash": "8b97fa82"
+        "hash": "8b97fa82",
+        "since": "2.0"
       },
       "webViewFactory:checkbox_row": {
         "args": "args",
-        "hash": "9a8814a2"
+        "hash": "9a8814a2",
+        "since": "2.0"
       },
       "webViewFactory:color_content_column": {
         "args": "args",
-        "hash": "15c7f273"
+        "hash": "15c7f273",
+        "since": "2.0"
       },
       "webViewFactory:content_column": {
         "args": "args",
-        "hash": "1b5960ca"
+        "hash": "1b5960ca",
+        "since": "2.0"
       },
       "webViewFactory:content_section": {
         "args": "args",
-        "hash": "89c8b6b2"
+        "hash": "89c8b6b2",
+        "since": "2.0"
       },
       "webViewFactory:header_section": {
         "args": "args",
@@ -3166,19 +3900,23 @@
       },
       "webViewFactory:header_section_label": {
         "args": "args",
-        "hash": "a036a541"
+        "hash": "a036a541",
+        "since": "2.0"
       },
       "webViewFactory:identity_plate": {
         "args": "args",
-        "hash": "cda74292"
+        "hash": "cda74292",
+        "since": "2.0"
       },
       "webViewFactory:label_and_color_row": {
         "args": "args",
-        "hash": "8bfffd73"
+        "hash": "8bfffd73",
+        "since": "2.0"
       },
       "webViewFactory:labeled_text_input": {
         "args": "args",
-        "hash": "4c3ce5c9"
+        "hash": "4c3ce5c9",
+        "since": "2.0"
       },
       "webViewFactory:metadataModeControl": {
         "args": "args",
@@ -3186,31 +3924,38 @@
       },
       "webViewFactory:panel_content": {
         "args": "args",
-        "hash": "2040bb31"
+        "hash": "2040bb31",
+        "since": "2.0"
       },
       "webViewFactory:popup_row": {
         "args": "args",
-        "hash": "47436a40"
+        "hash": "47436a40",
+        "since": "2.0"
       },
       "webViewFactory:row": {
         "args": "args",
-        "hash": "d5b39ae5"
+        "hash": "d5b39ae5",
+        "since": "2.0"
       },
       "webViewFactory:row_column_picker": {
         "args": "args",
-        "hash": "b4898946"
+        "hash": "b4898946",
+        "since": "2.0"
       },
       "webViewFactory:slider_content_column": {
         "args": "args",
-        "hash": "25c0e2c1"
+        "hash": "25c0e2c1",
+        "since": "2.0"
       },
       "webViewFactory:slider_row": {
         "args": "args",
-        "hash": "807a0c68"
+        "hash": "807a0c68",
+        "since": "2.0"
       },
       "webViewFactory:subdivided_sections": {
         "args": "args",
-        "hash": "a8520f39"
+        "hash": "a8520f39",
+        "since": "2.0"
       },
       "webViewFactory:warning_icon": {
         "args": "args",
@@ -3220,85 +3965,105 @@
     "LrXml": {
       "LrXml.createXmlBuilder": {
         "args": "omitDeclaration",
-        "hash": "68fd7674"
+        "hash": "68fd7674",
+        "since": "1.3"
       },
       "LrXml.parseXml": {
         "args": "xmlString",
-        "hash": "420e42c0"
+        "hash": "420e42c0",
+        "since": "1.3"
       },
       "builderInstance:append": {
         "args": "otherXmlBuilder",
-        "hash": "6458ce9e"
+        "hash": "6458ce9e",
+        "since": "1.3"
       },
       "builderInstance:beginBlock": {
         "args": "name, attributes",
-        "hash": "d71cc588"
+        "hash": "d71cc588",
+        "since": "1.3"
       },
       "builderInstance:comment": {
         "args": "contents",
-        "hash": "5e9cc943"
+        "hash": "5e9cc943",
+        "since": "1.3"
       },
       "builderInstance:endBlock": {
         "args": "",
-        "hash": "541e54c0"
+        "hash": "541e54c0",
+        "since": "1.3"
       },
       "builderInstance:serialize": {
         "args": "",
-        "hash": "0f30e5c2"
+        "hash": "0f30e5c2",
+        "since": "1.3"
       },
       "builderInstance:tag": {
         "args": "name, value, attributes",
-        "hash": "5ac76f07"
+        "hash": "5ac76f07",
+        "since": "1.3"
       },
       "builderInstance:text": {
         "args": "value",
-        "hash": "0a3e8be6"
+        "hash": "0a3e8be6",
+        "since": "1.3"
       },
       "xmlDomInstance:attributes": {
         "args": "",
-        "hash": "e1a3e412"
+        "hash": "e1a3e412",
+        "since": "1.3"
       },
       "xmlDomInstance:childAtIndex": {
         "args": "index",
-        "hash": "36952d40"
+        "hash": "36952d40",
+        "since": "1.3"
       },
       "xmlDomInstance:childCount": {
         "args": "",
-        "hash": "8e4b7639"
+        "hash": "8e4b7639",
+        "since": "1.3"
       },
       "xmlDomInstance:name": {
         "args": "",
-        "hash": "1f1e8896"
+        "hash": "1f1e8896",
+        "since": "1.3"
       },
       "xmlDomInstance:serialize": {
         "args": "",
-        "hash": "2b421008"
+        "hash": "2b421008",
+        "since": "1.3"
       },
       "xmlDomInstance:text": {
         "args": "",
-        "hash": "348605df"
+        "hash": "348605df",
+        "since": "3.0"
       },
       "xmlDomInstance:transform": {
         "args": "xsltString",
-        "hash": "53ff4876"
+        "hash": "53ff4876",
+        "since": "1.3"
       },
       "xmlDomInstance:type": {
         "args": "",
-        "hash": "7e353cdb"
+        "hash": "7e353cdb",
+        "since": "1.3"
       }
     },
     "SDK - Export service provider": {
       "exportServiceProvider.allowColorSpaces": {
         "args": "",
-        "hash": "e2d178cc"
+        "hash": "e2d178cc",
+        "since": "1.3"
       },
       "exportServiceProvider.allowFileFormats": {
         "args": "",
-        "hash": "2a84bb0c"
+        "hash": "2a84bb0c",
+        "since": "1.3"
       },
       "exportServiceProvider.allowVideoExportPresets": {
         "args": "",
-        "hash": "494a5219"
+        "hash": "494a5219",
+        "since": "4.0"
       },
       "exportServiceProvider.canExportToTemporaryLocation": {
         "args": "",
@@ -3306,55 +4071,68 @@
       },
       "exportServiceProvider.canExportVideo": {
         "args": "",
-        "hash": "ec16bebd"
+        "hash": "ec16bebd",
+        "since": "3.0"
       },
       "exportServiceProvider.disallowColorSpaces": {
         "args": "",
-        "hash": "ee6fa482"
+        "hash": "ee6fa482",
+        "since": "1.3"
       },
       "exportServiceProvider.disallowFileFormats": {
         "args": "",
-        "hash": "c03d2e30"
+        "hash": "c03d2e30",
+        "since": "1.3"
       },
       "exportServiceProvider.disallowVideoExportPresets": {
         "args": "",
-        "hash": "2df16fe9"
+        "hash": "2df16fe9",
+        "since": "4.0"
       },
       "exportServiceProvider.endDialog": {
         "args": "propertyTable, why",
-        "hash": "381e393f"
+        "hash": "381e393f",
+        "since": "1.3"
       },
       "exportServiceProvider.exportPresetFields": {
         "args": "",
-        "hash": "19bf3075"
+        "hash": "19bf3075",
+        "since": "1.3"
       },
       "exportServiceProvider.hidePrintResolution": {
         "args": "",
-        "hash": "29455d02"
+        "hash": "29455d02",
+        "since": "1.3"
       },
       "exportServiceProvider.hideSections": {
         "args": "",
-        "hash": "6e16386f"
+        "hash": "6e16386f",
+        "since": "1.3"
       },
       "exportServiceProvider.processRenderedPhotos": {
         "args": "functionContext, exportContext",
-        "hash": "f214b84e"
+        "hash": "f214b84e",
+        "since": "1.3"
       },
       "exportServiceProvider.sectionsForBottomOfDialog": {
         "args": "f, propertyTable",
-        "hash": "05443cea"
+        "hash": "05443cea",
+        "since": "1.3"
       },
       "exportServiceProvider.sectionsForTopOfDialog": {
         "args": "f, propertyTable",
-        "hash": "c940c535"
+        "hash": "c940c535",
+        "since": "1.3"
       },
       "exportServiceProvider.showSections": {
         "args": "",
-        "hash": "8197de99"
+        "hash": "8197de99",
+        "since": "1.3"
       },
       "exportServiceProvider.startDialog": {
         "args": "propertyTable",
-        "hash": "88c0b420"
+        "hash": "88c0b420",
+        "since": "1.3"
       },
       "exportServiceProvider.supportsIncrementalPublish": {
         "args": "",
@@ -3362,7 +4140,8 @@
       },
       "exportServiceProvider.updateExportSettings": {
         "args": "exportSettings",
-        "hash": "b6d2c226"
+        "hash": "b6d2c226",
+        "since": "2.0"
       }
     },
     "SDK - Metadata tagset provider": {
@@ -3372,7 +4151,8 @@
       },
       "items": {
         "args": "",
-        "hash": "03573300"
+        "hash": "03573300",
+        "since": "3.0"
       },
       "title": {
         "args": "",
@@ -3382,67 +4162,83 @@
     "SDK - Publish service provider": {
       "publishServiceProvider.addCommentToPublishedPhoto": {
         "args": "publishSettings, remotePhotoId, commentText",
-        "hash": "4c3a4ab5"
+        "hash": "4c3a4ab5",
+        "since": "3.0"
       },
       "publishServiceProvider.canAddCommentsToService": {
         "args": "publishSettings",
-        "hash": "91451e4d"
+        "hash": "91451e4d",
+        "since": "3.0"
       },
       "publishServiceProvider.deleteFirstOnPublish": {
         "args": "",
-        "hash": "f912e726"
+        "hash": "f912e726",
+        "since": "4.0"
       },
       "publishServiceProvider.deletePhotosFromPublishedCollection": {
         "args": "publishSettings, arrayOfPhotoIds, deletedCallback, localCollectionId",
-        "hash": "745fa9f9"
+        "hash": "745fa9f9",
+        "since": "3.0"
       },
       "publishServiceProvider.deletePublishedCollection": {
         "args": "publishSettings, info",
-        "hash": "bab14512"
+        "hash": "bab14512",
+        "since": "3.0"
       },
       "publishServiceProvider.didCreateNewPublishService": {
         "args": "publishSettings, info",
-        "hash": "86ed12f4"
+        "hash": "86ed12f4",
+        "since": "3.0"
       },
       "publishServiceProvider.didUpdatePublishService": {
         "args": "publishSettings, info",
-        "hash": "ec71ddd4"
+        "hash": "ec71ddd4",
+        "since": "3.0"
       },
       "publishServiceProvider.disableRenamePublishedCollection": {
         "args": "",
-        "hash": "f690f98a"
+        "hash": "f690f98a",
+        "since": "3.0"
       },
       "publishServiceProvider.disableRenamePublishedCollectionSet": {
         "args": "",
-        "hash": "277f45fd"
+        "hash": "277f45fd",
+        "since": "3.0"
       },
       "publishServiceProvider.endDialogForCollectionSetSettings": {
         "args": "publishSettings, info",
-        "hash": "a737d64e"
+        "hash": "a737d64e",
+        "since": "3.0"
       },
       "publishServiceProvider.endDialogForCollectionSettings": {
         "args": "publishSettings, info",
-        "hash": "dcdda1a8"
+        "hash": "dcdda1a8",
+        "since": "3.0"
       },
       "publishServiceProvider.getCollectionBehaviorInfo": {
         "args": "publishSettings",
-        "hash": "36e05c1d"
+        "hash": "36e05c1d",
+        "since": "3.0"
       },
       "publishServiceProvider.getCommentsFromPublishedCollection": {
         "args": "publishSettings, arrayOfPhotoInfo, commentCallback",
-        "hash": "f2d1cc30"
+        "hash": "f2d1cc30",
+        "since": "3.0"
       },
       "publishServiceProvider.getRatingsFromPublishedCollection": {
         "args": "publishSettings, arrayOfPhotoInfo, ratingCallback",
-        "hash": "a8c66ff1"
+        "hash": "a8c66ff1",
+        "since": "3.0"
       },
       "publishServiceProvider.goToPublishedCollection": {
         "args": "publishSettings, info",
-        "hash": "5c33ffb7"
+        "hash": "5c33ffb7",
+        "since": "3.0"
       },
       "publishServiceProvider.goToPublishedPhoto": {
         "args": "publishSettings, info",
-        "hash": "5847e325"
+        "hash": "5847e325",
+        "since": "3.0"
       },
       "publishServiceProvider.imposeSortOrderOnPublishedCollection": {
         "args": "publishSettings, info, remoteIdSequence",
@@ -3458,23 +4254,28 @@
       },
       "publishServiceProvider.renamePublishedCollection": {
         "args": "publishSettings, info",
-        "hash": "5b0a8497"
+        "hash": "5b0a8497",
+        "since": "3.0"
       },
       "publishServiceProvider.reparentPublishedCollection": {
         "args": "publishSettings, info",
-        "hash": "ea29fbed"
+        "hash": "ea29fbed",
+        "since": "3.0"
       },
       "publishServiceProvider.shouldDeletePhotosFromServiceOnDeleteFromCatalog": {
         "args": "publishSettings, nPhotos",
-        "hash": "7c630f8f"
+        "hash": "7c630f8f",
+        "since": "3.0"
       },
       "publishServiceProvider.shouldDeletePublishService": {
         "args": "publishSettings, info",
-        "hash": "6ad7372d"
+        "hash": "6ad7372d",
+        "since": "3.0"
       },
       "publishServiceProvider.shouldDeletePublishedCollection": {
         "args": "publishSettings, info",
-        "hash": "56ac5c87"
+        "hash": "56ac5c87",
+        "since": "3.0"
       },
       "publishServiceProvider.shouldReverseSequenceForPublishedCollection": {
         "args": "publishSettings, collectionInfo",
@@ -3482,7 +4283,8 @@
       },
       "publishServiceProvider.small_icon": {
         "args": "",
-        "hash": "527da95a"
+        "hash": "527da95a",
+        "since": "3.0"
       },
       "publishServiceProvider.supportsCustomSortOrder": {
         "args": "",
@@ -3490,47 +4292,58 @@
       },
       "publishServiceProvider.titleForGoToPublishedCollection": {
         "args": "",
-        "hash": "d602ca7f"
+        "hash": "d602ca7f",
+        "since": "3.0"
       },
       "publishServiceProvider.titleForGoToPublishedPhoto": {
         "args": "",
-        "hash": "bfed2661"
+        "hash": "bfed2661",
+        "since": "3.0"
       },
       "publishServiceProvider.titleForPhotoRating": {
         "args": "",
-        "hash": "24c73336"
+        "hash": "24c73336",
+        "since": "3.0"
       },
       "publishServiceProvider.titleForPublishedCollection": {
         "args": "",
-        "hash": "af57c4f9"
+        "hash": "af57c4f9",
+        "since": "3.0"
       },
       "publishServiceProvider.titleForPublishedCollectionSet": {
         "args": "",
-        "hash": "baaffcb6"
+        "hash": "baaffcb6",
+        "since": "3.0"
       },
       "publishServiceProvider.titleForPublishedCollectionSet_standalone": {
         "args": "",
-        "hash": "ca9b15de"
+        "hash": "ca9b15de",
+        "since": "3.0"
       },
       "publishServiceProvider.titleForPublishedCollection_standalone": {
         "args": "",
-        "hash": "d0438e48"
+        "hash": "d0438e48",
+        "since": "3.0"
       },
       "publishServiceProvider.titleForPublishedSmartCollection": {
         "args": "",
-        "hash": "e70fd1dd"
+        "hash": "e70fd1dd",
+        "since": "3.0"
       },
       "publishServiceProvider.titleForPublishedSmartCollection_standalone": {
         "args": "",
-        "hash": "4d92550b"
+        "hash": "4d92550b",
+        "since": "3.0"
       },
       "publishServiceProvider.updateCollectionSetSettings": {
         "args": "publishSettings, info",
-        "hash": "e8c741e1"
+        "hash": "e8c741e1",
+        "since": "3.0"
       },
       "publishServiceProvider.updateCollectionSettings": {
         "args": "publishSettings, info",
-        "hash": "10e5c949"
+        "hash": "10e5c949",
+        "since": "3.0"
       },
       "publishServiceProvider.validatePublishedCollectionName": {
         "args": "proposedName",
@@ -3538,15 +4351,18 @@
       },
       "publishServiceProvider.viewForCollectionSetSettings": {
         "args": "f, publishSettings, info",
-        "hash": "12973f5f"
+        "hash": "12973f5f",
+        "since": "3.0"
       },
       "publishServiceProvider.viewForCollectionSettings": {
         "args": "f, publishSettings, info",
-        "hash": "070903b6"
+        "hash": "070903b6",
+        "since": "3.0"
       },
       "publishServiceProvider.willDeletePublishService": {
         "args": "publishSettings, info",
-        "hash": "c28a1a9d"
+        "hash": "c28a1a9d",
+        "since": "3.0"
       }
     }
   },

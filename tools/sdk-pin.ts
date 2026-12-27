@@ -1,12 +1,13 @@
 // Issue #384: the Lightroom Classic SDK name pin.
 //   npm run sdk:pin -- <kit folder>     writes docs/sdk/sdk-<version>.json
 //   npm run sdk:diff -- <old> <new>     each a kit folder or a pin json
-// Names, argument names and a hash of each entry's text only: Adobe's reference is copyrighted and is never written out.
+// Names, argument names, the version Adobe's page first supports an entry in (`since`, issue #394; not every entry gives
+// one) and a hash of its text only: Adobe's reference is copyrighted and is never written out.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-type Entry = { args: string; hash: string };
+type Entry = { args: string; hash: string; since?: string };
 type Pin = { version: string; build: string; modules: Record<string, Record<string, Entry>>; developParameters: string[] };
 
 const sorted = <T>(o: Record<string, T>): Record<string, T> => Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k] as T]));
@@ -28,7 +29,9 @@ function readModule(name: string, html: string): Record<string, Entry> {
     const detail = details.get(anchor);
     if (detail === undefined) console.warn(`warning: ${name}: ${entry} has no detail block`);
     const args = text(rest).replace(/^\(\s*|\s*\)$/g, "");
-    entries[entry] = { args, hash: createHash("sha256").update(detail ?? "").digest("hex").slice(0, 8) };
+    // The first one: a later one is of an argument added since (photo:updateAISettings, 13.3 and then 15.4).
+    const since = /first supported (?:in|as of) (?:[a-z]+ )?(\d+(?:\.\d+)*)/i.exec(detail ?? "")?.[1];
+    entries[entry] = { args, hash: createHash("sha256").update(detail ?? "").digest("hex").slice(0, 8), ...(since ? { since } : {}) };
     details.delete(anchor);
   }
   if (details.size > 0) console.warn(`warning: ${name}: detail without a summary line, not pinned: ${[...details.keys()].join(", ")}`);

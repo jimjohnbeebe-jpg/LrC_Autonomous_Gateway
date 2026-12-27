@@ -36,7 +36,8 @@ function whiteBalanceReason(map: ParamMap, name: string, value: unknown, source:
 /**
  * Split the copied settings for one target: `writable` is checked against the target's pipeline by the
  * caller (map.toSdk); `not_transferable` lists the white balance and camera profile left out, by group, and
- * the B&W mixer when `target.settings` (its read) has none and no monochrome profile goes with it.
+ * the B&W mixer when `target.settings` (its read) has none and no monochrome profile goes with it, and Glow that is
+ * off in the source (amount 0) when the target has no Glow setting (issue #348).
  */
 export function splitTransferable(map: ParamMap, copied: Readonly<CanonicalSettings>, source: Pipeline | null, target: { pipeline: Pipeline; process_version: string; settings?: CanonicalSettings }): Transferable {
   const writable: CanonicalSettings = {};
@@ -61,6 +62,9 @@ export function splitTransferable(map: ParamMap, copied: Readonly<CanonicalSetti
       }
     } else if (name.startsWith("bw.") && !toMono && target.settings !== undefined && !(name in target.settings)) {
       leaveOut(name, "the B&W mixer exists only on a black-and-white photo, and this photo is in colour");
+      continue;
+    } else if (name.startsWith("glow.") && copied["glow.amount"] === 0 && target.settings !== undefined && !(name in target.settings)) {
+      leaveOut(name, "Glow is off in the source (amount 0) and this photo has no Glow setting (Lightroom Classic 16 or later)");
       continue;
     } else if (WHITE_BALANCE_NAMES.has(name)) {
       const reason = whiteBalanceReason(map, name, value, source, target);

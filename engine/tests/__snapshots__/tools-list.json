@@ -378,7 +378,7 @@
               }
             ]
           },
-          "description": "canonical name -> CHANGE for numeric sliders (e.g. {\"exposure\": 0.3, \"highlights\": -20}); the value to set for camera_profile, switches, booleans and curves"
+          "description": "canonical name -> CHANGE for numeric sliders (e.g. {\"exposure\": 0.3, \"highlights\": -20}); the value to set for camera_profile, switches, booleans and curves. Glow (Lightroom Classic 16 or later, else FEATURE_UNAVAILABLE, nothing written): glow.amount, range, spread, directional_softness 0..100, warmth -100..100, direction -180..180, per pass 30 (direction 90); glow.style is a whole-number choice 0-4, not capped, given as a change like the others: 0 Diffusion, 1 Bloom, 2 Halation, 3 Motion, 4 Streak; direction and directional_softness act only on Motion and Streak"
         },
         "rationale": {
           "type": "string",
@@ -2117,7 +2117,7 @@
           "description": "\"selected\": the photos selected in Lightroom; or {uuids: [...]}. The source photo is left out"
         },
         "parameter_mask": {
-          "description": "the groups to copy (default: all): basic_tone (exposure, contrast, highlights, shadows, whites, blacks, texture, clarity, dehaze, vibrance, saturation), white_balance, tone_curve, hsl, grading, detail (sharpening, noise), lens, effects (post-crop vignette, grain), bw (the B&W mixer), calibration, camera_profile",
+          "description": "the groups to copy (default: all): basic_tone (exposure, contrast, highlights, shadows, whites, blacks, texture, clarity, dehaze, vibrance, saturation), white_balance, tone_curve, hsl, grading, detail (sharpening, noise), lens, effects (post-crop vignette, grain, glow), bw (the B&W mixer), calibration, camera_profile",
           "minItems": 1,
           "type": "array",
           "items": {

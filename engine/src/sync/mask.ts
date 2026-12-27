@@ -22,6 +22,7 @@ const BY_PREFIX: ReadonlyArray<[string, MaskGroup]> = [
   ["lens.", "lens"],
   ["vignette.", "effects"], // post-crop vignette and grain (issue #125)
   ["grain.", "effects"],
+  ["glow.", "effects"], // issue #348
   ["bw.", "bw"],
   ["calibration.", "calibration"],
 ];

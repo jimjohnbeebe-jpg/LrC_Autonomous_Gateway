@@ -125,7 +125,9 @@ export function applyPresetTool(ctx: ToolContext, args: ApplyPresetArgs, budget:
     await ctx.deps.ensureBridge();
     return sessions.whenIdle("lr_apply_preset", async () => {
       const p = choosePreset(await listPresets(ctx.deps.client), args);
-      const ai = hasAiMask(await presetSettings(ctx.deps.client, p));
+      const sdk = await presetSettings(ctx.deps.client, p);
+      const ai = hasAiMask(sdk);
+      const ownKeys = p.scope === "plugin" ? Object.keys(sdk) : []; // this engine's checkpoints (issue #348)
       const id = randomUUID().slice(0, 6);
       const names = { snapshot: `AVG pre-preset ${id}`, history: `AVG preset ${id}: ${p.name}` };
       const applied: ApplyOutcome[] = [];
@@ -134,7 +136,7 @@ export function applyPresetTool(ctx: ToolContext, args: ApplyPresetArgs, budget:
         // As the develop tools: ending a left-open session with revert would wipe the preset.
         const open = leftOpenOn(ctx, uuid);
         if (open) throw new ToolError("SESSION_LEFT_OPEN", leftOpenReason(open.session_id), false);
-        applied.push(await applyPresetToPhoto(deps, p, ai, uuid, names));
+        applied.push(await applyPresetToPhoto(deps, p, ai, uuid, names, ownKeys));
       });
       const { failed, locked, json: lockedList } = splitLocked(refused);
       const json = {

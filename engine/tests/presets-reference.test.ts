@@ -106,8 +106,9 @@ describe("what the references show", () => {
     const inEither = new Set(REFERENCES.flatMap((r) => [...presetDescription(parseXml(r.text)).attrs.keys(), ...presetDescription(parseXml(r.text)).children.map((c) => c.name)]));
     const never = [...CANONICAL_PARAMS.values()].map((s) => s.sdkKey).filter((k) => !inEither.has(`crs:${k}`));
     // The Effects keys beyond the two amounts (both 0 in the files) are left out by select.ts's Effects rule.
+    // The Glow keys are not in the 15.x references; select.ts leaves Glow out (issue #348).
     expect(never.sort()).toEqual([
-      "EnableLensCorrections", "GrainFrequency", "GrainSize", "PostCropVignetteFeather", "PostCropVignetteHighlightContrast",
+      "EnableLensCorrections", "Glow", "GlowDirection", "GlowDirectionalSoftness", "GlowRange", "GlowSpread", "GlowStyle", "GlowWarmth", "GrainFrequency", "GrainSize", "PostCropVignetteFeather", "PostCropVignetteHighlightContrast",
       "PostCropVignetteMidpoint", "PostCropVignetteRoundness", "PostCropVignetteStyle", "Temperature", "Tint",
     ]);
   });

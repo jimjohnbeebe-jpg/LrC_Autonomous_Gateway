@@ -9,7 +9,7 @@
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import type { BridgeClient } from "../bridge/index.js";
-import { toToolError } from "../mcp/errors.js";
+import { requireSettings, toToolError } from "../mcp/errors.js";
 import { aiCorrectionIds, aiWatch, readPreset, type ParamMap, type SdkSettings } from "../params/index.js";
 import { WRITE_TIMEOUT_MS } from "../sync/target.js";
 import type { LrPreset } from "./lightroom.js";
@@ -61,9 +61,10 @@ async function recomputeAi(client: BridgeClient, uuid: string, readBack: SdkSett
   }
 }
 
-export async function applyPresetToPhoto(deps: { client: BridgeClient; map: ParamMap }, preset: LrPreset, presetHasAi: boolean, uuid: string, names: ApplyNames): Promise<ApplyOutcome> {
+export async function applyPresetToPhoto(deps: { client: BridgeClient; map: ParamMap }, preset: LrPreset, presetHasAi: boolean, uuid: string, names: ApplyNames, ownKeys: readonly string[] = []): Promise<ApplyOutcome> {
   const { client, map } = deps;
   const before = (await client.request("get_settings", { photo_uuid: uuid })).settings;
+  requireSettings(ownKeys, before, client.hello()); // issue #348: a checkpoint's Glow never goes onto a photo without it
   const snap = await client.request("create_snapshot", { photo_uuid: uuid, name: names.snapshot });
   const r = await client.request("apply_preset", { photo_uuid: uuid, preset_uuid: preset.uuid, scope: preset.scope, history_name: names.history }, { timeoutMs: WRITE_TIMEOUT_MS });
   const outcome: ApplyOutcome = { uuid, snapshot: { id: snap.snapshot_id, name: names.snapshot }, history_name: names.history, ...changes(map, before, r.read_back) };

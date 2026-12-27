@@ -38,7 +38,7 @@ describe("capturePreset", () => {
     const out = await capturePreset(fake, map, { precheck: false, spec: REFERENCES.second });
     expect(out.worked).toBe(true);
     expect(out.findings).toEqual(["the preset file has no Temperature, Tint (group white_balance)", "the preset file has no EnableLensCorrections (group lens)",
-      "the preset file has no PostCropVignetteMidpoint, PostCropVignetteRoundness, PostCropVignetteFeather, PostCropVignetteHighlightContrast, PostCropVignetteStyle, GrainSize, GrainFrequency (group effects)",
+      "the preset file has no PostCropVignetteMidpoint, PostCropVignetteRoundness, PostCropVignetteFeather, PostCropVignetteHighlightContrast, PostCropVignetteStyle, GrainSize, GrainFrequency, Glow, GlowStyle, GlowRange, GlowSpread, GlowWarmth, GlowDirection, GlowDirectionalSoftness (group effects)",
       // A colour photo carries no B&W mixer, so neither does its preset (S14.md "d. B&W mixer").
       "the preset file has no GrayMixerRed, GrayMixerOrange, GrayMixerYellow, GrayMixerGreen, GrayMixerAqua, GrayMixerBlue, GrayMixerPurple, GrayMixerMagenta (group bw)",
       "the preset file has no Look (group camera_profile)"]);

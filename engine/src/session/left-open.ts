@@ -23,7 +23,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { RECIPE_SCHEMA_ID, sessionLogSchema, writeJson, type SessionLogData } from "../log/index.js";
 import { ToolError, toToolError } from "../mcp/errors.js";
-import { differingSettings, type CanonicalSettings } from "../params/index.js";
+import { differingFromStored, type CanonicalSettings } from "../params/index.js";
 import { dropGuard, GUARD_NOTE, type GuardOutcome } from "./abandon.js";
 import { ms } from "./io.js";
 import { WRITE_TIMEOUT_MS, type EndArgs, type SessionContext, type SessionOutput } from "./types.js";
@@ -133,7 +133,7 @@ async function revert(ctx: SessionContext, log: SessionLogData): Promise<Record<
   const res = await client.request("apply_snapshot", { photo_uuid: log.target.uuid, snapshot_id: log.snapshot.id }, { timeoutMs: WRITE_TIMEOUT_MS });
   const view = map.fromSdk(res.read_back);
   const before = log.start?.settings ?? log.passes[0]?.settings_before ?? null;
-  const differing = before ? [...differingSettings(view.settings, before), ...(log.start && view.masks.fingerprint !== log.start.masks ? ["masks"] : [])] : [];
+  const differing = before ? [...differingFromStored(before, view.settings), ...(log.start && view.masks.fingerprint !== log.start.masks ? ["masks"] : [])] : [];
   log.final_settings = view.settings;
   log.revert = { ms: ms(t), differing };
   const checked = before === null ? "nothing: the log has no settings from before the session" : log.start ? "settings and masks" : "settings (this log has no mask record)";

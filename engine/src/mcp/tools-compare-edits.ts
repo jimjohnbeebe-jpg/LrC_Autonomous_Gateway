@@ -81,7 +81,7 @@ async function prepare(ctx: ToolContext, args: CompareArgs): Promise<{ filename:
   map.fromSdk(before); // a legacy or unknown process version is refused here
   const plans = args.variants.map(({ label, settings }) => {
     try {
-      return { label, ...passthrough(map, settings, before) };
+      return { label, ...passthrough(map, settings, before, client.hello()) };
     } catch (err) {
       const e = toToolError(err);
       throw new ToolError(e.code, `Variant "${label}": ${e.message} No copy was made.`, false, e.details);

@@ -15,7 +15,7 @@ import { client, intent, logDir, map, plugin, tmp, useSessionHarness, userDir } 
 useSessionHarness();
 
 /** `scene`: another number is another picture; `blur`: less sharp. */
-type Shot = { at: number | false; scene: number; blur?: number; width?: number; edit?: number; ev?: number; file?: string };
+type Shot = { at: number | false; scene: number; blur?: number; width?: number; edit?: number; ev?: number; file?: string; exposure?: Record<string, number> };
 let shots: Record<string, Shot>;
 let tools: Tools;
 
@@ -31,7 +31,7 @@ beforeEach(() => {
     const uuid = String(p["photo_uuid"]);
     const s = shots[uuid];
     if (!s) return { ok: false, error: { code: "unknown_photo", message: `no photo ${uuid}`, recoverable: false } };
-    return { ok: true, payload: { uuid, filename: `${uuid}.NEF`, path: s.file ?? `D:\\${uuid}.NEF`, capture_time: "9/7/2026 10:13:52.770 AM", capture_seconds: s.at, last_edit: s.edit ?? 0, catalog_path: "D:\\Main.lrcat" } };
+    return { ok: true, payload: { uuid, filename: `${uuid}.NEF`, path: s.file ?? `D:\\${uuid}.NEF`, capture_time: "9/7/2026 10:13:52.770 AM", capture_seconds: s.at, exposure: s.exposure ?? false, last_edit: s.edit ?? 0, catalog_path: "D:\\Main.lrcat" } };
   });
   plugin.handlers.set("thumbnail_preview", async (p, id) => {
     const uuid = String(p["photo_uuid"]);
@@ -97,6 +97,22 @@ describe("lr_find_duplicates", () => {
   it("suggests no keeper between two copies of one file, and says why (issue #335)", async () => {
     shots = { A: { at: 1, scene: 1, ev: -2, file: "D:\\one.NEF" }, B: { at: 1, scene: 1, file: "D:\\one.NEF" } };
     expect((await find({ uuids: ["A", "B"] })).groups[0]).toMatchObject({ suggested_keeper: null, needs_review: true, review_reasons: ["same_capture"] });
+  });
+
+  it("lists a bracket apart from the burst, and says when the plugin is too old to find one (issue #336)", async () => {
+    const at = (bias: number, shutter_speed: number) => ({ bias, shutter_speed, aperture: 8, iso: 64 });
+    shots = { A: { at: 0, scene: 1, ev: -3, exposure: at(-3, 0.01) }, B: { at: 7, scene: 1, exposure: at(0, 0.08) }, C: { at: 60, scene: 1 }, D: { at: 61, scene: 1, blur: 3 } };
+    const r = (await find({ uuids: ["A", "B", "C", "D"] })) as Out & { brackets: Array<{ frames: Array<{ uuid: string; ev: number }> }>; brackets_note?: string };
+    expect(r.brackets.map((b) => b.frames.map((f) => [f.uuid, f.ev]))).toEqual([[["A", 0], ["B", 3]]]);
+    expect(r).toMatchObject({ ungrouped: [], groups: [{ suggested_keeper: "C" }], counts: { groups: 1, brackets: 1 } });
+    expect(r.brackets_note).toBeUndefined();
+    const real = plugin.handlers.get("get_metadata")!;
+    plugin.handlers.set("get_metadata", async (p, id) => {
+      const a = (await real(p, id)) as { ok: true; payload: Record<string, unknown> };
+      delete a.payload["exposure"];
+      return a;
+    });
+    expect(await find({ uuids: ["C", "D"] })).toMatchObject({ brackets: [], brackets_note: expect.stringContaining("Update the plugin") });
   });
 
   it("evens out exposure: a darker sharp frame beats a brighter blurred one, and one frame at two exposures stays under the 10 % of small_sharpness_gap", async () => {
@@ -183,7 +199,7 @@ describe("lr_find_duplicates", () => {
 
 describe("groupSamples and rankGroup", () => {
   const sample = (uuid: string, seconds: number, hash: bigint, sharpness = 100, clipped_pct = 0, file = uuid): Sample => ({
-    seconds, hash, file, shown: { uuid, filename: null, capture_time: null, sharpness, sharpness_evened: sharpness, clipped_pct, width: 800, height: 533, stale_possible: false },
+    seconds, hash, file, cells: new Uint8Array(256), shown: { uuid, filename: null, capture_time: null, sharpness, sharpness_evened: sharpness, clipped_pct, width: 800, height: 533, stale_possible: false },
   });
   it("wants EVERY pair within both limits, not a chain", () => {
     const names = (g: Sample[][]) => g.map((s) => s.map((x) => x.shown.uuid).join(""));

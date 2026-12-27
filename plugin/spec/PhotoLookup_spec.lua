@@ -78,6 +78,13 @@ describe("Metadata.getMetadata and the catalog", function()
         assert.is_false(Metadata.getMetadata({ photo_uuid = "U1" }).capture_seconds)
     end)
 
+    it("gives the exposure settings as numbers, a missing one left out, false for none", function()
+        row.shutterSpeed, row.aperture, row.exposureBias = 0.5, 9, -3
+        assert.are.same({ shutter_speed = 0.5, aperture = 9, bias = -3 }, Metadata.getMetadata({ photo_uuid = "U1" }).exposure)
+        row.shutterSpeed, row.aperture, row.exposureBias = nil, nil, nil
+        assert.is_false(Metadata.getMetadata({ photo_uuid = "U1" }).exposure)
+    end)
+
     it("refuses another catalog before it looks for the photo", function()
         local r, err = Metadata.getMetadata({ photo_uuid = "U1", expect_catalog = "D:\\Other.lrcat" })
         assert.is_nil(r)

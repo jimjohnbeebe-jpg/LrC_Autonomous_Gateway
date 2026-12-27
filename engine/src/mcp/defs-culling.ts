@@ -22,15 +22,15 @@ const correctionsArgs = z.object({ uuid: z.string().min(1).describe("the photo's
 export const CULLING_DEFS: ToolDef[] = [
   {
     name: "lr_find_duplicates",
-    title: "Find near-identical photos",
+    title: "Find near-identical photos and exposure brackets",
     description:
-      "Group near-identical photos of a burst: in a group EVERY two photos were taken within time_window_seconds and look alike (max_distance). Each of `groups` lists its " +
+      "Group near-identical photos of a burst, and list exposure brackets apart: in a group EVERY two photos were taken within time_window_seconds and look alike (max_distance). Each of `groups` lists its " +
       "`photos` best first, by `sharpness_evened`, then least clipping (`clipped_pct`), with `suggested_keeper` (or null), `needs_review` and `review_reasons`: tie, same_capture (the best " +
       "are copies of one file, whose focus is the same: the choice is between edits, so no keeper), small_sharpness_gap (under 10 %), more_clipping (than another in the group), different_preview_sizes, " +
       "incomplete. A photo with far more clipping than another comes last. Sharpness is measured on the EDITED photo: `sharpness` rises with brightness and contrast, `sharpness_evened` has exposure evened out, but " +
       "texture, clarity, sharpening, noise and blur edits still change both. The keeper is a measurement, not a judgement: it " +
       "knows nothing of eyes, faces or expression. Show each group with lr_get_contact_sheet (`keepers` marks the suggestions) and let the user decide before you flag anything. " +
-      "Virtual copies of a photo group with it (`copy_name`). `ungrouped` have no near-identical photo; `failed` could not be compared, for example with no capture time. " +
+      "Virtual copies of a photo group with it (`copy_name`). `brackets`: frames of one scene shot at different exposures, whatever the limits, each with `frames` from dark to bright (`ev`: stops above the darkest) and `merges`, the HDR files made of them, known by the \"-HDR\" in Lightroom's file name. They are left out of `groups` and get no keeper: a bracket's frames belong together. Its `review_reasons`: no_bracket_bias (the camera noted no bracketing; the shutter speeds are a stop or more apart), picture_unclear (too dark or bright to compare the pictures), incomplete. `ungrouped` have no near-identical photo; `failed` could not be compared, for example with no capture time. " +
       "Uses Lightroom's cached previews, or the exact export where there is none. After about 30 seconds it stops: `complete` is then false, no keeper is suggested, and `next` says to call " +
       "again with ALL the uuids, which goes on where it stopped. Not while a session is open. Changes nothing.",
     schema: duplicatesArgs,

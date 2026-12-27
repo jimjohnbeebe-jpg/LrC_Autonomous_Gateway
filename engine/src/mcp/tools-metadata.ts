@@ -26,6 +26,7 @@ import {
 import { globalPointColorsOf, lensBlurOf, spotsOf, storedSpots } from "../params/index.js";
 import { UNANSWERED, WRITE_TIMEOUT_MS } from "../sync/target.js";
 
+import { shownExposure } from "./brackets.js";
 import { ToolError, toToolError } from "./errors.js";
 import { written } from "./tools-catalog.js";
 import { needPlugin, run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
@@ -136,12 +137,13 @@ export async function readMetadata(ctx: ToolContext, uuids: readonly string[], d
   for (const [i, uuid] of uuids.entries()) {
     if (i > 0 && Date.now() >= deadline) return { photos, failed, not_read: uuids.slice(i), catalog };
     try {
-      const { gps, stack, flag, last_edit, catalog_path, capture_seconds: _seconds, ...r } = await ctx.deps.client.request("get_metadata", { photo_uuid: uuid, ...(expect !== undefined ? { expect_catalog: expect } : {}) });
+      const { gps, stack, flag, last_edit, catalog_path, capture_seconds: _seconds, exposure, ...r } = await ctx.deps.client.request("get_metadata", { photo_uuid: uuid, ...(expect !== undefined ? { expect_catalog: expect } : {}) });
       catalog = catalog_path;
       photos.push({
         ...byToolNames(r),
         filename: r.filename ?? null,
         ...(flag !== undefined ? { flag: flagName(flag) } : {}),
+        ...(exposure !== undefined ? { exposure: exposure === false ? null : shownExposure(exposure) } : {}),
         ...(gps !== undefined ? { gps: gps === false ? null : gps } : {}),
         ...(stack !== undefined ? { stack: stack === false ? null : stack } : {}),
         ...(catalog_path !== undefined ? { last_edit_time: lastEditTime(last_edit) } : {}),

@@ -45,7 +45,7 @@ Every `lr_*` write tool runs only when no edit session is open, and returns the 
 | `get_photo_preview` | `lr_get_preview` | ours+ | Exact export with metrics and region crops; `quality: "fast"` for Lightroom's cached preview (#216) |
 | `get_photo_previews` | `lr_get_contact_sheet`, `lr_get_preview` | have | A grid of up to 20 in one call (#309); a single larger image is `lr_get_preview`; files in a folder are `lr_export_photos` |
 | `get_culling_board` | `lr_get_contact_sheet` | have | Numbered grid with metrics, up to 20; `keepers` are marked KEEP (#309) |
-| `find_duplicate_groups` | `lr_find_duplicates` | have | 2-100 photos, picture hash and capture time, ranked by sharpness and clipping; no continuation token, the same call goes on; no face or eye detection (upstream's `local_focus` needs its AI model) (#309) |
+| `find_duplicate_groups` | `lr_find_duplicates` | have | 2-100 photos, picture hash and capture time, ranked by sharpness and clipping; no continuation token, the same call goes on; no face or eye detection (upstream's `local_focus` needs its AI model) (#309). Exposure brackets and their HDR merges in a list of their own, without a keeper (#336); in Lightroom [unverified] until the run of `docs/reports/phase11/BRACKETS-PRESETS.md` |
 | `get_photo_stats` | `lr_get_photo_stats`, `lr_get_metrics` | ours+ | 1-20 photos, sharpness included (#216) |
 | `set_gps` | `lr_set_gps` | have | |
 | `set_location` | `lr_set_iptc` | have | Sublocation, city, state, country, ISO country code (#218) |

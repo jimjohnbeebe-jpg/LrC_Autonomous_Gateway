@@ -56,6 +56,8 @@ export const METADATA_RESULTS = {
     last_edit: z.number().optional(),
     // Issue #309 group 3: the capture time in the same seconds, false for none; an older plugin sends neither.
     capture_seconds: z.union([z.number(), z.literal(false)]).optional(),
+    // Issue #336: seconds, f-number, ISO and EV, each when the photo has it, false for none; an older plugin sends nothing.
+    exposure: z.union([z.literal(false), z.object({ shutter_speed: z.number(), aperture: z.number(), iso: z.number(), bias: z.number() }).partial()]).optional(),
     catalog_path: z.string().optional(),
     label: z.string().optional(),
     rating: z.number().optional(),

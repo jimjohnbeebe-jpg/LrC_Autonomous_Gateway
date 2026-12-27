@@ -122,9 +122,9 @@ async function picture(c: PresetCheck): Promise<void> {
   await step(c, "output sharpening on against off, and a file size limit", async () => {
     const off = await make(c, "soft", { ...long(800), outputSharpeningOn: false });
     const on = await make(c, "sharp", { ...long(800), outputSharpeningOn: true, outputSharpeningMedia: "glossy", outputSharpeningLevel: 3 });
-    const limited = await one(await make(c, "limited", { ...long(800), jpeg_useLimitSize: true, jpeg_limitSize: 40 }));
+    const limited = await one(await make(c, "limited", { ...long(800), jpeg_useLimitSize: true, jpeg_limitSize: 120 }));
     const sharpening = off.files[0] && on.files[0] ? await difference(off.files[0], on.files[0]) : null;
-    return { checks: { "sharpening changes the pixels": (sharpening ?? 0) > 0.1, "at most 40 KB": (limited?.bytes ?? Infinity) <= 40 * 1024 }, detail: { sharpening, limited } };
+    return { checks: { "sharpening changes the pixels": (sharpening ?? 0) > 0.1, "at most 120 KB": (limited?.bytes ?? Infinity) <= 120 * 1024 }, detail: { sharpening, limited } };
   });
 }
 

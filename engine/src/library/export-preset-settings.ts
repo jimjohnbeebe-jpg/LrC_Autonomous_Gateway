@@ -105,7 +105,7 @@ function picture(s: LuaTable, format: string, m: Mapped): void {
 function formatSettings(s: LuaTable, format: string, m: Mapped): void {
   if (format === "JPEG" && s.get("jpeg_useLimitSize") === true) {
     const kb = s.get("jpeg_limitSize");
-    const text = `file size limit of ${shown(s, "jpeg_limitSize")} KB`;
+    const text = `file size limit of ${shown(s, "jpeg_limitSize")} KB (a target: a file Lightroom cannot make that small ends above it)`;
     if (whole(kb) && kb > 0) m.carried.push({ text, set: { LR_jpeg_useLimitSize: true, LR_jpeg_limitSize: kb }, by: "quality" });
     else m.other.push(text);
   }

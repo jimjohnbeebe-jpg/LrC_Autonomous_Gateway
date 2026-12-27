@@ -40,6 +40,7 @@ const exportArgs = z.object({
 const applyArgs = z.object({
   ...selector,
   uuids: z.array(z.string().min(1)).min(1).max(MAX_PRESET_PHOTOS).refine(distinct, "uuids must differ").describe("the photos' uuids (lr_get_selected_photos, lr_search_photos)"),
+  amount: z.number().int().min(0).max(200).optional().describe("the preset's strength in percent, as Lightroom's Amount slider: 0 none, 100 as saved, 200 double; left out: as saved"),
 });
 const checkpointArgs = z.object({
   name: z.string().min(1).max(MAX_NAME_LENGTH).describe('a new name, versioned (e.g. "Warm look v3"); a name in use is refused; none of < > : " / \\ | ? *'),
@@ -103,7 +104,8 @@ export const PRESET_DEFS: ToolDef[] = [
     description:
       "Apply one exact preset (preset_uuid, or a preset_name only one preset has) to photos named by uuid; the selection and the module stay as " +
       "they are. Each photo first gets a snapshot \"AVG pre-preset <id>\" (applying it puts the photo back), then the preset as the History step " +
-      "\"AVG preset <id>: <name>\". Each applied photo lists the canonical settings the preset changed, before and after. A preset with AI masks has " +
+      "\"AVG preset <id>: <name>\". Each applied photo lists the canonical settings the preset changed, before and after. With `amount`, `amount.effect` says whether Lightroom \"scaled\" the preset, " +
+      "applied it at full strength (\"not_scaled\") or the settings cannot tell (\"unknown\"); say it as `amount_note` does. A preset with AI masks has " +
       "them recomputed for each photo (Lightroom Classic 13.3 or later; `ai_update`). " +
       `At most ${MAX_PRESET_PHOTOS} photos. ${TIMED} Tell the user which photos will change before calling. A photo that fails is in \`failed\` and ` +
       "the others go on. Not while a session is open.",

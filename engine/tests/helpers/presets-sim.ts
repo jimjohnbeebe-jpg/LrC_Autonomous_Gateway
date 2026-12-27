@@ -12,6 +12,9 @@ import { client, logDir, lr, map, plugin, tmp, userDir } from "./session-harness
 
 export type SimPreset = { name: string; folder: string; scope: "lightroom" | "plugin"; uuid: string; file?: string; settings: Record<string, unknown> };
 
+/** How the fake takes a preset amount; Lightroom's own way of scaling is [unverified]. */
+export const simAmount = { plugin: "new" as "new" | "old", scales: true };
+
 export const SKY_TABLE = [{ CorrectionID: "C-SKY", CorrectionMasks: [{ What: "Mask/Image", MaskID: "M-1", MaskSubType: 2 }], LocalExposure2012: 0.3 }];
 
 /** The presets the fake Lightroom lists; "Warm" is in two folders, and once more as a favourite (one uuid). */
@@ -42,13 +45,18 @@ export function installPresets(presets: SimPreset[] = samplePresets()): { preset
     return found ? ok({ ...summary(found), settings: structuredClone(found.settings) }) : fail("unknown_preset", "no such preset");
   });
   plugin.handlers.set("apply_preset", (p) => {
+    const amount = simAmount.plugin === "old" ? undefined : (p["amount"] as number | undefined);
+    if (amount !== undefined && (amount < 0 || amount > 200)) return fail("bad_request", "amount must be an integer from 0 to 200");
+    if (p["preset_uuid"] === "") return fail("bad_request", "history_name must start with 'AVG '");
     const found = find(p["preset_uuid"], p["scope"]);
     if (!found) return fail("unknown_preset", "no such preset");
     if (!String(p["history_name"]).startsWith("AVG ")) return fail("bad_request", "history_name must start with 'AVG '");
     const uuid = String(p["photo_uuid"]);
     if (uuid === "GONE") return fail("unknown_photo", "no photo has that uuid");
     lr.history.push(String(p["history_name"]));
-    Object.assign(lr.settingsOf(uuid), structuredClone(found.settings));
+    const now = lr.settingsOf(uuid);
+    const scale = (k: string, v: unknown): unknown => (amount === undefined || !simAmount.scales || typeof v !== "number" || typeof now[k] !== "number" ? v : now[k] + ((v - now[k]) * amount) / 100);
+    Object.assign(now, Object.fromEntries(Object.entries(structuredClone(found.settings)).map(([k, v]) => [k, scale(k, v)])));
     return ok({ uuid, apply_ms: 5, read_back: structuredClone(lr.settingsOf(uuid)) });
   });
   plugin.handlers.set("create_checkpoint", (p) => {

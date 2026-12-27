@@ -161,6 +161,14 @@ end
 --     https://lrc.mcor.dev/modules/LrFileUtils.html exists, read 2026-10-09].
 -- Returns available, error, signals { sdk_available, file_exists } for get_context. Both run outside
 -- the read gate, the path read inside it (rule 03); whether checkPhotoAvailability yields is [unverified].
+-- Whether this catalog records Develop History (issue #362): true or false, nil when this Lightroom cannot say. First in
+-- 16.1 [handle: API Reference 16.1, modules\LrCatalog.html:1560]. Read only: no command ever changes the setting.
+function Photos.recordsHistory(catalog)
+    local ok, on = LrTasks.pcall(function() return catalog:getRecordDevelopHistory() end)
+    if ok and type(on) == "boolean" then return on end
+    return nil
+end
+
 function Photos.available(catalog, photo)
     local signals, errors = {}, {}
     local ok, value = LrTasks.pcall(photo.checkPhotoAvailability, photo)

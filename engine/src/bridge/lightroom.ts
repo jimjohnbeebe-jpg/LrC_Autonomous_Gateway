@@ -48,6 +48,14 @@ export function lightroomNotices(lrcVersion: unknown): string[] {
 }
 
 /**
+ * Issue #362: a catalog can have Develop History recording off (Lightroom 16.0). Revert, Abort and undoing a sync use
+ * snapshots, not History; that they work with it off, and what History shows, is [unverified]. Nothing here changes it.
+ */
+export function historyNotices(recording: boolean | undefined): string[] {
+  return recording === false ? ["Develop History recording is off in this catalog: edits may leave no History steps. Snapshots still undo them."] : [];
+}
+
+/**
  * Upstream writes mask geometry only on Lightroom Classic 15.6 and refuses any other version [upstream claim:
  * Automaat/lightroom-mcp 1040453, plugin\LightroomMCP.lrplugin\GuardedMaskWrite.lua:8, :385-392]. Here that check is
  * a warning on a mask change, never a refusal; the session's own guard (read-back, MASKS_CHANGED, revert) stays

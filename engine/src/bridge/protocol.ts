@@ -217,7 +217,7 @@ export type CommandPayloads = {
   /** One preset by getUuid() and scope, with its getSetting() table. */
   get_preset: { uuid: string; scope: PresetScope };
   /** applyDevelopPreset on the photo with that uuid, in a write gate named history_name ("AVG …"); never with its updateAISettings argument. */
-  apply_preset: { photo_uuid: string; expect?: PhotoExpect; preset_uuid: string; scope: PresetScope; history_name: string };
+  apply_preset: { photo_uuid: string; expect?: PhotoExpect; preset_uuid: string; scope: PresetScope; history_name: string; amount?: number };
   /** addDevelopPresetForPlugin(_PLUGIN, name, settings): refused when a checkpoint of that name exists. */
   create_checkpoint: { name: string; settings: Record<string, unknown> };
 } & CatalogPayloads;

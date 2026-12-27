@@ -93,6 +93,8 @@ export class LightroomSim {
   pluginVersion = PLUGIN_VERSION;
   /** hello's process_started_at (plugin 0.16.0); restartLightroom (lightroom-sim-masks.ts) gives a new one. */
   processStartedAt = "2026-10-04T06:00:00Z";
+  /** Whether the catalog records Develop History (issue #362); undefined: this Lightroom cannot say. */
+  recordHistory: boolean | undefined;
   /** The Lightroom version hello and get_context report (LrApplication.versionString()). */
   lrcVersion = "15.5.1";
   /** get_prefs's answer (lightroom-sim-prefs.ts); null: the command is unknown, as to a plugin before 0.5.0. */
@@ -291,6 +293,7 @@ export class LightroomSim {
         available: !this.missing.has(uuid),
         sdk_available: !this.missing.has(uuid),
         file_exists: !this.missing.has(uuid),
+        ...(this.recordHistory === undefined ? {} : { record_history: this.recordHistory }),
         smart_preview: false, ...this.library.where(uuid), // gps (plugin 0.21.0); path is set below
         path: `D:\\Photos\\${other?.filename ?? this.filename}`,
         ...describePhoto(this, uuid),

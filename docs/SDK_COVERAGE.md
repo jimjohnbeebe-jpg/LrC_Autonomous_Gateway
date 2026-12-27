@@ -133,14 +133,14 @@ Parity means the current Lightroom Classic SDK, 16.1 [stated: Jim, 2026-12-26]. 
 |---|---|---|---|---|---|---|---|---|
 | PRE-01 | List, read, compare presets | `LrApplication.developPresetFolders`, `preset:getSetting`, `LrDevelopPreset`, `LrDevelopPresetFolder` | `lr_list_presets`, `lr_get_preset`, `lr_compare_presets` | have | - | - | 1.10.0 | 2026-10-27 |
 | PRE-02 | Apply a preset | `photo:applyDevelopPreset` | `lr_apply_preset` | have | - | - | 1.10.0 | 2026-10-27 |
-| PRE-03 | Preset amount | `photo:applyDevelopPreset` | none | planned #357 | [#357](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/357) | P2 | - | - |
+| PRE-03 | Preset amount, 0 to 200; says when Lightroom did not scale the preset | `photo:applyDevelopPreset` | `lr_apply_preset` | have | [#357](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/357) | P2 | unreleased | 2026-12-27 |
 | PRE-04 | Create presets | `LrApplication.addDevelopPresetForPlugin` | `lr_create_checkpoint`, `lr_create_preset_from_active` | have | - | - | 1.1.0 | 2026-09-27 |
 | PRE-05 | Export a preset file | `preset:getFile` | `lr_export_preset` | have | - | - | 1.10.0 | 2026-10-27 |
 | PRE-06 | Develop settings to a file | `photo:getDevelopSettings` | `lr_export_metadata` | have | [#369](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/369) | P3 | 1.10.0 | 2026-10-27 |
 | PRE-07 | Snapshots | `photo:createDevelopSnapshot`, `photo:applyDevelopSnapshot`, `photo:deleteDevelopSnapshot`, `photo:getDevelopSnapshots` | `lr_list_snapshots`, `lr_create_snapshot`, `lr_apply_snapshot`, `lr_delete_snapshot` | have | - | - | 1.10.0 | 2026-10-27 |
 | PRE-08 | Undo | `LrUndo.undo` | `lr_undo_last_step` | have | - | - | 1.10.0 | 2026-10-28 |
 | PRE-09 | Redo | `LrUndo.redo` | none | planned #378 | [#378](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/378) | P3 | - | - |
-| PRE-10 | Develop History recording switch | `catalog:recordDevelopHistory`, `catalog:getRecordDevelopHistory` | none | planned #362 | [#362](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/362) | P2 | - | - |
+| PRE-10 | Develop History recording: read, and a warning when it is off (no tool changes it) | `catalog:getRecordDevelopHistory`, `catalog:recordDevelopHistory` | `lr_get_catalog_info`, `lr_begin_session` | have | [#362](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/362) | P2 | unreleased | 2026-12-27 |
 
 ### Previews, comparison and on screen
 

@@ -2650,7 +2650,7 @@
   {
     "name": "lr_apply_preset",
     "title": "Apply a Develop preset to photos",
-    "description": "Apply one exact preset (preset_uuid, or a preset_name only one preset has) to photos named by uuid; the selection and the module stay as they are. Each photo first gets a snapshot \"AVG pre-preset <id>\" (applying it puts the photo back), then the preset as the History step \"AVG preset <id>: <name>\". Each applied photo lists the canonical settings the preset changed, before and after. A preset with AI masks has them recomputed for each photo (Lightroom Classic 13.3 or later; `ai_update`). At most 100 photos. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`. Tell the user which photos will change before calling. A photo that fails is in `failed` and the others go on. Not while a session is open.",
+    "description": "Apply one exact preset (preset_uuid, or a preset_name only one preset has) to photos named by uuid; the selection and the module stay as they are. Each photo first gets a snapshot \"AVG pre-preset <id>\" (applying it puts the photo back), then the preset as the History step \"AVG preset <id>: <name>\". Each applied photo lists the canonical settings the preset changed, before and after. With `amount`, `amount.effect` says whether Lightroom \"scaled\" the preset, applied it at full strength (\"not_scaled\") or the settings cannot tell (\"unknown\"); say it as `amount_note` does. A preset with AI masks has them recomputed for each photo (Lightroom Classic 13.3 or later; `ai_update`). At most 100 photos. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`. Tell the user which photos will change before calling. A photo that fails is in `failed` and the others go on. Not while a session is open.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2686,6 +2686,12 @@
             "minLength": 1
           },
           "description": "the photos' uuids (lr_get_selected_photos, lr_search_photos)"
+        },
+        "amount": {
+          "description": "the preset's strength in percent, as Lightroom's Amount slider: 0 none, 100 as saved, 200 double; left out: as saved",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 200
         }
       },
       "required": [
@@ -5375,7 +5381,7 @@
   {
     "name": "lr_get_catalog_info",
     "title": "The open catalog and this Lightroom",
-    "description": "Which catalog is open (path, name), the platform, the Lightroom Classic, plugin and engine versions with any `notices`, and `features`: those that need a newer Lightroom Classic, each with the tools it is for, available or not, and the reason when not. `active_sources`: what the user has open in Lightroom now, each with its `kind` (collection, smart_collection, collection_set, published_collection, published_collection_set, folder, all_photographs, quick_collection, previous_import, …), name, `set` and id (a collection's or smart collection's id is lr_search_photos' collection_id) or a folder's `path`; `selected_count`: how many photos are selected. For \"the current collection\" read this first, anew for each request, and tell the user its name. Needs no photo selected and works at any time. Changes nothing.",
+    "description": "Which catalog is open (path, name), the platform, the Lightroom Classic, plugin and engine versions with any `notices`, `develop_history_recording` (whether this catalog records Develop History; null when this Lightroom cannot say, before 16.1), and `features`: those that need a newer Lightroom Classic, each with the tools it is for, available or not, and the reason when not. `active_sources`: what the user has open in Lightroom now, each with its `kind` (collection, smart_collection, collection_set, published_collection, published_collection_set, folder, all_photographs, quick_collection, previous_import, …), name, `set` and id (a collection's or smart collection's id is lr_search_photos' collection_id) or a folder's `path`; `selected_count`: how many photos are selected. For \"the current collection\" read this first, anew for each request, and tell the user its name. Needs no photo selected and works at any time. Changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {}

@@ -47,6 +47,8 @@ export const contextResultSchema = z.looseObject({
   sdk_available: z.boolean().optional(),
   file_exists: z.boolean().optional(),
   smart_preview: z.boolean().optional(),
+  /** Issue #362: whether the catalog records Develop History; absent when this Lightroom (before 16.1) or the plugin cannot say. */
+  record_history: z.boolean().optional(),
 });
 
 /**

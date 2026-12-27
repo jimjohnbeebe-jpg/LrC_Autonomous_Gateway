@@ -2,7 +2,7 @@
 // snapshot, no write and no session (begin.ts checkBegin, pass0.ts planPass0). It renders nothing, so it cannot say
 // what the clipping baseline (clip_baseline) would add after pass 0, nor give metrics.
 
-import { lightroomNotices, updateNotices } from "../bridge/index.js";
+import { historyNotices, lightroomNotices, updateNotices } from "../bridge/index.js";
 import { startOffZero, type Checked } from "./begin.js";
 import { VARIANT_IDS, type SessionContext, type SessionOutput } from "./types.js";
 import { planPass0 } from "./pass0.js";
@@ -30,7 +30,7 @@ export function dryRun(ctx: SessionContext, c: Checked, advisory: string | null)
       tone_mode: c.toneMode,
       ...(copies ? { variants: copies } : { pass0: plan(null) }),
       start_off_zero: startOffZero(view.settings),
-      notices: hello ? [...lightroomNotices(hello.lrc_version), ...updateNotices(hello.plugin_version, ctx.deps.engineVersion)] : [],
+      notices: hello ? [...historyNotices(photo.record_history), ...lightroomNotices(hello.lrc_version), ...updateNotices(hello.plugin_version, ctx.deps.engineVersion)] : [],
       ...(advisory ? { advisory } : {}),
       note:
         "Dry run: nothing was written, no snapshot was made and no session is open. `pass0.changes` is what pass 0 would write as one History step" +

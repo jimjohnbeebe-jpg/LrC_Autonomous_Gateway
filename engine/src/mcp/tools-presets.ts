@@ -19,6 +19,7 @@ import {
   exportPreset,
   listPresets,
   presetSettings,
+  requireAmount,
   type ApplyOutcome,
   type CheckpointArgs,
   type LrPreset,
@@ -38,7 +39,7 @@ export type ListPresetsArgs = { kind?: "develop" | "metadata" | undefined; folde
 export type GetPresetArgs = PresetSelector & { raw?: boolean | undefined };
 export type ComparePresetsArgs = { base: PresetSelector; candidate: PresetSelector; raw?: boolean | undefined };
 export type ExportPresetArgs = PresetSelector & { destination_dir: string; filename?: string | undefined };
-export type ApplyPresetArgs = PresetSelector & { uuids: string[] };
+export type ApplyPresetArgs = PresetSelector & { uuids: string[]; amount?: number | undefined };
 export type { CheckpointArgs };
 
 async function chosen(ctx: ToolContext, sel: PresetSelector): Promise<LrPreset> {
@@ -119,6 +120,13 @@ export function exportPresetTool(ctx: ToolContext, args: ExportPresetArgs): Prom
   });
 }
 
+/** Named for the user: a preset that came out at full strength, or whose settings cannot tell. */
+function amountNote(name: string, applied: ApplyOutcome[]): { amount_note?: string } {
+  const has = (effect: string): boolean => applied.some((a) => a.amount?.effect === effect);
+  if (has("not_scaled")) return { amount_note: `Lightroom ignored the amount for "${name}" and applied it at full strength (\`amount.effect\` "not_scaled"). Tell the user; the snapshot puts the photo back.` };
+  return has("unknown") ? { amount_note: `The settings do not show whether Lightroom scaled "${name}" (\`amount.effect\` "unknown"): look at the photo, and do not say it was scaled.` } : {};
+}
+
 export function applyPresetTool(ctx: ToolContext, args: ApplyPresetArgs, budget: Budget = { now: () => performance.now(), ms: CALL_BUDGET_MS }): Promise<ToolOutput> {
   return run(ctx, "lr_apply_preset", args, async () => {
     const sessions = sessionTools(ctx);
@@ -127,6 +135,8 @@ export function applyPresetTool(ctx: ToolContext, args: ApplyPresetArgs, budget:
       const p = choosePreset(await listPresets(ctx.deps.client), args);
       const sdk = await presetSettings(ctx.deps.client, p);
       const ai = hasAiMask(sdk);
+      if (args.amount !== undefined) await requireAmount(ctx.deps.client);
+      const amount = args.amount === undefined ? null : { value: args.amount, preset: sdk };
       const ownKeys = p.scope === "plugin" ? Object.keys(sdk) : []; // this engine's checkpoints (issue #348)
       const id = randomUUID().slice(0, 6);
       const names = { snapshot: `AVG pre-preset ${id}`, history: `AVG preset ${id}: ${p.name}` };
@@ -136,7 +146,7 @@ export function applyPresetTool(ctx: ToolContext, args: ApplyPresetArgs, budget:
         // As the develop tools: ending a left-open session with revert would wipe the preset.
         const open = leftOpenOn(ctx, uuid);
         if (open) throw new ToolError("SESSION_LEFT_OPEN", leftOpenReason(open.session_id), false);
-        applied.push(await applyPresetToPhoto(deps, p, ai, uuid, names, ownKeys));
+        applied.push(await applyPresetToPhoto(deps, p, ai, uuid, names, ownKeys, amount));
       });
       const { failed, locked, json: lockedList } = splitLocked(refused);
       const json = {
@@ -145,6 +155,7 @@ export function applyPresetTool(ctx: ToolContext, args: ApplyPresetArgs, budget:
         ...lockedList,
         failed: failed.map((f) => ({ uuid: f.item, code: f.code, message: f.message })),
         undo: `Each photo in \`applied\` has the snapshot "${names.snapshot}" (Develop, Snapshots panel) from just before the preset; applying it puts the photo back. The preset is the History step "${names.history}".`,
+        ...(amount ? amountNote(p.name, applied) : {}),
         ...(ai ? { ai_note: "The preset carries AI masks: Lightroom recomputes them for each photo in the background (`ai_update`); a render right after may not show them yet." } : {}),
         ...(left.length > 0 ? { not_yet: left, next: `Time is up for this call: call again with uuids = not_yet (${left.length} photos) and the same preset.` } : {}),
       };

@@ -11,7 +11,7 @@
 --   name it again. getUuid() is not the crs:UUID in the preset's file [handle: vault LR_SDK_NOTES "Recorded in Phase 4"].
 -- get_preset { uuid, scope }: the preset's getSetting() copied into a plain table (strings, numbers, booleans and
 --   tables of them, at most MAX_DEPTH levels and MAX_KEYS keys a table) [upstream claim: cloneSerializable].
--- apply_preset { photo_uuid, expect?, preset_uuid, scope, history_name }: photo:applyDevelopPreset(preset), with
+-- apply_preset { photo_uuid, expect?, preset_uuid, scope, history_name, amount? }: photo:applyDevelopPreset(preset), with
 --   _PLUGIN for a checkpoint, inside Gate.write named history_name ("AVG ..."). The call takes no History name; whether
 --   Lightroom's History shows the gate's name or the preset's is [unverified]. Its 4th argument, updateAISettings, is
 --   never passed: it reportedly brings back the modal "calculating AI settings" lockup [upstream claim: Automaat commit
@@ -19,6 +19,10 @@
 --   Masks.lua, its own write gate). Refused as apply_settings is (Develop.lua): while Lightroom computes an AI mask on
 --   the photo (Pending.lua) and when its original is missing. The selection and the module are not touched.
 --   S7 applied both kinds this way inside a write gate [handle: vault LR_SDK_NOTES "Recorded in Phase 4"].
+--   `amount` (issue #357): the 3rd argument, an integer from 0 to 200 [handle: API Reference 16.1, modules\LrPhoto.html:509].
+--   It is checked first, so the engine can ask with a value out of range whether this plugin knows it
+--   (presets\amount.ts). For a preset that is not ours the 2nd argument is then nil; that Lightroom takes that is
+--   [unverified]. Left out, the call is as before.
 -- create_checkpoint { name, settings }: LrApplication.addDevelopPresetForPlugin(_PLUGIN, name, settings), outside a
 --   write gate, as S7 ran it [handle: vault LR_SDK_NOTES "Recorded in Phase 4": it wrote %APPDATA%\Adobe\Lightroom\
 --   Plugin Develop Presets\<toolkit id>\<name>.lrtemplate]. Refused when a checkpoint of that name exists: whether the
@@ -120,6 +124,8 @@ function Presets.get(payload)
 end
 
 function Presets.apply(payload)
+    local amount = payload.amount
+    if amount ~= nil and (type(amount) ~= "number" or amount < 0 or amount > 200 or amount % 1 ~= 0) then return fail("bad_request", "amount must be an integer from 0 to 200") end
     local history = payload.history_name
     if type(history) ~= "string" or history:sub(1, 4) ~= "AVG " then return fail("bad_request", "history_name must start with 'AVG ' (PRD FR-4.4)") end
     if type(payload.preset_uuid) ~= "string" or not checkScope(payload.scope) then return fail("bad_request", "preset_uuid and scope (lightroom or plugin) are required") end
@@ -131,7 +137,10 @@ function Presets.apply(payload)
     if missing then return nil, missing end
     local t0 = LrDate.currentTime()
     local gated, busy = Gate.write(catalog, history, function()
-        if e.scope == "plugin" then photo:applyDevelopPreset(e.preset, _PLUGIN) else photo:applyDevelopPreset(e.preset) end
+        local owner = e.scope == "plugin" and _PLUGIN or nil
+        if amount then photo:applyDevelopPreset(e.preset, owner, amount)
+        elseif owner then photo:applyDevelopPreset(e.preset, owner)
+        else photo:applyDevelopPreset(e.preset) end
     end)
     if not gated then return nil, busy end
     local t1 = LrDate.currentTime()

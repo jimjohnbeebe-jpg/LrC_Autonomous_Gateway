@@ -137,6 +137,15 @@ describe("mask combine in a session (issue #131)", () => {
     expect(plugin.received.filter((r) => r.name === "create_ai_mask_dc")).toHaveLength(0);
   });
 
+  it("warns on 16.1 of an added part whose kind was not checked there, by that part's kind (issue #394)", async () => {
+    lr.lrcVersion = "16.1";
+    const { m, create } = await session("0.21.0");
+    VERIFIED_FORMS.add("radial, subtract sky");
+    const id = await create(RADIAL);
+    const out = await m.editMask({ ...pass, mask_id: id, combine: { mode: "subtract", kind: "background" } });
+    expect(out.json["warnings"]).toEqual([expect.stringMatching(/^Masks of this kind were checked in Lightroom Classic 15\.6 only/)]);
+  });
+
   it("puts the mask back as it was when Lightroom finds nothing for the AI part (its ErrorReason, read on part 2)", async () => {
     const { m, create } = await session("0.21.0");
     VERIFIED_FORMS.add("radial, subtract sky");

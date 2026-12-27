@@ -33,14 +33,15 @@ export const LRC_FEATURES: readonly LrcFeature[] = [
   { name: "Computing an AI mask", since: "13.3", calls: ["photo:updateAISettings"], tools: { lr_update_ai_settings: true, lr_create_mask_batch: true }, also: "AI kinds in lr_create_mask and lr_edit_mask, AI masks of a preset in lr_apply_preset" },
   { name: "Deleting empty masks", since: "14.0", calls: ["catalog:deleteAllEmptyMasks"], tools: { lr_delete_empty_masks: true } },
   { name: "The Remove tool's spots", since: "14.1", calls: dev("getAllSpots", "goToRemove", "getSelectedSpotIndex", "setSelectedSpotIndex", "getSelectedSpotParams", "setSelectedSpotParams", "deleteSelectedSpot"), tools: { lr_spots: true } },
-  // lr_compare_edits: a Lightroom that cannot remove its temporary copies must not make them.
+  // lr_compare_edits: a Lightroom that cannot remove its temporary copies must not make them. With an unreadable version it
+  // does, and names the ones left behind.
   { name: "Removing photos from the catalog", since: "14.3", calls: ["LrSelection.removeFromCatalog"], tools: { lr_remove_photos: true, lr_compare_edits: true } },
   // Adobe documents setEnhance from 15.3 only; whether 14.5 to 15.2 have it is [unverified], so the plugin looks (Needs.lua).
   { name: "AI Denoise", since: "14.5", calls: dev("getEnhancePanelState", "setEnhance", "changeDenoiseAmount"), tools: { lr_apply_denoise: true } },
   // The 14 names are in the 16.1 SDK and not in 15.3's [handle: docs\reports\phase11\SDK16-BASELINE.md].
   { name: "Color grading in a mask", since: "16.0", tools: { lr_create_mask: ["grading"], lr_edit_mask: ["grading"] } },
   // Refused by the photo's own keys, not here (params\absent.ts, which has the handle).
-  { name: "Glow and Reshape", since: "16.0", tools: {}, also: "settings of lr_step, lr_set_develop_settings, looks, checkpoints and lr_sync_series" },
+  { name: "Glow and Reshape", since: "16.0", tools: {}, also: "settings of lr_step, lr_set_develop_settings, lr_compare_edits, looks, checkpoints and lr_sync_series" },
   { name: "Copying AI masks to other photos", since: "16.0", calls: ["catalog:applyDevelopSettings"], tools: {}, also: "lr_sync_series masks" },
   // photo:needsUpdateAISettings is from 15.3, its list of edits from 16.0 [handle: API Reference\modules\LrPhoto.html, SDK 16.1].
   { name: "The list of AI edits", since: "16.0", tools: {}, also: "lr_update_ai_settings ai_edits" },
@@ -79,10 +80,11 @@ export function toolsText(f: LrcFeature): string {
   return [...refused, ...(f.also ? [f.also] : [])].join("; ");
 }
 
-/** lr_get_catalog_info `features`. */
-export function featureReport(lrc: string | undefined): Array<{ feature: string; tools: string; available: boolean; reason?: string }> {
+/** lr_get_catalog_info `features`. `looked`: the plugin's rows; a call it looked for and did not find wins over the version (AI Denoise). */
+export function featureReport(lrc: string | undefined, looked: ReadonlyArray<{ feature: string; available: boolean; reason?: string | undefined }> = []): Array<{ feature: string; tools: string; available: boolean; reason?: string }> {
   return LRC_FEATURES.map((f) => {
-    const old = lrcOlderThan(lrc, f.since);
-    return { feature: f.name, tools: toolsText(f), available: !old, ...(old ? { reason: `needs Lightroom Classic ${f.since} or later; this is ${lrc}` } : {}) };
+    const missing = looked.find((r) => r.feature === f.name && !r.available);
+    const reason = lrcOlderThan(lrc, f.since) ? `needs Lightroom Classic ${f.since} or later; this is ${lrc}` : missing && (missing.reason ?? "the plugin did not find it in this Lightroom");
+    return { feature: f.name, tools: toolsText(f), available: !reason, ...(reason ? { reason } : {}) };
   });
 }

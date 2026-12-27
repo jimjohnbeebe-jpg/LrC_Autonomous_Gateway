@@ -129,7 +129,7 @@ export function getCatalogInfo(ctx: ToolContext, args: Record<string, never>): P
       engine_version: engine,
       develop_history_recording: r.record_history ?? null,
       notices: [...historyNotices(r.record_history), ...lightroomNotices(hello?.lrc_version), ...updateNotices(hello?.plugin_version, engine)],
-      features: featureReport(hello?.lrc_version),
+      features: featureReport(hello?.lrc_version, r.features),
     };
     return { json, log: { catalog: r.path } };
   });

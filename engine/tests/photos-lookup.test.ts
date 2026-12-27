@@ -124,7 +124,7 @@ describe("lr_smart_previews", () => {
 });
 
 describe("lr_get_catalog_info", () => {
-  // Issue #394: `features` is the engine's own list; the plugin's, sent or not (a later plugin), is not used.
+  // Issue #394: `features` is the engine's own list; a call the plugin looked for and did not find is told as missing.
   it.each([[undefined], [[{ feature: "AI Denoise", tools: "lr_apply_denoise", available: false, reason: "the plugin's" }]]])("answers with no photo selected and a newer Lightroom's notice (the plugin's features: %j)", async (features) => {
     lr.selected = "";
     vi.spyOn(client, "hello").mockReturnValue({ ...(client.hello() as NonNullable<ReturnType<typeof client.hello>>), lrc_version: "17.0" });
@@ -137,7 +137,7 @@ describe("lr_get_catalog_info", () => {
       engine_version: "test",
       notices: [expect.stringContaining("17.0 is newer than")],
     });
-    expect(out.json["features"]).toEqual(featureReport("17.0"));
+    expect(out.json["features"]).toEqual(featureReport("17.0").map((f) => (features && f.feature === "AI Denoise" ? { ...f, available: false, reason: "the plugin's" } : f)));
   });
 
   it("asks Needs.lua exactly what the features' own commands ask it", () => {

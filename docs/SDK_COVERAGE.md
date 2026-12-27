@@ -32,7 +32,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | Removing photos from the catalog | 14.3 | lr_remove_photos; lr_compare_edits |
 | AI Denoise | 14.5 | lr_apply_denoise |
 | Color grading in a mask | 16.0 | lr_create_mask grading; lr_edit_mask grading |
-| Glow and Reshape | 16.0 | settings of lr_step, lr_set_develop_settings, looks, checkpoints and lr_sync_series |
+| Glow and Reshape | 16.0 | settings of lr_step, lr_set_develop_settings, lr_compare_edits, looks, checkpoints and lr_sync_series |
 | Copying AI masks to other photos | 16.0 | lr_sync_series masks |
 | The list of AI edits | 16.0 | lr_update_ai_settings ai_edits |
 

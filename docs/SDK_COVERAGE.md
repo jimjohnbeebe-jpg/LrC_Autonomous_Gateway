@@ -198,7 +198,7 @@ Parity means the current Lightroom Classic SDK, 16.1 [stated: Jim, 2026-12-26]. 
 | VIEW-07 | Client favorites (no pick-list matching) | - | `lr_search_photos`, `lr_create_collection`, `lr_add_to_collection` | partial | [#367](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/367) | P3 | 1.1.0 | 2026-10-04 |
 | VIEW-08 | Local visual search and tagging | - | none | not planned | - | - | - | - |
 | DEV-03 | Review before a batch write (text only) | - | `lr_set_develop_settings` | partial | [#365](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/365) | P3 | unreleased | 2026-12-25 |
-| DEV-16 | Match a reference photo (two calls) | - | `lr_get_metadata`, `lr_sync_series` | partial | [#368](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/368) | P3 | 1.1.0 | 2026-10-13 |
+| DEV-16 | Match a reference photo, in two calls (route added to `lr_help` 2026-12-27) | - | `lr_get_metadata`, `lr_sync_series` | have | [#368](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/368) | P3 | unreleased | 2026-12-27 |
 | AI-09 | Dust and horizon suggestions | - | `lr_suggest_corrections` | have | - | - | unreleased | 2026-12-25 |
 | SAFE-02 | Read-only mode (LRC_AVG_READ_ONLY) | - | `lr_help` | have | - | - | unreleased | 2026-12-26 |
 | SAFE-03 | Tool profiles (full, edit only) | - | `lr_help` | partial | [#366](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/366) | P3 | 1.10.0 | 2026-10-28 |

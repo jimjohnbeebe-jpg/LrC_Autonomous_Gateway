@@ -26,6 +26,10 @@ export function changed(before: Json, after: Json): Json {
   return Object.fromEntries(keys.filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k])).map((k) => [k, { before: before[k] ?? null, after: after[k] ?? null }]));
 }
 
+const need = (missing: readonly string[], what: string): void => {
+  if (missing.length > 0) throw new Error(`Lightroom gave no ${what} for ${missing.join(", ")}`);
+};
+
 export async function runDump(d: DumpDeps): Promise<DumpStep[]> {
   const { client } = d;
   const steps: DumpStep[] = [];
@@ -44,27 +48,40 @@ export async function runDump(d: DumpDeps): Promise<DumpStep[]> {
     d.save(state, { meta: { check: "sdk16-dump", filename: p.filename, state, lr_version: client.hello()?.lrc_version, captured_at: new Date().toISOString() }, settings });
     return settings;
   };
-  /** Writes one table and answers which keys moved; a table Lightroom refuses throws and is recorded by the step. */
+  /** Writes one table and answers which keys moved; throws unless every key reads back as written. */
   const write = async (p: DumpPhoto, settings: Json): Promise<Json> => {
     const before = await settingsOf(p);
     const answer = await client.request("set_develop_settings", { photo_uuid: p.uuid, settings, history_name: "AVG sdk16 dump", snapshot_name: `AVG sdk16 dump ${d.stamp}` }, { timeoutMs: 60_000 });
-    return { asked: settings, status: answer, moved: changed(before, await settingsOf(p)) };
+    const after = await settingsOf(p);
+    const lost = Object.keys(settings).filter((k) => after[k] !== settings[k]);
+    if (answer.status !== "set" || lost.length > 0) throw new Error(`not written as asked (${lost.join(", ") || "status"}): ${JSON.stringify(answer)}`);
+    return { asked: settings, status: answer, moved: changed(before, after) };
   };
 
   for (const [p, state] of [[d.raw, "raw-default"], [d.rendered, "jpeg-default"]] as const) {
     await step(`${state}`, async () => {
       await client.request("select_photo", { uuid: p.uuid, in_develop: true }, { timeoutMs: 60_000 });
       const s = await dump(p, state);
+      need([...GLOW, RESHAPE, HDR].filter((k) => typeof s[k] !== "number"), "keys");
       return { keys: Object.keys(s).length, named: Object.fromEntries([...GLOW, RESHAPE, HDR].map((k) => [k, s[k] ?? null])) };
     });
-    await step(`${state}: ranges`, () => client.request("get_develop_range", { photo_uuid: p.uuid, params: [...GLOW, RESHAPE, HDR].map((name) => ({ name, candidates: [name] })) }, { timeoutMs: 60_000 }));
+    await step(`${state}: ranges`, async () => {
+      const names = [...GLOW, RESHAPE, HDR];
+      const answer = await client.request("get_develop_range", { photo_uuid: p.uuid, params: names.map((name) => ({ name, candidates: [name] })) }, { timeoutMs: 60_000 });
+      need(names.filter((n) => typeof answer.ranges.find((r) => r.name === n)?.max !== "number"), "ranges");
+      return answer;
+    });
   }
   for (const p of [d.raw, d.rendered]) {
     const kind = p === d.raw ? "raw" : "jpeg";
     await step(`${kind}: Glow 40 alone`, async () => ({ ...(await write(p, { Glow: 40 })), dump: Object.keys(await dump(p, `${kind}-glow`)).length }));
   }
-  for (const [key, value] of [["GlowRange", 30], ["GlowSpread", 35], ["GlowWarmth", 20], ["GlowDirection", 45], ["GlowDirectionalSoftness", 25]] as const) await step(`${key} ${value}`, () => write(d.raw, { [key]: value }));
-  for (const style of [0, 1, 2, 3, 4]) await step(`GlowStyle ${style}`, () => write(d.raw, { GlowStyle: style }));
+  for (const p of [d.raw, d.rendered]) {
+    const kind = p === d.raw ? "raw" : "jpeg";
+    for (const [key, value] of [["GlowRange", 30], ["GlowSpread", 35], ["GlowWarmth", 20], ["GlowDirection", 45], ["GlowDirectionalSoftness", 25]] as const) await step(`${kind}: ${key} ${value}`, () => write(p, { [key]: value }));
+    for (const style of [0, 1, 2, 3, 4]) await step(`${kind}: GlowStyle ${style}`, () => write(p, { GlowStyle: style }));
+  }
+  await step("jpeg: ReshapeAmount 30", () => write(d.rendered, { [RESHAPE]: 30 }));
   await step("raw-glow-all", async () => Object.keys(await dump(d.raw, "raw-glow-all")).length);
   await step("raw: ReshapeAmount 30", async () => ({ ...(await write(d.raw, { [RESHAPE]: 30 })), dump: Object.keys(await dump(d.raw, "raw-reshape")).length }));
   await step("raw: HDR on", async () => ({ ...(await write(d.raw, { [HDR]: 1 })), dump: Object.keys(await dump(d.raw, "raw-hdr-on")).length }));
@@ -78,6 +95,7 @@ export async function runDump(d: DumpDeps): Promise<DumpStep[]> {
     const id = table?.[0]?.["CorrectionID"];
     if (typeof id !== "string") throw new Error(`no mask was made: ${JSON.stringify(made)}`);
     const read = await client.request("mask_controller", { target_uuid: d.raw.uuid, mask_id: id, read: MASK_GRADE }, { timeoutMs: 40_000 });
+    need(MASK_GRADE.filter((k) => typeof read.after[k] !== "number"), "mask values");
     return { made, fields: Object.keys(table?.[0] ?? {}).sort(), read };
   });
   return steps;

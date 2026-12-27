@@ -1,6 +1,8 @@
 # LrC-AVG compared with the original Lightroom MCP
 
-*Release-note style comparison for users. Written 2026-10-09 against LrC-AVG engine 0.23.0 / plugin 0.19.0 and the original project as vendored in this repository (commit `a160e7a`). Stale rows corrected 2026-10-27 for LrC-AVG 1.5.0 (61 tools) against the original's live repository at commit `1040453` (68 tools); the sections that describe LrC-AVG's own features are otherwise as written on 2026-10-09. The counts and the rows about what each side has were corrected again 2026-12-23 against commit `c1cda03` (v0.32.0, 110 tools), and LrC-AVG 1.10.0 (67 tools). Updated 2026-12-25 for the next release (89 tools): what is new since 1.10.0, and which tools were checked in Lightroom. Tool by tool: [`PARITY.md`](PARITY.md). Analysis behind the update: [`reports/phase10/AUTOMAAT_COMPARE_2026-10-26.md`](reports/phase10/AUTOMAAT_COMPARE_2026-10-26.md).*
+> Frozen 2026-12-26: history of the comparison with Automaat/lightroom-mcp, no longer kept current. Parity now means the Lightroom Classic SDK: [SDK_COVERAGE.md](../SDK_COVERAGE.md).
+
+*Release-note style comparison for users. Written 2026-10-09 against LrC-AVG engine 0.23.0 / plugin 0.19.0 and the original project as vendored in this repository (commit `a160e7a`). Stale rows corrected 2026-10-27 for LrC-AVG 1.5.0 (61 tools) against the original's live repository at commit `1040453` (68 tools); the sections that describe LrC-AVG's own features are otherwise as written on 2026-10-09. The counts and the rows about what each side has were corrected again 2026-12-23 against commit `c1cda03` (v0.32.0, 110 tools), and LrC-AVG 1.10.0 (67 tools). Updated 2026-12-25 for the next release (89 tools): what is new since 1.10.0, and which tools were checked in Lightroom. Tool by tool: [`PARITY.md`](PARITY.md). Analysis behind the update: [`reports/phase10/AUTOMAAT_COMPARE_2026-10-26.md`](../reports/phase10/AUTOMAAT_COMPARE_2026-10-26.md).*
 
 ## New since 1.10.0
 
@@ -155,12 +157,12 @@ Paths are in this repository. "Original" means the copy under `vendor/automaat/`
 | Original (at `a160e7a`) has 18 tools; none returns images; no snapshots or virtual copies; apply/copy/set develop writes have no History name | `docs/AUTOMAAT_SURVEY.md` sections 4.5–4.6, 5, 7 |
 | Original runs on Mac and Windows with several AI apps, `.mcpb` bundle and binaries | `vendor/automaat/README.md` (top and "Install (other AI tools)"), `vendor/automaat/mcpb/manifest.json` |
 | Original copies its plugin into Lightroom's Modules folder on start | `docs/AUTOMAAT_SURVEY.md` section 5 "Auto-install side effect" |
-| Original at `c1cda03` has 110 tools, 39 listed by default; 105 have an LrC-AVG equivalent; the gaps | `docs/parity/upstream-tools-c1cda03.txt`; `docs/PARITY.md` (94 have, 11 ours+, 5 not planned), kept by `engine/tests/parity-map.test.ts`; upstream `server/src/toolsets.ts` [upstream claim] |
-| LrC-AVG exposes 89 tools (issues #309, #330) | `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/parity-map.test.ts` checks that `docs/PARITY.md` names each |
+| Original at `c1cda03` has 110 tools, 39 listed by default; 105 have an LrC-AVG equivalent; the gaps | `docs/history/parity/upstream-tools-c1cda03.txt`; `docs/history/PARITY.md` (94 have, 11 ours+, 5 not planned), kept by `engine/tests/parity-map.test.ts`; upstream `server/src/toolsets.ts` [upstream claim] |
+| LrC-AVG exposes 89 tools (issues #309, #330) | `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/parity-map.test.ts` checks that `docs/history/PARITY.md` names each |
 | Tone curves since Phase 10 | `engine/src/params/canonical.ts:21` (`CurveParam`); `docs/reports/phase10/S14.md` "Verdict" |
 | Releases | `gh release list`, 2026-12-24: "LrC-AVG v1.10.0, Latest, 2026-10-31T14:31:12Z", "LrC-AVG v1.1.0, 2026-10-24T23:09:47Z" |
 | Claude Code tested with LrC-AVG | `docs/CLIENTS.md:30`, `docs/reports/phase8.5/clients.md` |
-| Original at `c1cda03`: previews, stats, snapshot tools, undo last step | upstream `server/src/tool-contracts.ts:1019` (`get_photo_preview`), `:1845` (`undo_last_step`); the snapshot tools in `docs/parity/upstream-tools-c1cda03.txt` |
+| Original at `c1cda03`: previews, stats, snapshot tools, undo last step | upstream `server/src/tool-contracts.ts:1019` (`get_photo_preview`), `:1845` (`undo_last_step`); the snapshot tools in `docs/history/parity/upstream-tools-c1cda03.txt` |
 | HDR photos edit with exposure ±5 | `README.md` "Known limitations" |
 | The 1.5.0 tools worked in Lightroom 15.6 | `docs/reports/phase11/CATALOG-PARITY.md`, `DEVELOP-PARITY.md`, `PRESET-PARITY.md`, `METRICS-PARITY.md`, "Verdict" of each |
 | Rounds, guardrails, defaults, snapshot and History names | `README.md` "Your first session", "Settings"; `engine/src/mcp/defs-session.ts` |

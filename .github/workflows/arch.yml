@@ -1,4 +1,5 @@
-# Architecture boundary gate (issue #148): the CLAUDE.md "Module Map" rules for engine\src.
+# Architecture boundary gate (issue #148): the CLAUDE.md "Module Map" rules for engine\src. And the SDK
+# coverage page (issue #384), in the same job because main requires this one: a separate job would not block a merge.
 name: arch
 
 on:
@@ -20,3 +21,5 @@ jobs:
       # No install scripts: the gate needs no native build (swc loads its prebuilt platform package).
       - run: npm ci --ignore-scripts
       - run: npm run arch:check
+      - name: SDK coverage page (docs/SDK_COVERAGE.md)
+        run: npm test -w engine -- tests/sdk-coverage.test.ts

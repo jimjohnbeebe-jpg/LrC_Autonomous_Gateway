@@ -1,7 +1,7 @@
 ---
 report: BATCH-347
 phase: "11"
-status: run twice; questions 1, 2 and 5 measured; 3 waits for Jim, 4 not run
+status: run twice; questions 1, 2 and 5 measured; 3 answered by Jim, 4 not run
 authored_by: "Claude Code (Sonnet 5.6): purpose, harness, pre-run findings, decision rule, 2026-12-26. Claude Code (Opus 5.6): runs, Observed, Numbers, 2026-12-27."
 date: 2026-12-26
 ---
@@ -112,10 +112,10 @@ A caller moves to the catalog call (**go**) only when all that apply to it hold;
 
 | Caller | Go / no-go | Why |
 |---|---|---|
-| `lr_sync_series` | go, if History shows the names | Question 2 meets the rule: the slower catalog run took 5 % of the faster one-by-one run |
+| `lr_sync_series` | go (History shows the names, question 3) | Question 2 meets the rule: the slower catalog run took 5 % of the faster one-by-one run |
 | Preset apply | the same | the same |
 | Approved batches | the same | the same |
 
-Proposed by Claude Code from the rule; the verdict is Jim's. Still open: question 3 (Jim's look) and question 4. A caller must ask `isAvailableForEditing` of every photo first and leave the locked ones out, since one refuses all.
+Proposed by Claude Code from the rule; the verdict is Jim's. Question 3: the History step carries the given name, eight steps on the first photo and four on the copy `AVG batch probe 45` [stated: Jim, 2026-12-27, "All passed"]. Still open: question 4. A caller must ask `isAvailableForEditing` of every photo first and leave the locked ones out, since one refuses all.
 
 **Issue #274 (masks):** the rule is **not met to the letter**, because the Subject part on C's copy has an `ErrorReason`. The Sky mask met it on both targets. Recommended [inference]: build #274 on `catalog:applyDevelopSettings` with AI updates on, never off, and report each photo whose mask came back with an `ErrorReason`. `paste` is not worth it: a minute for two photos.

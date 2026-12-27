@@ -18,8 +18,12 @@ export type ExportPresetArgs = {
   width?: number;
   height?: number;
   on_existing?: OnExisting;
+  remove_location?: true;
 };
-export type Usable = { usable: true; export_args: ExportPresetArgs; folder_needed?: string; not_carried: string[] };
+/** `important_losses`: what changes the picture (watermark, size, colour space); `privacy_losses`: what the preset keeps out of the file and this export would leave in; each only when there are any. */
+export type Usable = { usable: true; export_args: ExportPresetArgs; folder_needed?: string; important_losses?: string[]; privacy_losses?: string[]; not_carried: string[] };
+/** The settings with no argument, by what losing them means (issue #327). */
+type Losses = { important: string[]; privacy: string[]; other: string[] };
 export type Verdict = Usable | { usable: false; reason: string };
 
 const HARD_DRIVE = "com.adobe.ag.export.file";
@@ -98,37 +102,33 @@ function destination(s: LuaTable): { folder: string } | { folder_needed: string 
 }
 
 /** The settings of an image file (not "original") that lr_export_photos has no argument for. */
-function imageExtras(s: LuaTable, format: string, resized: Partial<ExportPresetArgs> | string | null): string[] {
-  const out: string[] = [];
+function imageExtras(s: LuaTable, format: string, resized: Partial<ExportPresetArgs> | string | null, { important, other: out }: Losses): void {
   const text = (key: string): string => clip(String(s.get(key) ?? "unset"));
-  if (typeof resized === "string") out.push(`resize to ${resized} (without long_edge or width and height the export is full size)`);
+  if (typeof resized === "string") important.push(`resize to ${resized} (without long_edge or width and height the export is full size)`);
   if (resized !== null && s.get("size_doNotEnlarge") === true) out.push("do not enlarge smaller photos");
   if (s.get("size_resolution") !== undefined) out.push(`resolution ${text("size_resolution")} per ${s.get("size_resolutionUnits") === "cm" ? "cm" : "inch"}`);
-  if (s.get("export_colorSpace") !== undefined && s.get("export_colorSpace") !== "sRGB") out.push(`colour space ${text("export_colorSpace")} (lr_export_photos writes sRGB)`);
+  if (s.get("export_colorSpace") !== undefined && s.get("export_colorSpace") !== "sRGB") important.push(`colour space ${text("export_colorSpace")} (lr_export_photos writes sRGB)`);
   if (s.get("outputSharpeningOn") === true) out.push(`output sharpening (${text("outputSharpeningMedia")}, level ${text("outputSharpeningLevel")})`);
-  if (s.get("useWatermark") === true) out.push("watermark");
+  if (s.get("useWatermark") === true) important.push("watermark");
   if (format === "JPEG" && s.get("jpeg_useLimitSize") === true) out.push(`file size limit of ${text("jpeg_limitSize")} KB`);
   const depth = s.get("export_bitDepth");
   if ((format === "PNG" || format === "TIFF") && depth !== undefined && depth !== 8 && depth !== 16) out.push(`${text("export_bitDepth")} bits per channel (8 without bit_depth)`);
   const compression = s.get("tiff_compressionMethod");
   if (format === "TIFF" && typeof compression === "string" && !/none$/i.test(compression)) out.push(`TIFF compression ${clip(compression)}`);
-  return out;
 }
 
 /** The settings of any file that lr_export_photos has no argument for. */
-function fileExtras(s: LuaTable, format: string): string[] {
-  const out: string[] = [];
+function fileExtras(s: LuaTable, format: string, { privacy, other: out }: Losses): void {
   const text = (key: string): string => clip(String(s.get(key) ?? "unset"));
   if (s.get("renamingTokensOn") === true) out.push(`file naming template "${text("tokens")}"`);
   if (s.get("extensionCase") === "uppercase") out.push("uppercase file extension");
-  const metadata = [
-    ...(s.get("embeddedMetadataOption") !== undefined && s.get("embeddedMetadataOption") !== "all" ? [`include ${text("embeddedMetadataOption")}`] : []),
-    ...(s.get("minimizeEmbeddedMetadata") === true ? ["minimize"] : []),
-    ...(s.get("removeLocationMetadata") === true ? ["remove the location"] : []),
-    ...(s.get("removeFaceMetadata") === true ? ["remove person info"] : []),
-    ...(s.get("metadata_keywordOptions") === "lightroomHierarchical" ? ["write keywords as a hierarchy"] : []),
-  ];
-  if (metadata.length > 0) out.push(`metadata: ${metadata.join(", ")}`);
+  const all = s.get("embeddedMetadataOption");
+  if (all !== undefined && all !== "all") privacy.push(`metadata limited to ${text("embeddedMetadataOption")} (lr_export_photos writes all of it)`);
+  else if (all === undefined && s.get("minimizeEmbeddedMetadata") === true) privacy.push("minimal metadata (lr_export_photos writes all of it)");
+  // The SDK Guide's metadata properties name no key for person info, so it cannot be carried; the original file is copied as it is.
+  if (s.get("removeFaceMetadata") === true) privacy.push("remove person info");
+  if (format === "ORIGINAL" && s.get("removeLocationMetadata") === true) privacy.push("remove the location (the original file keeps it)");
+  if (s.get("metadata_keywordOptions") === "lightroomHierarchical") out.push("keywords written as a hierarchy");
   const credentials = s.get("contentCredentials_include_status");
   if (credentials !== undefined && credentials !== "exclude") out.push("content credentials");
   if (s.get("includeVideoFiles") === true || s.get("export_videoFileHandling") === "include") out.push("include video files");
@@ -141,7 +141,6 @@ function fileExtras(s: LuaTable, format: string): string[] {
   const ofAnother = (key: string): boolean => (/^(jpeg|png|tiff|dng|psd|jxl|avif)_/i.exec(key)?.[1]?.toUpperCase() ?? format) !== format;
   const others = [...s].filter(([, v]) => v !== false && v !== undefined).map(([k]) => String(k)).filter((k) => !QUIET.has(k) && !ofAnother(k));
   if (others.length > 0) out.push(`other settings: ${others.slice(0, 10).map((k) => clip(k, 60)).join(", ")}${others.length > 10 ? ` and ${others.length - 10} more` : ""}`);
-  return out;
 }
 
 const isOnExisting = (v: LuaValue): v is OnExisting => v === "rename" || v === "overwrite" || v === "skip";
@@ -172,7 +171,18 @@ export function exportPresetArgs(preset: LuaTable): Verdict {
     ...((format === "png" || format === "tiff") && (depth === 8 || depth === 16) ? { bit_depth: depth } : {}),
     ...(resized !== null && typeof resized !== "string" ? resized : {}),
     ...(isOnExisting(collision) ? { on_existing: collision } : {}),
+    ...(format !== "original" && s.get("removeLocationMetadata") === true ? { remove_location: true as const } : {}),
   };
-  const not_carried = [...(format === "original" ? [] : imageExtras(s, name, resized)), ...fileExtras(s, name)];
-  return { usable: true, export_args, ...("folder_needed" in dest ? dest : {}), not_carried };
+  const losses: Losses = { important: [], privacy: [], other: [] };
+  if (format !== "original") imageExtras(s, name, resized, losses);
+  fileExtras(s, name, losses);
+  const { important, privacy, other } = losses;
+  return {
+    usable: true,
+    export_args,
+    ...("folder_needed" in dest ? dest : {}),
+    ...(important.length > 0 ? { important_losses: important } : {}),
+    ...(privacy.length > 0 ? { privacy_losses: privacy } : {}),
+    not_carried: other,
+  };
 }

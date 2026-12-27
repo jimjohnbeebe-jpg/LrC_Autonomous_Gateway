@@ -118,6 +118,18 @@ describe("lr_export_photos", () => {
     expect(readdirSync(exportDir)).toEqual([]);
   });
 
+  it("leaves the position out when asked, and puts no file there when the plugin cannot (issue #327)", async () => {
+    const folder = path.join(tmp, "out-place");
+    const args = { uuids: ["SIM-LIB-2"], folder, format: "jpeg" as const, remove_location: true };
+    expect((await tools.exportPhotos(args)).json).toMatchObject({ location_removed: true, failed: [] });
+    expect(sent("export_photo")[0]).toMatchObject({ remove_location: true });
+    lr.files.oldPlugin = true;
+    expect((await tools.exportPhotos(args)).json).toMatchObject({ exported: [], failed: [{ uuid: "SIM-LIB-2", code: "PLUGIN_TOO_OLD" }] });
+    expect(readdirSync(folder)).toHaveLength(1);
+    expect(schema("lr_export_photos").safeParse({ ...args, format: "original" }).success).toBe(false);
+    expect(schema("lr_export_photos").safeParse({ ...args, format: "original", remove_location: false }).success).toBe(true);
+  });
+
   it("stops starting photos when the time is up and lists the rest, and lists a missing photo as failed", async () => {
     const folder = path.join(tmp, "out2");
     const out = await tools.exportPhotos({ uuids: ["NOPE", "SIM-LIB-2", "SIM-LIB-3"], folder, format: "jpeg", quality: 80 }, ticking(10, 15));

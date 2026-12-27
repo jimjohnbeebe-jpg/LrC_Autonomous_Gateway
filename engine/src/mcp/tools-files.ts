@@ -48,6 +48,7 @@ export type ExportPhotosArgs = {
   width?: number | undefined;
   height?: number | undefined;
   on_existing?: OnExisting | undefined;
+  remove_location?: boolean | undefined;
 };
 export type ImportPhotosArgs = {
   source: string;
@@ -111,6 +112,7 @@ export function exportPayload(a: ExportPhotosArgs): Omit<CommandPayloads["export
     ...(a.format === "jpeg" && a.quality !== undefined ? { quality: a.quality } : {}),
     ...((a.format === "png" || a.format === "tiff") && a.bit_depth !== undefined ? { bit_depth: a.bit_depth } : {}),
     ...(a.format === "original" ? {} : resize),
+    ...(a.remove_location === true ? { remove_location: true as const } : {}),
   };
 }
 
@@ -127,6 +129,9 @@ export async function exportPhotos(ctx: ToolContext, args: ExportPhotosArgs, bud
       const exported: Array<{ uuid: string; filename: string | null; files: Placed[] }> = [];
       const { failed, left } = await eachInBudget(args.uuids, budget, () => exported, async (uuid) => {
         const r = await ctx.deps.client.request("export_photo", { photo_uuid: uuid, ...payload }, { timeoutMs: EXPORT_PHOTO_TIMEOUT_MS });
+        if (payload.remove_location && r.remove_location !== true) {
+          throw new ToolError("PLUGIN_TOO_OLD", "Lightroom runs an LrC-AVG plugin that does not know remove_location, so the file would keep the photo's position: it was not put in the folder. Restart Lightroom so it loads the current plugin.", false);
+        }
         try {
           exported.push({ uuid, filename: r.filename ?? null, files: await placeExport(exportDir, r.dir, r.files, folder, onExisting) });
         } catch (err) {
@@ -136,6 +141,7 @@ export async function exportPhotos(ctx: ToolContext, args: ExportPhotosArgs, bud
       });
       const json = {
         folder,
+        ...(payload.remove_location ? { location_removed: true } : {}),
         exported,
         failed: failed.map((f) => ({ uuid: f.item, code: f.code, message: f.message })),
         ...(left.length > 0 ? { not_yet: left, next: `Time is up for this call: call again with uuids = not_yet (${left.length} photos) and the same other arguments.` } : {}),

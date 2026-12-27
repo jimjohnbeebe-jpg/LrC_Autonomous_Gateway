@@ -219,6 +219,7 @@ export const COMMAND_RESULTS = {
     filename: z.string().optional(),
     dir: z.string().min(1),
     files: z.array(z.string().min(1)).min(1),
+    remove_location: z.literal(true).optional(),
     export_ms: z.number(),
   }),
   // import_photo: the photo at that path, added now or already in the catalog. capture_time (plugin

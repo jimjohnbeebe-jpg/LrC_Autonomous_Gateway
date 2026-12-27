@@ -10,6 +10,8 @@ const sdkSettingsSchema = z.record(z.string(), z.unknown());
 const values = z.preprocess((v) => (Array.isArray(v) && v.length === 0 ? {} : v), z.record(z.string(), z.unknown()));
 const snapshot = z.object({ id: z.string(), name: z.string() });
 /** One photo through DevelopTools.lua: its outcome, the snapshot taken before a change, and the settings after. */
+/** Written without opening the photo in Develop (issue #394); an older plugin does not say. */
+const direct = z.boolean().optional();
 const developAnswer = {
   uuid: z.string(),
   reason: z.string().optional(),
@@ -48,9 +50,9 @@ export const DEVELOP_RESULTS = {
   }),
   delete_snapshot: z.object({ uuid: z.string(), snapshot_id: z.string() }),
   // Decisions D1-D3 of epic #207 (DevelopTools.lua setSettings, undoLastStep; Remove.lua).
-  set_develop_settings: z.object({ ...developAnswer, status: z.enum(["set", "skipped", "failed"]) }),
+  set_develop_settings: z.object({ ...developAnswer, status: z.enum(["set", "skipped", "failed"]), direct }),
   /** changed_since: the SDK keys no longer as expected; nothing was written then. */
-  set_approved_settings: z.object({ ...developAnswer, status: z.enum(["set", "changed_since", "skipped", "failed"]), changed_since: z.array(z.string()).optional() }),
+  set_approved_settings: z.object({ ...developAnswer, status: z.enum(["set", "changed_since", "skipped", "failed"]), changed_since: z.array(z.string()).optional(), direct }),
   // Issue #309 (LensBlur.lua, PointColors.lua, Spots.lua): "applied" says the stored settings changed; mcp\tools-develop-panels.ts judges them.
   set_lens_blur: z.object({ ...developAnswer, status: panelStatus, bokeh_before: z.string().optional(), bokeh: z.string().optional() }),
   edit_point_colors: z.object({ ...developAnswer, status: panelStatus }),

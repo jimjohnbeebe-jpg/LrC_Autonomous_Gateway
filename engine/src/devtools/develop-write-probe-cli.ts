@@ -1,7 +1,7 @@
-// `npm run develop-write:probe -- --fixtures <folder>` (GitHub issue #394): can lr_set_develop_settings write by
-// photo_uuid, without opening the photo in Develop, with the same result (develop-write-probe.ts)? Run from the repo
-// root with Lightroom open on the checks catalog, its plugin loaded and Claude Desktop quit. It asks nothing. It imports
-// two copies each of a raw and a JPEG, writes the same settings to both copies, one by each route, compares the
+// `npm run develop-write:probe -- --fixtures <folder>` (GitHub issue #394): does lr_set_develop_settings, writing a photo
+// without opening it in Develop, leave it as a write through Develop does (develop-write-probe.ts)? Run from the repo
+// root with Lightroom open on the checks catalog, this branch's plugin loaded and Claude Desktop quit. It asks nothing.
+// It imports two copies of a photo for each case, writes the same settings to both, one by each route, compares the
 // pictures and the stored values, and removes its photos, those an earlier run left included. The renders are kept
 // beside the results. Report: docs\reports\phase11\DEVELOP-WRITE-394.md.
 
@@ -14,7 +14,7 @@ import { acquireInstanceLock, BridgeGate, devOverrides, ENGINE_VERSION, Tools } 
 import { SESSION_SILENCE_MS } from "../mcp/bridge-gate.js";
 import { loadDefaultParamMap } from "../params/index.js";
 import { PreviewService } from "../preview/index.js";
-import { answerOf, catalogRefusal, JPEG_SETTINGS, lines, measure, RAW_SETTINGS, type Measured, type Pair, type Rig } from "./develop-write-probe.js";
+import { answerOf, CASES, catalogRefusal, lines, measure, type Measured, type Pair, type Rig } from "./develop-write-probe.js";
 import { call, type Json } from "./library-check.js";
 import { describeError } from "./phase1-check.js";
 import { redactHome } from "./phase2-check.js";
@@ -24,26 +24,22 @@ const PREFIX = `AVGwrite${stamp.slice(5, 19)}`;
 const ROOT = path.join(os.tmpdir(), "LrC-AVG", "develop-write-probe");
 const [OUT, PHOTOS_DIR] = [path.join(ROOT, `run-${stamp}`), path.join(ROOT, `photos-${stamp}`)];
 /** The names every run gives its photos. */
-const OURS = /^AVGwrite\d\d-\d\dT\d\d-\d\d-\d\d-(raw|jpeg)-[ab]\.(NEF|jpg)$/;
+const OURS = /^AVGwrite\d\d-\d\dT\d\d-\d\d-\d\d-[a-z]+-[ab]\.(NEF|jpg)$/;
 const at = process.argv.indexOf("--fixtures");
 const FIXTURES = at > 0 ? path.resolve(process.argv[at + 1] ?? "") : path.join(process.cwd(), "fixtures");
-const PHOTOS = [
-  { label: "raw", file: "20260906-_OZ80005.NEF", settings: RAW_SETTINGS },
-  { label: "jpeg", file: "20260907-_OZ80093.jpg", settings: JPEG_SETTINGS },
-];
 const rows = (j: Json, key: string): Json[] => (Array.isArray(j[key]) ? (j[key] as Json[]) : []);
 
 async function importPairs(rig: Rig): Promise<Pair[]> {
   mkdirSync(PHOTOS_DIR, { recursive: true });
-  const name = (p: (typeof PHOTOS)[number], letter: string): string => `${PREFIX}-${p.label}-${letter}${path.extname(p.file)}`;
-  for (const p of PHOTOS) for (const letter of ["a", "b"]) copyFileSync(path.join(FIXTURES, p.file), path.join(PHOTOS_DIR, name(p, letter)));
+  const name = (p: (typeof CASES)[number], letter: string): string => `${PREFIX}-${p.label}-${letter}${path.extname(p.file)}`;
+  for (const p of CASES) for (const letter of ["a", "b"]) copyFileSync(path.join(FIXTURES, p.file), path.join(PHOTOS_DIR, name(p, letter)));
   const answer = await call(rig.tools, "lr_import_photos", { source: PHOTOS_DIR });
   const uuid = (file: string): string => {
     const found = rows(answer, "imported").find((i) => path.basename(String(i["path"])) === file)?.["uuid"];
     if (typeof found !== "string") throw new Error(`the import did not bring every photo in: ${JSON.stringify(answer).slice(0, 600)}`);
     return found;
   };
-  return PHOTOS.map((p) => ({ label: p.label, develop: uuid(name(p, "a")), byUuid: uuid(name(p, "b")), settings: p.settings }));
+  return CASES.map(({ file, ...p }) => ({ ...p, develop: uuid(name({ file, ...p }, "a")), direct: uuid(name({ file, ...p }, "b")) }));
 }
 
 /** Whether this probe's photos and their files are gone, those an earlier run left included (as mask-copy-probe-cli.ts). */
@@ -61,22 +57,19 @@ async function putBack(client: BridgeClient, tools: Tools): Promise<{ ok: boolea
 }
 
 const MEANING = {
-  SAME: "written by uuid, the photos have the same values and look the same, also after they are opened in Develop",
-  DIFFERENT: "written by uuid, a photo does not end up as today's route leaves it (the lines marked DIFFERENT)",
+  SAME: "written directly, the photos have the same values and look the same, also after they are opened in Develop",
+  DIFFERENT: "written directly, a photo does not end up as the write through Develop leaves it (the lines marked DIFFERENT)",
   FAILED: "the probe did not get far enough to say",
 } as const;
 
 function expected(say: (l: string) => void): void {
-  say("Develop write probe: about five minutes, no questions. Do not click in Lightroom until it is done.");
-  say("Expected, for a raw and a JPEG:");
-  say("  1. Written by uuid, the values are stored and the crop stays.");
-  say("  2. The picture is the same as after today's route, before that photo was ever opened in Develop.");
-  say("  3. Opened in Develop, the values and the picture stay the same.");
-  say("  4. Today's route takes 20 to 54 s a photo; by uuid under 2 s.");
+  say("Develop write probe: about six minutes, no questions. Do not click in Lightroom until it is done.");
+  say("Six cases: a new raw, HDR edit mode, a Sky mask, black and white, a raw opened in Develop before (written after a dry run), and a JPEG open in Develop now.");
+  say("Expected in each: written directly in about a second, the same values and the same picture as the write through Develop, and both still so once the photo is opened in Develop.");
 }
 
 async function main(say: (l: string) => void): Promise<number> {
-  const lost = PHOTOS.filter((p) => !existsSync(path.join(FIXTURES, p.file))).map((p) => p.file);
+  const lost = CASES.filter((p) => !existsSync(path.join(FIXTURES, p.file))).map((p) => p.file);
   if (lost.length > 0) throw new Error(`not in ${FIXTURES}: ${lost.join(", ")}. Give the folder with --fixtures <folder>. Nothing was written.`);
   expected(say);
   const dev = devOverrides();
@@ -108,7 +101,7 @@ async function main(say: (l: string) => void): Promise<number> {
     }
     await gate.release();
   }
-  const answer = answerOf(measured, PHOTOS.length);
+  const answer = answerOf(measured, CASES.length);
   Object.assign(r, { measured, put_back: back, headline: answer });
   const file = path.join(OUT, "develop_write_probe.json");
   writeFileSync(file, `${redactHome(JSON.stringify(r, null, 2), os.homedir())}\n`);

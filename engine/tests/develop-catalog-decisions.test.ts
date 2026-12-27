@@ -43,7 +43,7 @@ beforeEach(() => {
     const snap = (await create({ photo_uuid: u, name: p["snapshot_name"] }, id)) as { ok: true; payload: { snapshot_id: string } };
     const s = lr.settingsOf(u);
     for (const [k, v] of Object.entries(p["settings"] as Record<string, unknown>)) if (v !== REFUSED) s[k] = v;
-    return { ok: true, payload: { uuid: u, status: "set", snapshot: { id: snap.payload.snapshot_id, name: p["snapshot_name"] }, read_back: luaize(s), ms: 5 } };
+    return { ok: true, payload: { uuid: u, status: "set", snapshot: { id: snap.payload.snapshot_id, name: p["snapshot_name"] }, read_back: luaize(s), ms: 5, ...(p["direct"] === true ? { direct: true } : {}) } };
   });
   plugin.handlers.set("undo_last_step", () => ({ ok: true, payload: { undone: true, can_undo: false } }));
   removeReply = { ok: true, payload: { status: "removed", removed: ["COPY-A", "COPY-B"], not_removed: [], missing: ["NOPE"] } };
@@ -104,6 +104,13 @@ describe("params: sdkPassthrough (D1)", () => {
 });
 
 describe("lr_set_develop_settings (D1)", () => {
+  it("writes directly only when every number has a known range (issue #394)", async () => {
+    const out = [];
+    for (const settings of [{ Exposure2012: 0.5 }, { Exposure2012: 0.5, PerspectiveVertical: -10 }]) out.push(photo0(await tools.call(setDevelopSettings, { uuids: [lr.uuid], settings }))?.["direct"]);
+    expect(sent("set_develop_settings").map((p) => p["direct"])).toEqual([true, false]);
+    expect(out).toEqual([true, undefined]);
+  });
+
   it("sends the validated table with an AVG History name and snapshot, and names what changed", async () => {
     Object.assign(lr.settingsOf(lr.uuid), { Exposure2012: 0, LensManualDistortionAmount: 0 });
     const out = await tools.call(setDevelopSettings, { uuids: [lr.uuid], settings: { Exposure2012: 0.5, LensManualDistortionAmount: 10 } });

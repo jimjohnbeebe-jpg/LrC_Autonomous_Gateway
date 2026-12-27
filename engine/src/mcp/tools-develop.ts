@@ -174,8 +174,8 @@ export function passthrough(map: ParamMap, settings: Readonly<Record<string, unk
 
 /**
  * Decision D1 of epic #207 (issue #214): Develop settings by Lightroom's SDK key, validated against the pinned dump
- * (params\sdk-passthrough.ts), written as one named History step on the photo active in Develop (DevelopTools.lua
- * setSettings), snapshot first. A key Lightroom did not take as written puts the photo back from that snapshot
+ * (params\sdk-passthrough.ts), written as one named History step (DevelopTools.lua setSettings), on the photo
+ * active in Develop when a value's range is not known, snapshot first. A key Lightroom did not take as written puts the photo back from that snapshot
  * (`status` not_taken), as a session undoes a pass Lightroom took only in part (session\guardrail.ts undoRefused).
  */
 export function setDevelopSettings(ctx: ToolContext, args: SetDevelopSettingsArgs, budget: Budget = realBudget()): Promise<ToolOutput> {
@@ -210,7 +210,9 @@ export function writeDevelop(
     const changed = approval?.since(uuid, before, sdk) ?? [];
     if (changed.length > 0) return { uuid, ...changedSince(changed), read_back: before, ms: 0 };
     const history_name = `AVG set develop settings ${name.slice(-6)}`;
-    const write = { photo_uuid: uuid, settings: sdk, history_name, snapshot_name: name };
+    // Lightroom checks a value only on the photo open in Develop, so one whose range is not known still goes there (issue #394).
+    const direct = unranged.length === 0;
+    const write = { photo_uuid: uuid, settings: sdk, history_name, snapshot_name: name, direct };
     const r = approval
       ? await client.request("set_approved_settings", { ...write, expect: approval.before(uuid), expect_catalog: approval.catalog }, timeout)
       : await client.request("set_develop_settings", write, timeout);

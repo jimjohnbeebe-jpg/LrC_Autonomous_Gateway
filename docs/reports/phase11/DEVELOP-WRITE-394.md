@@ -1,7 +1,7 @@
 ---
 report: DEVELOP-WRITE-394
 phase: "11"
-status: SAME 2026-12-27 (one run); verdict open
+status: SAME 2026-12-27 (runs 1 and 2); verdict open
 authored_by: "Claude Code (Opus 5.6): purpose, harness, steps, expected, 2026-12-27. Observed: from the file Jim's run saved. The verdict is Jim's."
 date: 2026-12-27
 ---
@@ -106,4 +106,93 @@ Jim's. By the proposed rule: SAME and much faster, so go.
 
 ## Consequences / open questions
 
-- A PR can move `lr_set_develop_settings` to the uuid route for photos that are not open in Develop. The cases under "Not covered" are still open, and one run on two photos is the whole evidence.
+- The tool now writes directly when every value's range is known [stated: Jim, 2026-12-27, "Build it"]. A number key without a known range is still written in Develop, since Lightroom checks a value only there [handle: `docs\reports\phase8\S10.md`, run 1 against run 2].
+- What run 1 did not cover is run 2, below.
+
+# Run 2: the tool itself, on the cases run 1 left open
+
+## Purpose
+
+Does `lr_set_develop_settings`, writing directly, leave a photo as the same write through Develop does, in these cases?
+
+| Case | The photo before the write |
+|---|---|
+| new | a raw just imported, never opened in Develop; no white balance in the settings |
+| hdr | in HDR edit mode; the point curve goes to its HDR key |
+| sky | with a computed Sky mask, darkened by 3 EV |
+| mono | color; the write makes it black and white, with the profile Adobe Monochrome |
+| opened | opened in Develop earlier; written through a dry run and its proposal |
+| open | a JPEG, the photo shown in Develop at the write |
+
+**Go rule** (proposed [inference]): **SAME** in all six: the pull request can merge. **DIFFERENT**: that case goes back through Develop, or Jim decides. **FAILED**: run again.
+
+**Not covered:** Lightroom 15; brushes and one person's masks; a crop or key without a known range (still written in Develop); an edit by hand after the write.
+
+## Harness
+
+`npm run develop-write:probe`, changed: one route is the tool as an AI app calls it, the other the plugin's write through Develop. It stops when the plugin in Lightroom is older than this branch. The rest is as in run 1.
+
+## Steps for Jim
+
+1. Quit Claude Desktop (tray icon > Quit). Open a separate PowerShell 7 window.
+2. Put the new plugin and engine in place:
+   ```powershell
+   Set-Location D:\Developer\LrC_Autonomous_Gateway
+   ```
+   ```powershell
+   git fetch
+   ```
+   ```powershell
+   git switch --detach origin/fix/fast-settings-write
+   ```
+3. In Lightroom: File > Open Catalog, `D:\LrC-AVG-Checks-16\LrC-AVG-Checks-16.lrcat`. Lightroom restarts, which also loads the new plugin. When the Library shows, press G.
+4. Run the check. Do not click in Lightroom until it says SAME, DIFFERENT or FAILED, and "put back: YES". That takes about six minutes [inference].
+   ```powershell
+   npm run develop-write:probe
+   ```
+5. Go back to the normal version:
+   ```powershell
+   git switch main
+   ```
+   ```powershell
+   git pull
+   ```
+   ```powershell
+   npm run build
+   ```
+6. In Lightroom: File > Open Recent, your normal catalog. Start Claude Desktop and say "done".
+
+### If something goes wrong
+
+- If it says the plugin is older: File > Plug-in Manager, LrC-AVG, Reload Plug-in, then step 4 again.
+- If it says "not connected": wait until the Library shows, press G, then step 4 again.
+- If Lightroom asks whether to remove photos: click Remove. They are the check's own copies.
+- If it says "put back: NO" or FAILED: go on with step 5 and say so.
+
+## Expected
+
+SAME in all six cases; directly about 1 s or less a photo, through Develop 13 s or more [inference: from run 1].
+
+## Observed (Jim)
+
+Jim ran it on 2026-12-27, 13:22 to 13:26 local, on LrC 16.1 with the plugin and engine of `754a6fd`. **Headline SAME, put back YES** [handle: `%TEMP%\LrC-AVG\develop-write-probe\run-2026-12-27T21-22-04-405Z\develop_write_probe.json`]. A start 22 s earlier found Lightroom still closed or starting and wrote nothing [handle: `run-2026-12-27T21-21-42-444Z`, the same folder].
+
+- All five comparisons were the same in all six cases. No setting outside the ones written differed between the routes.
+- All twelve photos were removed from the catalog.
+
+## Numbers
+
+| Case | Through Develop | Directly | Result |
+|---|---|---|---|
+| new | 21.3 s | 0.16 s | SAME, picture difference 0 |
+| hdr | 18.4 s | 0.24 s | SAME, picture difference 0 |
+| sky | 17.7 s | 0.26 s | SAME, picture difference 0 |
+| mono | 18.5 s | 0.23 s | SAME, picture difference 0 |
+| opened | 1.8 s | 0.29 s, dry run included | SAME, picture difference 0 |
+| open | 5.2 s | 0.97 s | SAME, picture difference 0 |
+
+Direct is the whole tool call; through Develop is the plugin's command alone. In "opened" the other photo was already the one shown in Develop, so that route had little to open.
+
+## Verdict
+
+Jim's. By the proposed rule: SAME in all six, so the pull request can merge.

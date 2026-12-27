@@ -6,7 +6,7 @@
 //   * a key the canonical map holds goes through the map itself (map.ts toSdk): its type and range, WhiteBalance
 //     "Custom" with Temperature/Tint, a point curve on a photo in HDR edit mode written to its extended key;
 //   * another pinned key takes only a finite number or a boolean of the pinned type. Its range is not pinned, so it
-//     is listed in `unranged` and the read-back decides: the tool writes on the photo active in Develop, where
+//     is listed in `unranged` and the read-back decides: the tool then writes on the photo active in Develop, where
 //     Lightroom checks a write [handle: LR_SDK_NOTES "Recorded in Phase 8 — 2026-10-09", docs\reports\phase8\S10.md
 //     run 1 vs run 2];
 //   * text and table keys (the profile pair, ProcessVersion, the mask table, FilterList, ...) are refused: each has

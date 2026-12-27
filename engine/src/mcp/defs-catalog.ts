@@ -199,6 +199,7 @@ export const CATALOG_DEFS: ToolDef[] = [
       "true and `truncated` says how to get the rest. The plugin keeps the tree it read for 2 minutes, so paging through it is quick, and " +
       "reads it again after every keyword change the tools make (`cached`: whether this answer used the kept copy); keywords changed by hand " +
       "in Lightroom show after at most 2 minutes, or at once with refresh: true: pass it only then. " +
+      // [handle: GitHub issue #325: 24.8 s for a refreshed listing, 10-18 s before, 16-17 thousand keywords]
       "The first call, and one with refresh, can take 10-25 s on a catalog with many thousands of keywords. Changes nothing.",
     schema: keywordListArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },

@@ -19,10 +19,18 @@
 --     `ids` may then be empty. Whether Lightroom still computes such a mask after that is [unverified].
 --   - Pending.clear: an update Lightroom reported failed, or dropped (abandoned), computes nothing.
 --   - Pending.clearPhoto (bridge command clear_pending_ai, plugin 0.20.0): the engine abandoned the session.
+--   - Pending.refusal also asks Lightroom (plugin, issue #350): photo:isAvailableForEditing() "returns false if the image
+--     is locked for a background operation", first in 15.3 [handle: API Reference\modules\LrPhoto.html
+--     isAvailableForEditing, SDK 16.1]. Only an answer of exactly false refuses (photo_locked); a call that is absent,
+--     raises or answers anything else changes nothing. It runs in the command's task, outside any gate. It was
+--     false while a new AI mask computed and during Denoise, and true in the DONE_HOLD_SECONDS above, so the guard above
+--     stays [handle: docs\reports\phase11\AI-STATUS-350.md "Observed"].
 -- The records live on _G (rule 03: they survive a Reload Plug-in running this module again). A Lightroom
 -- restart starts a new Lua state, so they are gone and writes go ahead [inference: _G is per Lua state;
 -- whether disabling and enabling the plugin also starts one is [unverified]]. Bridge.lua's hello carries
 -- that state's start time (process_started_at), by which the engine tells a restart.
+
+local LrTasks = import 'LrTasks'
 
 local Pending = {}
 
@@ -31,6 +39,9 @@ local records = _G.LrCAVG_PendingAi
 
 Pending.REFUSED = { code = "ai_compute_pending", recoverable = false,
     message = "Lightroom is still computing an AI mask on this photo: wait, or restart Lightroom" }
+
+Pending.LOCKED = { code = "photo_locked", recoverable = true,
+    message = "Lightroom is running a background operation on this photo (it is locked for editing), so nothing was written: wait for it to finish, then try again" }
 
 -- The engine's settleMs (session\ai-timings.ts).
 local DONE_HOLD_SECONDS = 2
@@ -147,15 +158,23 @@ local function running(u)
     return u.state == "done" and u.done_at ~= nil and os.time() - u.done_at < DONE_HOLD_SECONDS
 end
 
+-- Whether Lightroom says the photo is locked (issue #350; the header).
+local function locked(photo)
+    local ok, available = LrTasks.pcall(function() return photo:isAvailableForEditing() end)
+    return ok and available == false
+end
+
 -- Runs in the write's task, before its gate. nil when the write may go ahead, else the error table.
 function Pending.refusal(catalog, photo, uuid)
     local rec = records[uuid]
-    if not rec then return nil end
-    if rec.watch.hold and running(rec.update) then return Pending.REFUSED end
-    local settings
-    catalog:withReadAccessDo(function() settings = photo:getDevelopSettings() end)
-    if computing(settings, rec.watch) then return Pending.REFUSED end
-    Pending.clear(uuid, rec)
+    if rec then
+        if rec.watch.hold and running(rec.update) then return Pending.REFUSED end
+        local settings
+        catalog:withReadAccessDo(function() settings = photo:getDevelopSettings() end)
+        if computing(settings, rec.watch) then return Pending.REFUSED end
+        Pending.clear(uuid, rec)
+    end
+    if locked(photo) then return Pending.LOCKED end
     return nil
 end
 

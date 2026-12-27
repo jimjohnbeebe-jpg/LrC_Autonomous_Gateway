@@ -64,6 +64,7 @@
     "view:probe": "npm run build && node engine/dist/devtools/view-probe-cli.js",
     "source:probe": "npm run build && node engine/dist/devtools/source-probe-cli.js",
     "mask-copy:probe": "npm run build && node engine/dist/devtools/mask-copy-probe-cli.js",
+    "aistatus:check": "npm run build && node engine/dist/devtools/aistatus-check-cli.js",
     "effects:probe": "npm run build && node engine/dist/devtools/effects-probe-cli.js",
     "export-preset:check": "npm run build && node engine/dist/devtools/export-preset-check-cli.js",
     "stall:check": "npm run build && node engine/dist/devtools/stall-check-cli.js",

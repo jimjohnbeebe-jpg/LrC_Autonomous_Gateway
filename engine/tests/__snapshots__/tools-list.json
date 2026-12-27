@@ -2218,7 +2218,7 @@
   {
     "name": "lr_sync_series",
     "title": "Sync settings to other photos",
-    "description": "Copy settings onto other photos: the recipe of a session that ended with accept ({session_id}), a recipe file ({recipe_path}), or canonical settings as absolute values ({settings}). Targets are the photos selected in Lightroom (\"selected\") or {uuids}; the photos are written by uuid and the selection is not changed. `parameter_mask` limits what is copied, by group. For each target the engine takes a Develop snapshot \"AVG pre-sync <id>\" (applying it undoes the sync), writes the copied settings as one History step \"AVG sync <id>\" and reads them back. adaptive_exposure (for bursts of the same scene): exposure is not copied; each target is rendered and its exposure moved (\"AVG sync <id> exposure k\", at most 4 renders of about 3.5 s) until its mean luma is within 2/255 of the source photo's; the source photo must still hold the recipe's settings (else SOURCE_CHANGED). At most 500 targets per call. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`. Each call has its own sync id, so its photos' snapshots and History steps carry it. Tell the user which photos will change before calling. A target that fails is listed in `skipped` with the reason, and the others still sync; if Lightroom stops answering, the call stops and the error names the photo it stopped at and any step that may still have been written (`maybe_written`). Across pipelines (a raw recipe onto a JPEG, or the reverse) the shared groups are written and the target's `not_transferable` lists white_balance (Kelvin on raw, relative -100..100 on rendered: the numbers mean different things) and camera_profile (each pipeline has its own profiles) with the reason; a target that could take nothing is skipped (NOTHING_TRANSFERABLE). Returns applied, skipped, per_target_exposure_offsets (target exposure minus the source's), each target's pipeline, History steps, snapshot and not_transferable, and a contact sheet. Not while a session is open.",
+    "description": "Copy settings onto other photos: the recipe of a session that ended with accept ({session_id}), a recipe file ({recipe_path}), or canonical settings as absolute values ({settings}). Targets are the photos selected in Lightroom (\"selected\") or {uuids}; the photos are written by uuid and the selection is not changed. `parameter_mask` limits what is copied, by group. For each target the engine takes a Develop snapshot \"AVG pre-sync <id>\" (applying it undoes the sync), writes the copied settings as one History step \"AVG sync <id>\" and reads them back. adaptive_exposure (for bursts of the same scene): exposure is not copied; each target is rendered and its exposure moved (\"AVG sync <id> exposure k\", at most 4 renders of about 3.5 s) until its mean luma is within 2/255 of the source photo's; the source photo must still hold the recipe's settings (else SOURCE_CHANGED). masks copies the source photo's masks as they are now, in the same History step: Lightroom finds sky, subject, background, landscape and people masks afresh on each photo (Lightroom Classic 16 or later; a few seconds each), linear and radial ones keep their relative place, luminance ranges their tones. Brushes, color and depth ranges and one person's masks stay behind, listed in `masks.left_out`. Tell the user about each target's `masks.not_made`: masks Lightroom could not make on that photo. At most 500 targets per call. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`. Each call has its own sync id, so its photos' snapshots and History steps carry it. Tell the user which photos will change before calling. A target that fails is listed in `skipped` with the reason, and the others still sync; if Lightroom stops answering, the call stops and the error names the photo it stopped at and any step that may still have been written (`maybe_written`). Across pipelines (a raw recipe onto a JPEG, or the reverse) the shared groups are written and the target's `not_transferable` lists white_balance (Kelvin on raw, relative -100..100 on rendered: the numbers mean different things) and camera_profile (each pipeline has its own profiles) with the reason; a target that could take nothing is skipped (NOTHING_TRANSFERABLE). Returns applied, skipped, per_target_exposure_offsets (target exposure minus the source's), each target's pipeline, History steps, snapshot and not_transferable, and a contact sheet. Not while a session is open.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2319,8 +2319,7 @@
           "description": "\"selected\": the photos selected in Lightroom; or {uuids: [...]}. The source photo is left out"
         },
         "parameter_mask": {
-          "description": "the groups to copy (default: all): basic_tone (exposure, contrast, highlights, shadows, whites, blacks, texture, clarity, dehaze, vibrance, saturation), white_balance, tone_curve, hsl, grading, detail (sharpening, noise), lens, effects (post-crop vignette, grain, glow), bw (the B&W mixer), calibration, camera_profile",
-          "minItems": 1,
+          "description": "the groups to copy (default: all; [] with masks: the masks only): basic_tone (exposure, contrast, highlights, shadows, whites, blacks, texture, clarity, dehaze, vibrance, saturation), white_balance, tone_curve, hsl, grading, detail (sharpening, noise), lens, effects (post-crop vignette, grain, glow), bw (the B&W mixer), calibration, camera_profile",
           "type": "array",
           "items": {
             "type": "string",
@@ -2338,6 +2337,14 @@
               "camera_profile"
             ]
           }
+        },
+        "masks": {
+          "description": "copy the source photo's masks too (left out: no masks). \"copy\": a photo that already has masks is skipped (HAS_MASKS); \"replace\": its own masks are replaced, only with the user's yes",
+          "type": "string",
+          "enum": [
+            "copy",
+            "replace"
+          ]
         },
         "adaptive_exposure": {
           "type": "boolean",

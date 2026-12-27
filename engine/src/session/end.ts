@@ -138,7 +138,7 @@ async function removeSnapshot(client: BridgeClient, s: Session): Promise<Record<
 }
 
 const MASKS_NOTE = (n: number): string =>
-  `The photo keeps its ${n === 1 ? "mask" : `${n} masks`}; the recipe carries the global settings only, so lr_sync_series and lr_create_preset_from_active do not copy masks.`;
+  `The photo keeps its ${n === 1 ? "mask" : `${n} masks`}; the recipe carries the global settings only, so lr_create_preset_from_active does not copy masks; lr_sync_series copies them from this photo when asked (masks "copy").`;
 
 /** The log's `ended_by`: the AI client ("ai"), or the user's click with its timings (done_ms: from the event to now, AC-2). */
 export function endedBy(by: UserEnd | null): EndedByEntry {

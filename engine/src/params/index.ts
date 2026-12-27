@@ -33,6 +33,7 @@ export { GRADE_FIELDS, GRADE_PARAMS, GRADE_WHEELS, gradeRestore, gradeValues, gr
 export type { Grading, Wheel } from "./mask-grading.js";
 export { aiDigests, aiWatch, applyOp, controllerEdit, correctionIds, firstComponent, named, precheck, storedSliders, tableSettings, withCopiedSample } from "./mask-ops.js";
 export type { CreateOp, EditOp, Geometry, MaskOp, OpResult } from "./mask-ops.js";
+export { carriedMasks, maskAnswers, type CarriedMasks } from "./mask-carry.js";
 export { MODE_NAMES, VERIFIED_FORMS, formOf, uncaptured } from "./mask-combine.js";
 export type { Combine } from "./mask-combine.js";
 export { CameraProfiles, UnknownCameraProfileError, isEmptyLook } from "./camera-profiles.js";

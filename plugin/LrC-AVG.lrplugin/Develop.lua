@@ -24,6 +24,7 @@ local LrTasks = import 'LrTasks'
 
 local Gate = require 'Gate'
 local Log = require 'Log'
+local Needs = require 'Needs'
 local Pending = require 'Pending'
 local Photos = require 'Photos'
 
@@ -202,7 +203,8 @@ function Develop.getSettings(payload)
     return { uuid = uuid, settings = readSettings(catalog, photo) }
 end
 
-function Develop.applySettings(payload)
+-- `apply`: the SDK write, called inside the gate with (catalog, photo, historyName).
+local function writeSettings(payload, apply)
     if type(payload.settings) ~= "table" or next(payload.settings) == nil then
         return fail("bad_request", "settings must be a non-empty object")
     end
@@ -219,7 +221,7 @@ function Develop.applySettings(payload)
     if missing then return nil, missing end
     local t0 = LrDate.currentTime()
     local gated, busy = Gate.write(catalog, historyName, function()
-        photo:applyDevelopSettings(payload.settings, historyName)
+        apply(catalog, photo, historyName)
     end)
     if not gated then return nil, busy end
     local t1 = LrDate.currentTime()
@@ -229,6 +231,22 @@ function Develop.applySettings(payload)
     -- included). PHASE1.md "Consequences" asks for the write command's own duration.
     return { uuid = uuid, apply_ms = (t1 - t0) * 1000, read_ms = (t2 - t1) * 1000, command_ms = (t2 - tCommand) * 1000,
         read_back = readBack }
+end
+
+function Develop.applySettings(payload)
+    return writeSettings(payload, function(_, photo, name) photo:applyDevelopSettings(payload.settings, name) end)
+end
+
+-- apply_settings_ai (issue #274): the same write through catalog:applyDevelopSettings with AI updates on, which returns
+-- once the AI masks written are computed for this photo; its masks are replaced by those in `settings` [handle:
+-- docs\reports\phase11\BATCH-347.md "Observed", question 1]. The checks come before a photo is looked at: the engine
+-- sends empty settings first to learn whether this plugin and Lightroom can (engine\src\sync\masks.ts requireAiWrite).
+function Develop.applySettingsAi(payload)
+    local ok, err = Needs.check("Copying AI masks to other photos", "16.0", "catalog:", LrApplication.activeCatalog(), { "applyDevelopSettings" })
+    if not ok then return nil, err end
+    return writeSettings(payload, function(catalog, photo, name)
+        catalog:applyDevelopSettings({ photo }, payload.settings, name, false, true, name)
+    end)
 end
 
 function Develop.createSnapshot(payload)

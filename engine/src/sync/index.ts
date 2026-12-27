@@ -11,4 +11,4 @@ export type { Skip, SyncTargets } from "./targets.js";
 export { splitTransferable } from "./transfer.js";
 export type { NotTransferable } from "./transfer.js";
 export { MAX_TARGETS, SHEET_TARGETS, SYNC_PLUGIN } from "./types.js";
-export type { SyncArgs, SyncDeps, SyncOutput, TargetResult } from "./types.js";
+export type { MaskMode, SyncArgs, SyncDeps, SyncOutput, TargetResult } from "./types.js";

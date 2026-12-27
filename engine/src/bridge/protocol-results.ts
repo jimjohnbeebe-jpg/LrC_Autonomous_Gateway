@@ -102,6 +102,14 @@ const listedPhoto = z.object({ ...photoIdentity, uuid: z.string().optional() });
  */
 const probeStep = z.object({ step: z.string(), ok: z.boolean(), result: z.unknown().optional(), error: z.string().optional(), ms: z.number() });
 
+const applied = z.object({
+  ...targeted,
+  apply_ms: z.number(),
+  read_ms: z.number().optional(),
+  command_ms: z.number().optional(),
+  read_back: sdkSettingsSchema,
+});
+
 export const COMMAND_RESULTS = {
   hello: helloResultSchema,
   ping: z.object({ pong: z.literal(true), nonce: z.string().optional() }),
@@ -110,13 +118,8 @@ export const COMMAND_RESULTS = {
   // apply_ms times applyDevelopSettings inside the write gate. read_ms (the getDevelopSettings
   // read-back) and command_ms (the whole command in the plugin) come with the Phase 2 plugin; the
   // Phase 1 plugin does not send them (PHASE1.md "Consequences": time the write command itself).
-  apply_settings: z.object({
-    ...targeted,
-    apply_ms: z.number(),
-    read_ms: z.number().optional(),
-    command_ms: z.number().optional(),
-    read_back: sdkSettingsSchema,
-  }),
+  apply_settings: applied,
+  apply_settings_ai: applied,
   // An LrExportSession JPEG of the target photo, written by the plugin under its temp folder
   // (Phase 0, P-01 and D-01: the export is the only post-change preview, and it crosses as a path).
   export_preview: z.object({

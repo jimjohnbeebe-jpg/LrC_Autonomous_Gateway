@@ -1,7 +1,7 @@
 // The sync module's types and limits (sync.ts has the overview).
 
 import type { BridgeClient } from "../bridge/index.js";
-import type { CanonicalSettings, ParamMap, Pipeline } from "../params/index.js";
+import type { CanonicalSettings, CarriedMasks, ParamMap, Pipeline } from "../params/index.js";
 import type { PreviewRequest, RenderedPreview } from "../preview/index.js";
 import type { MaskGroup } from "./mask.js";
 import type { SyncSource } from "./source.js";
@@ -37,12 +37,21 @@ export type SyncDeps = {
    * the real clock by default. A call still busy at the 50 s call deadline answers `pending` (mcp\deadline.ts).
    */
   budget?: { now: () => number; ms: number };
+  /** How long a target's AI masks may stay without a result (tests shorten it); masks.ts ANSWER_MS by default. */
+  maskAnswerMs?: number;
 };
+
+/** The source photo's masks too (masks.ts): "copy" skips a target that has masks, "replace" replaces them. */
+export type MaskMode = "copy" | "replace";
+export type SourceMasks = CarriedMasks & { mode: MaskMode; note?: string };
+/** What became of the masks on one target: the names Lightroom made, and those it did not. */
+export type TargetMasks = { copied: string[]; not_made: Array<{ name: string; reason: string }> };
 
 export type SyncArgs = {
   source: SyncSource;
   targets: SyncTargets;
   parameter_mask?: MaskGroup[] | undefined;
+  masks?: MaskMode | undefined;
   adaptive_exposure: boolean;
   return_image?: "sheet" | "none" | undefined;
   long_edge: number;
@@ -62,6 +71,8 @@ export type SyncRun = {
   sourcePipeline: Pipeline | null;
   /** Adaptive exposure: the source render's mean luma and the source's exposure; null without. */
   goal: { luma: number; exposure: number | null } | null;
+  /** The source photo's masks to write to every target; null without `masks`. */
+  masks: SourceMasks | null;
   longEdge: number;
   quality: number;
 };
@@ -79,6 +90,8 @@ export type TargetResult = {
   changed: string[];
   /** The groups this target could not take from the source, with the reason (transfer.ts). */
   not_transferable: NotTransferable[];
+  /** Absent without `masks`. */
+  masks?: TargetMasks;
   exposure: { start: number; final: number; offset: number | null } | null;
   luma: { goal: number; start: number; final: number; renders: number; met: boolean; tries: Array<{ exposure: number; luma: number }> } | null;
   render: RenderedPreview | null;

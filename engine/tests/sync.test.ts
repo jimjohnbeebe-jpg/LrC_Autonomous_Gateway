@@ -62,7 +62,7 @@ describe("lr_sync_series: writes", () => {
     expect(out.json["not_copied"]).toEqual(expect.arrayContaining(["contrast", "exposure", "temperature"]));
   });
 
-  it("says the source photo's masks stay on it: masks are not synced (GitHub issue #59)", async () => {
+  it("says the source photo's masks stay on it when they are not asked for (GitHub issue #59)", async () => {
     clean();
     lr.settings["MaskGroupBasedCorrections"] = [structuredClone(captureTable[0])];
     const { id } = await acceptedSession([{ contrast: 20 }]);

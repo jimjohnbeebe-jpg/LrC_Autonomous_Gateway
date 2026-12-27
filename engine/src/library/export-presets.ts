@@ -14,6 +14,8 @@ import { TemplateError, parseTemplate, type LuaTable } from "./lrtemplate.js";
 /** Lightroom's own files are about 2-3 KB [inference: the figures below, far above that]. */
 export const MAX_TEMPLATE_BYTES = 256 * 1024;
 export const MAX_TEMPLATES = 300;
+/** Read to find one preset by name; the listing's limit is for its answer's size (Greptile, PR 387). */
+const MAX_SEARCHED = 5000;
 const MAX_FOLDERS = 200;
 const MAX_FOLDER_DEPTH = 4;
 
@@ -88,26 +90,33 @@ export async function readTemplate(file: string): Promise<{ template: LuaTable }
   }
 }
 
-async function load(f: Found): Promise<ExportPreset> {
+/** `value`: the settings table of the same read, for findExportPreset. */
+type Loaded = { preset: ExportPreset; value?: unknown };
+async function load(f: Found): Promise<Loaded> {
   const row = { name: clip(path.basename(f.file, path.extname(f.file))), folder: f.folder, scope: f.scope, file: f.file };
   const t = await readTemplate(path.join(f.dir, f.folder, f.file));
-  if ("reason" in t) return { ...row, usable: false, reason: t.reason };
+  if ("reason" in t) return { preset: { ...row, usable: false, reason: t.reason } };
   const title = t.template.get("title");
   const name = typeof title === "string" ? clip(title) : "";
-  return { ...row, ...(name !== "" ? { name } : {}), ...exportPresetArgs(t.template) };
+  return { preset: { ...row, ...(name !== "" ? { name } : {}), ...exportPresetArgs(t.template) }, value: t.template.get("value") };
 }
 
 /** Every export preset under `roots`, or those of one folder (its name, case aside). */
 export async function listExportPresets(roots: readonly PresetRoot[], only?: string): Promise<ExportPresets> {
+  const { loaded, ...rest } = await loadPresets(roots, only, MAX_TEMPLATES);
+  return { presets: loaded.map((l) => l.preset), ...rest };
+}
+
+async function loadPresets(roots: readonly PresetRoot[], only: string | undefined, max: number): Promise<{ loaded: Loaded[]; folders: string[]; notes: string[] }> {
   const notes: string[] = [];
   const all: Found[] = [];
   for (const root of roots) all.push(...(await presetFiles(root, notes)));
   const key = (folder: string): string => folder.replaceAll("/", "\\").toLowerCase();
   const files = only === undefined ? all : all.filter((f) => key(f.folder) === key(only));
-  if (files.length > MAX_TEMPLATES) notes.push(`Only the first ${MAX_TEMPLATES} of ${files.length} preset files were read: give a folder.`);
-  const presets: ExportPreset[] = [];
-  for (const f of files.slice(0, MAX_TEMPLATES)) presets.push(await load(f));
-  return { presets, folders: [...new Set(all.map((f) => f.folder))], notes: notes.slice(0, 20) };
+  if (files.length > max) notes.push(`Only the first ${max} of ${files.length} preset files were read: give a folder.`);
+  const loaded: Loaded[] = [];
+  for (const f of files.slice(0, max)) loaded.push(await load(f));
+  return { loaded, folders: [...new Set(all.map((f) => f.folder))], notes: notes.slice(0, 20) };
 }
 
 const MAX_CHOICES = 10;
@@ -149,7 +158,8 @@ function matching(presets: readonly ExportPreset[], asked: string): ExportPreset
  * none or several are called that, or when lr_export_photos cannot use it.
  */
 export async function findExportPreset(roots: readonly PresetRoot[], asked: string): Promise<{ preset: ExportPreset & Usable; value: LuaTable }> {
-  const all = await listExportPresets(roots);
+  const { loaded, notes } = await loadPresets(roots, undefined, MAX_SEARCHED);
+  const all = { presets: loaded.map((l) => l.preset), notes };
   const found = matching(all.presets, asked);
   const [preset, second] = found;
   if (!preset) {
@@ -160,9 +170,7 @@ export async function findExportPreset(roots: readonly PresetRoot[], asked: stri
     throw new ToolError("PRESET_AMBIGUOUS", `${found.length} export presets are called "${clip(asked)}": ${found.slice(0, MAX_CHOICES).map((p) => where(p, found)).join(", ")}. Ask the user which and give it as written here; two of one folder and name in the same presets must first be renamed in Lightroom.`, false);
   }
   if (!preset.usable) throw new ToolError("PRESET_NOT_USABLE", `The preset ${where(preset, all.presets)} cannot be used: ${preset.reason}`, false);
-  const root = roots.find((r) => r.scope === preset.scope) as PresetRoot;
-  const t = await readTemplate(path.join(root.dir, preset.folder, preset.file));
-  const value = "template" in t ? t.template.get("value") : undefined;
-  if (!(value instanceof Map)) throw new ToolError("PRESET_NOT_USABLE", `The preset ${where(preset, all.presets)} could not be read again.`, true);
+  const value = loaded.find((l) => l.preset === preset)?.value;
+  if (!(value instanceof Map)) throw new ToolError("PRESET_NOT_USABLE", `The preset ${where(preset, all.presets)} holds no settings.`, false);
   return { preset, value };
 }

@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { exportPresetArgs } from "../src/library/export-preset-args.js";
-import { findExportPreset } from "../src/library/export-presets.js";
+import { findExportPreset, MAX_TEMPLATES } from "../src/library/export-presets.js";
 import { applyPreset, type GivenArgs } from "../src/library/export-preset-apply.js";
 import { SETTING_KEYS } from "../src/library/export-preset-settings.js";
 import { parseTemplate, type LuaTable } from "../src/library/lrtemplate.js";
@@ -158,6 +158,12 @@ describe("lr_export_photos with a preset", () => {
     expect(picked.sort()).toEqual(["jpeg", "png", "tiff"]);
   });
 
+  it("finds a preset the listing cuts off", async () => {
+    for (let i = 0; i < MAX_TEMPLATES; i++) put(`A/${i}.lrtemplate`, 'format = "JPEG"', `Many ${i}`);
+    put("Z/last.lrtemplate", 'format = "PNG"', "Last");
+    expect((await findExportPreset(roots(), "Z/Last")).preset.export_args.format).toBe("png");
+  });
+
   it("sends the settings photo by photo, and tells a continued call where the numbers go on", async () => {
     put("N/seq.lrtemplate", 'format = "JPEG", renamingTokensOn = true, tokens = "{{naming_sequenceNumber_1Digit}}", export_destinationType = "specificFolder", export_destinationPathPrefix = "C:\\\\nowhere"', "Seq");
     let t = 0;
@@ -178,7 +184,7 @@ describe("lr_export_photos with a preset", () => {
     expect(lr.files.exports.slice(before).map((p) => (p["settings"] as Record<string, unknown>)["LR_tokens"])).toEqual(["1of3", "2of3", "3of3"]);
   });
 
-  it.each(["overwrite", "skip"])("keeps every photo of a run whose names collide, across a continued call too (%s)", async (on_existing) => {
+  it.each(["overwrite", "skip"])("keeps every photo of a run whose names collide, across a continued call and another export between them too (%s)", async (on_existing) => {
     // The sim names a file after its photo, so two photos given one name stand for a preset's "custom text" template.
     put("N/same.lrtemplate", 'format = "JPEG"', "Same");
     for (const u of ["SIM-LIB-2", "SIM-LIB-3", "SIM-UUID"]) lr.library.find(u)!.filename = "Smith.NEF";
@@ -189,6 +195,7 @@ describe("lr_export_photos with a preset", () => {
     const done = 3 - left.length;
     expect(done).toBeGreaterThan(1);
     expect(first.json["next"]).toContain(`done_before = ${done}`);
+    await run({ uuids: ["SIM-LIB-2"], folder: path.join(tmp, `out-between-${on_existing}`), preset: "Same" });
     await run({ uuids: left, folder, preset: "Same", on_existing, done_before: done });
     expect(readdirSync(folder).map((f) => readFileSync(path.join(folder, f), "utf8")).sort()).toEqual(["export of SIM-LIB-2", "export of SIM-LIB-3", "export of SIM-UUID"]);
   });

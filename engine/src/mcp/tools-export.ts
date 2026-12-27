@@ -73,12 +73,13 @@ function goOn(left: readonly string[], done: number) {
   return { not_yet: left, next: `Time is up for this call: call again with uuids = not_yet (${left.length} photos), done_before = ${done} and the same other arguments.` };
 }
 
-// The paths the last export run wrote, so that a continued call neither overwrites nor skips over them.
-// ponytail: one run, in memory; after an engine restart a continued call treats them as any file already there.
-let lastRun = { folder: "", written: new Set<string>() };
-function writtenBy(folder: string, doneBefore: number): Set<string> {
-  if (doneBefore === 0 || lastRun.folder !== folder) lastRun = { folder, written: new Set() };
-  return lastRun.written;
+// The runs that ran out of time, each with the photos it left and the paths it wrote, so that the call that goes on with
+// those photos neither overwrites nor skips over them, whatever was exported in between (Greptile, PR 387).
+// ponytail: the last 20, in memory; after an engine restart a continued call treats them as any file already there.
+let paused: Array<{ folder: string; left: ReadonlySet<string>; written: Set<string> }> = [];
+function writtenBy(folder: string, doneBefore: number, uuids: readonly string[]): Set<string> {
+  if (doneBefore === 0) return new Set();
+  return paused.findLast((r) => r.folder === folder && uuids.every((u) => r.left.has(u)))?.written ?? new Set();
 }
 
 /** One photo: exported into the plugin's folder, then placed. */
@@ -109,11 +110,12 @@ export async function exportPhotos(ctx: ToolContext, args: ExportPhotosArgs, bud
     const payload = exportPayload(used);
     const before = args.done_before ?? 0;
     return sessions.whenIdle("lr_export_photos", async () => {
-      const written = writtenBy(folder, before);
+      const written = writtenBy(folder, before, args.uuids);
       const exported: Array<{ uuid: string; filename: string | null; files: Placed[] }> = [];
       const { failed, left } = await eachInBudget(args.uuids, budget, () => exported, async (uuid, i) => {
         exported.push(await exportOne(ctx, uuid, payload, preset?.settingsFor(i, args.uuids.length), folder, used.on_existing ?? "rename", written));
       });
+      if (left.length > 0) paused = [...paused, { folder, left: new Set(left), written }].slice(-20);
       const json = {
         folder,
         ...(preset ? { preset: preset.row, applied: preset.applied, overridden: preset.overridden, not_applied: preset.not_applied, note: NOT_TRIED } : {}),

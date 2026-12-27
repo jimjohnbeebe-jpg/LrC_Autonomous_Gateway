@@ -27,6 +27,7 @@ const near = (a: number, b: number): boolean => Math.abs(a - b) < 0.005;
  * `at_full_strength` lists the settings that got the preset's own value although others were scaled.
  */
 export function amountEffect(amount: number, preset: Record<string, unknown>, before: Record<string, unknown>, after: Record<string, unknown>): AmountEffect {
+  if (amount === 100) return { amount, effect: "scaled" }; // the preset's own values are what was asked for (Greptile, PR #393)
   const full: string[] = [];
   let scaled = false;
   for (const [name, own] of Object.entries(preset)) {

@@ -32,6 +32,12 @@ describe("lr_apply_preset: amount", () => {
     expect(json["amount_note"]).toMatch(/ignored the amount for "Warm v1"/);
   });
 
+  it("does not warn at 100, where the preset's own values are what was asked for", async () => {
+    const { json } = await tools.applyPreset({ preset_uuid: "P-1", uuids: ["SIM-UUID"], amount: 100 });
+    expect(first(json)).toMatchObject({ after: { exposure: 0.4 }, amount: { amount: 100, effect: "scaled" } });
+    expect(json["amount_note"]).toBeUndefined();
+  });
+
   it("sends nothing new without an amount", async () => {
     const { json } = await tools.applyPreset({ preset_uuid: "P-1", uuids: ["SIM-UUID"] });
     expect(plugin.received.filter((r) => r.name === "apply_preset").map((r) => "amount" in r.payload)).toEqual([false]);

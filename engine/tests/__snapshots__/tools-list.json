@@ -748,7 +748,7 @@
   {
     "name": "lr_list_masks",
     "title": "List the photo's masks",
-    "description": "List the masks on the session's photo: id, name, kind (lr_create_mask's kinds; \"ai\", \"range\" or \"other\" for a kind Lightroom made that the tools do not know; \"mixed\" for components of several kinds), on/off, inverted, components, the local sliders not at 0 (Masking panel units), geometry, and for AI masks whether they have computed. Geometry, points and people's boxes are in 0-1 of the preview you see (the photo as cropped in Lightroom, upright), from its top-left corner, as lr_create_mask takes them; a mask drawn past the crop in Lightroom reads outside 0-1. A colour range's geometry has `sample` (Lightroom's stored l, a, b, for lr_create_mask geometry.sample or copy_sample_from) and color_amount; a depth range's, depth_range. On a mirrored photo geometry reads { unavailable: <why> } (a colour range's sample still shows). `point_colors`: the mask's Point Color swatches as the mask table stores them (their order there is [unverified]; `live_mask_id` reads one mask's swatches and curves from Lightroom itself). A mask of several parts also lists `parts`, in order (lr_edit_mask `part` 1 is the first): each part's kind, mode (add, subtract, intersect; \"other\" for none of them), inverted, geometry, and `active` false on a part hidden by itself (a one-part mask then lists `parts` too). Also lists the local sliders and their ranges. Does not use a pass and writes nothing.",
+    "description": "List the masks on the session's photo: id, name, kind (lr_create_mask's kinds; \"ai\", \"range\" or \"other\" for a kind Lightroom made that the tools do not know; \"mixed\" for components of several kinds), on/off, inverted, components, the local sliders not at 0 (Masking panel units), geometry, and for AI masks whether they have computed. Geometry, points and people's boxes are in 0-1 of the preview you see (the photo as cropped in Lightroom, upright), from its top-left corner, as lr_create_mask takes them; a mask drawn past the crop in Lightroom reads outside 0-1. A colour range's geometry has `sample` (Lightroom's stored l, a, b, for lr_create_mask geometry.sample or copy_sample_from) and color_amount; a depth range's, depth_range. On a mirrored photo geometry reads { unavailable: <why> } (a colour range's sample still shows). `point_colors`: the mask's Point Color swatches as the mask table stores them (their order there is [unverified]; `live_mask_id` reads one mask's swatches, curves and color grading from Lightroom itself). A mask of several parts also lists `parts`, in order (lr_edit_mask `part` 1 is the first): each part's kind, mode (add, subtract, intersect; \"other\" for none of them), inverted, geometry, and `active` false on a part hidden by itself (a one-part mask then lists `parts` too). Also lists the local sliders and their ranges. Does not use a pass and writes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -768,7 +768,7 @@
           ]
         },
         "live_mask_id": {
-          "description": "a mask's id: also read its local curves and Point Color swatches as Lightroom's Develop module holds them (`live`). Goes through Lightroom's Develop module: the session's photo must be selected and open in Develop (NOT_IN_DEVELOP otherwise: ask the user to press D in Lightroom). Look at the result.",
+          "description": "a mask's id: also read its local curves, Point Color swatches and color grading as Lightroom's Develop module holds them (`live`). Goes through Lightroom's Develop module: the session's photo must be selected and open in Develop (NOT_IN_DEVELOP otherwise: ask the user to press D in Lightroom). Look at the result.",
           "type": "string",
           "minLength": 1
         }
@@ -1092,6 +1092,107 @@
           },
           "description": "local slider -> the value to SET (not a change), in the Masking panel's units: local.temperature -100..100, local.tint -100..100, local.exposure -4..4, local.contrast -100..100, local.highlights -100..100, local.shadows -100..100, local.whites -100..100, local.blacks -100..100, local.texture -100..100, local.clarity -100..100, local.dehaze -100..100, local.hue -180..180, local.saturation -100..100, local.sharpness -100..100, local.noise -100..100, local.moire -100..100, local.defringe -100..100, local.toning_hue 0..360, local.toning_saturation 0..100, local.grain -100..100"
         },
+        "grading": {
+          "type": "object",
+          "properties": {
+            "shadows": {
+              "type": "object",
+              "properties": {
+                "hue": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 360
+                },
+                "sat": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "lum": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              },
+              "additionalProperties": false
+            },
+            "midtones": {
+              "type": "object",
+              "properties": {
+                "hue": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 360
+                },
+                "sat": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "lum": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              },
+              "additionalProperties": false
+            },
+            "highlights": {
+              "type": "object",
+              "properties": {
+                "hue": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 360
+                },
+                "sat": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "lum": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              },
+              "additionalProperties": false
+            },
+            "global": {
+              "type": "object",
+              "properties": {
+                "hue": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 360
+                },
+                "sat": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "lum": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              },
+              "additionalProperties": false
+            },
+            "blending": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "balance": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100
+            }
+          },
+          "additionalProperties": false,
+          "description": "color grading inside the mask only (the Masking panel's wheels), e.g. { shadows: { hue: 220, sat: 20 } }. Each value given is SET, in the units of the global grading.* settings; the others keep theirs. On lr_create_mask it is written after the mask, and a failure takes the new mask out again. Needs Lightroom Classic 16 or later (FEATURE_UNAVAILABLE before). Goes through Lightroom's Develop module: the session's photo must be selected and open in Develop (NOT_IN_DEVELOP otherwise: ask the user to press D in Lightroom)"
+        },
         "copy_sample_from": {
           "description": "color_range: take Lightroom's stored sample (l, a, b), its amount and its pin from that colour range instead of geometry.sample. color_range selects the colours near one sample. Lightroom stores the sample as its own l, a, b (lightness, green to red, blue to yellow, 0-1), ranked against this photo's pixels, not as RGB, and the selection follows those numbers, not the pin. Give the sample one of two ways: copy_sample_from takes the stored sample, amount and pin of a colour range made in Lightroom (lr_list_masks shows its geometry.sample; if there is none, ask the user to make one: Tools > Create New Mask > Color Range in Develop, click the colour); geometry.sample writes l, a, b verbatim. With neither, the mask is refused (INVALID_ARGUMENTS, nothing written): the preview's colour at point did not select the colour asked for in a Lightroom check. A sample copied from another photo selects what ranks like it there, the same colours only on the same pixels (a virtual copy). ",
           "type": "object",
@@ -1137,7 +1238,7 @@
   {
     "name": "lr_edit_mask",
     "title": "Edit a mask",
-    "description": "Change one mask by its id: set local sliders (absolute values in panel units; sliders not given keep their values), its geometry (linear, radial, luminance; a brush: strokes added), its tone curves or Point Color swatches, invert it (or add an inverted copy), rename it, or hide/show it (`active`). MASK_NOT_FOUND: call lr_list_masks for the current ids. Parts: `combine` adds a part (kind, geometry) in mode add, subtract or intersect; `part` names one part to reshape (geometry), invert, hide or show (active), set to a mode (combine.mode) or remove (remove_part); a mask of several parts is inverted or reshaped only part by part. Only these forms, which were checked in Lightroom, are written: \"linear, add radial\", \"linear, subtract radial\", \"linear, intersect radial\", \"radial, add sky\", \"radial, subtract sky\", \"radial, intersect sky\", \"sky, add radial\", \"linear, subtract linear\", \"radial, subtract radial\", \"radial, intersect luminance\", \"radial, subtract radial: reshape part 2\", \"radial, subtract radial: part 2 to intersect\", \"radial, subtract radial: remove part 2\", \"radial, intersect radial\" (a mask's parts in order, each after the first with its mode; a part edit as \"<form>: <edit>\"; sky stands for every AI kind, though only sky was checked); hiding a part needs no form of its own. Any other form (other kinds or orders of parts, three parts, other part edits) is refused: MASK_OP_NOT_CAPTURED names the form, nothing is written and the pass is not used. An AI part needs plugin 0.21.0 and is computed by Lightroom as an AI mask is (the same waits and errors); when Lightroom finds nothing, the mask is put back as it was. curves and point_colors (plugin 1.7.0) go in a call of their own (mask_id and them only) through Lightroom's Develop module, on the photo open there, each value read back; Lightroom names their History steps itself (history_names is empty), and an undo writes back the values from before. Each mask change is ONE pass of the session (it counts against max_passes, so raise max_passes at lr_begin_session when masks are planned; it may follow convergence, and approve_each_pass mode gates it like lr_step). A rename alone (lr_edit_mask with only mask_id and name) is not a pass: one History step, no render, and it works at the pass cap. A mask change writes the photo's whole mask table as one History step \"AVG <id> pass n/N mask <op>\", reads it back, renders and measures, and is undone (\"… clip revert\" / \"… region revert\"; the pass still counts) when clipping goes over a limit the photo was within, or a preserved region drifts; global sliders are never moved for a mask. To measure a local edit, name its area with lr_set_regions first: every mask pass returns its metrics in `metrics.regions[]` and `delta_metrics.regions[]`. converged_by_metrics: every region's change is under the convergence thresholds (mean luma < 1/255, clipping < 0.1 point); false without regions or when the pass was undone; a signal only, the session goes on. An AI mask's geometry.point is Lightroom's reference point (Lightroom may move it while it computes), not where the mask reaches. If the masks changed in Lightroom meanwhile: MASKS_CHANGED, nothing written. The other masks on the photo, the user's own included, are written back unchanged and checked on read-back. Editing a mask the tools cannot write back safely (several parts in a form not listed under lr_edit_mask, a blend mode on its first part, a kind not listed here) is refused: MASKS_UNCAPTURED_KIND, nothing written; deleting it is allowed. A mirrored photo refuses geometry and points (CROP_FRAME_UNSUPPORTED); `warnings` flags a mask 90 % or more outside the preview. Returns the mask, every mask of the photo (`masks`, with fresh ids), metrics, delta_metrics and the image. Needs plugin 0.16.0. color_range, depth_range: not reshaped; brush: strokes added; none as parts. Not offered: Select Objects, mask pixels, mask presets.",
+    "description": "Change one mask by its id: set local sliders (absolute values in panel units; sliders not given keep their values), its geometry (linear, radial, luminance; a brush: strokes added), its tone curves, color grading or Point Color swatches, invert it (or add an inverted copy), rename it, or hide/show it (`active`). MASK_NOT_FOUND: call lr_list_masks for the current ids. Parts: `combine` adds a part (kind, geometry) in mode add, subtract or intersect; `part` names one part to reshape (geometry), invert, hide or show (active), set to a mode (combine.mode) or remove (remove_part); a mask of several parts is inverted or reshaped only part by part. Only these forms, which were checked in Lightroom, are written: \"linear, add radial\", \"linear, subtract radial\", \"linear, intersect radial\", \"radial, add sky\", \"radial, subtract sky\", \"radial, intersect sky\", \"sky, add radial\", \"linear, subtract linear\", \"radial, subtract radial\", \"radial, intersect luminance\", \"radial, subtract radial: reshape part 2\", \"radial, subtract radial: part 2 to intersect\", \"radial, subtract radial: remove part 2\", \"radial, intersect radial\" (a mask's parts in order, each after the first with its mode; a part edit as \"<form>: <edit>\"; sky stands for every AI kind, though only sky was checked); hiding a part needs no form of its own. Any other form (other kinds or orders of parts, three parts, other part edits) is refused: MASK_OP_NOT_CAPTURED names the form, nothing is written and the pass is not used. An AI part needs plugin 0.21.0 and is computed by Lightroom as an AI mask is (the same waits and errors); when Lightroom finds nothing, the mask is put back as it was. curves and point_colors (plugin 1.7.0) and grading (the plugin that comes with this engine; an older one is refused) go in a call of their own (mask_id and them only) through Lightroom's Develop module, on the photo open there, each value read back; Lightroom names their History steps itself (history_names is empty), and an undo writes back the values from before. Each mask change is ONE pass of the session (it counts against max_passes, so raise max_passes at lr_begin_session when masks are planned; it may follow convergence, and approve_each_pass mode gates it like lr_step). A rename alone (lr_edit_mask with only mask_id and name) is not a pass: one History step, no render, and it works at the pass cap. A mask change writes the photo's whole mask table as one History step \"AVG <id> pass n/N mask <op>\", reads it back, renders and measures, and is undone (\"… clip revert\" / \"… region revert\"; the pass still counts) when clipping goes over a limit the photo was within, or a preserved region drifts; global sliders are never moved for a mask. To measure a local edit, name its area with lr_set_regions first: every mask pass returns its metrics in `metrics.regions[]` and `delta_metrics.regions[]`. converged_by_metrics: every region's change is under the convergence thresholds (mean luma < 1/255, clipping < 0.1 point); false without regions or when the pass was undone; a signal only, the session goes on. An AI mask's geometry.point is Lightroom's reference point (Lightroom may move it while it computes), not where the mask reaches. If the masks changed in Lightroom meanwhile: MASKS_CHANGED, nothing written. The other masks on the photo, the user's own included, are written back unchanged and checked on read-back. Editing a mask the tools cannot write back safely (several parts in a form not listed under lr_edit_mask, a blend mode on its first part, a kind not listed here) is refused: MASKS_UNCAPTURED_KIND, nothing written; deleting it is allowed. A mirrored photo refuses geometry and points (CROP_FRAME_UNSUPPORTED); `warnings` flags a mask 90 % or more outside the preview. Returns the mask, every mask of the photo (`masks`, with fresh ids), metrics, delta_metrics and the image. Needs plugin 0.16.0. color_range, depth_range: not reshaped; brush: strokes added; none as parts. Not offered: Select Objects, mask pixels, mask presets.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1834,6 +1935,107 @@
             }
           },
           "description": "the mask's own tone curve (the Masking panel's Curve), each channel given SET to these points (the others keep theirs): main, red, green, blue. A midtone lift: main [[0, 0], [128, 150], [255, 255]]. Goes through Lightroom's Develop module: the session's photo must be selected and open in Develop (NOT_IN_DEVELOP otherwise: ask the user to press D in Lightroom). Look at the result. lr_list_masks live_mask_id reads the current curves; the result's controller.curves is what Lightroom then holds"
+        },
+        "grading": {
+          "type": "object",
+          "properties": {
+            "shadows": {
+              "type": "object",
+              "properties": {
+                "hue": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 360
+                },
+                "sat": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "lum": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              },
+              "additionalProperties": false
+            },
+            "midtones": {
+              "type": "object",
+              "properties": {
+                "hue": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 360
+                },
+                "sat": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "lum": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              },
+              "additionalProperties": false
+            },
+            "highlights": {
+              "type": "object",
+              "properties": {
+                "hue": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 360
+                },
+                "sat": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "lum": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              },
+              "additionalProperties": false
+            },
+            "global": {
+              "type": "object",
+              "properties": {
+                "hue": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 360
+                },
+                "sat": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "lum": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              },
+              "additionalProperties": false
+            },
+            "blending": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "balance": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100
+            }
+          },
+          "additionalProperties": false,
+          "description": "color grading inside the mask only (the Masking panel's wheels), e.g. { shadows: { hue: 220, sat: 20 } }. Each value given is SET, in the units of the global grading.* settings; the others keep theirs. On lr_create_mask it is written after the mask, and a failure takes the new mask out again. Needs Lightroom Classic 16 or later (FEATURE_UNAVAILABLE before). Goes through Lightroom's Develop module: the session's photo must be selected and open in Develop (NOT_IN_DEVELOP otherwise: ask the user to press D in Lightroom)"
         }
       },
       "required": [

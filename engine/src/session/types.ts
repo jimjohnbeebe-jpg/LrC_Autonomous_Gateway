@@ -87,6 +87,7 @@ export type CreateMaskArgs = MaskPassArgs & {
   /** People kinds: a point on the person (0-1). */
   point?: { x: number; y: number } | undefined;
   sliders?: Record<string, number> | undefined;
+  grading?: EditOp["grading"];
   /** color_range: take the sample of a colour range already on this photo or on `target` (issue #210, Automaat PR #341). */
   copy_sample_from?: CopySample | undefined;
 };

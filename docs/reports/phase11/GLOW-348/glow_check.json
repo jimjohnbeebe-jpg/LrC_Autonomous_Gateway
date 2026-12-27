@@ -1,0 +1,834 @@
+{
+  "check": "glow",
+  "started": "2026-12-27T09-12-21-643Z",
+  "node": "v24.11.1",
+  "engine_version": "1.10.0",
+  "hello": {
+    "protocol": 1,
+    "plugin_version": "1.10.0",
+    "lrc_version": "16.1",
+    "sdk_declared": 16.1,
+    "ports": {
+      "receive": 8765,
+      "send": 8766
+    },
+    "process_started_at": "2026-12-27T09:10:20Z",
+    "catalog_path": "D:\\LrC-AVG-Checks-16\\LrC-AVG-Checks-16.lrcat"
+  },
+  "folder": "D:\\LrC-AVG-Checks-16\\glow-2026-12-27T09-12-21-643Z",
+  "photos": [
+    {
+      "uuid": "78931B69-49FF-4CC0-A7AF-912D3084E697",
+      "filename": "AVGGLOW-NEF-12-27T09-12-21.NEF"
+    },
+    {
+      "uuid": "0A6F8363-01AB-4FB8-A909-29902FDF07FB",
+      "filename": "AVGGLOW-jpg-12-27T09-12-21.jpg"
+    }
+  ],
+  "steps": [
+    {
+      "step": "AVGGLOW-NEF-12-27T09-12-21.NEF: ranges as ours",
+      "ms": 1202,
+      "ok": true,
+      "detail": {
+        "uuid": "78931B69-49FF-4CC0-A7AF-912D3084E697",
+        "pipeline": "raw",
+        "ranges": {
+          "glow.amount": {
+            "min": 0,
+            "max": 100,
+            "value": 0
+          },
+          "glow.style": {
+            "min": 0,
+            "max": 4,
+            "value": 1
+          },
+          "glow.range": {
+            "min": 0,
+            "max": 100,
+            "value": 50
+          },
+          "glow.spread": {
+            "min": 0,
+            "max": 100,
+            "value": 50
+          },
+          "glow.warmth": {
+            "min": -100,
+            "max": 100,
+            "value": 0
+          },
+          "glow.direction": {
+            "min": -180,
+            "max": 180,
+            "value": 0
+          },
+          "glow.directional_softness": {
+            "min": 0,
+            "max": 100,
+            "value": 50
+          }
+        },
+        "differ": [],
+        "unknown": {},
+        "selection_restored": true
+      }
+    },
+    {
+      "step": "AVGGLOW-NEF-12-27T09-12-21.NEF: session, two passes, read back, render, revert",
+      "ms": 15832,
+      "ok": true,
+      "detail": {
+        "first": {
+          "glow.amount": 30,
+          "glow.style": 3,
+          "glow.range": 30,
+          "glow.spread": 65,
+          "glow.warmth": 30,
+          "glow.direction": 0,
+          "glow.directional_softness": 50
+        },
+        "second": {
+          "glow.amount": 48,
+          "glow.style": 4,
+          "glow.range": 30,
+          "glow.spread": 65,
+          "glow.warmth": 30,
+          "glow.direction": 0,
+          "glow.directional_softness": 50
+        },
+        "context": {
+          "glow.amount": 48,
+          "glow.style": 4,
+          "glow.range": 30,
+          "glow.spread": 65,
+          "glow.warmth": 30,
+          "glow.direction": 0,
+          "glow.directional_softness": 50
+        },
+        "metadata": {
+          "glow.amount": 48,
+          "glow.style": 4,
+          "glow.range": 30,
+          "glow.spread": 65,
+          "glow.warmth": 30,
+          "glow.direction": 0,
+          "glow.directional_softness": 50
+        },
+        "render_change": {
+          "changed_pct": 55.94,
+          "bright_pixels": 366036,
+          "bright_luma_change": 17.19,
+          "other_luma_change": 16.88
+        },
+        "ended": {
+          "ok": true,
+          "session_id": "aceff91d-d4e8-4da7-9eca-9c3adebace35",
+          "outcome": "revert",
+          "ended_by": {
+            "source": "ai"
+          },
+          "passes": "2/8",
+          "log_path": "%USERPROFILE%\\AppData\\Local\\Temp\\lrc-avg-glow-bmveaH\\20261227-aceff9.json",
+          "recipe_path": null,
+          "final_settings": {
+            "exposure": 0,
+            "contrast": 0,
+            "highlights": 0,
+            "shadows": 0,
+            "whites": 0,
+            "blacks": 0,
+            "texture": 0,
+            "clarity": 0,
+            "dehaze": 0,
+            "vibrance": 0,
+            "saturation": 0,
+            "temperature": 5500,
+            "tint": 6,
+            "grading.shadows.hue": 0,
+            "grading.shadows.sat": 0,
+            "grading.shadows.lum": 0,
+            "grading.midtones.hue": 0,
+            "grading.midtones.sat": 0,
+            "grading.midtones.lum": 0,
+            "grading.highlights.hue": 0,
+            "grading.highlights.sat": 0,
+            "grading.highlights.lum": 0,
+            "grading.global.hue": 0,
+            "grading.global.sat": 0,
+            "grading.global.lum": 0,
+            "grading.blending": 50,
+            "grading.balance": 0,
+            "calibration.shadow_tint": 0,
+            "calibration.red.hue": 0,
+            "calibration.red.sat": 0,
+            "calibration.green.hue": 0,
+            "calibration.green.sat": 0,
+            "calibration.blue.hue": 0,
+            "calibration.blue.sat": 0,
+            "sharpening.amount": 40,
+            "sharpening.radius": 1,
+            "sharpening.detail": 25,
+            "sharpening.masking": 0,
+            "noise.luminance": 0,
+            "noise.color": 25,
+            "lens.corrections_enable": true,
+            "lens.profile_enable": 1,
+            "lens.ca_remove": 0,
+            "vignette.amount": 0,
+            "vignette.midpoint": 50,
+            "vignette.roundness": 0,
+            "vignette.feather": 50,
+            "vignette.highlight_contrast": 0,
+            "vignette.style": 1,
+            "grain.amount": 0,
+            "grain.size": 25,
+            "grain.frequency": 50,
+            "glow.amount": 0,
+            "glow.style": 1,
+            "glow.range": 50,
+            "glow.spread": 50,
+            "glow.warmth": 0,
+            "glow.direction": 0,
+            "glow.directional_softness": 50,
+            "tone_curve.master": [
+              0,
+              0,
+              255,
+              255
+            ],
+            "tone_curve.red": [
+              0,
+              0,
+              255,
+              255
+            ],
+            "tone_curve.green": [
+              0,
+              0,
+              255,
+              255
+            ],
+            "tone_curve.blue": [
+              0,
+              0,
+              255,
+              255
+            ],
+            "hsl.red.hue": 0,
+            "hsl.red.sat": 0,
+            "hsl.red.lum": 0,
+            "hsl.orange.hue": 0,
+            "hsl.orange.sat": 0,
+            "hsl.orange.lum": 0,
+            "hsl.yellow.hue": 0,
+            "hsl.yellow.sat": 0,
+            "hsl.yellow.lum": 0,
+            "hsl.green.hue": 0,
+            "hsl.green.sat": 0,
+            "hsl.green.lum": 0,
+            "hsl.aqua.hue": 0,
+            "hsl.aqua.sat": 0,
+            "hsl.aqua.lum": 0,
+            "hsl.blue.hue": 0,
+            "hsl.blue.sat": 0,
+            "hsl.blue.lum": 0,
+            "hsl.purple.hue": 0,
+            "hsl.purple.sat": 0,
+            "hsl.purple.lum": 0,
+            "hsl.magenta.hue": 0,
+            "hsl.magenta.sat": 0,
+            "hsl.magenta.lum": 0,
+            "camera_profile": "Adobe Color"
+          },
+          "revert": {
+            "ms": 1040.5,
+            "differing": []
+          },
+          "snapshot_removed": true,
+          "timings": {
+            "total_ms": 2000.8
+          }
+        },
+        "start": {
+          "Glow": 0,
+          "GlowStyle": 1,
+          "GlowRange": 50,
+          "GlowSpread": 50,
+          "GlowWarmth": 0,
+          "GlowDirection": 0,
+          "GlowDirectionalSoftness": 50
+        },
+        "after_revert": {
+          "Glow": 0,
+          "GlowStyle": 1,
+          "GlowRange": 50,
+          "GlowSpread": 50,
+          "GlowWarmth": 0,
+          "GlowDirection": 0,
+          "GlowDirectionalSoftness": 50
+        }
+      }
+    },
+    {
+      "step": "AVGGLOW-NEF-12-27T09-12-21.NEF: lr_set_develop_settings by key, then lr_reset",
+      "ms": 6244,
+      "ok": true,
+      "detail": {
+        "set": {
+          "photos": [
+            {
+              "uuid": "78931B69-49FF-4CC0-A7AF-912D3084E697",
+              "snapshot": {
+                "id": "25CAF365-87BC-43A3-B0E5-F8ADDE0E7A62",
+                "name": "AVG pre-set ca03ad"
+              },
+              "ms": 1771,
+              "status": "set",
+              "history_name": "AVG set develop settings ca03ad",
+              "names": "canonical",
+              "changed": {
+                "glow.amount": {
+                  "before": 0,
+                  "after": 40
+                },
+                "glow.direction": {
+                  "before": 0,
+                  "after": 45
+                },
+                "glow.directional_softness": {
+                  "before": 50,
+                  "after": 25
+                },
+                "glow.range": {
+                  "before": 50,
+                  "after": 30
+                },
+                "glow.spread": {
+                  "before": 50,
+                  "after": 35
+                },
+                "glow.style": {
+                  "before": 1,
+                  "after": 2
+                },
+                "glow.warmth": {
+                  "before": 0,
+                  "after": 20
+                }
+              }
+            }
+          ],
+          "counts": {
+            "set": 1
+          },
+          "failed": [],
+          "undo": "Each photo changed has the snapshot \"AVG pre-set ca03ad\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step.",
+          "selection_restored": true
+        },
+        "written": {
+          "Glow": 40,
+          "GlowStyle": 2,
+          "GlowRange": 30,
+          "GlowSpread": 35,
+          "GlowWarmth": 20,
+          "GlowDirection": 45,
+          "GlowDirectionalSoftness": 25
+        },
+        "reset": {
+          "photos": [
+            {
+              "uuid": "78931B69-49FF-4CC0-A7AF-912D3084E697",
+              "snapshot": {
+                "id": "64F8AC70-7324-4501-971A-0EA909D9D03B",
+                "name": "AVG pre-reset 2ad5b9"
+              },
+              "ms": 2963,
+              "status": "reset",
+              "names": "canonical",
+              "changed": {
+                "glow.amount": {
+                  "before": 40,
+                  "after": 0
+                },
+                "glow.direction": {
+                  "before": 45,
+                  "after": 0
+                },
+                "glow.directional_softness": {
+                  "before": 25,
+                  "after": 50
+                },
+                "glow.range": {
+                  "before": 30,
+                  "after": 50
+                },
+                "glow.spread": {
+                  "before": 35,
+                  "after": 50
+                },
+                "glow.style": {
+                  "before": 2,
+                  "after": 1
+                },
+                "glow.warmth": {
+                  "before": 20,
+                  "after": 0
+                }
+              }
+            }
+          ],
+          "counts": {
+            "reset": 1
+          },
+          "failed": [],
+          "undo": "Each photo changed has the snapshot \"AVG pre-reset 2ad5b9\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step.",
+          "selection_restored": true
+        },
+        "after_reset": {
+          "Glow": 0,
+          "GlowStyle": 1,
+          "GlowRange": 50,
+          "GlowSpread": 50,
+          "GlowWarmth": 0,
+          "GlowDirection": 0,
+          "GlowDirectionalSoftness": 50
+        }
+      }
+    },
+    {
+      "step": "AVGGLOW-NEF-12-27T09-12-21.NEF: snapshot round trip",
+      "ms": 10858,
+      "ok": true,
+      "detail": {
+        "applied": {
+          "uuid": "78931B69-49FF-4CC0-A7AF-912D3084E697",
+          "applied": {
+            "id": "117BDA18-EDA4-49E6-A0FD-A41E930CA92E",
+            "name": "AVG glow check 2026-12-27T09-12-21-643Z",
+            "id_global": "E57AF763-EC04-4FAC-8DD4-DB3FBA73D0D4"
+          },
+          "snapshot": {
+            "id": "29B9AFAC-3E7D-492A-9573-8FDEF1C0A4DC",
+            "name": "AVG pre-apply eb4ed5"
+          },
+          "names": "canonical",
+          "changed": {
+            "glow.amount": {
+              "before": 60,
+              "after": 25
+            }
+          },
+          "undo": "lr_apply_snapshot with snapshot_id \"29B9AFAC-3E7D-492A-9573-8FDEF1C0A4DC\" puts the photo back as it was.",
+          "selection_restored": true
+        },
+        "glow_after_apply": 25
+      }
+    },
+    {
+      "step": "AVGGLOW-jpg-12-27T09-12-21.jpg: ranges as ours",
+      "ms": 1178,
+      "ok": true,
+      "detail": {
+        "uuid": "0A6F8363-01AB-4FB8-A909-29902FDF07FB",
+        "pipeline": "rendered",
+        "ranges": {
+          "glow.amount": {
+            "min": 0,
+            "max": 100,
+            "value": 0
+          },
+          "glow.style": {
+            "min": 0,
+            "max": 4,
+            "value": 1
+          },
+          "glow.range": {
+            "min": 0,
+            "max": 100,
+            "value": 50
+          },
+          "glow.spread": {
+            "min": 0,
+            "max": 100,
+            "value": 50
+          },
+          "glow.warmth": {
+            "min": -100,
+            "max": 100,
+            "value": 0
+          },
+          "glow.direction": {
+            "min": -180,
+            "max": 180,
+            "value": 0
+          },
+          "glow.directional_softness": {
+            "min": 0,
+            "max": 100,
+            "value": 50
+          }
+        },
+        "differ": [],
+        "unknown": {},
+        "selection_restored": true
+      }
+    },
+    {
+      "step": "AVGGLOW-jpg-12-27T09-12-21.jpg: session, two passes, read back, render, revert",
+      "ms": 8983,
+      "ok": true,
+      "detail": {
+        "first": {
+          "glow.amount": 30,
+          "glow.style": 3,
+          "glow.range": 30,
+          "glow.spread": 65,
+          "glow.warmth": 30,
+          "glow.direction": 0,
+          "glow.directional_softness": 50
+        },
+        "second": {
+          "glow.amount": 48,
+          "glow.style": 4,
+          "glow.range": 30,
+          "glow.spread": 65,
+          "glow.warmth": 30,
+          "glow.direction": 0,
+          "glow.directional_softness": 50
+        },
+        "context": {
+          "glow.amount": 48,
+          "glow.style": 4,
+          "glow.range": 30,
+          "glow.spread": 65,
+          "glow.warmth": 30,
+          "glow.direction": 0,
+          "glow.directional_softness": 50
+        },
+        "metadata": {
+          "glow.amount": 48,
+          "glow.style": 4,
+          "glow.range": 30,
+          "glow.spread": 65,
+          "glow.warmth": 30,
+          "glow.direction": 0,
+          "glow.directional_softness": 50
+        },
+        "render_change": {
+          "changed_pct": 71.01,
+          "bright_pixels": 287123,
+          "bright_luma_change": 19.67,
+          "other_luma_change": 16.23
+        },
+        "ended": {
+          "ok": true,
+          "session_id": "1e9c874f-2bd5-46eb-951f-254ac5d8aa1b",
+          "outcome": "revert",
+          "ended_by": {
+            "source": "ai"
+          },
+          "passes": "2/8",
+          "log_path": "%USERPROFILE%\\AppData\\Local\\Temp\\lrc-avg-glow-bmveaH\\20261227-1e9c87.json",
+          "recipe_path": null,
+          "final_settings": {
+            "exposure": 0,
+            "contrast": 0,
+            "highlights": 0,
+            "shadows": 0,
+            "whites": 0,
+            "blacks": 0,
+            "texture": 0,
+            "clarity": 0,
+            "dehaze": 0,
+            "vibrance": 0,
+            "saturation": 0,
+            "temperature": 0,
+            "tint": 0,
+            "grading.shadows.hue": 0,
+            "grading.shadows.sat": 0,
+            "grading.shadows.lum": 0,
+            "grading.midtones.hue": 0,
+            "grading.midtones.sat": 0,
+            "grading.midtones.lum": 0,
+            "grading.highlights.hue": 0,
+            "grading.highlights.sat": 0,
+            "grading.highlights.lum": 0,
+            "grading.global.hue": 0,
+            "grading.global.sat": 0,
+            "grading.global.lum": 0,
+            "grading.blending": 50,
+            "grading.balance": 0,
+            "calibration.shadow_tint": 0,
+            "calibration.red.hue": 0,
+            "calibration.red.sat": 0,
+            "calibration.green.hue": 0,
+            "calibration.green.sat": 0,
+            "calibration.blue.hue": 0,
+            "calibration.blue.sat": 0,
+            "sharpening.amount": 0,
+            "sharpening.radius": 1,
+            "sharpening.detail": 25,
+            "sharpening.masking": 0,
+            "noise.luminance": 0,
+            "noise.color": 0,
+            "lens.corrections_enable": true,
+            "lens.profile_enable": 0,
+            "lens.ca_remove": 0,
+            "vignette.amount": 0,
+            "vignette.midpoint": 50,
+            "vignette.roundness": 0,
+            "vignette.feather": 50,
+            "vignette.highlight_contrast": 0,
+            "vignette.style": 1,
+            "grain.amount": 0,
+            "grain.size": 25,
+            "grain.frequency": 50,
+            "glow.amount": 0,
+            "glow.style": 1,
+            "glow.range": 50,
+            "glow.spread": 50,
+            "glow.warmth": 0,
+            "glow.direction": 0,
+            "glow.directional_softness": 50,
+            "tone_curve.master": [
+              0,
+              0,
+              255,
+              255
+            ],
+            "tone_curve.red": [
+              0,
+              0,
+              255,
+              255
+            ],
+            "tone_curve.green": [
+              0,
+              0,
+              255,
+              255
+            ],
+            "tone_curve.blue": [
+              0,
+              0,
+              255,
+              255
+            ],
+            "hsl.red.hue": 0,
+            "hsl.red.sat": 0,
+            "hsl.red.lum": 0,
+            "hsl.orange.hue": 0,
+            "hsl.orange.sat": 0,
+            "hsl.orange.lum": 0,
+            "hsl.yellow.hue": 0,
+            "hsl.yellow.sat": 0,
+            "hsl.yellow.lum": 0,
+            "hsl.green.hue": 0,
+            "hsl.green.sat": 0,
+            "hsl.green.lum": 0,
+            "hsl.aqua.hue": 0,
+            "hsl.aqua.sat": 0,
+            "hsl.aqua.lum": 0,
+            "hsl.blue.hue": 0,
+            "hsl.blue.sat": 0,
+            "hsl.blue.lum": 0,
+            "hsl.purple.hue": 0,
+            "hsl.purple.sat": 0,
+            "hsl.purple.lum": 0,
+            "hsl.magenta.hue": 0,
+            "hsl.magenta.sat": 0,
+            "hsl.magenta.lum": 0,
+            "camera_profile": "Color"
+          },
+          "revert": {
+            "ms": 880.4,
+            "differing": []
+          },
+          "snapshot_removed": true,
+          "timings": {
+            "total_ms": 1935.4
+          }
+        },
+        "start": {
+          "Glow": 0,
+          "GlowStyle": 1,
+          "GlowRange": 50,
+          "GlowSpread": 50,
+          "GlowWarmth": 0,
+          "GlowDirection": 0,
+          "GlowDirectionalSoftness": 50
+        },
+        "after_revert": {
+          "Glow": 0,
+          "GlowStyle": 1,
+          "GlowRange": 50,
+          "GlowSpread": 50,
+          "GlowWarmth": 0,
+          "GlowDirection": 0,
+          "GlowDirectionalSoftness": 50
+        }
+      }
+    },
+    {
+      "step": "AVGGLOW-jpg-12-27T09-12-21.jpg: lr_set_develop_settings by key, then lr_reset",
+      "ms": 6126,
+      "ok": true,
+      "detail": {
+        "set": {
+          "photos": [
+            {
+              "uuid": "0A6F8363-01AB-4FB8-A909-29902FDF07FB",
+              "snapshot": {
+                "id": "4D7061D2-FBDC-4EE4-A90E-FD9EC3CADCDD",
+                "name": "AVG pre-set b62701"
+              },
+              "ms": 1693,
+              "status": "set",
+              "history_name": "AVG set develop settings b62701",
+              "names": "canonical",
+              "changed": {
+                "glow.amount": {
+                  "before": 0,
+                  "after": 40
+                },
+                "glow.direction": {
+                  "before": 0,
+                  "after": 45
+                },
+                "glow.directional_softness": {
+                  "before": 50,
+                  "after": 25
+                },
+                "glow.range": {
+                  "before": 50,
+                  "after": 30
+                },
+                "glow.spread": {
+                  "before": 50,
+                  "after": 35
+                },
+                "glow.style": {
+                  "before": 1,
+                  "after": 2
+                },
+                "glow.warmth": {
+                  "before": 0,
+                  "after": 20
+                }
+              }
+            }
+          ],
+          "counts": {
+            "set": 1
+          },
+          "failed": [],
+          "undo": "Each photo changed has the snapshot \"AVG pre-set b62701\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step.",
+          "selection_restored": true
+        },
+        "written": {
+          "Glow": 40,
+          "GlowStyle": 2,
+          "GlowRange": 30,
+          "GlowSpread": 35,
+          "GlowWarmth": 20,
+          "GlowDirection": 45,
+          "GlowDirectionalSoftness": 25
+        },
+        "reset": {
+          "photos": [
+            {
+              "uuid": "0A6F8363-01AB-4FB8-A909-29902FDF07FB",
+              "snapshot": {
+                "id": "19EEC37C-EC57-45C5-859F-36851FD3CCA2",
+                "name": "AVG pre-reset 2a3676"
+              },
+              "ms": 2911,
+              "status": "reset",
+              "names": "canonical",
+              "changed": {
+                "glow.amount": {
+                  "before": 40,
+                  "after": 0
+                },
+                "glow.direction": {
+                  "before": 45,
+                  "after": 0
+                },
+                "glow.directional_softness": {
+                  "before": 25,
+                  "after": 50
+                },
+                "glow.range": {
+                  "before": 30,
+                  "after": 50
+                },
+                "glow.spread": {
+                  "before": 35,
+                  "after": 50
+                },
+                "glow.style": {
+                  "before": 2,
+                  "after": 1
+                },
+                "glow.warmth": {
+                  "before": 20,
+                  "after": 0
+                }
+              }
+            }
+          ],
+          "counts": {
+            "reset": 1
+          },
+          "failed": [],
+          "undo": "Each photo changed has the snapshot \"AVG pre-reset 2a3676\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step.",
+          "selection_restored": true
+        },
+        "after_reset": {
+          "Glow": 0,
+          "GlowStyle": 1,
+          "GlowRange": 50,
+          "GlowSpread": 50,
+          "GlowWarmth": 0,
+          "GlowDirection": 0,
+          "GlowDirectionalSoftness": 50
+        }
+      }
+    },
+    {
+      "step": "AVGGLOW-jpg-12-27T09-12-21.jpg: snapshot round trip",
+      "ms": 10911,
+      "ok": true,
+      "detail": {
+        "applied": {
+          "uuid": "0A6F8363-01AB-4FB8-A909-29902FDF07FB",
+          "applied": {
+            "id": "B5DE5DF3-E197-4FFD-BDB7-3C830B11DCE3",
+            "name": "AVG glow check 2026-12-27T09-12-21-643Z",
+            "id_global": "E1B58966-B11B-4C6F-9245-64737517DFDE"
+          },
+          "snapshot": {
+            "id": "91981BF3-9245-41BD-B8EF-00E708B4A047",
+            "name": "AVG pre-apply f7ab3a"
+          },
+          "names": "canonical",
+          "changed": {
+            "glow.amount": {
+              "before": 60,
+              "after": 25
+            }
+          },
+          "undo": "lr_apply_snapshot with snapshot_id \"91981BF3-9245-41BD-B8EF-00E708B4A047\" puts the photo back as it was.",
+          "selection_restored": true
+        },
+        "glow_after_apply": 25
+      }
+    }
+  ],
+  "failed": [],
+  "ms": 106587,
+  "headline": "WORKED"
+}

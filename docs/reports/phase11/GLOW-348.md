@@ -1,8 +1,8 @@
 ---
 report: GLOW-348
 phase: "11"
-status: not run yet
-authored_by: "Claude Code (Sonnet 5.6): purpose, harness, pre-run findings, 2026-12-27."
+status: run once, WORKED; verdict waits for Jim
+authored_by: "Claude Code (Sonnet 5.6): purpose, harness, pre-run findings, 2026-12-27. Claude Code (Opus 5.6): run, Observed, Numbers, 2026-12-27."
 date: 2026-12-27
 ---
 
@@ -38,12 +38,21 @@ Do the seven Glow sliders work through this engine on Lightroom Classic 16: read
 
 ## Observed
 
-not run yet
+Run of 2026-12-27, Lightroom Classic 16.1, throwaway catalog: **WORKED**, 8 of 8 steps, on a raw and a JPEG [handle: `GLOW-348\glow_check.json`]. Started and read by Claude Code; nobody looked at the picture.
+
+- `getRange` gives the ranges and defaults the engine holds, on both photos.
+- Two passes were held to 30 a pass: 30, then 48. Every value read back as set.
+- The render changed, and revert, Reset and the snapshot each put Glow back.
+- Glow at 48 with Range 30 changed the dark parts about as much as the bright ones, so it is not only a highlight effect at that setting [inference from the brightness figures below].
 
 ## Numbers
 
-not run yet
+| | Raw | JPEG |
+|---|---|---|
+| Pixels changed by more than 2 levels | 55.94 % | 71.01 % |
+| Mean change, bright pixels (192 or more) | 17.19 | 19.67 |
+| Mean change, the others | 16.88 | 16.23 |
 
 ## Verdict
 
-not run yet
+Jim's. By the go rule: **go** (proposed). Left for Jim's eye: the panel's names for styles 0 to 4 and for the sliders, and how it looks.

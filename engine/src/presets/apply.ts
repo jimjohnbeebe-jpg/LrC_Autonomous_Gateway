@@ -71,7 +71,8 @@ export async function applyPresetToPhoto(deps: { client: BridgeClient; map: Para
   const before = (await client.request("get_settings", { photo_uuid: uuid })).settings;
   requireSettings(ownKeys, before, client.hello()); // issue #348: a checkpoint's Glow never goes onto a photo without it
   const snap = await client.request("create_snapshot", { photo_uuid: uuid, name: names.snapshot });
-  const r = await client.request("apply_preset", { photo_uuid: uuid, preset_uuid: preset.uuid, scope: preset.scope, history_name: names.history, ...(amount ? { amount: amount.value } : {}) }, { timeoutMs: WRITE_TIMEOUT_MS });
+  // Always with an amount: without one Lightroom uses the preset's last [handle: docs\reports\phase11\SMALL-ITEMS-357.md "Observed", run 2].
+  const r = await client.request("apply_preset", { photo_uuid: uuid, preset_uuid: preset.uuid, scope: preset.scope, history_name: names.history, amount: amount?.value ?? 100 }, { timeoutMs: WRITE_TIMEOUT_MS });
   const outcome: ApplyOutcome = { uuid, snapshot: { id: snap.snapshot_id, name: names.snapshot }, history_name: names.history, ...changes(map, before, r.read_back) };
   if (amount) outcome.amount = amountEffect(amount.value, readPreset(map, amount.preset).settings, canonical(map, before), canonical(map, r.read_back));
   if (presetHasAi) outcome.ai_update = await recomputeAi(client, uuid, r.read_back);

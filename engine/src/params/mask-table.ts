@@ -97,9 +97,11 @@ const recomputed = new Set(RECOMPUTED);
  * read back ReferencePoint "0.500000 0.500000" and CorrectionReferenceX/Y 0.5 for a person's point,
  * and the written values again once the mask had computed; it added ErrorReason 0 [handle:
  * docs\reports\phase6\masks-capture\capture3-4_people_entire.json `written`, `after_write`, `final`].
- * ErrorReason is Lightroom's answer, which session\ai-update.ts reads.
+ * ErrorReason is Lightroom's answer, which session\ai-update.ts reads. On another photo Lightroom also moved a luminance
+ * range's sample point with its pin, "0 0.5 0.5" to "0 0.472721 0.191375", LumRange as written [handle:
+ * docs\reports\phase11\SYNC-MASKS-274.md "Observed", photo B].
  */
-const settling = new Set<string>(["ReferencePoint", "ErrorReason", "CorrectionReferenceX", "CorrectionReferenceY"]);
+const settling = new Set<string>(["ReferencePoint", "ErrorReason", "CorrectionReferenceX", "CorrectionReferenceY", RANGE.sampleInfo]);
 
 /** A local slider: its stored field, the panel's scale (panel = scale x stored) and the panel's range. */
 export type LocalParam = { field: string; scale: number; min: number; max: number };

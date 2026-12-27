@@ -12,7 +12,10 @@ import { client, logDir, lr, map, plugin, tmp, userDir } from "./session-harness
 
 export type SimPreset = { name: string; folder: string; scope: "lightroom" | "plugin"; uuid: string; file?: string; settings: Record<string, unknown> };
 
-/** How the fake takes a preset amount; Lightroom's own way of scaling is [unverified]. */
+/**
+ * How the fake takes a preset amount. Lightroom remembers a preset's last amount and uses it when none is given, in a
+ * later run too [handle: docs\reports\phase11\SMALL-ITEMS-357.md "Observed", run 2].
+ */
 export const simAmount = { plugin: "new" as "new" | "old", scales: true };
 
 export const SKY_TABLE = [{ CorrectionID: "C-SKY", CorrectionMasks: [{ What: "Mask/Image", MaskID: "M-1", MaskSubType: 2 }], LocalExposure2012: 0.3 }];
@@ -37,6 +40,7 @@ const summary = (p: SimPreset) => ({ name: p.name, folder: p.folder, scope: p.sc
 
 /** Install the preset commands; returns the list, which a test may change, and the checkpoints created. */
 export function installPresets(presets: SimPreset[] = samplePresets()): { presets: SimPreset[]; created: Array<{ name: string; settings: Record<string, unknown> }> } {
+  const lastAmount = new Map<string, number>();
   const created: Array<{ name: string; settings: Record<string, unknown> }> = [];
   const find = (uuid: unknown, scope: unknown) => presets.find((p) => p.uuid === uuid && p.scope === scope);
   plugin.handlers.set("list_presets", () => ok({ presets: presets.map(summary) }));
@@ -45,8 +49,8 @@ export function installPresets(presets: SimPreset[] = samplePresets()): { preset
     return found ? ok({ ...summary(found), settings: structuredClone(found.settings) }) : fail("unknown_preset", "no such preset");
   });
   plugin.handlers.set("apply_preset", (p) => {
-    const amount = simAmount.plugin === "old" ? undefined : (p["amount"] as number | undefined);
-    if (amount !== undefined && (amount < 0 || amount > 200)) return fail("bad_request", "amount must be an integer from 0 to 200");
+    const asked = simAmount.plugin === "old" ? undefined : (p["amount"] as number | undefined);
+    if (asked !== undefined && (asked < 0 || asked > 200)) return fail("bad_request", "amount must be an integer from 0 to 200");
     if (p["preset_uuid"] === "") return fail("bad_request", "history_name must start with 'AVG '");
     const found = find(p["preset_uuid"], p["scope"]);
     if (!found) return fail("unknown_preset", "no such preset");
@@ -55,7 +59,9 @@ export function installPresets(presets: SimPreset[] = samplePresets()): { preset
     if (uuid === "GONE") return fail("unknown_photo", "no photo has that uuid");
     lr.history.push(String(p["history_name"]));
     const now = lr.settingsOf(uuid);
-    const scale = (k: string, v: unknown): unknown => (amount === undefined || !simAmount.scales || typeof v !== "number" || typeof now[k] !== "number" ? v : now[k] + ((v - now[k]) * amount) / 100);
+    const amount = asked ?? lastAmount.get(found.uuid) ?? 100;
+    lastAmount.set(found.uuid, amount);
+    const scale = (k: string, v: unknown): unknown => (amount === 100 || !simAmount.scales || typeof v !== "number" || typeof now[k] !== "number" ? v : now[k] + ((v - now[k]) * amount) / 100);
     Object.assign(now, Object.fromEntries(Object.entries(structuredClone(found.settings)).map(([k, v]) => [k, scale(k, v)])));
     return ok({ uuid, apply_ms: 5, read_back: structuredClone(lr.settingsOf(uuid)) });
   });

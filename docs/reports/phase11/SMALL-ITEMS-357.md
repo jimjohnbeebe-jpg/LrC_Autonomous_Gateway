@@ -1,7 +1,7 @@
 ---
 report: SMALL-ITEMS-357
 phase: "11"
-status: run 1 WORKED, run 2 FAILED 2026-12-27, cause found and fixed, rerun pending
+status: WORKED 2026-12-27 (run 3; run 2 found a fault, fixed)
 authored_by: "Claude Code (Opus 5.6), 2026-12-27: purpose, harness, pre-run findings"
 date: 2026-12-27
 ---
@@ -43,6 +43,8 @@ By Jim, 2026-12-27, Lightroom Classic 16.1, engine at `70f6d8e`.
 - **History recording:** read as on, then off. With it off the session warned, the step was written, and the revert put every setting back.
 - **Reference look:** all four photos took the look in both runs; white balance, lens, detail, crop and masks stayed; the JPEG named what it could not take.
 
+**Run 3**, by Jim, 2026-12-27, engine at `53bfbce` (PR #395), recording on: **WORKED**, 3 of 3 [handle: `%TEMP%\LrC-AVG\smallitems-check\2026-12-27T19-38-32-904Z\smallitems_check.json`]. Without an amount the three presets came on as saved, contrast 10, 60 and 14, although 150 was the last amount used on each.
+
 ## Numbers
 
 | Preset | No amount, run 1 | 50 | 100 | 150 | No amount, run 2 |
@@ -53,7 +55,7 @@ By Jim, 2026-12-27, Lightroom Classic 16.1, engine at `70f6d8e`.
 
 ## Verdict
 
-#362 and #368: as expected in both runs. #357: no-go for a preset applied without an amount; rerun pending.
+#362 and #368: as expected in both runs. #357: no-go in run 2 for a preset applied without an amount; **go** after the fix (run 3) [stated: Jim, 2026-12-27, "Both worked, merge"].
 
 ## Consequences / open questions
 

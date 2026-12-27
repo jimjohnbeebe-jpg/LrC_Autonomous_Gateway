@@ -1,7 +1,7 @@
 ---
 report: SYNC-MASKS-274
 phase: "11"
-status: run 1 FAILED 2026-12-27, cause found and fixed, rerun pending
+status: WORKED 2026-12-27 (run 2; run 1 found a fault, fixed)
 authored_by: "Claude Code (Opus 5.6), 2026-12-27: purpose, harness, pre-run findings"
 date: 2026-12-27
 ---
@@ -42,6 +42,11 @@ Run 1, by Jim, 2026-12-27, Lightroom Classic 16.1, engine at `70f6d8e`: **FAILED
 - **The snapshot step** failed only because the failed sync named no target to take it from.
 - **Photo C:** skipped with `HAS_MASKS` and its mask kept; the replace then failed for the same reason as B.
 
+**Run 2**, by Jim, 2026-12-27, engine at `53bfbce` (PR #395): **WORKED**, 4 of 4 [handle: `%TEMP%\LrC-AVG\syncmasks-check\2026-12-27T19-34-12-359Z\syncmasks_check.json`].
+
+- **B:** four masks copied, its own sky darkened and none of the area only A's sky covers; the snapshot took them all off again.
+- **C:** skipped, then replaced. Lightroom found no subject there; that mask was taken out and named, the other three stayed.
+
 ## Numbers
 
 | Step | Time |
@@ -51,7 +56,7 @@ Run 1, by Jim, 2026-12-27, Lightroom Classic 16.1, engine at `70f6d8e`: **FAILED
 
 ## Verdict
 
-Run 1: no-go. A photo that had taken its masks was told as failed. Rerun pending.
+Run 1: no-go, a photo that had taken its masks was told as failed. **Run 2: go**, on Jim's word to merge [stated: Jim, 2026-12-27, "Both worked, merge"].
 
 ## Consequences / open questions
 

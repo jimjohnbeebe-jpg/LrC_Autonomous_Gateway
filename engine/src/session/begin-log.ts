@@ -1,6 +1,6 @@
 // The session log as lr_begin_session opens it (moved out of begin.ts, Phase 10 row 8, module size).
 
-import { lightroomNotices, updateNotices } from "../bridge/index.js";
+import { historyNotices, lightroomNotices, updateNotices } from "../bridge/index.js";
 import { SESSION_LOG_SCHEMA_ID, type SessionLogData } from "../log/index.js";
 import type { PageRead, SessionSettings } from "../settings/index.js";
 import type { Session, SessionContext } from "./types.js";
@@ -18,7 +18,7 @@ export function settingsEntry(settings: SessionSettings, page: PageRead): NonNul
 }
 
 /** The log of a session just opened, with no pass yet. */
-export function newLog(ctx: SessionContext, s: Session, variantCount: number | null, notes: string | null): SessionLogData {
+export function newLog(ctx: SessionContext, s: Session, variantCount: number | null, notes: string | null, recording: boolean | undefined): SessionLogData {
   const { intent, master } = s;
   const hello = ctx.deps.client.hello();
   return {
@@ -33,7 +33,7 @@ export function newLog(ctx: SessionContext, s: Session, variantCount: number | n
           lightroom: {
             lrc_version: hello.lrc_version,
             sdk_declared: hello.sdk_declared,
-            notices: [...lightroomNotices(hello.lrc_version), ...updateNotices(hello.plugin_version, ctx.deps.engineVersion)],
+            notices: [...historyNotices(recording), ...lightroomNotices(hello.lrc_version), ...updateNotices(hello.plugin_version, ctx.deps.engineVersion)],
           },
         }
       : {}),

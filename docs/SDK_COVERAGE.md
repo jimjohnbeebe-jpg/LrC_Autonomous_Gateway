@@ -133,14 +133,14 @@ Parity means the current Lightroom Classic SDK, 16.1 [stated: Jim, 2026-12-26]. 
 |---|---|---|---|---|---|---|---|---|
 | PRE-01 | List, read, compare presets | `LrApplication.developPresetFolders`, `preset:getSetting`, `LrDevelopPreset`, `LrDevelopPresetFolder` | `lr_list_presets`, `lr_get_preset`, `lr_compare_presets` | have | - | - | 1.10.0 | 2026-10-27 |
 | PRE-02 | Apply a preset | `photo:applyDevelopPreset` | `lr_apply_preset` | have | - | - | 1.10.0 | 2026-10-27 |
-| PRE-03 | Preset amount | `photo:applyDevelopPreset` | none | planned #357 | [#357](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/357) | P2 | - | - |
+| PRE-03 | Preset amount, 0 to 200; says when Lightroom did not scale the preset | `photo:applyDevelopPreset` | `lr_apply_preset` | have | [#357](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/357) | P2 | unreleased | 2026-12-27 |
 | PRE-04 | Create presets | `LrApplication.addDevelopPresetForPlugin` | `lr_create_checkpoint`, `lr_create_preset_from_active` | have | - | - | 1.1.0 | 2026-09-27 |
 | PRE-05 | Export a preset file | `preset:getFile` | `lr_export_preset` | have | - | - | 1.10.0 | 2026-10-27 |
 | PRE-06 | Develop settings to a file | `photo:getDevelopSettings` | `lr_export_metadata` | have | [#369](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/369) | P3 | 1.10.0 | 2026-10-27 |
 | PRE-07 | Snapshots | `photo:createDevelopSnapshot`, `photo:applyDevelopSnapshot`, `photo:deleteDevelopSnapshot`, `photo:getDevelopSnapshots` | `lr_list_snapshots`, `lr_create_snapshot`, `lr_apply_snapshot`, `lr_delete_snapshot` | have | - | - | 1.10.0 | 2026-10-27 |
 | PRE-08 | Undo | `LrUndo.undo` | `lr_undo_last_step` | have | - | - | 1.10.0 | 2026-10-28 |
 | PRE-09 | Redo | `LrUndo.redo` | none | planned #378 | [#378](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/378) | P3 | - | - |
-| PRE-10 | Develop History recording switch | `catalog:recordDevelopHistory`, `catalog:getRecordDevelopHistory` | none | planned #362 | [#362](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/362) | P2 | - | - |
+| PRE-10 | Develop History recording: read, and a warning when it is off (no tool changes it) | `catalog:getRecordDevelopHistory`, `catalog:recordDevelopHistory` | `lr_get_catalog_info`, `lr_begin_session` | have | [#362](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/362) | P2 | unreleased | 2026-12-27 |
 
 ### Previews, comparison and on screen
 
@@ -198,7 +198,7 @@ Parity means the current Lightroom Classic SDK, 16.1 [stated: Jim, 2026-12-26]. 
 | VIEW-07 | Client favorites (no pick-list matching) | - | `lr_search_photos`, `lr_create_collection`, `lr_add_to_collection` | partial | [#367](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/367) | P3 | 1.1.0 | 2026-10-04 |
 | VIEW-08 | Local visual search and tagging | - | none | not planned | - | - | - | - |
 | DEV-03 | Review before a batch write (text only) | - | `lr_set_develop_settings` | partial | [#365](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/365) | P3 | unreleased | 2026-12-25 |
-| DEV-16 | Match a reference photo (two calls) | - | `lr_get_metadata`, `lr_sync_series` | partial | [#368](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/368) | P3 | 1.1.0 | 2026-10-13 |
+| DEV-16 | Match a reference photo, in two calls (route added to `lr_help` 2026-12-27) | - | `lr_get_metadata`, `lr_sync_series` | have | [#368](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/368) | P3 | unreleased | 2026-12-27 |
 | AI-09 | Dust and horizon suggestions | - | `lr_suggest_corrections` | have | - | - | unreleased | 2026-12-25 |
 | SAFE-02 | Read-only mode (LRC_AVG_READ_ONLY) | - | `lr_help` | have | - | - | unreleased | 2026-12-26 |
 | SAFE-03 | Tool profiles (full, edit only) | - | `lr_help` | partial | [#366](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/366) | P3 | 1.10.0 | 2026-10-28 |

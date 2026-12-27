@@ -172,6 +172,7 @@ export const CATALOG_RESULTS = {
   get_catalog_info: z.object({
     path: z.string().min(1),
     platform: z.string(),
+    record_history: z.boolean().optional(),
     features: z.array(z.object({ feature: z.string(), tools: z.string(), available: z.boolean(), reason: z.string().optional() })),
   }),
   // One of the three lists, by what was asked. A row's `unavailable`: Lightroom could not read it, or what is in it.

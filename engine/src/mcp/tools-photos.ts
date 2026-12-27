@@ -3,7 +3,7 @@
 // lr_set_rating does (tools-catalog.ts), and answer from what Lightroom read back, never from its return value.
 // A plugin older than these commands answers unknown_command, which reaches Claude as FEATURE_UNAVAILABLE (errors.ts).
 
-import { lightroomNotices, updateNotices, type CommandResult } from "../bridge/index.js";
+import { historyNotices, lightroomNotices, updateNotices, type CommandResult } from "../bridge/index.js";
 import { CALL_BUDGET_MS, TURNS, catalogRef, writeEach, type Turn } from "../library/index.js";
 import { WRITE_TIMEOUT_MS } from "../sync/target.js";
 import { sourceFields } from "./active-source.js";
@@ -126,7 +126,8 @@ export function getCatalogInfo(ctx: ToolContext, args: Record<string, never>): P
       lightroom_version: hello?.lrc_version ?? null,
       plugin_version: hello?.plugin_version ?? null,
       engine_version: engine,
-      notices: [...lightroomNotices(hello?.lrc_version), ...updateNotices(hello?.plugin_version, engine)],
+      develop_history_recording: r.record_history ?? null,
+      notices: [...historyNotices(r.record_history), ...lightroomNotices(hello?.lrc_version), ...updateNotices(hello?.plugin_version, engine)],
       features: r.features,
     };
     return { json, log: { catalog: r.path } };

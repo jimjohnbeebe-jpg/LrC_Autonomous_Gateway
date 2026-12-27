@@ -83,6 +83,11 @@ export const HELP_TEXT = [
     "collection_id, and work on those uuids, so that a later change of collection does not change the request. Read it again for each new request; never go by an " +
     "earlier one. When it is not one collection (several, a set, a folder), say so and ask. When a result has `active_photo_note` or `selection_note`, say which " +
     "photo is active and ask before you change it.",
+  "",
+  "11. \"Make these look like that one\". Read the reference with lr_get_metadata (`raw` true), then call lr_sync_series with its `develop.settings` as " +
+    "source.settings, the other photos as targets, adaptive_exposure false, and parameter_mask [\"basic_tone\", \"tone_curve\", \"hsl\", \"grading\", \"effects\", " +
+    "\"bw\", \"calibration\", \"camera_profile\"]: white balance, sharpening and noise, lens corrections, crop and masks stay each photo's own. Tell the user what " +
+    "`not_transferable` lists (a raw reference on JPEG photos), and that the reference's masks were not copied if it has any.",
 ].join("\n");
 
 /** The server's instructions (MCP initialize result): a pointer to lr_help, kept short. */

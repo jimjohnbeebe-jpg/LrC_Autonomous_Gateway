@@ -10,7 +10,7 @@
 
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { UPDATE_HUD_NOTE, updateNotices, type CommandResult } from "../bridge/index.js";
+import { UPDATE_HUD_NOTE, historyNotices, updateNotices, type CommandResult } from "../bridge/index.js";
 import { priorsFor, setFor, type LoadedIntent } from "../intents/index.js";
 import { SessionLogFiles, type SessionLogData } from "../log/index.js";
 import { ToolError, originalMissing, requireSettings } from "../mcp/errors.js";
@@ -169,7 +169,7 @@ export async function openSession(ctx: SessionContext, given: BeginArgs): Promis
     ...(args.client ? { client: args.client } : {}),
     ...(args.model ? { model: args.model } : {}),
   };
-  s.log = newLog(ctx, s, variantCount, args.notes ?? null);
+  s.log = newLog(ctx, s, variantCount, args.notes ?? null, photo.record_history);
   s.log.settings = settingsEntry(settings, page);
   if (references) s.log.references = references;
   // A plugin that is not the engine's version (restart Lightroom), else a Lightroom outside the supported
@@ -243,6 +243,7 @@ export function sessionHeader(opened: Opened): Record<string, unknown> {
       allow_probe: intent.allow_probe ?? false,
       ...lookBrief(s),
     },
+    ...(photo.record_history === false ? { history_note: historyNotices(false)[0] } : {}), // issue #362
     guardrails: s.log.guardrails,
     clip_baseline: s.clipBaseline,
     max_passes: s.maxPasses,

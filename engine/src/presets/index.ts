@@ -10,3 +10,4 @@ export { brief, choosePreset, describePreset, diffPresets, listPresets, presetSe
 export { selectPresetSettings, type LeftOut, type PresetEntry, type PresetSelection } from "./select.js";
 export { formatNumber, renderPreset, type PresetText } from "./xmp-write.js";
 export { altText, child, parseXml, presetDescription, presetIdentity, seqItems, type XmlNode } from "./xmp-parse.js";
+export { requireAmount } from "./amount.js";

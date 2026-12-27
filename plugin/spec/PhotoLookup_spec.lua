@@ -93,13 +93,24 @@ describe("Metadata.getMetadata and the catalog", function()
     end)
 end)
 
+describe("Photos.recordsHistory", function()
+    it("gives the setting, and nil where Lightroom has no such call or raises", function()
+        local Photos = helper.load('Photos', { Log = helper.log() })
+        assert.is_true(Photos.recordsHistory({ getRecordDevelopHistory = function() return true end }))
+        assert.is_false(Photos.recordsHistory({ getRecordDevelopHistory = function() return false end }))
+        assert.is_nil(Photos.recordsHistory({}))
+        assert.is_nil(Photos.recordsHistory({ getRecordDevelopHistory = function() error("no") end }))
+    end)
+end)
+
 describe("CatalogInfo.get", function()
     it("gives the path and says which later features this Lightroom lacks", function()
         import("LrApplication").activeCatalog = function() return { getPath = function() return "D:\\Main.lrcat" end, deleteAllEmptyMasks = function() end } end
         import("LrApplication").versionTable = function() return { major = 14, minor = 0 } end
         import("LrApplication").versionString = function() return "14.0" end
         helper.load('Needs')
-        local info = helper.load('CatalogInfo').get()
+        local info = helper.load('CatalogInfo', { Photos = { recordsHistory = function() return false end } }).get()
+        assert.is_false(info.record_history)
         assert.are.equal("D:\\Main.lrcat", info.path)
         assert.are.equal(9, #info.features)
         local by = {}

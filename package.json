@@ -37,6 +37,7 @@
     "maskgrade:check": "npm run build && node engine/dist/devtools/maskgrade-check-cli.js",
     "syncmasks:check": "npm run build && node engine/dist/devtools/syncmasks-check-cli.js",
     "glow:check": "npm run build && node engine/dist/devtools/glow-check-cli.js",
+    "smallitems:check": "npm run build && node engine/dist/devtools/smallitems-check-cli.js",
     "offline:check": "npm run build && node engine/dist/devtools/offline-check-cli.js",
     "ai:probe": "npm run build && node engine/dist/devtools/ai-probe-cli.js",
     "masks:carry": "npm run build && node engine/dist/devtools/mask-carry-probe-cli.js",

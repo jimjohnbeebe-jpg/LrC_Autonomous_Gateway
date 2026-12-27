@@ -131,6 +131,15 @@ describe("Denoise.apply", function()
         assert.are.same({ "snapshot AVG denoise", "snapshot AVG denoise" }, calls)
     end)
 
+    it("answers a locked photo as the command's error, not a failed Denoise (issue #350)", function()
+        local locked = { code = "photo_locked", message = "locked", recoverable = true }
+        package.loaded.Develop.createSnapshot = function() return nil, locked end
+        local res, err = apply()
+        assert.is_nil(res)
+        assert.are.equal(locked, err)
+        assert.are.same({}, calls)
+    end)
+
     it("puts the amount back when Lightroom shows the change but does not save it", function()
         lightroom({ compressed = "before", state = true, amount = 30, saves = false })
         local res = apply()

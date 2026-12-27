@@ -1,5 +1,5 @@
-// lr_export_photos and lr_import_photos (GitHub issue #55, engine 0.17.0, plugin 0.17.0 Transfer.lua):
-// Automaat's export_photos and import_photos, added back. One plugin command per photo, so each has
+// lr_import_photos, and the loop it shares with lr_export_photos (tools-export.ts) (GitHub issue #55, engine 0.17.0,
+// plugin 0.17.0 Transfer.lua): Automaat's export_photos and import_photos, added back. One plugin command per photo, so each has
 // its own time limit and the call can stop between photos; the disk side is library\files.ts. Both run
 // between sessions, in the session queue, as lr_set_rating does (tools-catalog.ts): an import writes
 // the catalog, and an export would compete with a session's previews for Lightroom's exporter
@@ -12,44 +12,25 @@
 // separate_jpegs: issue #283, the RAW+JPEG pairs in library\raw-jpeg.ts.
 
 import path from "node:path";
-import type { CommandPayloads } from "../bridge/index.js";
 import {
   CALL_BUDGET_MS,
-  EXPORT_PHOTO_TIMEOUT_MS,
   IMPORT_PHOTO_TIMEOUT_MS,
   copyForImport,
   datesOnce,
-  defaultExportDir,
   expandHome,
   importDestination,
   joinsPrevious,
   listForImport,
-  placeExport,
   type CaptureDate,
   type DateOf,
   type ImportListing,
   type ImportTemplates,
-  type OnExisting,
-  type Placed,
 } from "../library/index.js";
 import { UNANSWERED, mayHaveLanded } from "../sync/target.js";
 import { ToolError, toToolError } from "./errors.js";
 import { IMPORT_STACK_PLUGIN, TRANSFER_PLUGIN } from "./tools-collections.js";
 import { needPlugin, run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
-export type ExportFormat = "jpeg" | "png" | "tiff" | "original";
-export type ExportPhotosArgs = {
-  uuids: string[];
-  folder: string;
-  format: ExportFormat;
-  quality?: number | undefined;
-  bit_depth?: 8 | 16 | undefined;
-  long_edge?: number | undefined;
-  width?: number | undefined;
-  height?: number | undefined;
-  on_existing?: OnExisting | undefined;
-  remove_location?: boolean | undefined;
-};
 export type ImportPhotosArgs = {
   source: string;
   copy_to?: string | undefined;
@@ -66,7 +47,7 @@ type Failure = { item: string; code: string; message: string };
 
 /** Clock and budget, injectable for the tests. */
 export type Budget = { now: () => number; ms: number };
-const realBudget = (): Budget => ({ now: () => performance.now(), ms: CALL_BUDGET_MS });
+export const realBudget = (): Budget => ({ now: () => performance.now(), ms: CALL_BUDGET_MS });
 
 /**
  * Run `each` on the items in turn until the budget is spent (the first item always runs). A refusal
@@ -102,53 +83,6 @@ export async function eachInBudget(
     }
   }
   return { failed, left: [] };
-}
-
-/** What the plugin gets: only the arguments that apply to the format; long_edge wins over width and height (defs-files.ts). */
-export function exportPayload(a: ExportPhotosArgs): Omit<CommandPayloads["export_photo"], "photo_uuid"> {
-  const resize = a.long_edge !== undefined ? { long_edge: a.long_edge } : a.width !== undefined && a.height !== undefined ? { width: a.width, height: a.height } : {};
-  return {
-    format: a.format,
-    ...(a.format === "jpeg" && a.quality !== undefined ? { quality: a.quality } : {}),
-    ...((a.format === "png" || a.format === "tiff") && a.bit_depth !== undefined ? { bit_depth: a.bit_depth } : {}),
-    ...(a.format === "original" ? {} : resize),
-    ...(a.remove_location !== undefined ? { remove_location: a.remove_location } : {}),
-  };
-}
-
-export async function exportPhotos(ctx: ToolContext, args: ExportPhotosArgs, budget: Budget = realBudget()): Promise<ToolOutput> {
-  return run(ctx, "lr_export_photos", args, async () => {
-    const folder = expandHome(args.folder);
-    const exportDir = ctx.deps.exportDir ?? defaultExportDir();
-    const onExisting = args.on_existing ?? "rename";
-    const sessions = sessionTools(ctx);
-    await ctx.deps.ensureBridge();
-    needPlugin(ctx, "lr_export_photos", TRANSFER_PLUGIN, "it exports to a folder of your choice");
-    const payload = exportPayload(args);
-    return sessions.whenIdle("lr_export_photos", async () => {
-      const exported: Array<{ uuid: string; filename: string | null; files: Placed[] }> = [];
-      const { failed, left } = await eachInBudget(args.uuids, budget, () => exported, async (uuid) => {
-        const r = await ctx.deps.client.request("export_photo", { photo_uuid: uuid, ...payload }, { timeoutMs: EXPORT_PHOTO_TIMEOUT_MS });
-        if (payload.remove_location && r.remove_location !== true) {
-          throw new ToolError("PLUGIN_TOO_OLD", "Lightroom runs an LrC-AVG plugin that does not know remove_location, so the file may hold the photo's position: it was not put in the folder. Restart Lightroom so it loads the current plugin.", false);
-        }
-        try {
-          exported.push({ uuid, filename: r.filename ?? null, files: await placeExport(exportDir, r.dir, r.files, folder, onExisting) });
-        } catch (err) {
-          const keptIn = `What was not placed is kept in ${r.dir} until the engine next starts.`;
-          throw new ToolError("MOVE_FAILED", `Lightroom exported ${r.filename ?? uuid}, but moving it into ${folder} failed: ${(err as Error).message} ${keptIn}`, false);
-        }
-      });
-      const json = {
-        folder,
-        ...(payload.remove_location ? { location_removed: true } : {}),
-        exported,
-        failed: failed.map((f) => ({ uuid: f.item, code: f.code, message: f.message })),
-        ...(left.length > 0 ? { not_yet: left, next: `Time is up for this call: call again with uuids = not_yet (${left.length} photos) and the same other arguments.` } : {}),
-      };
-      return { json, log: { exported: exported.length, failed: failed.length, not_yet: left.length } };
-    });
-  });
 }
 
 /**

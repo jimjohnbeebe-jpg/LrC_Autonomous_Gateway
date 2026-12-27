@@ -15,7 +15,7 @@
 
 import { randomUUID } from "node:crypto";
 import { pluginVersionAtLeast } from "../bridge/index.js";
-import { ToolError, toToolError } from "../mcp/errors.js";
+import { ToolError, lockedJson, toToolError } from "../mcp/errors.js";
 import { differingFromStored } from "../params/index.js";
 import { composite, type Panel, type RenderedPreview } from "../preview/index.js";
 import { MASK_GROUPS, applyMask } from "./mask.js";
@@ -193,6 +193,8 @@ function output(p: OutputParts): SyncOutput {
   };
   const offsets = p.args.adaptive_exposure ? Object.fromEntries(p.results.map((t) => [t.uuid, t.exposure?.offset ?? null])) : null;
   const targets = p.results.map(targetJson);
+  // Issue #350: a target Lightroom had locked, with no History step written, was not started.
+  const isLocked = (s: Skip): boolean => s.code === "PHOTO_LOCKED" && !s.history_names?.length && s.uuid !== null;
   const json: Record<string, unknown> = {
     ok: true,
     sync_id: p.id,
@@ -204,7 +206,8 @@ function output(p: OutputParts): SyncOutput {
     // A recipe's photo kept masks: the sync copies global settings only (GitHub issue #59).
     ...(p.source.masks > 0 ? { left_out: [{ name: "masks", reason: `the source photo's ${p.source.masks} mask(s) stay on it; masks are not synced` }] } : {}),
     applied: p.results.length,
-    skipped: p.skipped,
+    skipped: p.skipped.filter((s) => !isLocked(s)),
+    ...lockedJson(p.skipped.filter(isLocked).map((s) => s.uuid as string)),
     ...(p.notYet.length > 0
       ? { not_yet: p.notYet, next: `Time is up for this call: call again with targets {uuids: not_yet} (${p.notYet.length} photos) and the same other arguments.` }
       : {}),

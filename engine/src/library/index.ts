@@ -23,7 +23,8 @@ export {
 } from "./metadata.js";
 export type { ColorLabel, FlagName, IptcText, TextField } from "./metadata.js";
 export { KEYWORD_SEPARATOR, keywordKey, keywordLevels, keywordsNotTaken, normalizeKeyword } from "./keywords.js";
-export { MAX_TEMPLATES, MAX_TEMPLATE_BYTES, exportPresetRoots, listExportPresets } from "./export-presets.js";
+export { MAX_TEMPLATES, MAX_TEMPLATE_BYTES, exportPresetRoots, findExportPreset, listExportPresets, type PresetRoot } from "./export-presets.js";
+export { applyPreset, type AppliedPreset } from "./export-preset-apply.js";
 export { contentOf, metadataPresetRoots, metadataPresetText, readMetadataPresets, type PresetFields } from "./metadata-presets.js";
 export { MAX_FILE_NAMES, matchNames, nameCriteria, nameKey, readEvery, stripPhotoExtension } from "./by-name.js";
 export { AUDIT_CHECKS, CatalogAudit, OPT_IN_CHECKS, folderCounts, readPublished } from "./audit.js";

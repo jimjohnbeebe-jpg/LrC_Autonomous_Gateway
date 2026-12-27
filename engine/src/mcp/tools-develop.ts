@@ -12,7 +12,8 @@ import { CALL_BUDGET_MS } from "../library/index.js";
 import { updateAiOnPhoto } from "../session/index.js";
 import { ParamError, RESET_UNNAMED_KEYS, aiCorrectionIds, differingSettings, resetKept, sdkPassthrough, tableInfo, withProfileFor, type ParamMap, type SdkSettings } from "../params/index.js";
 import { WRITE_TIMEOUT_MS } from "../sync/target.js";
-import { ToolError, requireSettings, type LightroomVersions } from "./errors.js";
+import { aiStatusOf, judgeByStatus, pairEdits } from "./ai-status.js";
+import { ToolError, requireSettings, splitLocked, type LightroomVersions } from "./errors.js";
 import { withHeldView } from "./held-view.js";
 import { eachInBudget, type Budget } from "./tools-files.js";
 import { needPlugin, run, sessionTools, type LastWrite, type ToolContext, type ToolOutput } from "./tools-shared.js";
@@ -69,7 +70,7 @@ type Outcome = Record<string, unknown> & { uuid: string; status: string };
 /** Each photo in the budget: refused when a session was left open on it, else its settings read, `send`, and what changed. */
 async function eachPhoto(ctx: ToolContext, uuids: string[], budget: Budget, send: (uuid: string, before: SdkSettings) => Promise<Answer>) {
   const photos: Outcome[] = [];
-  const { failed, left } = await eachInBudget(uuids, budget, () => photos, async (uuid) => {
+  const { failed: refused, left } = await eachInBudget(uuids, budget, () => photos, async (uuid) => {
     const open = leftOpenOn(ctx, uuid);
     if (open) return void photos.push({ uuid, status: "refused", code: "SESSION_LEFT_OPEN", reason: leftOpenReason(open.session_id) });
     const before = (await ctx.deps.client.request("get_settings", { photo_uuid: uuid })).settings;
@@ -83,13 +84,16 @@ async function eachPhoto(ctx: ToolContext, uuids: string[], budget: Budget, send
       ctx.deps.allowQuiet?.();
     }
   });
+  const { failed, locked, json: lockedList } = splitLocked(refused);
   const counts: Record<string, number> = {};
+  if (locked > 0) counts["locked"] = locked;
   for (const p of photos) counts[p.status] = (counts[p.status] ?? 0) + 1;
   if (failed.length > 0) counts["failed"] = (counts["failed"] ?? 0) + failed.length;
   return {
     photos,
     counts,
     failed: failed.map((f) => ({ uuid: f.item, code: f.code, message: f.message })),
+    ...lockedList,
     ...(left.length > 0 ? { not_yet: left, next: `Time is up for this call: call again with uuids = not_yet (${left.length} photos) and the same other arguments.` } : {}),
   };
 }
@@ -216,9 +220,16 @@ export function writeDevelop(
     const not_taken = r.status === "set" ? map.verifyReadback(sdk, r.read_back) : [];
     ctx.lastWrite = not_taken.length === 0 && r.status === "set" ? { uuid, before, after: r.read_back, compare: raw, snapshot: r.snapshot } : null;
     if (not_taken.length === 0 || !r.snapshot) return { ...r, ...extra };
-    const back = await client.request("apply_snapshot", { photo_uuid: uuid, snapshot_id: r.snapshot.id, restore_view: true }, timeout);
-    const reason = `Lightroom did not take ${not_taken.map((m) => m.sdk_key).join(", ")} as written, so the photo was put back from the snapshot`;
-    return { ...r, ...extra, status: "not_taken", not_taken, reason, read_back: back.read_back };
+    const why = `Lightroom did not take ${not_taken.map((m) => m.sdk_key).join(", ")} as written`;
+    let back;
+    try {
+      back = await client.request("apply_snapshot", { photo_uuid: uuid, snapshot_id: r.snapshot.id, restore_view: true }, timeout);
+    } catch (err) {
+      // Issue #350: a lock that began after the write. The photo was written to, so it is not listed as `locked`.
+      if (!(err instanceof BridgeError) || err.code !== "photo_locked") throw err;
+      return { ...r, ...extra, status: "not_taken", not_taken, reason: `${why}, and putting the photo back was refused (${err.message}): lr_apply_snapshot with id ${r.snapshot.id} puts it back` };
+    }
+    return { ...r, ...extra, status: "not_taken", not_taken, reason: `${why}, so the photo was put back from the snapshot`, read_back: back.read_back };
   }, need);
 }
 
@@ -264,21 +275,26 @@ export function undoLastStep(ctx: ToolContext, args: UndoArgs): Promise<ToolOutp
     if (left) throw new ToolError("SESSION_LEFT_OPEN", `Nothing was undone: session ${left.log.session_id} was left open by an engine that stopped, and Lightroom's undo could reach its steps; end it with lr_end_session first.`, false, { session_id: left.log.session_id });
     return sessions.whenIdle("lr_undo_last_step", () => withHeldView(ctx, async () => {
       const last = await stillThere(ctx, ctx.lastWrite);
-      ctx.lastWrite = null;
+      // Forgotten only once something was done with it, so an undo Lightroom refused (a locked photo, issue #350) can
+      // be called again and does not fall through to the plain Edit > Undo.
+      ctx.lastWrite = last;
       if (last?.snapshot) {
         // The snapshot puts back the whole photo: refused when it changed since the write, so a later edit is not lost.
         const now = (await ctx.deps.client.request("get_settings", { photo_uuid: last.uuid })).settings;
         const since = Object.keys(settingChanges(ctx.deps.map, last.after, now, last.compare).changed);
         if (since.length > 0) {
+          ctx.lastWrite = null;
           const reason = `Nothing was undone: ${last.uuid} changed after this engine's last lr_set_develop_settings write (${since.join(", ")}), and its snapshot "${last.snapshot.name}" would undo those edits too. lr_apply_snapshot with id ${last.snapshot.id} puts it back anyway; Lightroom's History panel has each step.`;
           return { json: { undone: false, via: "snapshot", changed_since: since, reason }, log: { undone: false, via: "snapshot", changed_since: since } };
         }
         await ctx.deps.client.request("apply_snapshot", { photo_uuid: last.uuid, snapshot_id: last.snapshot.id, restore_view: true }, timeout);
+        ctx.lastWrite = null;
         const checked = await checkUndone(ctx, last);
         const note = `The photo was put back from the snapshot "${last.snapshot.name}" taken just before this engine's last lr_set_develop_settings write; Lightroom's History panel has the step.`;
         return { json: { undone: true, via: "snapshot", note, ...checked }, log: { undone: true, via: "snapshot", ...checked } };
       }
       const r = await ctx.deps.client.request("undo_last_step", { confirm: true, ...(last ? { photo_uuid: last.uuid } : {}) }, timeout);
+      ctx.lastWrite = null;
       // Edit > Redo bringing the step back is [inference] from LrUndo.redo, "Redoes the last undone history state"
       // [handle: API Reference\modules\LrUndo.html].
       const note = r.undone
@@ -316,6 +332,7 @@ export function updateAiSettings(ctx: ToolContext, args: UpdateAiArgs, budget: B
     const t0 = performance.now();
     const answer = (status: string, read_back: SdkSettings, extra: { reason?: string | undefined; snapshot?: { id: string; name: string } } = {}): Answer => ({ uuid, status, read_back, ms: Math.round(performance.now() - t0), ...extra });
     const ids = aiCorrectionIds(before);
+    const was = await aiStatusOf(ctx.deps.client, uuid);
     let snapshot: { id: string; name: string };
     try {
       snapshot = { id: (await ctx.deps.client.request("create_snapshot", { photo_uuid: uuid, name })).snapshot_id, name };
@@ -325,6 +342,10 @@ export function updateAiSettings(ctx: ToolContext, args: UpdateAiArgs, budget: B
       throw err;
     }
     const r = await updateAiOnPhoto(ctx, uuid, before, ids, timeUp);
-    return answer(r.status, r.sdk ?? before, { reason: r.reason, snapshot });
+    const now = await aiStatusOf(ctx.deps.client, uuid);
+    const ai_edits = pairEdits(was?.edits, now?.edits);
+    // Without an AI mask nothing was read to compare ("sent"): Lightroom's own list decides then, where it gives one.
+    const said = r.status === "sent" ? judgeByStatus(was, now) : null;
+    return { ...answer(r.status, r.sdk ?? before, { reason: r.reason, snapshot }), ...said, ...(ai_edits.length > 0 ? { ai_edits } : {}) };
   }, need);
 }

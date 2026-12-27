@@ -1,0 +1,497 @@
+{
+  "check": "export-preset-check",
+  "started": "2026-12-27T09-01-03-720Z",
+  "node": "v24.11.1",
+  "engine_version": "1.10.0",
+  "steps": [
+    {
+      "step": "the loaded plugin takes a preset's settings",
+      "ok": true,
+      "ms": 2182,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "folder": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\export-preset-check\\2026-12-27T09-01-03-720Z\\files\\first",
+          "preset": {
+            "name": "first",
+            "folder": "",
+            "scope": "user"
+          },
+          "applied": [
+            "format jpeg",
+            "quality 90",
+            "long edge 400 pixels",
+            "colour space AdobeRGB"
+          ],
+          "overridden": [],
+          "not_applied": [
+            "its destination (none): the files go to folder"
+          ],
+          "note": "The preset's settings were passed to Lightroom. That the files match Lightroom's own export with this preset is not yet confirmed.",
+          "exported": [
+            {
+              "uuid": "696AC9AB-5477-4D1B-908C-EBDAFC82894A",
+              "filename": "AVGEP-12-27T09-01-03-a.NEF",
+              "files": [
+                {
+                  "file": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\export-preset-check\\2026-12-27T09-01-03-720Z\\files\\first\\AVGEP-12-27T09-01-03-a.jpg",
+                  "status": "written"
+                }
+              ]
+            }
+          ],
+          "failed": []
+        }
+      }
+    },
+    {
+      "step": "names: custom text, sequence number from 7, image number and total, capital extension",
+      "ok": true,
+      "ms": 4551,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "got": [
+            "AVG-007-1of2.JPG",
+            "AVG-008-2of2.JPG"
+          ],
+          "answer": {
+            "folder": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\export-preset-check\\2026-12-27T09-01-03-720Z\\files\\naming",
+            "preset": {
+              "name": "naming",
+              "folder": "",
+              "scope": "user"
+            },
+            "applied": [
+              "format jpeg",
+              "quality 90",
+              "long edge 400 pixels",
+              "uppercase file extension",
+              "file naming template \"{{custom_token}}-{{naming_sequenceNumber_3Digits}}-{{naming_operationSequence_1Digit}}of{{naming_sequenceTotal_1Digit}}\""
+            ],
+            "overridden": [],
+            "not_applied": [
+              "its destination (none): the files go to folder"
+            ],
+            "note": "The preset's settings were passed to Lightroom. That the files match Lightroom's own export with this preset is not yet confirmed.",
+            "exported": [
+              {
+                "uuid": "696AC9AB-5477-4D1B-908C-EBDAFC82894A",
+                "filename": "AVGEP-12-27T09-01-03-a.NEF",
+                "files": [
+                  {
+                    "file": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\export-preset-check\\2026-12-27T09-01-03-720Z\\files\\naming\\AVG-007-1of2.JPG",
+                    "status": "written"
+                  }
+                ]
+              },
+              {
+                "uuid": "8A198025-3BCE-421C-9819-1522025FD7BF",
+                "filename": "AVGEP-12-27T09-01-03-b.NEF",
+                "files": [
+                  {
+                    "file": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\export-preset-check\\2026-12-27T09-01-03-720Z\\files\\naming\\AVG-008-2of2.JPG",
+                    "status": "written"
+                  }
+                ]
+              }
+            ],
+            "failed": []
+          }
+        }
+      }
+    },
+    {
+      "step": "sizes: megapixels, short edge, long edge with unlike width and height, resolution",
+      "ok": true,
+      "ms": 7293,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "mp": {
+            "width": 1224,
+            "height": 816,
+            "profile": "sRGB IEC61966-2.1",
+            "depth": "uchar",
+            "density": 300,
+            "camera": true,
+            "bytes": 657857
+          },
+          "short": {
+            "width": 600,
+            "height": 400,
+            "profile": "sRGB IEC61966-2.1",
+            "depth": "uchar",
+            "density": 240,
+            "camera": true,
+            "bytes": 211718
+          },
+          "unlike": {
+            "width": 500,
+            "height": 333,
+            "profile": "sRGB IEC61966-2.1",
+            "depth": "uchar",
+            "density": 240,
+            "camera": true,
+            "bytes": 165801
+          }
+        }
+      }
+    },
+    {
+      "step": "colour space: the file's ICC profile",
+      "ok": true,
+      "ms": 5284,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "sRGB": "sRGB IEC61966-2.1",
+          "AdobeRGB": "Adobe RGB (1998)",
+          "ProPhotoRGB": "ProPhoto RGB"
+        }
+      }
+    },
+    {
+      "step": "bit depth 16 and TIFF compression",
+      "ok": true,
+      "ms": 5688,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "tiff": {
+            "width": 400,
+            "height": 267,
+            "profile": "sRGB IEC61966-2.1",
+            "depth": "ushort",
+            "density": 240,
+            "camera": true,
+            "bytes": 584978
+          },
+          "plain": {
+            "width": 400,
+            "height": 267,
+            "profile": "sRGB IEC61966-2.1",
+            "depth": "ushort",
+            "density": 240,
+            "camera": true,
+            "bytes": 678628
+          },
+          "png": {
+            "width": 400,
+            "height": 267,
+            "profile": "sRGB IEC61966-2.1",
+            "depth": "ushort",
+            "density": 240,
+            "camera": true,
+            "bytes": 580352
+          }
+        }
+      }
+    },
+    {
+      "step": "output sharpening on against off, and a file size limit",
+      "ok": false,
+      "ms": 6768,
+      "detail": {
+        "wrong": [
+          "at most 40 KB"
+        ],
+        "seen": {
+          "sharpening": 5.82,
+          "limited": {
+            "width": 800,
+            "height": 533,
+            "profile": "sRGB IEC61966-2.1",
+            "depth": "uchar",
+            "density": 240,
+            "camera": true,
+            "bytes": 87902
+          }
+        }
+      }
+    },
+    {
+      "step": "a watermark is drawn",
+      "ok": true,
+      "ms": 4762,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "set": {
+            "written": {
+              "copyright": "AVG export preset check watermark"
+            },
+            "undo": "To put a photo back, call lr_set_iptc on it with the `before` value of each field written.",
+            "changed": 1,
+            "photos": [
+              {
+                "uuid": "696AC9AB-5477-4D1B-908C-EBDAFC82894A",
+                "filename": "AVGEP-12-27T09-01-03-a.NEF",
+                "before": {
+                  "title": "",
+                  "caption": "",
+                  "headline": "",
+                  "creator": "",
+                  "copyright": "ALL RIGHTS RESERVED",
+                  "sublocation": "",
+                  "city": "",
+                  "state": "",
+                  "country": "",
+                  "iso_country_code": "",
+                  "rights_usage_terms": "",
+                  "copyright_info_url": "",
+                  "creator_website": "",
+                  "alt_text": "",
+                  "extended_description": ""
+                },
+                "after": {
+                  "title": "",
+                  "caption": "",
+                  "headline": "",
+                  "creator": "",
+                  "copyright": "AVG export preset check watermark",
+                  "sublocation": "",
+                  "city": "",
+                  "state": "",
+                  "country": "",
+                  "iso_country_code": "",
+                  "rights_usage_terms": "",
+                  "copyright_info_url": "",
+                  "creator_website": "",
+                  "alt_text": "",
+                  "extended_description": ""
+                },
+                "changed": true
+              }
+            ],
+            "failed": []
+          },
+          "changed": 2867,
+          "mark": {
+            "folder": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\export-preset-check\\2026-12-27T09-01-03-720Z\\files\\watermark",
+            "preset": {
+              "name": "watermark",
+              "folder": "",
+              "scope": "user"
+            },
+            "applied": [
+              "format jpeg",
+              "quality 90",
+              "long edge 800 pixels",
+              "watermark (sent by its id; not yet confirmed that Lightroom draws it from a plug-in's export: look at a file)"
+            ],
+            "overridden": [],
+            "not_applied": [
+              "its destination (none): the files go to folder"
+            ],
+            "note": "The preset's settings were passed to Lightroom. That the files match Lightroom's own export with this preset is not yet confirmed.",
+            "exported": [
+              {
+                "uuid": "696AC9AB-5477-4D1B-908C-EBDAFC82894A",
+                "filename": "AVGEP-12-27T09-01-03-a.NEF",
+                "files": [
+                  {
+                    "file": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\export-preset-check\\2026-12-27T09-01-03-720Z\\files\\watermark\\AVGEP-12-27T09-01-03-a.jpg",
+                    "status": "written"
+                  }
+                ]
+              }
+            ],
+            "failed": []
+          }
+        }
+      }
+    },
+    {
+      "step": "metadata: copyright only against all",
+      "ok": true,
+      "ms": 4486,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "all": {
+            "width": 400,
+            "height": 267,
+            "profile": "sRGB IEC61966-2.1",
+            "depth": "uchar",
+            "density": 240,
+            "camera": true,
+            "bytes": 129103
+          },
+          "few": {
+            "width": 400,
+            "height": 267,
+            "profile": "sRGB IEC61966-2.1",
+            "depth": "uchar",
+            "density": 240,
+            "camera": false,
+            "bytes": 112684
+          }
+        }
+      }
+    },
+    {
+      "step": "location: a preset that keeps it does not; remove_location false does",
+      "ok": true,
+      "ms": 20919,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "gps": {
+            "position": {
+              "latitude": 47.6,
+              "longitude": -122.3
+            },
+            "changed": 1,
+            "photos": [
+              {
+                "uuid": "696AC9AB-5477-4D1B-908C-EBDAFC82894A",
+                "filename": "AVGEP-12-27T09-01-03-a.NEF",
+                "before": null,
+                "after": {
+                  "latitude": 47.6,
+                  "longitude": -122.3
+                },
+                "changed": true
+              }
+            ],
+            "failed": []
+          },
+          "preset": {
+            "folder": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\export-preset-check\\2026-12-27T09-01-03-720Z\\files\\keeps",
+            "preset": {
+              "name": "keeps",
+              "folder": "",
+              "scope": "user"
+            },
+            "applied": [
+              "format jpeg",
+              "quality 90",
+              "long edge 400 pixels"
+            ],
+            "overridden": [],
+            "not_applied": [
+              "keeps the location: it is still left out; only remove_location: false keeps it",
+              "its destination (none): the files go to folder"
+            ],
+            "note": "The preset's settings were passed to Lightroom. That the files match Lightroom's own export with this preset is not yet confirmed.",
+            "exported": [
+              {
+                "uuid": "696AC9AB-5477-4D1B-908C-EBDAFC82894A",
+                "filename": "AVGEP-12-27T09-01-03-a.NEF",
+                "files": [
+                  {
+                    "file": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\export-preset-check\\2026-12-27T09-01-03-720Z\\files\\keeps\\AVGEP-12-27T09-01-03-a.jpg",
+                    "status": "written"
+                  }
+                ]
+              }
+            ],
+            "failed": []
+          },
+          "told": {
+            "folder": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\export-preset-check\\2026-12-27T09-01-03-720Z\\files\\keeps-told",
+            "preset": {
+              "name": "keeps-told",
+              "folder": "",
+              "scope": "user"
+            },
+            "applied": [
+              "format jpeg",
+              "quality 90",
+              "long edge 400 pixels"
+            ],
+            "overridden": [],
+            "not_applied": [
+              "its destination (none): the files go to folder"
+            ],
+            "note": "The preset's settings were passed to Lightroom. That the files match Lightroom's own export with this preset is not yet confirmed.",
+            "exported": [
+              {
+                "uuid": "696AC9AB-5477-4D1B-908C-EBDAFC82894A",
+                "filename": "AVGEP-12-27T09-01-03-a.NEF",
+                "files": [
+                  {
+                    "file": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\export-preset-check\\2026-12-27T09-01-03-720Z\\files\\keeps-told\\AVGEP-12-27T09-01-03-a.jpg",
+                    "status": "written"
+                  }
+                ]
+              }
+            ],
+            "failed": []
+          }
+        }
+      }
+    },
+    {
+      "step": "the preset's own folder is used when no folder is given",
+      "ok": true,
+      "ms": 1744,
+      "detail": {
+        "wrong": [],
+        "seen": {
+          "folder": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\export-preset-check\\2026-12-27T09-01-03-720Z\\files\\from-preset",
+          "preset": {
+            "name": "own-folder",
+            "folder": "",
+            "scope": "user"
+          },
+          "applied": [
+            "format jpeg",
+            "folder %USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\export-preset-check\\2026-12-27T09-01-03-720Z\\files\\from-preset",
+            "long edge 400 pixels"
+          ],
+          "overridden": [],
+          "not_applied": [],
+          "note": "The preset's settings were passed to Lightroom. That the files match Lightroom's own export with this preset is not yet confirmed.",
+          "exported": [
+            {
+              "uuid": "696AC9AB-5477-4D1B-908C-EBDAFC82894A",
+              "filename": "AVGEP-12-27T09-01-03-a.NEF",
+              "files": [
+                {
+                  "file": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\export-preset-check\\2026-12-27T09-01-03-720Z\\files\\from-preset\\AVGEP-12-27T09-01-03-a.jpg",
+                  "status": "written"
+                }
+              ]
+            }
+          ],
+          "failed": []
+        }
+      }
+    }
+  ],
+  "hello": {
+    "protocol": 1,
+    "plugin_version": "1.10.0",
+    "lrc_version": "16.1",
+    "sdk_declared": 16.1,
+    "ports": {
+      "receive": 8765,
+      "send": 8766
+    },
+    "process_started_at": "2026-12-27T08:51:40Z",
+    "catalog_path": "D:\\LrC-AVG-Checks-16\\LrC-AVG-Checks-16.lrcat"
+  },
+  "folder": "D:\\LrC-AVG-Checks-16\\export-preset-2026-12-27T09-01-03-720Z",
+  "photos": [
+    {
+      "uuid": "696AC9AB-5477-4D1B-908C-EBDAFC82894A",
+      "filename": "AVGEP-12-27T09-01-03-a.NEF",
+      "path": "D:\\LrC-AVG-Checks-16\\export-preset-2026-12-27T09-01-03-720Z\\AVGEP-12-27T09-01-03-a.NEF",
+      "source": "D:\\LrC-AVG-Checks-16\\export-preset-2026-12-27T09-01-03-720Z\\AVGEP-12-27T09-01-03-a.NEF",
+      "capture_time": "9/7/2026 10:10:33.320 AM"
+    },
+    {
+      "uuid": "8A198025-3BCE-421C-9819-1522025FD7BF",
+      "filename": "AVGEP-12-27T09-01-03-b.NEF",
+      "path": "D:\\LrC-AVG-Checks-16\\export-preset-2026-12-27T09-01-03-720Z\\AVGEP-12-27T09-01-03-b.NEF",
+      "source": "D:\\LrC-AVG-Checks-16\\export-preset-2026-12-27T09-01-03-720Z\\AVGEP-12-27T09-01-03-b.NEF",
+      "capture_time": "9/7/2026 10:10:33.320 AM"
+    }
+  ],
+  "failed": [
+    "output sharpening on against off, and a file size limit"
+  ],
+  "headline": "FAILED"
+}

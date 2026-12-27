@@ -10,6 +10,7 @@ import { Deck, DeckMenu, HudEvents, HudFanOut, HudLauncher, HudPublisher, type D
 import type { IntentLibrary } from "../intents/index.js";
 import type { ToolLog, WriteJournal } from "../log/index.js";
 import type { Metrics, Region } from "../metrics/index.js";
+import type { PresetRoot } from "../library/index.js";
 import type { ParamMap, PresetFormat, SdkSettings } from "../params/index.js";
 import type { PreviewRequest, PreviewService, RenderedPreview } from "../preview/index.js";
 import { SessionManager, endedError } from "../session/index.js";
@@ -70,6 +71,8 @@ export type ToolsDeps = {
   logFolders?: KnownLogFolders;
   /** The plugin's export folder (library\files.ts defaultExportDir when absent); lr_export_photos moves files only from inside it. */
   exportDir?: string;
+  /** Where lr_export_photos looks for export presets (library\export-presets.ts exportPresetRoots when absent). */
+  exportPresetRoots?: readonly PresetRoot[];
   /** Lightroom's preset folder (presets\folder.ts defaultPresetDir); lr_create_preset_from_active refuses without it. */
   presetDir?: string | undefined;
   /** How preset files are written; the pinned format (params\preset-format.lrc15.json) when absent. */

@@ -70,7 +70,7 @@ Parity means the current Lightroom Classic SDK, 16.1 [stated: Jim, 2026-12-26]. 
 | IO-02 | Presets at import | `catalog:addPhoto` | none | planned #353 | [#353](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/353) | P2 | - | - |
 | IO-03 | Stack at import | `catalog:addPhoto` | `lr_import_photos` | have | - | - | 1.10.0 | 2026-10-29 |
 | IO-04 | Export photos | `LrExportSession`, `exportSession:doExportOnCurrentTask` | `lr_export_photos` | have | - | - | 1.1.0 | 2026-10-04 |
-| IO-05 | Export presets and full export settings | `LrExportSession` | `lr_list_export_presets` | partial | [#351](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/351) | P1 | unreleased | 2026-12-25 |
+| IO-05 | Export presets: listed as arguments; applied by name (2026-12-27); no free-form export settings | `LrExportSession` | `lr_list_export_presets`, `lr_export_photos` | partial | [#351](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/351) | P1 | unreleased | 2026-12-25 |
 | IO-06 | Export manifest | `LrExportSession` | none | planned #346 | [#346](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/346) | P3 | - | - |
 | IO-07 | JPEG XL and AVIF output | `LrExportSettings.extensionForFormat` | none | planned #282 | [#282](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/282) | P3 | - | - |
 | IO-08 | Video export | `LrExportSettings.applyVideoExportPreset`, `LrVideoExportPreset` | none | planned #381 | [#381](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/381) | P3 | - | - |

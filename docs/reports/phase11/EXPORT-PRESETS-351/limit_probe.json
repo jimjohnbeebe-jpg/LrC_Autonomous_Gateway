@@ -1,0 +1,59 @@
+{
+ "photo": "AVGEP-12-27T09-01-03-a.NEF",
+ "out": [
+  {
+   "kb": null,
+   "meta": "all",
+   "bytes": 321639,
+   "kib": 314.1
+  },
+  {
+   "kb": 200,
+   "meta": "all",
+   "bytes": 179729,
+   "kib": 175.5
+  },
+  {
+   "kb": 120,
+   "meta": "all",
+   "bytes": 117903,
+   "kib": 115.1
+  },
+  {
+   "kb": 90,
+   "meta": "all",
+   "bytes": 91025,
+   "kib": 88.9
+  },
+  {
+   "kb": 90,
+   "meta": "copyrightOnly",
+   "bytes": 83599,
+   "kib": 81.6
+  },
+  {
+   "kb": 70,
+   "meta": "all",
+   "bytes": 87944,
+   "kib": 85.9
+  },
+  {
+   "kb": 40,
+   "meta": "all",
+   "bytes": 87944,
+   "kib": 85.9
+  },
+  {
+   "kb": 40,
+   "meta": "copyrightOnly",
+   "bytes": 71525,
+   "kib": 69.8
+  },
+  {
+   "kb": 15,
+   "meta": "all",
+   "bytes": 87944,
+   "kib": 85.9
+  }
+ ]
+}

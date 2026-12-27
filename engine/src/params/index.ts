@@ -29,6 +29,8 @@ export type { CopySample, Lab } from "./mask-range.js";
 export { BRUSH_LIMITS, BRUSH_RADIUS } from "./mask-brush.js";
 export { CONTROLLER_PARAMS, CURVE_CHANNELS, CURVE_LIMITS, curveRestore, curveWrites, curvesOf, swatchRequest, swatchRestore, swatchesOf } from "./mask-controller.js";
 export type { CurveChannel, CurvePoints, Curves } from "./mask-controller.js";
+export { GRADE_FIELDS, GRADE_PARAMS, GRADE_WHEELS, gradeRestore, gradeValues, gradingOf } from "./mask-grading.js";
+export type { Grading, Wheel } from "./mask-grading.js";
 export { aiDigests, aiWatch, applyOp, controllerEdit, correctionIds, firstComponent, named, precheck, storedSliders, tableSettings, withCopiedSample } from "./mask-ops.js";
 export type { CreateOp, EditOp, Geometry, MaskOp, OpResult } from "./mask-ops.js";
 export { MODE_NAMES, VERIFIED_FORMS, formOf, uncaptured } from "./mask-combine.js";
@@ -46,6 +48,7 @@ export type { LensBlurRequest, Spot } from "./develop-panels.js";
 export type { PointColorsOp } from "./mask-point-colors.js";
 export { rangeParams, type RangeParam } from "./develop-range.js";
 export { isBlackAndWhite, withProfileFor } from "./black-and-white.js";
+export { absentFeature, differingFromStored } from "./absent.js";
 export { sdkPassthrough, type Passthrough } from "./sdk-passthrough.js";
 export { UPRIGHT_KEYS, UPRIGHT_LIMITS, transformOn, uprightIsNone, uprightNotTaken, uprightWrite, type UprightGuide, type UprightWrite } from "./upright.js";
 export {

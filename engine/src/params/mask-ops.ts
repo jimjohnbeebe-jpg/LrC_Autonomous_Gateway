@@ -43,6 +43,7 @@ import { copiedSample, type CopySample } from "./mask-range.js";
 import { invertedCopy } from "./mask-copy.js";
 import { precheckPointColors, type PointColorsOp } from "./mask-point-colors.js";
 import { checkCurves, type Curves } from "./mask-controller.js";
+import { checkGrading, type Grading } from "./mask-grading.js";
 
 export type { Geometry, Point } from "./mask-build.js";
 /** An edit: one mask's name, visibility, sliders, inversion and geometry; `combine` adds a part, `part` (1 = the first) edits one part (mask-combine.ts). */
@@ -63,9 +64,11 @@ export type EditOp = {
   point_colors?: PointColorsOp | undefined;
   /** The mask's local curves to set (mask-controller.ts, issue #217 row 3), through LrDevelopController (controllerEdit). */
   curves?: Curves | undefined;
+  /** Color grading inside the mask (mask-grading.ts, issue #349), through LrDevelopController (controllerEdit). */
+  grading?: Grading | undefined;
 };
 /** A new mask; a colour range's `copy_sample_from` is resolved to its sample and point (withCopiedSample) before applyOp. */
-export type CreateOp = { op: "create"; kind: string; name?: string | undefined; geometry?: Geometry | undefined; point?: Point | undefined; sliders?: Record<string, number> | undefined; copy_sample_from?: CopySample | undefined };
+export type CreateOp = { op: "create"; kind: string; name?: string | undefined; geometry?: Geometry | undefined; point?: Point | undefined; sliders?: Record<string, number> | undefined; copy_sample_from?: CopySample | undefined; grading?: Grading | undefined };
 export type MaskOp = CreateOp | EditOp | { op: "delete"; mask_id: string };
 
 /** `ai`: an added part of an AI kind, which Lightroom must compute (session\mask-parts.ts). */
@@ -138,20 +141,21 @@ function find(entries: readonly Correction[], id: string): number {
 /** Refuse what can be refused without the photo's table (before a pass waits for its approval): kinds, sliders, a part's arguments, an empty edit. */
 export function precheck(op: MaskOp): void {
   if (op.op === "create") applyOp([], op.copy_sample_from ? placeholderCopy(op) : op);
+  if (op.op !== "delete" && op.grading) checkGrading(op.grading);
   if (op.op !== "edit") return;
   precheckParts(op);
   if (op.copy) precheckCopy(op);
   if (op.point_colors) precheckPointColors(op.point_colors);
   if (op.curves) checkCurves(op.curves);
-  const fields = [op.name, op.active, op.inverted, op.geometry, op.sliders, op.combine, op.remove_part, op.point_colors, op.curves];
-  if (fields.every((f) => f === undefined)) throw new MaskError("INVALID_ARGUMENTS", "Name at least one change: name, active, inverted, geometry, sliders, point_colors, curves, combine or remove_part.");
+  const fields = [op.name, op.active, op.inverted, op.geometry, op.sliders, op.combine, op.remove_part, op.point_colors, op.curves, op.grading];
+  if (fields.every((f) => f === undefined)) throw new MaskError("INVALID_ARGUMENTS", "Name at least one change: name, active, inverted, geometry, sliders, point_colors, curves, grading, combine or remove_part.");
   const table = (["name", "active", "inverted", "geometry", "sliders", "combine", "part", "remove_part", "copy"] as const).filter((k) => op[k] !== undefined);
-  if (controllerEdit(op) && table.length > 0) throw new MaskError("INVALID_ARGUMENTS", `curves and point_colors go through Lightroom's Develop module, not with ${table.join(", ")}: make that change in its own lr_edit_mask call.`);
+  if (controllerEdit(op) && table.length > 0) throw new MaskError("INVALID_ARGUMENTS", `curves, point_colors and grading go through Lightroom's Develop module, not with ${table.join(", ")}: make that change in its own lr_edit_mask call.`);
   if (op.sliders) storedSliders(op.sliders);
 }
 
-/** An edit of curves or Point Color, written through LrDevelopController (session\mask-controller.ts), not to the table. */
-export const controllerEdit = (op: MaskOp): op is EditOp => op.op === "edit" && (op.curves !== undefined || op.point_colors !== undefined);
+/** An edit of curves, Point Color or color grading, written through LrDevelopController (session\mask-controller.ts), not to the table. */
+export const controllerEdit = (op: MaskOp): op is EditOp => op.op === "edit" && (op.curves !== undefined || op.point_colors !== undefined || op.grading !== undefined);
 
 /** A copy takes inverted: true, and name and sliders for the copy; nothing that reshapes or names a part. */
 function precheckCopy(op: EditOp): void {

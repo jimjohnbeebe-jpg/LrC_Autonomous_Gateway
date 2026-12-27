@@ -113,6 +113,7 @@ writes the two release assets to `release\`: `lrc-avg-<version>.tgz` (the engine
 | `npm run presets:check` | Issue #215: the six Develop preset tools on one selected virtual copy (`docs\reports\phase11\PRESET-PARITY.md`) |
 | `npm run stats:check` | Issue #216: `lr_get_photo_stats` on 2-20 selected photos, fast against exact previews (`docs\reports\phase11\METRICS-PARITY.md`) |
 | `npm run catalog:check` | Issue #218: the new catalog and metadata tools on one photo in a throwaway or copied catalog (`docs\reports\phase11\CATALOG-PARITY.md`) |
+| `npm run export-preset:check` | Issue #351: exports with saved export presets in a throwaway catalog, each file measured (`docs\reports\phase11\EXPORT-PRESETS-351.md`) |
 | `npm run catalog:throwaway` | Issue #213: marks the open catalog as a throwaway one, so the live checks run on it ("Live checks on a throwaway catalog" above; `docs\reports\phase11\THROWAWAY.md`) |
 | `npm run lua:lint`, `npm run lua:test` | Issue #213: selene and busted on the plugin's Lua ("Lua lint and specs" above) |
 | `npm run perf:check` | Issue #212: read-only timings of the catalog reads, p50/p95; `-- --label baseline` before the speed-up, `-- --label after` after it (`docs\reports\phase11\PERF.md`) |

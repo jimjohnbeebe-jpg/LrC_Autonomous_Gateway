@@ -18,10 +18,10 @@ describe("lua: every plugin file", () => {
   it("finds the LrC-AVG plugin files", () => {
     const names = files.filter((f) => f.startsWith(avgPlugin)).map((f) => path.basename(f)).sort();
     expect(names).toEqual([
-      "Audit.lua", "BatchProbe.lua", "Bridge.lua", "Catalog.lua", "CatalogInfo.lua", "CollectionEdit.lua", "CollectionTree.lua", "Copies.lua", "Denoise.lua", "Develop.lua", "DevelopRange.lua", "DevelopSession.lua", "DevelopTools.lua",
+      "AiStatus.lua", "Audit.lua", "BatchProbe.lua", "Bridge.lua", "Catalog.lua", "CatalogInfo.lua", "CollectionEdit.lua", "CollectionTree.lua", "Copies.lua", "Denoise.lua", "Develop.lua", "DevelopRange.lua", "DevelopSession.lua", "DevelopTools.lua",
       "Dispatch.lua", "Endpoint.lua", "Events.lua", "Folders.lua", "Gate.lua", "Hud.lua", "HudClick.lua", "HudSelection.lua", "HudState.lua", "HudText.lua",
       "HudView.lua", "Info.lua", "Json.lua", "KeywordEdit.lua", "KeywordTree.lua", "LensBlur.lua", "Library.lua", "Log.lua", "MaskClean.lua", "MaskControl.lua", "MaskProbe.lua",
-      "MaskSwatches.lua", "Masks.lua", "MenuAbort.lua", "MenuAccept.lua", "MenuApprove.lua", "MenuHud.lua", "MenuPickA.lua", "MenuPickB.lua", "MenuPickC.lua", "MenuStatus.lua",
+      "MaskSelect.lua", "MaskSwatches.lua", "Masks.lua", "MenuAbort.lua", "MenuAccept.lua", "MenuApprove.lua", "MenuHud.lua", "MenuPickA.lua", "MenuPickB.lua", "MenuPickC.lua", "MenuStatus.lua",
       "Metadata.lua", "MetadataDefinition.lua", "MetadataPresets.lua", "Needs.lua", "Pending.lua", "Photos.lua", "PluginDisable.lua", "PluginEnable.lua", "PluginInfoProvider.lua", "PluginInit.lua",
       "PluginMetadata.lua", "PluginShutdown.lua", "PointColors.lua", "Prefs.lua", "Presets.lua", "Preview.lua", "Publish.lua", "Remove.lua", "Rotate.lua", "SmartPreviews.lua", "Snapshots.lua", "Sockets.lua", "Sources.lua",
       "Spots.lua", "Stall.lua", "Transfer.lua", "Upright.lua", "Writes.lua",
@@ -139,7 +139,7 @@ describe("lua: LrC-AVG.lrplugin", () => {
     expect(masks).toMatch(/local guard = Pending\.start\(found\.uuid, rec\.request_id, payload\.watch, rec\)\s+LrTasks\.startAsyncTask/);
     expect(masks).toMatch(/if rec\.state == "" or rec\.state == "" then Pending\.clear\(found\.uuid, guard\) end/);
     expect(masks).toMatch(/local refused = Pending\.refusal\(ctx\.catalog, ctx\.photo, ctx\.uuid\)\s+if refused then return nil, refused end\s+MaskProbe\.openMasking\(ctx\)/);
-    expect(read("HudClick.lua")).toMatch(/local notDevelop = Develop\.toDevelop\(\)\s+if notDevelop then return nil, PB_REASON\.not_in_develop, notDevelop\.message end\s+if not sameEdit\(sid\) then return nil, PB_REASON\.newer, "" end\s+local refused = Pending\.refusal\(catalog, photo, pb\.photo_uuid\)\s+if refused then return nil, PB_REASON\.computing, refused\.message end\s+local stale = false\s+local gated, busy = Gate\.write/);
+    expect(read("HudClick.lua")).toMatch(/local notDevelop = Develop\.toDevelop\(\)\s+if notDevelop then return nil, PB_REASON\.not_in_develop, notDevelop\.message end\s+if not sameEdit\(sid\) then return nil, PB_REASON\.newer, "" end\s+local refused = Pending\.refusal\(catalog, photo, pb\.photo_uuid\)\s+if refused then return nil, refused == Pending\.LOCKED and PB_REASON\.locked or PB_REASON\.computing, refused\.message end\s+local stale = false\s+local gated, busy = Gate\.write/);
     // Plugin 0.18.1 (fix/snapshot-develop): a snapshot applies only in Develop [inference, Develop.lua toDevelop], so both applies switch
     // there first, outside the gate, and every check runs after the switch's wait (Greptile, PR #93).
     expect(develop).toMatch(/function Develop\.applySnapshot\(payload\)\s+local id = payload\.snapshot_id\s+if [^\n]*\s+local notDevelop = Develop\.toDevelop\(\)\s+if notDevelop then return nil, notDevelop end\s+local catalog, photo, uuid, err = writeTarget\(payload\)/);

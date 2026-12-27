@@ -150,6 +150,6 @@ async function check(ctx: ToolContext, item: DevelopItem): Promise<{ sdk: SdkSet
   const missing = originalMissing(await client.request("get_context", { photo_uuid: item.uuid }));
   if (missing) throw missing;
   const now = (await client.request("get_settings", { photo_uuid: item.uuid })).settings;
-  const { sdk, unranged } = passthrough(map, item.settings, now);
+  const { sdk, unranged } = passthrough(map, item.settings, now, client.hello());
   return { sdk, unranged, now };
 }

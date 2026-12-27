@@ -73,6 +73,15 @@ describe("DevelopTools", function()
         assert.are.equal("failed", reset().status)
     end)
 
+    it("answers a lock that began before its snapshot as the command's error, nothing written (issue #350)", function()
+        local locked = { code = "photo_locked", message = "locked", recoverable = true }
+        package.loaded.Develop.createSnapshot = function() return nil, locked end
+        LDC.resetAllDevelopAdjustments = function() error("must not run") end
+        local res, err = DevelopTools.reset({ photo_uuid = "U1", snapshot_name = "AVG pre-reset 1", confirm = true })
+        assert.is_nil(res)
+        assert.are.equal(locked, err)
+    end)
+
     local function approved(expect, catalog)
         return DevelopTools.setApproved({ photo_uuid = "U1", snapshot_name = "AVG pre-set 1", history_name = "AVG set 1",
             settings = { Exposure2012 = 0.5, Contrast2012 = 10 }, expect = expect, expect_catalog = catalog or "D:\\Main.lrcat" })

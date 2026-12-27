@@ -10,7 +10,7 @@ import { describe, ms } from "./io.js";
 import { gapJson } from "./references.js";
 import type { Rendered, Session, Target } from "./types.js";
 
-/** What a mask pass wrote and measured; `controller`: the mask's curves and swatches read back through LrDevelopController (mask-controller.ts). */
+/** What a mask pass wrote and measured; `controller`: the mask's curves, swatches and color grading read back through LrDevelopController (mask-controller.ts). */
 export type Done = { sdk: SdkSettings; view: FromSdkResult; rendered: Rendered; actions: GuardrailAction[]; historyNames: string[]; id: string; ai: AiResult | null; undone: Breach | null; controller?: Record<string, unknown> };
 
 export const aiLog = (ai: AiResult): NonNullable<MaskPassEntry["ai"]> => {

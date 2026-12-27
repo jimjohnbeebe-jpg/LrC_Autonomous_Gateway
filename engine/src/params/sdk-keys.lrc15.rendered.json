@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "generated_by": "spikes/S5/pin.ts",
-  "generated_at": "2026-10-26T00:42:48.932Z",
+  "generated_at": "2026-12-27T08:12:56.834Z",
   "sources": [
     {
       "label": "s10_20250414-20250413-_OZ81315-HDR-2.avif__926A3109.json",
@@ -134,6 +134,20 @@
       "filename": "DSC_0031.JPG",
       "process_version": "11.0",
       "camera_profile": "Embedded"
+    },
+    {
+      "label": "sdk16_jpeg-default.json",
+      "filename": "AVG16-jpg-12-27T07-56-01.jpg",
+      "lr_version": "16.1",
+      "process_version": "15.4",
+      "camera_profile": "Embedded"
+    },
+    {
+      "label": "sdk16_jpeg-glow.json",
+      "filename": "AVG16-jpg-12-27T07-56-01.jpg",
+      "lr_version": "16.1",
+      "process_version": "15.4",
+      "camera_profile": "Embedded"
     }
   ],
   "keys": [
@@ -160,7 +174,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -186,7 +202,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -212,7 +230,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -238,7 +258,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -264,7 +286,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -290,7 +314,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -316,7 +342,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -342,7 +370,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -368,7 +398,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -394,7 +426,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -420,7 +454,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -446,7 +482,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -472,7 +510,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -498,7 +538,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -524,7 +566,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -550,7 +594,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -576,7 +622,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -602,7 +650,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -628,7 +678,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -654,7 +706,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -680,7 +734,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -706,7 +762,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -732,7 +790,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -758,7 +818,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -784,7 +846,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -810,7 +874,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -836,7 +902,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -862,7 +930,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -888,7 +958,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -914,7 +986,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -940,7 +1014,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -966,7 +1042,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1000,7 +1078,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1026,7 +1106,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1052,7 +1134,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1078,7 +1162,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1104,7 +1190,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1130,7 +1218,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1156,7 +1246,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1182,7 +1274,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1208,7 +1302,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1234,7 +1330,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1260,7 +1358,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1286,7 +1386,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1312,7 +1414,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1338,7 +1442,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1364,7 +1470,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1390,7 +1498,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1416,7 +1526,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1442,7 +1554,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1468,7 +1582,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1494,7 +1610,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1520,7 +1638,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1546,7 +1666,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1572,7 +1694,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1598,7 +1722,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1624,7 +1750,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1650,7 +1778,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1676,7 +1806,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1702,7 +1834,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1728,7 +1862,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1810,7 +1946,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1836,7 +1974,72 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
+      ]
+    },
+    {
+      "key": "Glow",
+      "type": "number",
+      "sample": 0,
+      "seen_in": [
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
+      ]
+    },
+    {
+      "key": "GlowDirection",
+      "type": "number",
+      "sample": 0,
+      "seen_in": [
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
+      ]
+    },
+    {
+      "key": "GlowDirectionalSoftness",
+      "type": "number",
+      "sample": 50,
+      "seen_in": [
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
+      ]
+    },
+    {
+      "key": "GlowRange",
+      "type": "number",
+      "sample": 50,
+      "seen_in": [
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
+      ]
+    },
+    {
+      "key": "GlowSpread",
+      "type": "number",
+      "sample": 50,
+      "seen_in": [
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
+      ]
+    },
+    {
+      "key": "GlowStyle",
+      "type": "number",
+      "sample": 1,
+      "seen_in": [
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
+      ]
+    },
+    {
+      "key": "GlowWarmth",
+      "type": "number",
+      "sample": 0,
+      "seen_in": [
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1862,7 +2065,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1888,7 +2093,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -1922,7 +2129,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2012,7 +2221,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2038,7 +2249,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2064,7 +2277,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2090,7 +2305,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2116,7 +2333,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2142,7 +2361,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2167,7 +2388,9 @@
         "s10_S10-cmyk.tif__25F2BB98.json",
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
-        "s10__OZ80660.JPG__5157A1D2.json"
+        "s10__OZ80660.JPG__5157A1D2.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2192,7 +2415,9 @@
         "s10_S10-cmyk.tif__25F2BB98.json",
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
-        "s10__OZ80660.JPG__5157A1D2.json"
+        "s10__OZ80660.JPG__5157A1D2.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2217,7 +2442,9 @@
         "s10_S10-cmyk.tif__25F2BB98.json",
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
-        "s10__OZ80660.JPG__5157A1D2.json"
+        "s10__OZ80660.JPG__5157A1D2.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2242,7 +2469,9 @@
         "s10_S10-cmyk.tif__25F2BB98.json",
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
-        "s10__OZ80660.JPG__5157A1D2.json"
+        "s10__OZ80660.JPG__5157A1D2.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2267,7 +2496,9 @@
         "s10_S10-cmyk.tif__25F2BB98.json",
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
-        "s10__OZ80660.JPG__5157A1D2.json"
+        "s10__OZ80660.JPG__5157A1D2.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2292,7 +2523,9 @@
         "s10_S10-cmyk.tif__25F2BB98.json",
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
-        "s10__OZ80660.JPG__5157A1D2.json"
+        "s10__OZ80660.JPG__5157A1D2.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2317,7 +2550,9 @@
         "s10_S10-cmyk.tif__25F2BB98.json",
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
-        "s10__OZ80660.JPG__5157A1D2.json"
+        "s10__OZ80660.JPG__5157A1D2.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2342,7 +2577,9 @@
         "s10_S10-cmyk.tif__25F2BB98.json",
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
-        "s10__OZ80660.JPG__5157A1D2.json"
+        "s10__OZ80660.JPG__5157A1D2.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2368,7 +2605,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2394,7 +2633,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2420,7 +2661,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2446,7 +2689,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2472,7 +2717,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2498,7 +2745,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2523,7 +2772,9 @@
         "s10_S10-cmyk.tif__25F2BB98.json",
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
-        "s10__OZ80660.JPG__5157A1D2.json"
+        "s10__OZ80660.JPG__5157A1D2.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2548,7 +2799,9 @@
         "s10_S10-cmyk.tif__25F2BB98.json",
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
-        "s10__OZ80660.JPG__5157A1D2.json"
+        "s10__OZ80660.JPG__5157A1D2.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2573,7 +2826,9 @@
         "s10_S10-cmyk.tif__25F2BB98.json",
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
-        "s10__OZ80660.JPG__5157A1D2.json"
+        "s10__OZ80660.JPG__5157A1D2.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2598,7 +2853,9 @@
         "s10_S10-cmyk.tif__25F2BB98.json",
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
-        "s10__OZ80660.JPG__5157A1D2.json"
+        "s10__OZ80660.JPG__5157A1D2.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2623,7 +2880,9 @@
         "s10_S10-cmyk.tif__25F2BB98.json",
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
-        "s10__OZ80660.JPG__5157A1D2.json"
+        "s10__OZ80660.JPG__5157A1D2.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2648,7 +2907,9 @@
         "s10_S10-cmyk.tif__25F2BB98.json",
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
-        "s10__OZ80660.JPG__5157A1D2.json"
+        "s10__OZ80660.JPG__5157A1D2.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2673,7 +2934,9 @@
         "s10_S10-cmyk.tif__25F2BB98.json",
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
-        "s10__OZ80660.JPG__5157A1D2.json"
+        "s10__OZ80660.JPG__5157A1D2.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2698,7 +2961,9 @@
         "s10_S10-cmyk.tif__25F2BB98.json",
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
-        "s10__OZ80660.JPG__5157A1D2.json"
+        "s10__OZ80660.JPG__5157A1D2.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2724,7 +2989,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2750,7 +3017,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -2776,7 +3045,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -3765,7 +4036,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -3791,7 +4064,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -3817,7 +4092,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -3843,7 +4120,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -3869,7 +4148,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -3895,7 +4176,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -3921,7 +4204,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -3947,7 +4232,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -3973,7 +4260,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -3999,7 +4288,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4025,7 +4316,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4051,7 +4344,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4077,7 +4372,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4103,7 +4400,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4129,7 +4428,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4155,7 +4456,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4181,7 +4484,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4207,7 +4512,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4233,7 +4540,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4259,7 +4568,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4285,7 +4596,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4311,7 +4624,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4337,7 +4652,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4363,7 +4680,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4389,7 +4708,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4415,7 +4736,18 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
+      ]
+    },
+    {
+      "key": "ReshapeAmount",
+      "type": "number",
+      "sample": 0,
+      "seen_in": [
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4441,7 +4773,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4467,7 +4801,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4493,7 +4829,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4519,7 +4857,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4545,7 +4885,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4571,7 +4913,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4597,7 +4941,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4622,7 +4968,9 @@
         "s10_S10-cmyk.tif__25F2BB98.json",
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
-        "s10__OZ80660.JPG__5157A1D2.json"
+        "s10__OZ80660.JPG__5157A1D2.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4647,7 +4995,9 @@
         "s10_S10-cmyk.tif__25F2BB98.json",
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
-        "s10__OZ80660.JPG__5157A1D2.json"
+        "s10__OZ80660.JPG__5157A1D2.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4672,7 +5022,9 @@
         "s10_S10-cmyk.tif__25F2BB98.json",
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
-        "s10__OZ80660.JPG__5157A1D2.json"
+        "s10__OZ80660.JPG__5157A1D2.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4697,7 +5049,9 @@
         "s10_S10-cmyk.tif__25F2BB98.json",
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
-        "s10__OZ80660.JPG__5157A1D2.json"
+        "s10__OZ80660.JPG__5157A1D2.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4722,7 +5076,9 @@
         "s10_S10-cmyk.tif__25F2BB98.json",
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
-        "s10__OZ80660.JPG__5157A1D2.json"
+        "s10__OZ80660.JPG__5157A1D2.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4747,7 +5103,9 @@
         "s10_S10-cmyk.tif__25F2BB98.json",
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
-        "s10__OZ80660.JPG__5157A1D2.json"
+        "s10__OZ80660.JPG__5157A1D2.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4772,7 +5130,9 @@
         "s10_S10-cmyk.tif__25F2BB98.json",
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
-        "s10__OZ80660.JPG__5157A1D2.json"
+        "s10__OZ80660.JPG__5157A1D2.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4797,7 +5157,9 @@
         "s10_S10-cmyk.tif__25F2BB98.json",
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
-        "s10__OZ80660.JPG__5157A1D2.json"
+        "s10__OZ80660.JPG__5157A1D2.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4822,7 +5184,9 @@
         "s10_S10-cmyk.tif__25F2BB98.json",
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
-        "s10__OZ80660.JPG__5157A1D2.json"
+        "s10__OZ80660.JPG__5157A1D2.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4848,7 +5212,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4874,7 +5240,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4900,7 +5268,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4926,7 +5296,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4952,7 +5324,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -4978,7 +5352,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -5004,7 +5380,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -5030,7 +5408,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -5056,7 +5436,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -5082,7 +5464,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -5108,7 +5492,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -5134,7 +5520,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -5160,7 +5548,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -5186,7 +5576,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -5217,7 +5609,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -5248,7 +5642,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -5279,7 +5675,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -5310,7 +5708,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -5336,7 +5736,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -5362,7 +5764,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -5388,7 +5792,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -5414,7 +5820,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -5440,7 +5848,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -5466,7 +5876,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -5492,7 +5904,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -5518,7 +5932,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -5544,7 +5960,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -5569,7 +5987,9 @@
         "s10_S10-cmyk.tif__25F2BB98.json",
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
-        "s10__OZ80660.JPG__5157A1D2.json"
+        "s10__OZ80660.JPG__5157A1D2.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -5595,7 +6015,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -5621,7 +6043,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -5647,7 +6071,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -5673,7 +6099,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     },
     {
@@ -5699,7 +6127,9 @@
         "s10_S10-jxl.jxl__9B787793.json",
         "s10_S10-psb.psb__89A01AEE.json",
         "s10__OZ80660.JPG__5157A1D2.json",
-        "s14_monochrome_DSC_0031.JPG__81FFC502.json"
+        "s14_monochrome_DSC_0031.JPG__81FFC502.json",
+        "sdk16_jpeg-default.json",
+        "sdk16_jpeg-glow.json"
       ]
     }
   ]

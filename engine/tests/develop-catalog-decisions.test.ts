@@ -170,6 +170,20 @@ describe("lr_undo_last_step (D2)", () => {
     expect(sent("undo_last_step").at(-1)).toEqual({ confirm: true });
   });
 
+  it("can be called again after a lock refused it, and still puts the write back from the snapshot (issue #350)", async () => {
+    const uuid = lr.uuid;
+    const before = lr.settingsOf(uuid)["Exposure2012"];
+    await tools.call(setDevelopSettings, { uuids: [uuid], settings: { Exposure2012: 1.25 } });
+    const apply = plugin.handlers.get("apply_snapshot")!;
+    plugin.handlers.set("apply_snapshot", () => ({ ok: false, error: { code: "photo_locked", message: "locked", recoverable: true } }));
+    expect((await fails(tools.call(undoLastStep, { confirm: true }))).code).toBe("PHOTO_LOCKED");
+    plugin.handlers.set("apply_snapshot", apply);
+    const out = await tools.call(undoLastStep, { confirm: true });
+    expect(out.json).toMatchObject({ undone: true, via: "snapshot" });
+    expect(sent("undo_last_step")).toEqual([]);
+    expect(lr.settingsOf(uuid)["Exposure2012"]).toBe(before);
+  });
+
   it("warns when the snapshot did not put the write back", async () => {
     const uuid = lr.uuid;
     await tools.call(setDevelopSettings, { uuids: [uuid], settings: { Exposure2012: 1.25 } });

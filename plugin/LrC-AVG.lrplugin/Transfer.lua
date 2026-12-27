@@ -9,11 +9,12 @@
 -- collection_photos { collection_id, uuids, remove }: puts the photos into the collection, or takes
 --   them out with remove = true; `before_in` and `after_in` list which of them were in it before and
 --   after, as lr_set_rating reads before and after (Library.lua).
--- export_photo { photo_uuid, format, quality, long_edge | width + height, bit_depth }: one photo,
+-- export_photo { photo_uuid, format, quality, long_edge | width + height, bit_depth, settings }: one photo,
 --   exported by LrExportSession into a new folder of its own under <temp>\LrC-AVG\exports, as
 --   Preview.lua exports a preview; the engine moves the files into the user's folder
 --   (engine\src\library\files.ts), so a name already there is handled by engine code, not by
---   Lightroom's collision setting.
+--   Lightroom's collision setting. `settings` (issue #351) are more export settings, from an export preset:
+--   only the keys of SETTINGS below, each value checked, anything else refused; the answer lists them.
 -- import_photo { path }: one file added in place with addPhoto, unless the catalog already holds a
 --   photo at that path (status "already"). With stack_with (plugin 1.9.0, issue #139), a photo's uuid, the
 --   file goes below that photo in its stack, addPhoto(path, top, "below"), and its stack is read back. Which
@@ -226,6 +227,52 @@ end
 
 -- --- Export.
 
+-- The export settings a preset may add (issue #351), the engine's list again (engine\src\library\
+-- export-preset-settings.ts). Names, types and values: SDK Guide (16.1), export settings properties; those tried
+-- here and what the files held: docs\reports\phase11\EXPORT-PRESETS-351.md. Never here: destination, collisions, re-import, post-processing, service, video.
+local function oneOf(...)
+    local set = {}
+    for _, v in ipairs({ ... }) do set[v] = true end
+    return function(v) return set[v] == true end
+end
+local function boolean(v) return type(v) == "boolean" end
+local function positive(v) return type(v) == "number" and v > 0 and v <= 100000 end
+local function pixels(v) return whole(v, 1, Transfer.MAX_EDGE) end
+local function count(v) return whole(v, 0, 2 ^ 53) end
+-- A naming text that cannot name a folder.
+local function nameText(v)
+    return type(v) == "string" and #v <= 1000 and not v:find("[/\\%c:]") and not v:find("..", 1, true)
+end
+
+local SETTINGS = {
+    LR_renamingTokensOn = boolean, LR_tokens = nameText, LR_tokenCustomString = nameText, LR_initialSequenceNumber = count,
+    LR_extensionCase = oneOf("lowercase", "uppercase"),
+    LR_export_colorSpace = oneOf("sRGB", "AdobeRGB", "ProPhotoRGB", "DisplayP3"), LR_export_bitDepth = oneOf(8, 16),
+    LR_outputSharpeningOn = boolean, LR_outputSharpeningMedia = oneOf("screen", "matte", "glossy"), LR_outputSharpeningLevel = oneOf(1, 2, 3),
+    LR_embeddedMetadataOption = oneOf("copyrightOnly", "copyrightAndContactOnly", "allExceptCameraInfo", "all"),
+    LR_minimizeEmbeddedMetadata = boolean, LR_removeFaceMetadata = boolean,
+    LR_metadata_keywordOptions = oneOf("lightroomHierarchical", "flat"),
+    LR_size_doConstrain = boolean, LR_size_resizeType = oneOf("longEdge", "shortEdge", "megapixels"), LR_size_megapixels = positive,
+    LR_size_maxWidth = pixels, LR_size_maxHeight = pixels, LR_size_doNotEnlarge = boolean,
+    LR_size_resolution = positive, LR_size_resolutionUnits = oneOf("inch", "cm"),
+    LR_jpeg_useLimitSize = boolean, LR_jpeg_limitSize = count,
+    LR_tiff_compressionMethod = oneOf("compressionMethod_None", "compressionMethod_LZW", "compressionMethod_ZIP"),
+    LR_useWatermark = boolean, LR_watermarking_id = function(v) return nonEmpty(v) and #v <= 200 end,
+}
+
+-- The sorted keys of `settings`, or nil plus why one is refused.
+local function settingKeys(settings)
+    if type(settings) ~= "table" then return nil, "settings must be an object" end
+    local keys = {}
+    for key, value in pairs(settings) do
+        if not SETTINGS[key] then return nil, "settings: " .. tostring(key) .. " is not a setting an export takes" end
+        if not SETTINGS[key](value) then return nil, "settings: " .. key .. " has a value it cannot take" end
+        keys[#keys + 1] = key
+    end
+    table.sort(keys)
+    return keys
+end
+
 local function exportSettings(payload, dir, format)
     local s = {
         LR_export_destinationType = "specificFolder",
@@ -252,6 +299,7 @@ local function exportSettings(payload, dir, format)
         s.LR_size_doConstrain, s.LR_size_resizeType = true, "wh"
         s.LR_size_maxWidth, s.LR_size_maxHeight = payload.width, payload.height
     end
+    for key, value in pairs(payload.settings or {}) do s[key] = value end
     return s
 end
 
@@ -274,6 +322,11 @@ end
 function Transfer.exportPhoto(payload)
     local why = badExport(payload)
     if why then return fail("bad_request", why) end
+    local keys = nil
+    if payload.settings ~= nil then
+        keys, why = settingKeys(payload.settings)
+        if not keys then return fail("bad_request", why) end
+    end
     local catalog = LrApplication.activeCatalog()
     local photo, d = Photos.find(catalog, payload.photo_uuid)
     if not photo then return nil, d end
@@ -290,7 +343,7 @@ function Transfer.exportPhoto(payload)
     local removed = nil
     if payload.format ~= "original" then removed = payload.remove_location ~= false end
     if #files == 0 then return fail("export_failed", "Lightroom's export wrote no file for " .. tostring(d.filename), true) end
-    return { uuid = d.uuid, filename = d.filename, dir = dir, files = files, remove_location = removed, export_ms = (LrDate.currentTime() - t0) * 1000 }
+    return { uuid = d.uuid, filename = d.filename, dir = dir, files = files, remove_location = removed, settings = keys, export_ms = (LrDate.currentTime() - t0) * 1000 }
 end
 
 -- --- Import.

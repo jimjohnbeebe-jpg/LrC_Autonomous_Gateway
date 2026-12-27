@@ -66,6 +66,25 @@ export const DEVELOP_RESULTS = {
   }),
   // Issue #347 (BatchProbe.lua). call_ms: the SDK call alone; locked: photos photo:isAvailableForEditing() refused, asked before the call; record_history: whether Lightroom records Develop History (16.1); error: what the call raised.
   batch_probe: z.object({ route: z.string(), photos: z.number(), call_ms: z.number(), total_ms: z.number(), locked: z.array(z.string()), record_history: z.boolean().optional(), error: z.string().optional() }),
+  // Issue #350 (AiStatus.lua), in the order asked. `supported`: which of the calls this Lightroom has (lock and edits
+  // 15.3, details 16.0), learnt from the photos found: all false when none was. available, needs_update: absent when not supported or not read; edits: absent before 16.0, and
+  // empty while needs_update is true when Lightroom had only its cached status.
+  ai_status: z.object({
+    supported: z.object({ lock: z.boolean(), needs_update: z.boolean(), details: z.boolean() }),
+    photos: z.array(
+      z.object({
+        uuid: z.string(),
+        found: z.boolean(),
+        available: z.boolean().optional(),
+        needs_update: z.boolean().optional(),
+        edits: z
+          .preprocess((v) => (typeof v === "object" && v !== null && !Array.isArray(v) ? Object.values(v) : v), z.array(z.object({ name: z.string(), ok: z.boolean().optional(), has_update_button: z.boolean().optional(), is_supported: z.boolean().optional(), needs_internet: z.boolean().optional() })))
+          .optional(),
+        error: z.string().optional(),
+      }),
+    ),
+    ms: z.number(),
+  }),
   // Issue #309 (Upright.lua). wrote: the photo may have changed; computed: Lightroom gave a fresh Guided matrix; attempts: how often Guided was chosen.
   set_upright_guides: z.object({ ...developAnswer, status: z.enum(["set", "skipped", "failed"]), wrote: z.boolean().default(false), computed: z.boolean().default(false), attempts: z.number().optional() }),
   // Issue #324 (DevelopSession.lua). selection_restored: absent when no command moved the view.

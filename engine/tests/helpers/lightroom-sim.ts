@@ -37,6 +37,9 @@ export const nefDump = JSON.parse(
   readFileSync(fileURLToPath(new URL("../../../docs/reports/phase0/S5/s5_20260907-_OZ80093.NEF.json", import.meta.url)), "utf8"),
 ) as { settings: Record<string, unknown> };
 
+/** The Glow keys and their defaults on Lightroom 16.1 [handle: docs\reports\phase11\SDK16-BASELINE.md "Observed"]. */
+export const GLOW_DEFAULTS = { Glow: 0, GlowStyle: 1, GlowRange: 50, GlowSpread: 50, GlowWarmth: 0, GlowDirection: 0, GlowDirectionalSoftness: 50 };
+
 /** Lua's Json.lua writes every empty table as []. */
 export function luaize(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(luaize);
@@ -147,6 +150,12 @@ export class LightroomSim {
 
   constructor(previewDir: string) {
     this.previewDir = previewDir;
+  }
+
+  /** Make the master a photo of Lightroom 16: it holds the Glow keys (issue #348). Without this, a Lightroom 15 photo. */
+  useGlow(): void {
+    Object.assign(this.settings, GLOW_DEFAULTS);
+    this.lrcVersion = "16.1";
   }
 
   /**

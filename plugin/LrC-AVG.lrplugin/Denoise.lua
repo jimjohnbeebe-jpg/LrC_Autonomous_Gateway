@@ -70,7 +70,11 @@ local function denoiseSelected(catalog, photo, amount, snapshotName, uuid)
     local has = before ~= nil and panel.denoiseState == true
     if has and panel.denoiseAmount == amount then return { status = "unchanged" } end
     local snap, snapErr = Develop.createSnapshot({ photo_uuid = uuid, name = snapshotName })
-    if not snap then return { status = "failed", reason = "the snapshot before Denoise failed: " .. tostring(snapErr and snapErr.message) } end
+    if not snap then
+        -- A locked photo (issue #350): nothing was written, so it is the command's error, not a failed Denoise.
+        if snapErr and snapErr.code == "photo_locked" then return { refused = snapErr } end
+        return { status = "failed", reason = "the snapshot before Denoise failed: " .. tostring(snapErr and snapErr.message) }
+    end
     local snapshot = { id = snap.snapshot_id, name = snapshotName }
     if catalog:getTargetPhoto() ~= photo then return { status = "failed", reason = "another photo became active before Denoise was applied", snapshot = snapshot } end
     local ok, err = LrTasks.pcall(function()
@@ -96,7 +100,7 @@ function Denoise.apply(payload)
     local name = payload.snapshot_name
     if type(name) ~= "string" or name:sub(1, 4) ~= "AVG " then return fail("bad_request", "snapshot_name must start with 'AVG '") end
     -- 14.5: getEnhancePanelState and changeDenoiseAmount are "First supported in version 14.5" [handle: API Reference\modules\
-    -- LrDevelopController.html:1131, 730, SDK 15.2]. setEnhance is not in that reference, so its release is [unverified]; this
+    -- LrDevelopController.html:1131, 730, SDK 15.2]. setEnhance is documented from 15.3 on (Needs.lua says more); this
     -- replaces "needs Lightroom Classic 15", an [upstream claim: Automaat PR #288] the reference does not bear out for the other two.
     local present, unavailable = Needs.check("AI Denoise", "14.5", "LrDevelopController.", LrDevelopController, { "getEnhancePanelState", "setEnhance", "changeDenoiseAmount" })
     if not present then return nil, unavailable end
@@ -108,6 +112,7 @@ function Denoise.apply(payload)
         return denoiseSelected(catalog, photo, amount, name, found.uuid)
     end)
     if not result then return nil, busy end
+    if result.refused then return nil, result.refused end
     result.uuid, result.ms = found.uuid, math.floor((LrDate.currentTime() - t0) * 1000)
     Log.info(string.format("denoise: %s %s at %d (%s)", found.uuid, result.status, amount, tostring(result.reason or "")))
     return result

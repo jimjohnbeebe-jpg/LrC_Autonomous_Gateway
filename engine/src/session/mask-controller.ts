@@ -8,16 +8,18 @@
 // masks.ts maskPass): the undo would erase a change made in Lightroom meanwhile. Lightroom names the History steps of
 // these writes itself, so `history_names` stays empty [inference: setValue and the swatch calls take no name,
 // LrDevelopController.html]. lr_list_masks `live_mask_id` reads the same
-// values without writing. In Lightroom [unverified] until `npm run masks:parity` (docs\reports\phase11\MASK-CONTROLLER.md).
+// values without writing. Color grading (issue #349, params\mask-grading.ts) goes the same way, for lr_edit_mask and,
+// after the table write, for lr_create_mask (gradeNewMask). Checked in Lightroom by `npm run masks:parity`
+// (docs\reports\phase11\MASK-CONTROLLER.md) and, for grading, `npm run maskgrade:check` (MASK-GRADE-349.md).
 
 import { isDeepStrictEqual } from "node:util";
-import { pluginVersionAtLeast, type CommandPayloads } from "../bridge/index.js";
+import { pluginVersionAtLeast, type BridgeClient, type CommandPayloads } from "../bridge/index.js";
 import type { GuardrailAction } from "../log/index.js";
 import { ToolError, toToolError } from "../mcp/errors.js";
 import { summarize as metricsOf } from "../metrics/index.js";
-import { CONTROLLER_PARAMS, curveRestore, curveWrites, curvesOf, swatchRequest, swatchRestore, swatchesOf, type EditOp } from "../params/index.js";
+import { CONTROLLER_PARAMS, GRADE_PARAMS, controllerEdit, correctionIds, readTable, curveRestore, curveWrites, curvesOf, gradeRestore, gradeValues, gradingOf, swatchRequest, swatchRestore, swatchesOf, type EditOp, type Grading, type MaskOp } from "../params/index.js";
 import { clipBreach, regionDrift, type Breach } from "./guardrail.js";
-import { bridge, checkAbort, readSdk, render } from "./io.js";
+import { bridge, checkAbort, readSdk, render, writeTable } from "./io.js";
 import type { Done } from "./mask-result.js";
 import { WRITE_TIMEOUT_MS } from "./timeouts.js";
 import type { Rendered, Session, SessionContext, Target } from "./types.js";
@@ -28,18 +30,100 @@ export const CONTROLLER_PLUGIN = "1.7.0";
 type Values = Record<string, unknown>;
 type Payload = Omit<CommandPayloads["mask_controller"], "target_uuid">;
 
-/** A mask's curves (pairs) and Point Color swatches (the tools' names) as Lightroom's Develop module gives them. */
-export const liveState = (values: Values) => ({ curves: curvesOf(values), point_colors: swatchesOf(values) });
+/** A mask's curves (pairs), Point Color swatches and color grading (the tools' names) as Lightroom's Develop module gives them. */
+export const liveState = (values: Values) => {
+  const grading = gradingOf(values);
+  return { curves: curvesOf(values), point_colors: swatchesOf(values), ...(grading ? { grading } : {}) };
+};
+
+/** Refuses, before anything is sent, a controller write this plugin or this Lightroom cannot make. */
+export function checkControllerOp(ctx: SessionContext, op: MaskOp): void {
+  const grading = op.op !== "delete" && op.grading !== undefined;
+  if (!grading && !controllerEdit(op)) return;
+  checkControllerPlugin(ctx);
+  const lrc = ctx.deps.client.hello()?.lrc_version;
+  if (grading && lrc !== undefined && Number.parseInt(lrc, 10) < 16) {
+    throw new ToolError("FEATURE_UNAVAILABLE", `Color grading in a mask needs Lightroom Classic 16 or later; this is ${lrc}. Nothing was written and the pass is not used.`, false);
+  }
+}
 
 export function checkControllerPlugin(ctx: SessionContext): void {
   const version = ctx.deps.client.hello()?.plugin_version;
   if (version === undefined || pluginVersionAtLeast(version, CONTROLLER_PLUGIN)) return;
-  throw new ToolError("PLUGIN_TOO_OLD", `Mask curves and Point Color need the LrC-AVG plugin ${CONTROLLER_PLUGIN} or later; Lightroom runs ${version}. Nothing was written and the pass is not used. Restart Lightroom so it loads the current plugin.`, false);
+  throw new ToolError("PLUGIN_TOO_OLD", `Mask curves and Point Color need the LrC-AVG plugin ${CONTROLLER_PLUGIN} or later (color grading in a mask: the plugin that comes with this engine); Lightroom runs ${version}. Nothing was written and the pass is not used. Restart Lightroom so it loads the current plugin.`, false);
+}
+
+const probe = (client: BridgeClient, payload: Payload) => client.request("mask_controller", { target_uuid: "probe", ...payload });
+
+/**
+ * Whether the loaded plugin reads `values`, asked without writing: it refuses one that is not a number, while an older
+ * plugin ignores the field and finds nothing to do (MaskControl.lua paramsOf; both answer before anything else there).
+ */
+export async function pluginTakesValues(client: BridgeClient): Promise<boolean> {
+  try {
+    await probe(client, { mask_id: "probe", values: { [GRADE_PARAMS[0] as string]: "probe" as unknown as number } });
+  } catch (err) {
+    const { message } = toToolError(err);
+    if (message.includes("finite number")) return true;
+    if (!message.includes("name at least one")) throw err;
+  }
+  return false;
+}
+
+/**
+ * Before a pass that grades a mask writes anything: refuses when the plugin cannot grade or Lightroom is not in
+ * Develop. The second probe names no real photo, so the plugin answers not_in_develop or refuses the target, and
+ * selects and writes nothing (MaskControl.lua run). [handle: tests\mask-grading.test.ts; in Lightroom [unverified]]
+ */
+export async function checkGradeReady(ctx: SessionContext): Promise<void> {
+  if (!(await pluginTakesValues(ctx.deps.client))) {
+    throw new ToolError("PLUGIN_TOO_OLD", "Color grading in a mask needs the LrC-AVG plugin that comes with this engine; Lightroom runs an older one. Nothing was written and the pass is not used. Restart Lightroom so it loads the current plugin.", false);
+  }
+  try {
+    await probe(ctx.deps.client, { mask_id: "probe", read: GRADE_PARAMS });
+  } catch (err) {
+    const e = toToolError(err);
+    if (e.code === "NOT_IN_DEVELOP") throw new ToolError(e.code, `${e.message}. Nothing was written and the pass is not used.`, true);
+  }
 }
 
 function send(ctx: SessionContext, s: Session, t: Target, payload: Payload) {
   checkAbort(s);
   return bridge(s, t, () => ctx.deps.client.request("mask_controller", { target_uuid: t.uuid, ...payload, read: CONTROLLER_PARAMS }, { timeoutMs: WRITE_TIMEOUT_MS }));
+}
+
+type Reply = Awaited<ReturnType<typeof send>>;
+
+/** What undoes a reply's writes, with what they left, for the plugin to check before it writes (MaskControl.lua `expect`). */
+function undoOf(maskId: string, r: Reply, swatched: boolean): Payload {
+  const curves = curveRestore(r.before, r.written);
+  const values = gradeRestore(r.before, r.written);
+  const swatches = swatched ? swatchRestore(r.before) : null;
+  const params = [...curves.map((c) => c.param), ...Object.keys(values), ...(swatches ? [swatches.param] : [])];
+  const expect = Object.fromEntries(params.filter((p) => r.after[p] != null).map((p) => [p, r.after[p]]));
+  return { mask_id: maskId, curves, ...(Object.keys(values).length > 0 ? { values } : {}), ...(swatches ? { swatches } : {}), expect };
+}
+
+/**
+ * lr_create_mask grading, on the mask just made. On a failure that mask alone is taken out, from a fresh read of the
+ * table (a mask made or changed in Lightroom meanwhile stays), as History step `undoName`; then the error goes on.
+ */
+export async function gradeNewMask(ctx: SessionContext, s: Session, t: Target, maskId: string, grading: Grading, undoName: string) {
+  try {
+    const r = await send(ctx, s, t, { mask_id: maskId, values: gradeValues(grading) });
+    return { ...liveState(r.after), settled: r.settled };
+  } catch (err) {
+    const e = toToolError(err);
+    if (e.code === "SESSION_ENDED") throw err;
+    let outcome = `The new mask was taken out again ("${undoName}") and the pass is not used.`;
+    try {
+      const kept = readTable((await readSdk(ctx, s, t)).sdk).filter((c) => correctionIds([c])[0] !== maskId);
+      await writeTable(ctx, s, t, kept, undoName, true);
+    } catch (second) {
+      outcome = `Taking the new mask out again failed too (${toToolError(second).message}), so it is still on the photo.`;
+    }
+    throw new ToolError(e.code, `${e.message} ${outcome}`, e.recoverable, e.details);
+  }
 }
 
 /** lr_list_masks live_mask_id: that mask's values, read on the photo open in Develop; nothing written. */
@@ -49,11 +133,11 @@ export async function readLive(ctx: SessionContext, s: Session, t: Target, maskI
   return { mask_id: maskId, ...liveState(r.after) };
 }
 
-/** Write `op`'s curves and swatch change, render, and undo them when the render breaches a limit. */
+/** Write `op`'s curves, grading and swatch change, render, and undo them when the render breaches a limit. */
 export async function applyController(ctx: SessionContext, s: Session, t: Target, op: EditOp, baseline: Rendered): Promise<Done> {
-  const r = await send(ctx, s, t, { mask_id: op.mask_id, ...(op.curves ? { curves: curveWrites(op.curves) } : {}), ...(op.point_colors ? { swatches: swatchRequest(op.point_colors) } : {}) });
+  const r = await send(ctx, s, t, { mask_id: op.mask_id, ...(op.curves ? { curves: curveWrites(op.curves) } : {}), ...(op.grading ? { values: gradeValues(op.grading) } : {}), ...(op.point_colors ? { swatches: swatchRequest(op.point_colors) } : {}) });
   if (r.written.length === 0 || isDeepStrictEqual(r.before, r.after)) {
-    throw new ToolError("NO_CHANGE", "Nothing was written: the mask's curves and Point Color already are as asked. The pass is not used.", false, { session_id: s.id });
+    throw new ToolError("NO_CHANGE", "Nothing was written: the mask's curves, Point Color and color grading already are as asked. The pass is not used.", false, { session_id: s.id });
   }
   let { sdk, view } = await readSdk(ctx, s, t);
   let rendered = await render(ctx, s, t, view);
@@ -63,11 +147,7 @@ export async function applyController(ctx: SessionContext, s: Session, t: Target
   let live = r.after;
   if (breach) {
     try {
-      const curves = curveRestore(r.before, r.written);
-      const swatches = op.point_colors ? swatchRestore(r.before) : null;
-      // What the pass left, for the plugin to check before it writes the undo (MaskControl.lua `expect`).
-      const expect = Object.fromEntries([...curves.map((c) => c.param), ...(swatches ? [swatches.param] : [])].filter((p) => r.after[p] != null).map((p) => [p, r.after[p]]));
-      const back = await send(ctx, s, t, { mask_id: op.mask_id, curves, ...(swatches ? { swatches } : {}), expect });
+      const back = await send(ctx, s, t, undoOf(op.mask_id, r, op.point_colors !== undefined));
       ({ sdk, view } = await readSdk(ctx, s, t));
       rendered = await render(ctx, s, t, view);
       live = back.after;

@@ -13,6 +13,7 @@
 import { z } from "zod";
 import { AI_KINDS, BRUSH_LIMITS, BRUSH_RADIUS, CURVE_CHANNELS, CURVE_LIMITS, LOCAL_PARAMS, MODE_NAMES, REFUSED_KINDS, VERIFIED_FORMS } from "../params/index.js";
 import { AI_PART_PLUGIN, CONTROLLER_PLUGIN, MASKS_PLUGIN } from "../session/index.js";
+import { grading } from "./defs-mask-grading.js";
 import { FRAME, openSessionId, target, type ToolDef } from "./defs-shared.js";
 
 const unit = z.number().min(0).max(1);
@@ -132,7 +133,7 @@ const COLOR_NOTE =
 const listArgs = z.object({
   session_id: openSessionId,
   target: target.describe('Variants mode: which photo ("master", "A", …); default the photo the last call worked on'),
-  live_mask_id: z.string().min(1).optional().describe(`a mask's id: also read its local curves and Point Color swatches as Lightroom's Develop module holds them (\`live\`). ${DEVELOP_NOTE}`),
+  live_mask_id: z.string().min(1).optional().describe(`a mask's id: also read its local curves, Point Color swatches and color grading as Lightroom's Develop module holds them (\`live\`). ${DEVELOP_NOTE}`),
 });
 const createArgs = z.object({
   ...passFields,
@@ -151,6 +152,7 @@ const createArgs = z.object({
     .optional()
     .describe(`${group("person_")}: a point on that person (on the face, for face skin); color_range: where the mask's pin goes (with copy_sample_from, default the source's pin); in ${FRAME}. ${PERSON_NOTE}`),
   sliders: sliders.optional(),
+  grading: grading.optional(),
   copy_sample_from: z
     .object({
       mask_id: maskId.describe("the mask holding a colour range, typically one the user clicked in Lightroom (Tools > Create New Mask > Color Range in Develop)"),
@@ -184,6 +186,7 @@ const editArgs = z.object({
     ),
   point_colors: pointColors.optional(),
   curves: curves.optional(),
+  grading: grading.optional(),
 });
 const deleteArgs = z.object({ ...passFields, mask_id: maskId });
 
@@ -228,7 +231,7 @@ export const MASK_DEFS: ToolDef[] = [
       `Geometry, points and people's boxes are in ${FRAME}, as lr_create_mask takes them; a mask drawn past the crop in Lightroom reads outside 0-1. ` +
       "A colour range's geometry has `sample` (Lightroom's stored l, a, b, for lr_create_mask geometry.sample or copy_sample_from) and color_amount; a depth range's, depth_range. " +
       "On a mirrored photo geometry reads { unavailable: <why> } (a colour range's sample still shows). " +
-      "`point_colors`: the mask's Point Color swatches as the mask table stores them (their order there is [unverified]; `live_mask_id` reads one mask's swatches and curves from Lightroom itself). " +
+      "`point_colors`: the mask's Point Color swatches as the mask table stores them (their order there is [unverified]; `live_mask_id` reads one mask's swatches, curves and color grading from Lightroom itself). " +
       "A mask of several parts also lists `parts`, in order (lr_edit_mask `part` 1 is the first): each part's kind, mode (add, subtract, intersect; \"other\" for none of them), inverted, geometry, and `active` false on a part hidden by itself (a one-part mask then lists `parts` too). " +
       "Also lists the local sliders and their ranges. Does not use a pass and writes nothing.",
     schema: listArgs,
@@ -265,14 +268,14 @@ export const MASK_DEFS: ToolDef[] = [
     title: "Edit a mask",
     // Sliders merge into the stored ones [handle: engine\src\params\mask-ops.ts:236, Object.assign].
     description:
-      "Change one mask by its id: set local sliders (absolute values in panel units; sliders not given keep their values), its geometry (linear, radial, luminance; a brush: strokes added), its tone curves or Point Color swatches, invert it (or add an inverted copy), rename it, " +
+      "Change one mask by its id: set local sliders (absolute values in panel units; sliders not given keep their values), its geometry (linear, radial, luminance; a brush: strokes added), its tone curves, color grading or Point Color swatches, invert it (or add an inverted copy), rename it, " +
       "or hide/show it (`active`). MASK_NOT_FOUND: call lr_list_masks for the current ids. " +
       "Parts: `combine` adds a part (kind, geometry) in mode add, subtract or intersect; `part` names one part to reshape (geometry), invert, hide or show (active), set to a mode (combine.mode) " +
       "or remove (remove_part); a mask of several parts is inverted or reshaped only part by part. Only these forms, which were checked in Lightroom, are written: " +
       `${[...VERIFIED_FORMS].map((f) => `"${f}"`).join(", ")} (a mask's parts in order, each after the first with its mode; a part edit as "<form>: <edit>"; sky stands for every AI kind, though only sky was checked); hiding a part needs no form of its own. ` +
       "Any other form (other kinds or orders of parts, three parts, other part edits) is refused: MASK_OP_NOT_CAPTURED names the form, nothing is written and the pass is not used. " +
       `An AI part needs plugin ${AI_PART_PLUGIN} and is computed by Lightroom as an AI mask is (the same waits and errors); when Lightroom finds nothing, the mask is put back as it was. ` +
-      `curves and point_colors (plugin ${CONTROLLER_PLUGIN}) go in a call of their own (mask_id and them only) through Lightroom's Develop module, on the photo open there, each value read back; ` +
+      `curves and point_colors (plugin ${CONTROLLER_PLUGIN}) and grading (the plugin that comes with this engine; an older one is refused) go in a call of their own (mask_id and them only) through Lightroom's Develop module, on the photo open there, each value read back; ` +
       "Lightroom names their History steps itself (history_names is empty), and an undo writes back the values from before. " +
       PASS_NOTE,
     schema: editArgs,

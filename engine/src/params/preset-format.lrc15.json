@@ -639,6 +639,48 @@
       "observed": [],
       "basis": "inference: not observed; range 0..100, signed when it goes below 0"
     },
+    "Glow": {
+      "signed": false,
+      "decimals": 0,
+      "observed": [],
+      "basis": "inference: not observed; range 0..100, signed when it goes below 0"
+    },
+    "GlowStyle": {
+      "signed": false,
+      "decimals": 0,
+      "observed": [],
+      "basis": "inference: not observed; range 0..4, signed when it goes below 0"
+    },
+    "GlowRange": {
+      "signed": false,
+      "decimals": 0,
+      "observed": [],
+      "basis": "inference: not observed; range 0..100, signed when it goes below 0"
+    },
+    "GlowSpread": {
+      "signed": false,
+      "decimals": 0,
+      "observed": [],
+      "basis": "inference: not observed; range 0..100, signed when it goes below 0"
+    },
+    "GlowWarmth": {
+      "signed": true,
+      "decimals": 0,
+      "observed": [],
+      "basis": "inference: not observed; range -100..100, signed when it goes below 0"
+    },
+    "GlowDirection": {
+      "signed": true,
+      "decimals": 0,
+      "observed": [],
+      "basis": "inference: not observed; range -180..180, signed when it goes below 0"
+    },
+    "GlowDirectionalSoftness": {
+      "signed": false,
+      "decimals": 0,
+      "observed": [],
+      "basis": "inference: not observed; range 0..100, signed when it goes below 0"
+    },
     "HueAdjustmentRed": {
       "signed": true,
       "decimals": 0,

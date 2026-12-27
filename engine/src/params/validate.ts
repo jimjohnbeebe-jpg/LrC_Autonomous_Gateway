@@ -47,6 +47,7 @@ export function validate(name: string, spec: ParamSpec, value: unknown): unknown
       if (value < spec.min || value > spec.max) {
         throw new ParamError("out_of_range", `${name} = ${value} is outside ${spec.min}..${spec.max}`, name);
       }
+      if (spec.integer && !Number.isInteger(value)) throw new ParamError("wrong_type", `${name} must be a whole number, got ${value}`, name);
       return value;
     case "switch":
       if (value !== 0 && value !== 1) throw new ParamError("wrong_type", `${name} must be 0 or 1`, name);

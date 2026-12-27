@@ -14,7 +14,7 @@
 // Values are absolute settings, not per-pass deltas; step clamping and decay are session logic
 // (ARCHITECTURE section 4, Phase 3).
 
-export type NumberParam = { kind: "number"; sdkKey: string; min: number; max: number; rangeSource: string };
+export type NumberParam = { kind: "number"; sdkKey: string; min: number; max: number; rangeSource: string; integer?: true };
 /** A number that is either 0 or 1 in the dump, e.g. LensProfileEnable. */
 export type SwitchParam = { kind: "switch"; sdkKey: string };
 export type BooleanParam = { kind: "boolean"; sdkKey: string };
@@ -62,6 +62,9 @@ const EFFECTS = `[handle: ${EFFECTS_RUN} photos[*].range.per_parameter] min and 
 /** Style: whole numbers only; what 1-3 are called in Lightroom's menu is [unverified]. */
 const EFFECTS_STYLE = `[handle: ${EFFECTS_RUN} photos[*].style.steps] 1, 2 and 3 read back as written on both pipelines; 0 and 4 were not taken`;
 
+/** A choice among whole numbers (the two styles): toSdk refuses a fraction (validate.ts). */
+const whole = (spec: NumberParam): NumberParam => ({ ...spec, integer: true });
+
 /**
  * Spike S14 run 2 (Phase 10 row 1; docs/reports/phase10/S14.md, verdict Go [stated: Jim, 2026-10-25]): on the
  * raw 20260907-_OZ80093.NEF and the rendered DSC_0031.JPG, each limit read back as written and 1 % beyond read
@@ -72,6 +75,15 @@ const EFFECTS_STYLE = `[handle: ${EFFECTS_RUN} photos[*].style.steps] 1, 2 and 3
 export const S14_RUN = "docs/reports/phase10/S14/run2/s14_check_2026-10-25T23-35-11-636Z.json";
 const S14_MIXER = `[handle: ${S14_RUN} photos[0..1].mixer.range.per_parameter] -100 and 100 read back as written under Monochrome on both pipelines; 1 % beyond was not taken`;
 const S14_CALIBRATION = `[handle: ${S14_RUN} photos[0..1].calibration.per_parameter] -100 and 100 read back as written on both pipelines; 1 % beyond was not taken`;
+
+/**
+ * Glow (issue #348), Lightroom Classic 16: ranges are getRange's answers on the raw and the JPEG copy, and Glow,
+ * each style 0-4 and one value of each other slider read back as written (docs\reports\phase11\SDK16-BASELINE.md).
+ * The limits themselves were not written. Styles: 0 Diffusion, 1 Bloom, 2 Halation, 3 Motion, 4 Streak (docs\reports\phase11\GLOW-348.md). A photo of an
+ * older Lightroom has none of these keys (absent.ts).
+ */
+export const GLOW_RUN = "docs/reports/phase11/SDK16-BASELINE/run3/sdk16_dump.json";
+const GLOW = `[handle: ${GLOW_RUN} steps "raw-default: ranges" and "jpeg-default: ranges"] getRange's minimum and maximum; the limits were not written [unverified]`;
 
 const S10_RUN2 ="docs/reports/phase8/S10/s10_check_2026-10-09T12-24-50-743Z.json";
 /**
@@ -157,10 +169,19 @@ const entries: Array<[string, ParamSpec]> = [
   ["vignette.roundness", num("PostCropVignetteRoundness", -100, 100, EFFECTS)],
   ["vignette.feather", num("PostCropVignetteFeather", 0, 100, EFFECTS)],
   ["vignette.highlight_contrast", num("PostCropVignetteHighlightContrast", 0, 100, EFFECTS)],
-  ["vignette.style", num("PostCropVignetteStyle", 1, 3, EFFECTS_STYLE)],
+  ["vignette.style", whole(num("PostCropVignetteStyle", 1, 3, EFFECTS_STYLE))],
   ["grain.amount", num("GrainAmount", 0, 100, EFFECTS)],
   ["grain.size", num("GrainSize", 0, 100, EFFECTS)],
   ["grain.frequency", num("GrainFrequency", 0, 100, EFFECTS)],
+
+  // Glow (issue #348): whole-number style 0-4, a choice (session\rules.ts isChoice).
+  ["glow.amount", num("Glow", 0, 100, GLOW)],
+  ["glow.style", whole(num("GlowStyle", 0, 4, GLOW))],
+  ["glow.range", num("GlowRange", 0, 100, GLOW)],
+  ["glow.spread", num("GlowSpread", 0, 100, GLOW)],
+  ["glow.warmth", num("GlowWarmth", -100, 100, GLOW)],
+  ["glow.direction", num("GlowDirection", -180, 180, GLOW)],
+  ["glow.directional_softness", num("GlowDirectionalSoftness", 0, 100, GLOW)],
 
   // Point curves. On a photo in HDR edit mode (HDREditMode 1, map.ts HDR_EDIT_MODE_KEY) Lightroom refused
   // ToneCurvePV2012 under every profile [handle: docs\reports\phase10\curve-probe\run2\curve_probe_2026-10-26T03-06-50-864Z.json

@@ -153,6 +153,8 @@ export type CommandPayloads = {
     height?: number;
     /** Issue #327: the file is written without its GPS position; answered with the same field, which an older plugin lacks. */
     remove_location?: boolean;
+    /** Issue #351: more LrExportSession settings, "LR_…" keys from an export preset (library\export-preset-settings.ts); the plugin has its own allow-list. */
+    settings?: Record<string, string | number | boolean>;
   };
   /** An absolute file path; added in place. stack_with (plugin 1.9.0, issue #139): a photo's uuid; the file joins its stack, below it. */
   import_photo: { path: string; stack_with?: string };
@@ -175,6 +177,8 @@ export type CommandPayloads = {
    * catalog:pasteSettings. source_uuid: the photo copied from ("paste"). 1-100 photos, history_name "AVG …".
    */
   batch_probe: { route: "photo" | "catalog" | "paste"; photo_uuids: string[]; settings?: Record<string, unknown>; history_name?: string; update_ai: boolean; replace_masks?: boolean; source_uuid?: string };
+  /** Issue #350 (AiStatus.lua): what Lightroom says of each photo's AI edits and lock; reads only. 1-100 photos. */
+  ai_status: { photo_uuids: string[] };
   /** Plugin 1.1.0 (Denoise.lua): AI Denoise at `amount` 1-100 on the photo with that uuid, after a snapshot named snapshot_name ("AVG …"); switches Lightroom to Develop and selects the photo, then puts both back. */
   apply_denoise: { photo_uuid: string; amount: number; snapshot_name: string };
   /** Issue #214 (DevelopTools.lua): on the photo with that uuid, made active in Develop, then the view put back; snapshot_name "AVG …" taken before a change. */
@@ -184,8 +188,8 @@ export type CommandPayloads = {
   set_process_version: { photo_uuid: string; version: string; masked: boolean; confirm: true; snapshot_name: string };
   /** Issue #217 row 1 (plugin 1.6.0, MaskClean.lua): catalog:deleteAllEmptyMasks on the photo with that uuid, after a snapshot named snapshot_name ("AVG …"). */
   delete_empty_masks: { photo_uuid: string; snapshot_name: string };
-  /** Issue #217 (MaskControl.lua): one mask's local_* values through LrDevelopController on the selected photo, open in Develop (params\mask-controller.ts builds them). */
-  mask_controller: { target_uuid: string; mask_id: string; curves?: Array<{ param: string; points: number[] }>; swatches?: SwatchOp; read?: readonly string[]; expect?: Record<string, unknown> };
+  /** Issue #217 (MaskControl.lua): one mask's local_* values through LrDevelopController on the selected photo, open in Develop (params\mask-controller.ts builds them). values: issue #349, plain numbers; an older plugin ignores them, so `written` must name each. */
+  mask_controller: { target_uuid: string; mask_id: string; curves?: Array<{ param: string; points: number[] }>; values?: Record<string, number>; swatches?: SwatchOp; read?: readonly string[]; expect?: Record<string, unknown> };
   /** Issue #214 (Snapshots.lua). */
   list_snapshots: { photo_uuid: string };
   delete_snapshot: { photo_uuid: string; snapshot_id: string };

@@ -163,7 +163,7 @@ describe("bridge: client", () => {
   it("drops after three silent heartbeats, fails pending requests, and reconnects", async () => {
     plugin.handlers.set("get_context", () => "silent");
     await connected();
-    const pending = client.request("get_context", {}, { timeoutMs: 5000 });
+    const pending = client.request("get_context", {}, { timeoutMs: 500 }); // the silence it allows (issue #325)
     plugin.answerPings = false;
     const e = await rejection(pending);
     expect(e.code).toBe("disconnected");

@@ -1,7 +1,8 @@
 // What Lightroom itself says of a photo's AI edits (issue #350; the plugin's AiStatus.lua), for lr_update_ai_settings.
 // `edits` comes from Lightroom Classic 16.0 on; their names are Lightroom's own text, passed through and matched only
-// against each other (the same edit before and after), never against a name of ours. Which edits it lists, and whether
-// `ok` turns true by the time the update answers, is [unverified] until `npm run aistatus:check`.
+// against each other (the same edit before and after), never against a name of ours. It listed Masking and Denoise,
+// and `ok` was true when the update answered [handle: docs\reports\phase11\AI-STATUS-350.md "Observed"]; other edits and
+// an edit that is out of date are [unverified].
 
 import type { BridgeClient, CommandResult } from "../bridge/index.js";
 

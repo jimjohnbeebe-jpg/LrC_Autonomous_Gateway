@@ -5,8 +5,8 @@
 --   * photo:needsUpdateAISettings(): a boolean and, since 16.0, an array of the AI edits with name, ok, hasUpdateButton,
 --     isSupported and needsInternetForUpdate; "must be called from within an asynchronous task" [handle: the same page,
 --     needsUpdateAISettings]. The array can be empty while the boolean is true [same handle].
--- Both calls are probed as Needs.lua does and run inside LrTasks.pcall, outside any gate; whether Lightroom takes them
--- there is [unverified] until `npm run aistatus:check` runs. The names are Lightroom's own text and are passed through.
+-- Both calls are probed as Needs.lua does and run inside LrTasks.pcall, outside any gate, where Lightroom 16.1
+-- answered them [handle: docs\reports\phase11\AI-STATUS-350.md "Observed"]. The names are Lightroom's own text and are passed through.
 
 local LrApplication = import 'LrApplication'
 local LrDate = import 'LrDate'

@@ -280,8 +280,8 @@ export const DEVELOP_DEFS: ToolDef[] = [
       "or pending (still running when the time ran out: writes to that photo are refused while Lightroom's update runs or a mask has no result; call " +
       "again later). Lightroom may show a dialog: tell the user to click OK. " +
       "On Lightroom Classic 16.0 or later, `ai_edits` lists the photo's AI edits by the names Lightroom gives them (in its language), with " +
-      "`ok_before` and `ok_after` (up to date), and a photo without AI masks is judged from that: updated, unchanged, or sent. Which edits Lightroom " +
-      "lists is not yet tried in Lightroom. A photo Lightroom has locked is in `locked`, not started. " +
+      "`ok_before` and `ok_after` (up to date), and a photo without AI masks is judged from that: updated, unchanged, or sent. Masks and Denoise " +
+      "were seen listed; other AI edits are not yet tried. A photo Lightroom has locked is in `locked`, not started. " +
       `Not while a session is open. Not yet tried on a mask that is out of date. ${TIMED}`,
     schema: updateAiArgs,
     annotations: DESTRUCTIVE,

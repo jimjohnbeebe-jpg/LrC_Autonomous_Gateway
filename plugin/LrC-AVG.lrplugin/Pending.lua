@@ -22,8 +22,9 @@
 --   - Pending.refusal also asks Lightroom (plugin, issue #350): photo:isAvailableForEditing() "returns false if the image
 --     is locked for a background operation", first in 15.3 [handle: API Reference\modules\LrPhoto.html
 --     isAvailableForEditing, SDK 16.1]. Only an answer of exactly false refuses (photo_locked); a call that is absent,
---     raises or answers anything else changes nothing. It runs in the command's task, outside any gate. Which of the
---     cases above it covers is [unverified] until `npm run aistatus:check`, so the guard above stays.
+--     raises or answers anything else changes nothing. It runs in the command's task, outside any gate. It was
+--     false while a new AI mask computed and during Denoise, and true in the DONE_HOLD_SECONDS above, so the guard above
+--     stays [handle: docs\reports\phase11\AI-STATUS-350.md "Observed"].
 -- The records live on _G (rule 03: they survive a Reload Plug-in running this module again). A Lightroom
 -- restart starts a new Lua state, so they are gone and writes go ahead [inference: _G is per Lua state;
 -- whether disabling and enabling the plugin also starts one is [unverified]]. Bridge.lua's hello carries

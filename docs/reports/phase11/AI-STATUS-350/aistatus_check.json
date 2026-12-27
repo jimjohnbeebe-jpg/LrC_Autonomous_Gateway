@@ -1,0 +1,716 @@
+{
+  "check": "aistatus-check",
+  "started": "2026-12-27T09-17-55-998Z",
+  "node": "v24.11.1",
+  "engine_version": "1.10.0",
+  "hello": {
+    "protocol": 1,
+    "plugin_version": "1.10.0",
+    "lrc_version": "16.1",
+    "sdk_declared": 16.1,
+    "ports": {
+      "receive": 8765,
+      "send": 8766
+    },
+    "process_started_at": "2026-12-27T09:10:20Z",
+    "catalog_path": "D:\\LrC-AVG-Checks-16\\LrC-AVG-Checks-16.lrcat"
+  },
+  "folder": "D:\\LrC-AVG-Checks-16\\aistatus-2026-12-27T09-17-55-998Z",
+  "masked": {
+    "uuid": "79E72D32-1398-41F9-B4CB-E3E37FEC1B1C",
+    "filename": "AVG350-12-27T09-17-55-1.NEF"
+  },
+  "denoised": {
+    "uuid": "554FB0DF-C1AF-468C-8EBB-6C633076844B",
+    "filename": "AVG350-12-27T09-17-55-2.NEF"
+  },
+  "steps": [
+    {
+      "step": "idle: ai_status of both photos",
+      "ok": true,
+      "detail": {
+        "supported": {
+          "lock": true,
+          "needs_update": true,
+          "details": true
+        },
+        "photos": [
+          {
+            "uuid": "79E72D32-1398-41F9-B4CB-E3E37FEC1B1C",
+            "found": true,
+            "available": true,
+            "needs_update": false,
+            "edits": []
+          },
+          {
+            "uuid": "554FB0DF-C1AF-468C-8EBB-6C633076844B",
+            "found": true,
+            "available": true,
+            "needs_update": false,
+            "edits": []
+          }
+        ],
+        "ms": 40.58563709259,
+        "wrong": []
+      }
+    },
+    {
+      "step": "masked: a sky mask",
+      "ok": true,
+      "detail": {
+        "answer": {
+          "photos": [
+            {
+              "uuid": "79E72D32-1398-41F9-B4CB-E3E37FEC1B1C",
+              "status": "created",
+              "snapshot": {
+                "id": "AD1847C8-2092-45FF-A10C-4307CA259F67",
+                "name": "AVG pre-mask-batch 020c89"
+              },
+              "history_name": "AVG mask batch 020c89 sky",
+              "ms": 5334,
+              "mask": {
+                "id": "EFEF1DB6-21ED-408A-9FE4-2DE47F9489B9",
+                "name": "AVG Sky",
+                "kind": "sky",
+                "sliders": {
+                  "local.exposure": -1
+                }
+              },
+              "computed_ms": 4926,
+              "names": "canonical",
+              "changed": {
+                "temperature": {
+                  "before": null,
+                  "after": 5500
+                },
+                "tint": {
+                  "before": null,
+                  "after": 6
+                }
+              },
+              "masks": {
+                "before": 0,
+                "after": 1
+              }
+            }
+          ],
+          "counts": {
+            "created": 1
+          },
+          "failed": [],
+          "undo": "Each photo changed has the snapshot \"AVG pre-mask-batch 020c89\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+        },
+        "ms": 5377,
+        "lock_supported": true,
+        "changes": [
+          {
+            "at_ms": 2,
+            "seen": {
+              "uuid": "79E72D32-1398-41F9-B4CB-E3E37FEC1B1C",
+              "found": true,
+              "available": true,
+              "needs_update": false,
+              "edits": []
+            }
+          },
+          {
+            "at_ms": 534,
+            "seen": {
+              "uuid": "79E72D32-1398-41F9-B4CB-E3E37FEC1B1C",
+              "found": true,
+              "available": false,
+              "needs_update": true,
+              "edits": [
+                {
+                  "name": "$$$/CRaw/Filter/Title/Masking=Masking",
+                  "ok": false,
+                  "has_update_button": true,
+                  "is_supported": true,
+                  "needs_internet": false
+                }
+              ]
+            }
+          },
+          {
+            "at_ms": 4639,
+            "seen": {
+              "uuid": "79E72D32-1398-41F9-B4CB-E3E37FEC1B1C",
+              "found": true,
+              "available": true,
+              "needs_update": false,
+              "edits": [
+                {
+                  "name": "$$$/CRaw/Filter/Title/Masking=Masking",
+                  "ok": true,
+                  "has_update_button": false,
+                  "is_supported": true,
+                  "needs_internet": false
+                }
+              ]
+            }
+          }
+        ],
+        "unavailable_ms": 4105,
+        "polls": 37,
+        "poll_errors": [],
+        "writes": [
+          {
+            "at_ms": 2,
+            "write": "ok",
+            "available": true,
+            "update": null
+          },
+          {
+            "at_ms": 534,
+            "write": "ai_compute_pending",
+            "available": false,
+            "update": "running"
+          },
+          {
+            "at_ms": 1661,
+            "write": "ai_compute_pending",
+            "available": false,
+            "update": "running"
+          },
+          {
+            "at_ms": 2794,
+            "write": "ai_compute_pending",
+            "available": false,
+            "update": "running"
+          },
+          {
+            "at_ms": 3965,
+            "write": "ai_compute_pending",
+            "available": false,
+            "update": "running"
+          },
+          {
+            "at_ms": 5168,
+            "write": "ok",
+            "available": true,
+            "update": "done"
+          },
+          {
+            "at_ms": 6262,
+            "write": "ok",
+            "available": true,
+            "update": "done"
+          },
+          {
+            "at_ms": 7357,
+            "write": "ok",
+            "available": true,
+            "update": "done"
+          }
+        ],
+        "wrong": []
+      }
+    },
+    {
+      "step": "denoised: AI Denoise 30",
+      "ok": true,
+      "detail": {
+        "answer": {
+          "amount": 30,
+          "photos": [
+            {
+              "uuid": "554FB0DF-C1AF-468C-8EBB-6C633076844B",
+              "status": "applied",
+              "snapshot": {
+                "id": "8403129D-CAA6-4012-A2E1-3F5797CA7233",
+                "name": "AVG pre-denoise 581945"
+              },
+              "ms": 69117
+            }
+          ],
+          "counts": {
+            "applied": 1,
+            "amount_changed": 0,
+            "unchanged": 0,
+            "skipped": 0,
+            "failed": 0
+          },
+          "failed": [],
+          "undo": "Each changed photo has the snapshot \"AVG pre-denoise 581945\" (Develop, Snapshots panel) from just before Denoise.",
+          "note": "Lightroom computes Denoise in the background (its Activity Center shows it); a render right after may not show it yet.",
+          "selection_restored": true
+        },
+        "ms": 94542,
+        "lock_supported": true,
+        "changes": [
+          {
+            "at_ms": 1,
+            "seen": {
+              "uuid": "554FB0DF-C1AF-468C-8EBB-6C633076844B",
+              "found": true,
+              "available": true,
+              "needs_update": false,
+              "edits": []
+            }
+          },
+          {
+            "at_ms": 50266,
+            "seen": {
+              "uuid": "554FB0DF-C1AF-468C-8EBB-6C633076844B",
+              "found": true,
+              "available": false,
+              "needs_update": false,
+              "edits": []
+            }
+          },
+          {
+            "at_ms": 63617,
+            "seen": {
+              "uuid": "554FB0DF-C1AF-468C-8EBB-6C633076844B",
+              "found": true,
+              "available": true,
+              "needs_update": false,
+              "edits": [
+                {
+                  "name": "$$$/CRaw/Filter/Title/Denoise=Denoise",
+                  "ok": true,
+                  "has_update_button": false,
+                  "is_supported": true,
+                  "needs_internet": false
+                }
+              ]
+            }
+          }
+        ],
+        "unavailable_ms": 13351,
+        "polls": 76,
+        "poll_errors": [],
+        "writes": [
+          {
+            "at_ms": 1,
+            "write": "ok",
+            "available": true,
+            "update": null
+          },
+          {
+            "at_ms": 5469,
+            "write": "ok",
+            "available": true,
+            "update": null
+          },
+          {
+            "at_ms": 6589,
+            "write": "ok",
+            "available": true,
+            "update": null
+          },
+          {
+            "at_ms": 7701,
+            "write": "ok",
+            "available": true,
+            "update": null
+          },
+          {
+            "at_ms": 8802,
+            "write": "ok",
+            "available": true,
+            "update": null
+          },
+          {
+            "at_ms": 23741,
+            "write": "ok",
+            "available": true,
+            "update": null
+          },
+          {
+            "at_ms": 27103,
+            "write": "ok",
+            "available": true,
+            "update": null
+          },
+          {
+            "at_ms": 44199,
+            "write": "ok",
+            "available": true,
+            "update": null
+          },
+          {
+            "at_ms": 48657,
+            "write": "photo_locked",
+            "available": true,
+            "update": null
+          },
+          {
+            "at_ms": 50266,
+            "write": "photo_locked",
+            "available": false,
+            "update": null
+          },
+          {
+            "at_ms": 55025,
+            "write": "photo_locked",
+            "available": false,
+            "update": null
+          },
+          {
+            "at_ms": 56230,
+            "write": "photo_locked",
+            "available": false,
+            "update": null
+          },
+          {
+            "at_ms": 57375,
+            "write": "photo_locked",
+            "available": false,
+            "update": null
+          },
+          {
+            "at_ms": 58513,
+            "write": "photo_locked",
+            "available": false,
+            "update": null
+          },
+          {
+            "at_ms": 59640,
+            "write": "photo_locked",
+            "available": false,
+            "update": null
+          },
+          {
+            "at_ms": 60782,
+            "write": "photo_locked",
+            "available": false,
+            "update": null
+          },
+          {
+            "at_ms": 61963,
+            "write": "photo_locked",
+            "available": false,
+            "update": null
+          },
+          {
+            "at_ms": 63148,
+            "write": "photo_locked",
+            "available": false,
+            "update": null
+          },
+          {
+            "at_ms": 89361,
+            "write": "ok",
+            "available": true,
+            "update": null
+          },
+          {
+            "at_ms": 92777,
+            "write": "ok",
+            "available": true,
+            "update": null
+          },
+          {
+            "at_ms": 94289,
+            "write": "ok",
+            "available": true,
+            "update": null
+          },
+          {
+            "at_ms": 95390,
+            "write": "ok",
+            "available": true,
+            "update": null
+          },
+          {
+            "at_ms": 96504,
+            "write": "ok",
+            "available": true,
+            "update": null
+          }
+        ],
+        "wrong": []
+      }
+    },
+    {
+      "step": "after both: ai_status",
+      "ok": true,
+      "detail": {
+        "supported": {
+          "lock": true,
+          "needs_update": true,
+          "details": true
+        },
+        "photos": [
+          {
+            "uuid": "79E72D32-1398-41F9-B4CB-E3E37FEC1B1C",
+            "found": true,
+            "available": true,
+            "needs_update": false,
+            "edits": [
+              {
+                "name": "$$$/CRaw/Filter/Title/Masking=Masking",
+                "ok": true,
+                "has_update_button": false,
+                "is_supported": true,
+                "needs_internet": false
+              }
+            ]
+          },
+          {
+            "uuid": "554FB0DF-C1AF-468C-8EBB-6C633076844B",
+            "found": true,
+            "available": true,
+            "needs_update": false,
+            "edits": [
+              {
+                "name": "$$$/CRaw/Filter/Title/Denoise=Denoise",
+                "ok": true,
+                "has_update_button": false,
+                "is_supported": true,
+                "needs_internet": false
+              }
+            ]
+          }
+        ],
+        "ms": 25.481581687927,
+        "wrong": []
+      }
+    },
+    {
+      "step": "masked: lr_update_ai_settings",
+      "ok": true,
+      "detail": {
+        "answer": {
+          "photos": [
+            {
+              "uuid": "79E72D32-1398-41F9-B4CB-E3E37FEC1B1C",
+              "status": "unchanged",
+              "ms": 3218,
+              "reason": "Lightroom finished, but the mask data reads the same as before: either it was already current or it was not recomputed",
+              "snapshot": {
+                "id": "E1889F5D-8987-4D0E-A82B-3AE754D5977B",
+                "name": "AVG pre-ai-update 3c0c37"
+              },
+              "ai_edits": [
+                {
+                  "name": "$$$/CRaw/Filter/Title/Masking=Masking",
+                  "ok_before": true,
+                  "ok_after": true
+                }
+              ],
+              "names": "canonical",
+              "changed": {}
+            }
+          ],
+          "counts": {
+            "unchanged": 1
+          },
+          "failed": [],
+          "undo": "Each photo changed has the snapshot \"AVG pre-ai-update 3c0c37\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+        },
+        "ms": 3247,
+        "lock_supported": true,
+        "changes": [
+          {
+            "at_ms": 0,
+            "seen": {
+              "uuid": "79E72D32-1398-41F9-B4CB-E3E37FEC1B1C",
+              "found": true,
+              "available": true,
+              "needs_update": false,
+              "edits": [
+                {
+                  "name": "$$$/CRaw/Filter/Title/Masking=Masking",
+                  "ok": true,
+                  "has_update_button": false,
+                  "is_supported": true,
+                  "needs_internet": false
+                }
+              ]
+            }
+          }
+        ],
+        "unavailable_ms": 0,
+        "polls": 28,
+        "poll_errors": [],
+        "writes": [
+          {
+            "at_ms": 0,
+            "write": "ok",
+            "available": true,
+            "update": "done"
+          },
+          {
+            "at_ms": 1165,
+            "write": "ai_compute_pending",
+            "available": true,
+            "update": "done"
+          },
+          {
+            "at_ms": 2269,
+            "write": "ok",
+            "available": true,
+            "update": "done"
+          },
+          {
+            "at_ms": 3386,
+            "write": "ok",
+            "available": true,
+            "update": "done"
+          },
+          {
+            "at_ms": 4497,
+            "write": "ok",
+            "available": true,
+            "update": "done"
+          },
+          {
+            "at_ms": 5615,
+            "write": "ok",
+            "available": true,
+            "update": "done"
+          }
+        ],
+        "wrong": []
+      }
+    },
+    {
+      "step": "denoised: lr_update_ai_settings",
+      "ok": true,
+      "detail": {
+        "answer": {
+          "photos": [
+            {
+              "uuid": "554FB0DF-C1AF-468C-8EBB-6C633076844B",
+              "status": "unchanged",
+              "ms": 3169,
+              "reason": "Lightroom says no AI edit was out of date, before or after",
+              "snapshot": {
+                "id": "D05CF8ED-5D9E-4E92-8BD5-E02E29E57896",
+                "name": "AVG pre-ai-update d54f25"
+              },
+              "ai_edits": [
+                {
+                  "name": "$$$/CRaw/Filter/Title/Denoise=Denoise",
+                  "ok_before": true,
+                  "ok_after": true
+                }
+              ],
+              "names": "canonical",
+              "changed": {}
+            }
+          ],
+          "counts": {
+            "unchanged": 1
+          },
+          "failed": [],
+          "undo": "Each photo changed has the snapshot \"AVG pre-ai-update d54f25\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step."
+        },
+        "ms": 3189,
+        "lock_supported": true,
+        "changes": [
+          {
+            "at_ms": 0,
+            "seen": {
+              "uuid": "554FB0DF-C1AF-468C-8EBB-6C633076844B",
+              "found": true,
+              "available": true,
+              "needs_update": false,
+              "edits": [
+                {
+                  "name": "$$$/CRaw/Filter/Title/Denoise=Denoise",
+                  "ok": true,
+                  "has_update_button": false,
+                  "is_supported": true,
+                  "needs_internet": false
+                }
+              ]
+            }
+          }
+        ],
+        "unavailable_ms": 0,
+        "polls": 28,
+        "poll_errors": [],
+        "writes": [
+          {
+            "at_ms": 0,
+            "write": "ok",
+            "available": true,
+            "update": null
+          },
+          {
+            "at_ms": 1135,
+            "write": "ai_compute_pending",
+            "available": true,
+            "update": "done"
+          },
+          {
+            "at_ms": 2237,
+            "write": "ok",
+            "available": true,
+            "update": "done"
+          },
+          {
+            "at_ms": 3334,
+            "write": "ok",
+            "available": true,
+            "update": "done"
+          },
+          {
+            "at_ms": 4467,
+            "write": "ok",
+            "available": true,
+            "update": "done"
+          },
+          {
+            "at_ms": 5564,
+            "write": "ok",
+            "available": true,
+            "update": "done"
+          }
+        ],
+        "wrong": []
+      }
+    },
+    {
+      "step": "at the end: ai_status",
+      "ok": true,
+      "detail": {
+        "supported": {
+          "lock": true,
+          "needs_update": true,
+          "details": true
+        },
+        "photos": [
+          {
+            "uuid": "79E72D32-1398-41F9-B4CB-E3E37FEC1B1C",
+            "found": true,
+            "available": true,
+            "needs_update": false,
+            "edits": [
+              {
+                "name": "$$$/CRaw/Filter/Title/Masking=Masking",
+                "ok": true,
+                "has_update_button": false,
+                "is_supported": true,
+                "needs_internet": false
+              }
+            ]
+          },
+          {
+            "uuid": "554FB0DF-C1AF-468C-8EBB-6C633076844B",
+            "found": true,
+            "available": true,
+            "needs_update": false,
+            "edits": [
+              {
+                "name": "$$$/CRaw/Filter/Title/Denoise=Denoise",
+                "ok": true,
+                "has_update_button": false,
+                "is_supported": true,
+                "needs_internet": false
+              }
+            ]
+          }
+        ],
+        "ms": 29.507160186768,
+        "wrong": []
+      }
+    }
+  ],
+  "failed": [],
+  "headline": "WORKED"
+}

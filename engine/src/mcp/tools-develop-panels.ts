@@ -76,8 +76,7 @@ export function setLensBlur(ctx: ToolContext, args: SetLensBlurArgs, budget: Bud
   return developTool(ctx, "lr_set_lens_blur", args, uuids, "pre-lens-blur", budget, async (uuid, before, name) => {
     supported(ctx, before);
     const shown = (after: SdkSettings) => both({ lens_blur: { before: lensBlurOf(before), after: lensBlurOf(after) } });
-    // The stored settings do not name the bokeh style, so a call with one always goes to Lightroom.
-    if (ask.bokeh === undefined && lensBlurMissing(before, ask).length === 0) return { ...asItWas(uuid, before), ...shown(before) };
+    if ((ask.bokeh === undefined || ask.bokeh === lensBlurOf(before)?.bokeh) && lensBlurMissing(before, ask).length === 0) return { ...asItWas(uuid, before), ...shown(before) };
     const set = await ctx.deps.client.request("set_lens_blur", { photo_uuid: uuid, snapshot_name: name, ...lensBlurWrites(ask), stored: lensBlurStored(ask) }, timeout);
     const r = ask.focal_range && set.status !== "failed" && set.status !== "skipped" ? { ...set, ...(await holdFocus(ctx, set, ask.active !== false, budget)) } : set;
     const missing = lensBlurMissing(r.read_back, ask);

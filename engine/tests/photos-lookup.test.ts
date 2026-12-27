@@ -77,10 +77,10 @@ describe("lr_rotate_photos", () => {
 
 describe("lr_smart_previews", () => {
   it("status reads with no confirm and changes nothing", async () => {
-    plugin.handlers.set("smart_preview", (p) => ok({ uuid: p["photo_uuid"], before: "present", original: "offline" }));
+    plugin.handlers.set("smart_preview", (p) => ok({ uuid: p["photo_uuid"], copy_name: "Copy 1", path: "D:\\a\\one.tif", before: "present", original: "offline" }));
     const out = await tools.call(smartPreviews, { uuids: ["A"], action: "status" });
     expect(sent("smart_preview")).toEqual([{ photo_uuid: "A", action: "status" }]);
-    expect(out.json).toEqual({ action: "status", photos: [{ uuid: "A", filename: null, smart_preview: "present", original: "offline" }], failed: [] });
+    expect(out.json).toEqual({ action: "status", photos: [{ uuid: "A", filename: null, copy_name: "Copy 1", path: "D:\\a\\one.tif", smart_preview: "present", original: "offline" }], failed: [] });
   });
 
   it("remove needs confirm: true, and is sent with it", async () => {

@@ -4,7 +4,7 @@
 // one replaces it. Nothing is written.
 
 import { randomUUID } from "node:crypto";
-import { AUDIT_CHECKS, CALL_BUDGET_MS, CATALOG_READ_TIMEOUT_MS, CatalogAudit, OPT_IN_CHECKS, readPublished, type AuditCheck } from "../library/index.js";
+import { AUDIT_CHECKS, CALL_BUDGET_MS, CATALOG_READ_TIMEOUT_MS, CatalogAudit, OPT_IN_CHECKS, folderCounts, readPublished, type AuditCheck } from "../library/index.js";
 import { aiWatch } from "../params/index.js";
 import { callCancelled } from "./call-context.js";
 import { ToolError } from "./errors.js";
@@ -13,6 +13,8 @@ import { ms, run, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
 export const DEFAULT_SHOWN = 50;
 export const MAX_SHOWN = 200;
+/** Folders counted in one answer [inference: the figure]. */
+const MAX_FOLDERS = 20;
 export const KEEP_MS = 1_800_000;
 /** One command's page: with the call budget it ends well before the 50 s call deadline (deadline.ts) [inference: the figures]. */
 const PAGE = { limit: 1000, seconds: 8 } as const;
@@ -63,7 +65,9 @@ function shown(audit: CatalogAudit, args: AuditArgs): Record<string, unknown> {
   const all = audit.findings(args.show);
   const offset = args.offset ?? 0;
   const photos = all.slice(offset, offset + (args.limit ?? DEFAULT_SHOWN));
-  return { shown: { check: args.show, count: all.length, offset, has_more: offset + photos.length < all.length, photos } };
+  const folders = folderCounts(all);
+  const by = folders.length > 0 ? { folders: folders.slice(0, MAX_FOLDERS), ...(folders.length > MAX_FOLDERS ? { more_folders: folders.length - MAX_FOLDERS } : {}) } : {};
+  return { shown: { check: args.show, count: all.length, ...by, offset, has_more: offset + photos.length < all.length, photos } };
 }
 
 export function auditCatalog(ctx: ToolContext, args: AuditArgs, budget: Budget = { now: () => performance.now(), ms: CALL_BUDGET_MS }): Promise<ToolOutput> {

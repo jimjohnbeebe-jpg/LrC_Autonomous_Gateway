@@ -55,14 +55,14 @@ describe("Audit.photos", function()
         return Audit.photos(payload)
     end
 
-    it("reads every fact, outside the read gate but for the develop settings, and sends no position or path", function()
+    it("reads every fact, outside the read gate but for the develop settings, and sends no position, and a path only for a missing file", function()
         photo("LOST", { smartPreviewInfo = { smartPreviewPath = "p" }, gps = { latitude = 1, longitude = 2 } }, { copyright = "Jim" }, {
             Masks = { { Parts = { { What = "AI", Digest = "d" }, { What = "AI" }, { What = "AI", Error = 1 }, { What = "Paint" } } } } })
         photo("B", { isVirtualCopy = true }, { copyName = "Copy 1" })
         local r = run()
         assert.are.equal("C:\\Main.lrcat", r.catalog_path)
         assert.are.equal(2, r.count)
-        assert.are.same({ uuid = "LOST", filename = "LOST.NEF", virtual_copy = false, original = false, smart_preview = "present",
+        assert.are.same({ uuid = "LOST", filename = "LOST.NEF", virtual_copy = false, original = false, path = "D:\\LOST", smart_preview = "present",
             copyright = true, usage_terms = false, alt_text = true, gps = true, ai_pending = 1, ai_failed = 1 }, r.photos[1])
         assert.are.same({ uuid = "B", filename = "B.NEF", copy_name = "Copy 1", virtual_copy = true, original = true, smart_preview = "absent",
             copyright = false, usage_terms = false, alt_text = true, gps = false, ai_pending = 0, ai_failed = 0 }, r.photos[2])
@@ -74,6 +74,7 @@ describe("Audit.photos", function()
         photo("V", { fileFormat = "VIDEO" })
         assert.are.same({ uuid = "A", filename = "A.NEF", virtual_copy = false }, run({ reads = { "ai_masks" } }).photos[1])
         assert.are.same({ uuid = "V", filename = "V.NEF", virtual_copy = false, video = true }, run({ reads = { "ai_masks", "smart_preview" } }).photos[2])
+        assert.are.same({ uuid = "A", filename = "A.NEF", virtual_copy = false, path = "D:\\A" }, run({ reads = { "path" } }).photos[1])
         release = false
         assert.is_nil(run({ reads = { "alt_text" } }).photos[1].alt_text)
     end)
@@ -100,7 +101,7 @@ describe("Audit.photos", function()
     end)
 
     it("refuses arguments it does not know", function()
-        for _, bad in ipairs({ { offset = -1 }, { limit = 1001 }, { seconds = 21 }, { reads = { "path" } }, { watch = "x" } }) do
+        for _, bad in ipairs({ { offset = -1 }, { limit = 1001 }, { seconds = 21 }, { reads = { "position" } }, { watch = "x" } }) do
             local r, err = run(bad)
             assert.is_nil(r)
             assert.are.equal("bad_request", err.code)

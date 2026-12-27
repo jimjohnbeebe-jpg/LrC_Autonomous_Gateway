@@ -39,7 +39,7 @@ Audit.BATCH = 50
 -- [inference: the figure; describePage yields every 100 photos].
 local TURN_SECONDS = 0.05
 
-local READS = { original = true, smart_preview = true, rights = true, alt_text = true, gps = true, ai_masks = true }
+local READS = { original = true, path = true, smart_preview = true, rights = true, alt_text = true, gps = true, ai_masks = true }
 
 local function fail(code, message, recoverable)
     return nil, { code = code, message = message, recoverable = recoverable == true }
@@ -84,6 +84,7 @@ local function factsOf(catalog, photo, row, want, altTextKey, watch)
         local ok, exists = LrTasks.pcall(LrFileUtils.exists, raw.path)
         if ok then out.original = exists == "file" end
     end
+    if (want.path or out.original == false) and type(raw.path) == "string" and raw.path ~= "" then out.path = raw.path end
     if want.smart_preview then
         local state = SmartPreviews.state(raw.fileFormat, raw.smartPreviewInfo)
         if state == "present" or state == "absent" then out.smart_preview = state end
@@ -114,12 +115,12 @@ function Audit.photos(payload)
         return fail("bad_request", "offset must be a whole number from 0, limit from 1 to " .. Audit.MAX_PAGE .. ", seconds from 1 to " .. Audit.MAX_SECONDS)
     end
     local want = wanted(payload.reads)
-    if not want then return fail("bad_request", "reads must list original, smart_preview, rights, alt_text, gps or ai_masks") end
+    if not want then return fail("bad_request", "reads must list original, path, smart_preview, rights, alt_text, gps or ai_masks") end
     if want.ai_masks and type(payload.watch) ~= "table" then return fail("bad_request", "ai_masks needs watch") end
     local altTextKey = want.alt_text and Metadata.altTextKey() or nil
 
     local rawKeys, formattedKeys = { "uuid", "isVirtualCopy", "fileFormat" }, { "fileName", "copyName" }
-    if want.original then rawKeys[#rawKeys + 1] = "path" end
+    if want.original or want.path then rawKeys[#rawKeys + 1] = "path" end
     if want.smart_preview then rawKeys[#rawKeys + 1] = "smartPreviewInfo" end
     if want.gps then rawKeys[#rawKeys + 1] = "gps" end
     if want.rights then formattedKeys[#formattedKeys + 1], formattedKeys[#formattedKeys + 2] = "copyright", "rightsUsageTerms" end

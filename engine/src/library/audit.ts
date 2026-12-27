@@ -6,6 +6,7 @@
 // found 0 is clean only when not_checked is 0 too. Differs from upstream [inference: what a photographer expects]:
 // a virtual copy never counts as a second photo of its file name, and evidence names photos by uuid and file name.
 
+import path from "node:path";
 import type { AuditPhoto, AuditRead, BridgeClient, CommandPayloads, CommandResult } from "../bridge/index.js";
 import { toToolError } from "../mcp/errors.js";
 import { UNANSWERED } from "../sync/target.js";
@@ -17,13 +18,20 @@ export type AuditCheck = (typeof AUDIT_CHECKS)[number];
 /** Left out unless asked for: they would name a large share of an ordinary catalog [inference]. */
 export const OPT_IN_CHECKS: readonly AuditCheck[] = ["missing_alt_text", "gps"];
 
-const READS: Partial<Record<AuditCheck, AuditRead>> = { offline_original: "original", missing_smart_preview: "smart_preview", ai_masks: "ai_masks", missing_rights: "rights", missing_alt_text: "alt_text", gps: "gps" };
+const READS: Partial<Record<AuditCheck, AuditRead>> = { offline_original: "original", duplicate_name: "path", missing_smart_preview: "smart_preview", ai_masks: "ai_masks", missing_rights: "rights", missing_alt_text: "alt_text", gps: "gps" };
 
-export type AuditFinding = { uuid: string; filename: string | null; copy_name?: string; evidence?: string };
+export type AuditFinding = { uuid: string; filename: string | null; copy_name?: string; path?: string; evidence?: string };
 /** A finding (with or without words for it), a clean photo (false), or a fact that was not there (null). */
 type Verdict = { evidence?: string } | false | null;
 
 const lacks = (fact: boolean | undefined): Verdict => (fact === undefined ? null : fact ? false : {});
+
+/** How many of these photos each folder holds, the fullest first (issue #329); photos sent without a path are left out. */
+export function folderCounts(photos: readonly AuditFinding[]): Array<{ folder: string; photos: number }> {
+  const counts = new Map<string, number>();
+  for (const { path: p } of photos) if (p !== undefined) counts.set(path.win32.dirname(p), (counts.get(path.win32.dirname(p)) ?? 0) + 1);
+  return [...counts].map(([folder, n]) => ({ folder, photos: n })).sort((a, b) => b.photos - a.photos || (a.folder < b.folder ? -1 : 1));
+}
 
 /** What one photo's facts say to a check that needs no other photo. */
 export function judge(check: AuditCheck, p: AuditPhoto): Verdict {
@@ -49,7 +57,7 @@ export function judge(check: AuditCheck, p: AuditPhoto): Verdict {
   }
 }
 
-const row = (p: AuditPhoto, evidence?: string): AuditFinding => ({ uuid: p.uuid as string, filename: p.filename ?? null, ...(p.copy_name ? { copy_name: p.copy_name } : {}), ...(evidence !== undefined ? { evidence } : {}) });
+const row = (p: AuditPhoto, evidence?: string): AuditFinding => ({ uuid: p.uuid as string, filename: p.filename ?? null, ...(p.copy_name ? { copy_name: p.copy_name } : {}), ...(p.path ? { path: p.path } : {}), ...(evidence !== undefined ? { evidence } : {}) });
 
 function push<K, V>(map: Map<K, V[]>, key: K, value: V): void {
   const list = map.get(key);

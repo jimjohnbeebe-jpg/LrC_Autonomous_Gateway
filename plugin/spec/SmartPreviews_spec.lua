@@ -23,7 +23,7 @@ describe("SmartPreviews.run", function()
         }
         import("LrApplication").activeCatalog = function() return { withReadAccessDo = function(_, f) f() end } end
         SmartPreviews = helper.load('SmartPreviews', { Photos = {
-            find = function() return photo, { uuid = "U1" } end,
+            find = function() return photo, { uuid = "U1", copy_name = "Copy 1" } end,
             available = function() return true, nil, { file_exists = lr.onDisk } end,
         } })
     end)
@@ -31,9 +31,9 @@ describe("SmartPreviews.run", function()
     local function run(action) return SmartPreviews.run({ photo_uuid = "U1", action = action, confirm = action == "remove" or nil }) end
 
     it("status reads and calls nothing", function()
-        assert.are.same({ uuid = "U1", before = "absent", original = "online" }, run("status"))
+        assert.are.same({ uuid = "U1", copy_name = "Copy 1", path = "D:\\a.NEF", before = "absent", original = "online" }, run("status"))
         lr.raw.smartPreviewInfo, lr.onDisk = nil, nil
-        assert.are.same({ uuid = "U1", before = "unknown", original = "unknown" }, run("status"))
+        assert.are.same({ uuid = "U1", copy_name = "Copy 1", path = "D:\\a.NEF", before = "unknown", original = "unknown" }, run("status"))
         lr.raw.fileFormat = "VIDEO"
         assert.are.equal("unsupported_video", run("status").before)
         assert.are.same({}, lr.calls)

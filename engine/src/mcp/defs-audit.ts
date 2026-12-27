@@ -35,7 +35,7 @@ export const AUDIT_DEFS: ToolDef[] = [
       "missing_smart_preview, ai_masks (AI masks that failed or have no result yet), duplicate_name (photos sharing a file name; virtual copies do not count), missing_rights (neither a copyright " +
       "notice nor usage terms), unpublished_edits (edited since last published), and only when asked for missing_alt_text and gps (has a position; useful before sharing). `found` is how many photos; " +
       "`not_checked` how many it could say nothing about: found 0 means none only when not_checked is 0. A large catalog takes several calls of about 30 seconds: while `complete` is false, call again with " +
-      "`audit_id`, telling the user how far it is. Start with the counts; then, for a check the user cares about, list its photos with audit_id and `show` (uuid, filename; `has_more`, offset). A " +
+      "`audit_id`, telling the user how far it is. Start with the counts; then, for a check the user cares about, list its photos with audit_id and `show` (uuid, filename, the `path` Lightroom expects for offline_original and duplicate_name; `folders`: how many of all found are in each folder; `has_more`, offset). A " +
       "shared file name is no proof of a duplicate: compare the pictures with lr_find_duplicates. When the user wants to keep a list, pass the uuids to lr_create_collection and lr_add_to_collection. An audit is kept " +
       "30 minutes after its last use, and a new one replaces it. Not while a session is open. Changes nothing.",
     schema: auditArgs,
@@ -47,8 +47,8 @@ export const AUDIT_DEFS: ToolDef[] = [
     title: "What an interrupted batch got done",
     description:
       "How the latest calls that wrote to photos named by uuid went, also after a timeout, a lost connection or a restarted client. Without arguments the latest calls, newest first, each with `tool`, " +
-      "`state` (running, finished, stopped by an `error`, or interrupted: it was cut off) and `counts`. With operation_id its photos: `done` (nothing Lightroom or the tool answered speaks against it), `failed` with the code, " +
-      "`check` with `why` (in doubt), `not_started`, and `no_write` (the call had nothing to write for it). To go on with a stopped or interrupted call: look at each photo under `check` first " +
+      "`state` (running, finished, partial: it ended in order with photos `not_started`, so the batch is not complete, stopped by an `error`, or interrupted: it was cut off) and `counts`. With operation_id its photos: `done` (nothing Lightroom or the tool answered speaks against it), `failed` with the code, " +
+      "`check` with `why` (in doubt), `not_started`, and `no_write` (the call had nothing to write for it). To go on with a partial, stopped or interrupted call: look at each photo under `check` first " +
       "(lr_get_metadata, lr_list_snapshots, lr_get_preview), then, once the user agrees, call the same `tool` with the same `args` but only the `not_started` photos, and those of `check` that turn out unwritten. " +
       "Never repeat the whole call: turning, copies and exports would be done twice. Edit sessions (lr_step), imports and keyword or collection changes without uuids are not listed. The last " +
       "calls are kept on this computer. Works while another call runs. Changes nothing.",

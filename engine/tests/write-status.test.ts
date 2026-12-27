@@ -91,6 +91,14 @@ it("tells after a restart what an engine that ended half way had done", async ()
   expect((await call("lr_get_write_status"))["operations"]).toMatchObject([{ state: "finished", counts: { done: 1 } }, { state: "interrupted" }]);
 });
 
+it("calls a batch that ended in order with photos left partial, not finished (issue #329)", async () => {
+  await recordWrites(journal, "t", { uuids: ["A", "B"] }, () => new Date(), async () => {
+    observeCommand("a", "set_develop_settings", { photo_uuid: "A" })?.({ status: "set" });
+    return { json: { photos: [{ uuid: "A", status: "set" }], not_yet: ["B"] } };
+  });
+  expect(await latest()).toMatchObject({ state: "partial", done: ["A"], not_started: ["B"] });
+});
+
 it("does not call a photo done when an answer without an error says otherwise", async () => {
   fate = new Map([["B", "silent"]]);
   const running = rate("A", "B").catch(() => undefined);

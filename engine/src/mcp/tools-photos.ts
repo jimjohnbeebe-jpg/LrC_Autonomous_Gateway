@@ -94,8 +94,9 @@ export function smartPreviews(ctx: ToolContext, args: SmartPreviewArgs, budget: 
       const { failed, left } = await eachInBudget(args.uuids, budget, () => ({ photos, failed: refused }), async (uuid) => {
         const payload = action === "remove" ? { photo_uuid: uuid, action, confirm: true as const } : { photo_uuid: uuid, action };
         const r = await ctx.deps.client.request("smart_preview", payload, action === "status" ? {} : { timeoutMs: SMART_PREVIEW_TIMEOUT_MS });
-        const read = { uuid, filename: r.filename ?? null, original: r.original, before: r.before };
-        if (action === "status") return void photos.push({ uuid, filename: read.filename, smart_preview: r.before, original: r.original });
+        const who = { uuid, filename: r.filename ?? null, ...(r.copy_name ? { copy_name: r.copy_name } : {}), ...(r.path ? { path: r.path } : {}) };
+        const read = { ...who, original: r.original, before: r.before };
+        if (action === "status") return void photos.push({ ...who, smart_preview: r.before, original: r.original });
         const seen = { ...read, after: r.after ?? r.before };
         const problem = smartPreviewProblem(r, action);
         if (problem) refused.push({ ...seen, ...problem });

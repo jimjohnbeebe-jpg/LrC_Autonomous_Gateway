@@ -34,7 +34,7 @@ export const PHOTO_DEFS: ToolDef[] = [
     name: "lr_smart_previews",
     title: "Smart Previews: status, build, remove",
     description:
-      "Smart Previews are small copies Lightroom can edit while the original file is offline. For photos named by uuid: status gives smart_preview " +
+      "Smart Previews are small copies Lightroom can edit while the original file is offline. For photos named by uuid, each returned with its `path` and `copy_name`: status gives smart_preview " +
       "(present, absent, unknown, unsupported_video) and original (online, offline, unknown); build makes the missing ones; remove deletes them (the " +
       "originals stay) and needs confirm: true: ask the user first. build and remove give `before` and `after` as read back, and list in `failed` a photo whose " +
       `original is not on disk: the Smart Preview would be its only editable copy. Virtual copies share their original's Smart Preview. ${TIMED} ` +

@@ -1,0 +1,3734 @@
+{
+  "version": "16.1",
+  "build": "202612111216-abc68d7a",
+  "modules": {
+    "LrApplication": {
+      "LrApplication.activeCatalog": {
+        "args": "",
+        "hash": "e907457e"
+      },
+      "LrApplication.addDevelopPresetForPlugin": {
+        "args": "plugin, presetName, presetValue",
+        "hash": "1739da0e"
+      },
+      "LrApplication.addHapticObserver": {
+        "args": "functionContext, observer, callback",
+        "hash": "3032e933"
+      },
+      "LrApplication.appStoreReceiptHash": {
+        "args": "",
+        "hash": "51d91ae7"
+      },
+      "LrApplication.backupAtNextShutdown": {
+        "args": "pluginId",
+        "hash": "1e45e97d"
+      },
+      "LrApplication.developPresetByUuid": {
+        "args": "uuid",
+        "hash": "ce3e7a4c"
+      },
+      "LrApplication.developPresetFolders": {
+        "args": "",
+        "hash": "72593237"
+      },
+      "LrApplication.filenamePresets": {
+        "args": "",
+        "hash": "abf3e911"
+      },
+      "LrApplication.getDevelopPresetsForPlugin": {
+        "args": "plugin, uuid",
+        "hash": "f05ae425"
+      },
+      "LrApplication.macAddressHash": {
+        "args": "",
+        "hash": "d9a59de6"
+      },
+      "LrApplication.metadataPresets": {
+        "args": "",
+        "hash": "bbe3fd42"
+      },
+      "LrApplication.purchaseSource": {
+        "args": "",
+        "hash": "5f7fa35d"
+      },
+      "LrApplication.serialNumberHash": {
+        "args": "",
+        "hash": "5c70a80d"
+      },
+      "LrApplication.shutdown": {
+        "args": "",
+        "hash": "83ef106f"
+      },
+      "LrApplication.versionString": {
+        "args": "",
+        "hash": "c6521922"
+      },
+      "LrApplication.versionTable": {
+        "args": "",
+        "hash": "8e66056d"
+      },
+      "LrApplication.viewFilterPresets": {
+        "args": "",
+        "hash": "b106e0fa"
+      }
+    },
+    "LrApplicationView": {
+      "LrApplicationView.cycleLoupeViewInfo": {
+        "args": "",
+        "hash": "24c6a652"
+      },
+      "LrApplicationView.fullscreenHidePanels": {
+        "args": "",
+        "hash": "3968c055"
+      },
+      "LrApplicationView.fullscreenPreview": {
+        "args": "",
+        "hash": "a2f22f75"
+      },
+      "LrApplicationView.getCurrentModuleName": {
+        "args": "",
+        "hash": "8ca45a37"
+      },
+      "LrApplicationView.getSecondaryViewName": {
+        "args": "",
+        "hash": "3dfabc77"
+      },
+      "LrApplicationView.gridView": {
+        "args": "",
+        "hash": "29c14ab2"
+      },
+      "LrApplicationView.gridViewStyle": {
+        "args": "",
+        "hash": "87ddf853"
+      },
+      "LrApplicationView.isSecondaryDisplayOn": {
+        "args": "",
+        "hash": "c6796179"
+      },
+      "LrApplicationView.nextScreenMode": {
+        "args": "",
+        "hash": "481e036c"
+      },
+      "LrApplicationView.showSecondaryView": {
+        "args": "viewName",
+        "hash": "6c4cae78"
+      },
+      "LrApplicationView.showView": {
+        "args": "viewName",
+        "hash": "aa4b9e85"
+      },
+      "LrApplicationView.switchToModule": {
+        "args": "moduleName",
+        "hash": "991d5ae7"
+      },
+      "LrApplicationView.toggleLoupe": {
+        "args": "",
+        "hash": "96576bd7"
+      },
+      "LrApplicationView.toggleSecondaryDisplay": {
+        "args": "",
+        "hash": "b336d1fe"
+      },
+      "LrApplicationView.toggleSecondaryDisplayFullscreen": {
+        "args": "",
+        "hash": "a384ce9e"
+      },
+      "LrApplicationView.toggleZoom": {
+        "args": "",
+        "hash": "deadfc71"
+      },
+      "LrApplicationView.zoomIn": {
+        "args": "",
+        "hash": "7a2e7e82"
+      },
+      "LrApplicationView.zoomInSome": {
+        "args": "",
+        "hash": "9ea29e81"
+      },
+      "LrApplicationView.zoomOut": {
+        "args": "",
+        "hash": "d4c5ed3a"
+      },
+      "LrApplicationView.zoomOutSome": {
+        "args": "",
+        "hash": "cc297c63"
+      },
+      "LrApplicationView.zoomToFill": {
+        "args": "",
+        "hash": "0a79bc53"
+      },
+      "LrApplicationView.zoomToFit": {
+        "args": "",
+        "hash": "df70fe20"
+      },
+      "LrApplicationView.zoomToOneToOne": {
+        "args": "",
+        "hash": "20759e40"
+      }
+    },
+    "LrBinding": {
+      "LrBinding.andAllKeys": {
+        "args": "optObject, keys",
+        "hash": "168d3861"
+      },
+      "LrBinding.kUnsupportedDirection": {
+        "args": "",
+        "hash": "b9115aaf"
+      },
+      "LrBinding.keyEquals": {
+        "args": "key, compareValue, optObject",
+        "hash": "548b693c"
+      },
+      "LrBinding.keyIsNil": {
+        "args": "key, optObject",
+        "hash": "7ef82dbd"
+      },
+      "LrBinding.keyIsNot": {
+        "args": "key, compareValue, optObject",
+        "hash": "8fb734bb"
+      },
+      "LrBinding.keyIsNotNil": {
+        "args": "key, optObject",
+        "hash": "484bbc01"
+      },
+      "LrBinding.makePropertyTable": {
+        "args": "functionContext",
+        "hash": "8e67e8d0"
+      },
+      "LrBinding.negativeOfKey": {
+        "args": "key, optObject",
+        "hash": "3502d018"
+      },
+      "LrBinding.orAllKeys": {
+        "args": "optObject, keys",
+        "hash": "7043b276"
+      }
+    },
+    "LrCatalog": {
+      "catalog.hasPrivateWriteAccess": {
+        "args": "",
+        "hash": "7b8b63b9"
+      },
+      "catalog.hasWriteAccess": {
+        "args": "",
+        "hash": "3806a599"
+      },
+      "catalog.kAllPhotos": {
+        "args": "",
+        "hash": "2b1b80d2"
+      },
+      "catalog.kLastCatalogExport": {
+        "args": "",
+        "hash": "b7b63f8a"
+      },
+      "catalog.kPreviousImport": {
+        "args": "",
+        "hash": "78865232"
+      },
+      "catalog.kQuickCollectionIdentifier": {
+        "args": "",
+        "hash": "f5ab5e00"
+      },
+      "catalog.kTargetCollection": {
+        "args": "",
+        "hash": "946e798f"
+      },
+      "catalog.kTemporaryImages": {
+        "args": "",
+        "hash": "08073cac"
+      },
+      "catalog:addPhoto": {
+        "args": "path, stackWithPhoto, position, metadataPresetUUID, developPresetUUID",
+        "hash": "134907ea"
+      },
+      "catalog:addToQuickCollection": {
+        "args": "photos",
+        "hash": "8a8fc2f1"
+      },
+      "catalog:applyDevelopPreset": {
+        "args": "photos, preset, plugin, presetAmount, updateAISettings",
+        "hash": "7a97aeee"
+      },
+      "catalog:applyDevelopSettings": {
+        "args": "photos, settings, optHistoryName, optFlattenAutoNow, optUpdateAISettings, optProgressScopeName",
+        "hash": "dd984de7"
+      },
+      "catalog:assertHasPrivateWriteAccess": {
+        "args": "funcName",
+        "hash": "98242435"
+      },
+      "catalog:assertHasWriteAccess": {
+        "args": "funcName",
+        "hash": "8881577a"
+      },
+      "catalog:batchGetFormattedMetadata": {
+        "args": "photos, keys",
+        "hash": "a50d8732"
+      },
+      "catalog:batchGetPropertyForPlugin": {
+        "args": "photos, plugin, fieldIds",
+        "hash": "8ab205d7"
+      },
+      "catalog:batchGetRawMetadata": {
+        "args": "photos, keys",
+        "hash": "3e5b7f6d"
+      },
+      "catalog:buildSmartPreviews": {
+        "args": "photos",
+        "hash": "33e999e8"
+      },
+      "catalog:copySettingsOfActiveSelection": {
+        "args": "optPreset, optSettingsGroups",
+        "hash": "eaffbb01"
+      },
+      "catalog:createCollection": {
+        "args": "name, parent, canReturnPrior",
+        "hash": "da48a9b5"
+      },
+      "catalog:createCollectionSet": {
+        "args": "name, parent, canReturnPrior",
+        "hash": "5d38082f"
+      },
+      "catalog:createKeyword": {
+        "args": "keywordName, synonyms, includeOnExport, parent, returnExisting",
+        "hash": "3602b6d9"
+      },
+      "catalog:createSmartCollection": {
+        "args": "name, searchDesc, parent, canReturnPrior",
+        "hash": "afff56bf"
+      },
+      "catalog:createVirtualCopies": {
+        "args": "copyName",
+        "hash": "1062f07d"
+      },
+      "catalog:deleteAllEmptyMasks": {
+        "args": "photos",
+        "hash": "e6fcc14a"
+      },
+      "catalog:findPhotoByPath": {
+        "args": "path, caseSensitivity",
+        "hash": "69e17694"
+      },
+      "catalog:findPhotoByUuid": {
+        "args": "path",
+        "hash": "e2c7eafb"
+      },
+      "catalog:findPhotos": {
+        "args": "args",
+        "hash": "772d6ca3"
+      },
+      "catalog:findPhotosWithProperty": {
+        "args": "pluginId, fieldName, optFieldVersion",
+        "hash": "f1ee844b"
+      },
+      "catalog:getActiveSources": {
+        "args": "",
+        "hash": "013e6a92"
+      },
+      "catalog:getAllPhotos": {
+        "args": "",
+        "hash": "126305bb"
+      },
+      "catalog:getChildCollectionSets": {
+        "args": "",
+        "hash": "4d4d45a0"
+      },
+      "catalog:getChildCollections": {
+        "args": "",
+        "hash": "9481c69e"
+      },
+      "catalog:getCollectionByLocalIdentifier": {
+        "args": "id",
+        "hash": "7dbd3edf"
+      },
+      "catalog:getCurrentViewFilter": {
+        "args": "",
+        "hash": "a9f97d4b"
+      },
+      "catalog:getFolderByPath": {
+        "args": "path",
+        "hash": "f1735e1c"
+      },
+      "catalog:getFolders": {
+        "args": "",
+        "hash": "6860319c"
+      },
+      "catalog:getKeywords": {
+        "args": "",
+        "hash": "352b7e71"
+      },
+      "catalog:getKeywordsByLocalId": {
+        "args": "ids",
+        "hash": "e7b1081d"
+      },
+      "catalog:getLabelMapToColorName": {
+        "args": "",
+        "hash": "8060e670"
+      },
+      "catalog:getMultipleSelectedOrAllPhotos": {
+        "args": "",
+        "hash": "cc0c8d08"
+      },
+      "catalog:getPath": {
+        "args": "",
+        "hash": "665e4eb2"
+      },
+      "catalog:getPhotosAvailableForEditing": {
+        "args": "photos",
+        "hash": "49fa5182"
+      },
+      "catalog:getPropertyForPlugin": {
+        "args": "plugin, fieldId",
+        "hash": "8b01f4fb"
+      },
+      "catalog:getPublishServices": {
+        "args": "pluginId",
+        "hash": "ddc57a19"
+      },
+      "catalog:getPublishedCollectionByLocalIdentifier": {
+        "args": "id",
+        "hash": "fb490f7b"
+      },
+      "catalog:getRecordDevelopHistory": {
+        "args": "",
+        "hash": "1f88b41a"
+      },
+      "catalog:getTargetPhoto": {
+        "args": "",
+        "hash": "74e8a69e"
+      },
+      "catalog:getTargetPhotos": {
+        "args": "",
+        "hash": "8ca97dd8"
+      },
+      "catalog:pasteSettings": {
+        "args": "photos, updateAISettings, replaceMasks",
+        "hash": "08c40fac"
+      },
+      "catalog:recordDevelopHistory": {
+        "args": "active",
+        "hash": "73c54702"
+      },
+      "catalog:removeFromQuickCollection": {
+        "args": "photos",
+        "hash": "ee85049c"
+      },
+      "catalog:setActiveSources": {
+        "args": "sources",
+        "hash": "109f2424"
+      },
+      "catalog:setPropertyForPlugin": {
+        "args": "plugin, fieldId, value",
+        "hash": "30811e14"
+      },
+      "catalog:setSelectedPhotos": {
+        "args": "activePhoto, otherSelectedPhotos",
+        "hash": "37aff5b3"
+      },
+      "catalog:setViewFilter": {
+        "args": "filter, showFilterBar",
+        "hash": "d7e9bfac"
+      },
+      "catalog:triggerImportFromPathWithPreviousSettings": {
+        "args": "path",
+        "hash": "b6eae782"
+      },
+      "catalog:triggerImportUI": {
+        "args": "path",
+        "hash": "47a7efca"
+      },
+      "catalog:type": {
+        "args": "",
+        "hash": "d6c2de2d"
+      },
+      "catalog:updateAISettings": {
+        "args": "photos",
+        "hash": "7178e530"
+      },
+      "catalog:withPrivateWriteAccessDo": {
+        "args": "func, timeoutParams",
+        "hash": "28467f62"
+      },
+      "catalog:withProlongedWriteAccessDo": {
+        "args": "params, timeoutParams",
+        "hash": "6a4227b9"
+      },
+      "catalog:withWriteAccessDo": {
+        "args": "actionName, func, timeoutParams",
+        "hash": "01ff4b63"
+      }
+    },
+    "LrCollection": {
+      "collection.catalog": {
+        "args": "",
+        "hash": "dbef6a8c"
+      },
+      "collection.localIdentifier": {
+        "args": "",
+        "hash": "2a916c28"
+      },
+      "collection:addPhotos": {
+        "args": "photos",
+        "hash": "d2ee3724"
+      },
+      "collection:delete": {
+        "args": "",
+        "hash": "f2766a88"
+      },
+      "collection:getName": {
+        "args": "",
+        "hash": "537bbae8"
+      },
+      "collection:getParent": {
+        "args": "",
+        "hash": "a2d0e29b"
+      },
+      "collection:getPhotos": {
+        "args": "",
+        "hash": "f46b49ca"
+      },
+      "collection:getSearchDescription": {
+        "args": "",
+        "hash": "2f6337ff"
+      },
+      "collection:isSmartCollection": {
+        "args": "",
+        "hash": "84d5fdf3"
+      },
+      "collection:removeAllPhotos": {
+        "args": "",
+        "hash": "79aad577"
+      },
+      "collection:removePhotos": {
+        "args": "photos",
+        "hash": "fda8dba6"
+      },
+      "collection:setName": {
+        "args": "name",
+        "hash": "ccb6417b"
+      },
+      "collection:setParent": {
+        "args": "parent",
+        "hash": "2a573b67"
+      },
+      "collection:setSearchDescription": {
+        "args": "searchDesc",
+        "hash": "fb2f99b3"
+      },
+      "collection:type": {
+        "args": "",
+        "hash": "083c8528"
+      }
+    },
+    "LrCollectionSet": {
+      "collectionSet.catalog": {
+        "args": "",
+        "hash": "d15f664c"
+      },
+      "collectionSet.localIdentifier": {
+        "args": "",
+        "hash": "f7191618"
+      },
+      "collectionSet:delete": {
+        "args": "",
+        "hash": "23467567"
+      },
+      "collectionSet:getChildCollectionSets": {
+        "args": "",
+        "hash": "936fc0bb"
+      },
+      "collectionSet:getChildCollections": {
+        "args": "",
+        "hash": "160146a5"
+      },
+      "collectionSet:getChildren": {
+        "args": "",
+        "hash": "273bb0d5"
+      },
+      "collectionSet:getName": {
+        "args": "",
+        "hash": "c146882b"
+      },
+      "collectionSet:getParent": {
+        "args": "",
+        "hash": "c22804a3"
+      },
+      "collectionSet:setName": {
+        "args": "name",
+        "hash": "ecd7c927"
+      },
+      "collectionSet:setParent": {
+        "args": "parent",
+        "hash": "0bb4b068"
+      },
+      "collectionSet:type": {
+        "args": "",
+        "hash": "d0c04a1a"
+      }
+    },
+    "LrColor": {
+      "LrColor": {
+        "args": "...",
+        "hash": "b4c111cd"
+      },
+      "color:alpha": {
+        "args": "",
+        "hash": "42a2005b"
+      },
+      "color:blue": {
+        "args": "",
+        "hash": "77343a58"
+      },
+      "color:green": {
+        "args": "",
+        "hash": "5b713764"
+      },
+      "color:red": {
+        "args": "",
+        "hash": "b4528ed3"
+      },
+      "color:type": {
+        "args": "",
+        "hash": "a00878c7"
+      }
+    },
+    "LrDate": {
+      "LrDate.currentTime": {
+        "args": "",
+        "hash": "2f84c929"
+      },
+      "LrDate.formatLongDate": {
+        "args": "time",
+        "hash": "a01e9921"
+      },
+      "LrDate.formatMediumDate": {
+        "args": "time",
+        "hash": "bda8c749"
+      },
+      "LrDate.formatMediumTime": {
+        "args": "time",
+        "hash": "6b09a456"
+      },
+      "LrDate.formatShortDate": {
+        "args": "time",
+        "hash": "4f53fe4b"
+      },
+      "LrDate.formatShortTime": {
+        "args": "time",
+        "hash": "aed93136"
+      },
+      "LrDate.timeFromComponents": {
+        "args": "year, month, day, hour, minute, second, timeZone",
+        "hash": "bafedee4"
+      },
+      "LrDate.timeFromPosixDate": {
+        "args": "time",
+        "hash": "b841c6ba"
+      },
+      "LrDate.timeToIsoDate": {
+        "args": "time",
+        "hash": "75f6a08b"
+      },
+      "LrDate.timeToPosixDate": {
+        "args": "time",
+        "hash": "5f31769d"
+      },
+      "LrDate.timeToUserFormat": {
+        "args": "time, format, isGMT",
+        "hash": "a346e42f"
+      },
+      "LrDate.timeToW3CDate": {
+        "args": "time",
+        "hash": "07419c4c"
+      },
+      "LrDate.timeZone": {
+        "args": "",
+        "hash": "c8b3a921"
+      },
+      "LrDate.timestampToComponents": {
+        "args": "time, optTimeZone",
+        "hash": "a4fad88d"
+      }
+    },
+    "LrDevelopController": {
+      "LrDevelopController.addAdjustmentChangeObserver": {
+        "args": "functionContext, observer, callback",
+        "hash": "29504d2b"
+      },
+      "LrDevelopController.addPointColorSwatch": {
+        "args": "swatchTable, isForMasking",
+        "hash": "83d85bdd"
+      },
+      "LrDevelopController.addToCurrentMask": {
+        "args": "maskType, maskSubtype",
+        "hash": "d829c193"
+      },
+      "LrDevelopController.applyRemovalOnDetectedDistractingPeople": {
+        "args": "callback, callbackFuncArgTable",
+        "hash": "ec847269"
+      },
+      "LrDevelopController.changeDenoiseAmount": {
+        "args": "amount",
+        "hash": "e398493f"
+      },
+      "LrDevelopController.changeReflectionRemovalAmount": {
+        "args": "amount",
+        "hash": "f89a4e70"
+      },
+      "LrDevelopController.changeReflectionRemovalQuality": {
+        "args": "quality, callback, callbackFuncArgTable",
+        "hash": "5c7d3dc7"
+      },
+      "LrDevelopController.countAllSpots": {
+        "args": "whichFeature",
+        "hash": "ec9166a8"
+      },
+      "LrDevelopController.createNewMask": {
+        "args": "maskType, maskSubtype",
+        "hash": "b8b47d3a"
+      },
+      "LrDevelopController.decrement": {
+        "args": "param, withClippingOn",
+        "hash": "7a7d775c"
+      },
+      "LrDevelopController.deleteMask": {
+        "args": "id, param",
+        "hash": "9b86bde4"
+      },
+      "LrDevelopController.deleteMaskTool": {
+        "args": "id, param",
+        "hash": "b4996b59"
+      },
+      "LrDevelopController.deletePointColorSwatch": {
+        "args": "deleteAll, deleteAtIndex, isForMasking",
+        "hash": "f67826a2"
+      },
+      "LrDevelopController.deleteSelectedSpot": {
+        "args": "whichFeature",
+        "hash": "17238b2d"
+      },
+      "LrDevelopController.deleteSelectedVariation": {
+        "args": "whichFeature",
+        "hash": "ae3149d9"
+      },
+      "LrDevelopController.detectDistractingPeople": {
+        "args": "",
+        "hash": "16f234f0"
+      },
+      "LrDevelopController.duplicateAndInvertMask": {
+        "args": "id, param",
+        "hash": "a742c3f6"
+      },
+      "LrDevelopController.editInPhotoshop": {
+        "args": "",
+        "hash": "0467458e"
+      },
+      "LrDevelopController.getActiveColorGradingView": {
+        "args": "",
+        "hash": "f1ca0dbb"
+      },
+      "LrDevelopController.getAllMasks": {
+        "args": "",
+        "hash": "bed79a1a"
+      },
+      "LrDevelopController.getAllSpots": {
+        "args": "whichFeature",
+        "hash": "d81d1eda"
+      },
+      "LrDevelopController.getEnhancePanelState": {
+        "args": "",
+        "hash": "33efb1c0"
+      },
+      "LrDevelopController.getProcessVersion": {
+        "args": "",
+        "hash": "7a58eab5"
+      },
+      "LrDevelopController.getRange": {
+        "args": "param",
+        "hash": "3bb99f57"
+      },
+      "LrDevelopController.getReflectionRemovalPanelState": {
+        "args": "",
+        "hash": "cb71b934"
+      },
+      "LrDevelopController.getRemovePanelPreferences": {
+        "args": "",
+        "hash": "0ac7e5f4"
+      },
+      "LrDevelopController.getSelectedLensBlurBokeh": {
+        "args": "",
+        "hash": "ebfa84b3"
+      },
+      "LrDevelopController.getSelectedMask": {
+        "args": "",
+        "hash": "133d2fdb"
+      },
+      "LrDevelopController.getSelectedMaskTool": {
+        "args": "",
+        "hash": "03584b58"
+      },
+      "LrDevelopController.getSelectedPointColorSwatchIndex": {
+        "args": "isForMasking",
+        "hash": "9c83c319"
+      },
+      "LrDevelopController.getSelectedSpotIndex": {
+        "args": "whichFeature",
+        "hash": "8d2bd9e9"
+      },
+      "LrDevelopController.getSelectedSpotParams": {
+        "args": "whichFeature",
+        "hash": "04f2450a"
+      },
+      "LrDevelopController.getSelectedSpotType": {
+        "args": "",
+        "hash": "01fe2b5b"
+      },
+      "LrDevelopController.getSelectedTool": {
+        "args": "",
+        "hash": "191c8f21"
+      },
+      "LrDevelopController.getValue": {
+        "args": "param",
+        "hash": "1081fa91"
+      },
+      "LrDevelopController.goToDevelopGraduatedFilter": {
+        "args": "",
+        "hash": "30c423c3"
+      },
+      "LrDevelopController.goToDevelopRadialFilter": {
+        "args": "",
+        "hash": "b75b950a"
+      },
+      "LrDevelopController.goToEyeCorrection": {
+        "args": "eyeCorrectionType",
+        "hash": "ba4963fe"
+      },
+      "LrDevelopController.goToHealing": {
+        "args": "",
+        "hash": "9c56992c"
+      },
+      "LrDevelopController.goToMasking": {
+        "args": "",
+        "hash": "7712b0fd"
+      },
+      "LrDevelopController.goToRemove": {
+        "args": "spotType, whichFeature",
+        "hash": "7bf48f79"
+      },
+      "LrDevelopController.goToSpotRemoval": {
+        "args": "",
+        "hash": "ddec52ca"
+      },
+      "LrDevelopController.gotoNextVariation": {
+        "args": "whichFeature",
+        "hash": "7037062c"
+      },
+      "LrDevelopController.gotoPreviousVariation": {
+        "args": "whichFeature",
+        "hash": "95b7b112"
+      },
+      "LrDevelopController.hasFilterWithName": {
+        "args": "name",
+        "hash": "cac63868"
+      },
+      "LrDevelopController.increment": {
+        "args": "param, withClippingOn",
+        "hash": "fbd9c523"
+      },
+      "LrDevelopController.intersectWithCurrentMask": {
+        "args": "maskType, maskSubtype",
+        "hash": "247bd2da"
+      },
+      "LrDevelopController.invertMask": {
+        "args": "id, param",
+        "hash": "959fa1a2"
+      },
+      "LrDevelopController.moveSelectedSpot": {
+        "args": "leftOrRight, upOrDown, horizontalUnits, verticalUnits, shouldMoveSourceArea",
+        "hash": "41bd7eb0"
+      },
+      "LrDevelopController.refreshSelectedSpot": {
+        "args": "whichFeature",
+        "hash": "c988c147"
+      },
+      "LrDevelopController.resetAllDevelopAdjustments": {
+        "args": "",
+        "hash": "476b8404"
+      },
+      "LrDevelopController.resetBrushing": {
+        "args": "",
+        "hash": "71e810ce"
+      },
+      "LrDevelopController.resetCircularGradient": {
+        "args": "",
+        "hash": "588e0c84"
+      },
+      "LrDevelopController.resetCrop": {
+        "args": "",
+        "hash": "0c9d1218"
+      },
+      "LrDevelopController.resetFilterWithName": {
+        "args": "name",
+        "hash": "9d8d9eec"
+      },
+      "LrDevelopController.resetGradient": {
+        "args": "",
+        "hash": "3abfab6e"
+      },
+      "LrDevelopController.resetHealing": {
+        "args": "",
+        "hash": "1f069bcf"
+      },
+      "LrDevelopController.resetMasking": {
+        "args": "",
+        "hash": "727bcde1"
+      },
+      "LrDevelopController.resetRedeye": {
+        "args": "",
+        "hash": "180033b2"
+      },
+      "LrDevelopController.resetSpotRemoval": {
+        "args": "",
+        "hash": "2484f841"
+      },
+      "LrDevelopController.resetToDefault": {
+        "args": "param",
+        "hash": "2eb80b02"
+      },
+      "LrDevelopController.resetTransforms": {
+        "args": "",
+        "hash": "2b7d257b"
+      },
+      "LrDevelopController.revealAdjustedControls": {
+        "args": "reveal",
+        "hash": "12d698fd"
+      },
+      "LrDevelopController.revealPanel": {
+        "args": "paramOrPanelID, subPanelID",
+        "hash": "d539fbb2"
+      },
+      "LrDevelopController.revealPanelIfVisible": {
+        "args": "paramOrPanelID, subPanelID",
+        "hash": "41da7260"
+      },
+      "LrDevelopController.selectMask": {
+        "args": "id, param",
+        "hash": "9b10ad9d"
+      },
+      "LrDevelopController.selectMaskTool": {
+        "args": "id, param",
+        "hash": "8953e720"
+      },
+      "LrDevelopController.selectPointColorSwatch": {
+        "args": "value, isForMasking",
+        "hash": "eff95dc5"
+      },
+      "LrDevelopController.selectTool": {
+        "args": "tool",
+        "hash": "d2a38513"
+      },
+      "LrDevelopController.setActiveColorGradingView": {
+        "args": "value",
+        "hash": "6de03d38"
+      },
+      "LrDevelopController.setAutoTone": {
+        "args": "",
+        "hash": "b88a5e5f"
+      },
+      "LrDevelopController.setAutoWhiteBalance": {
+        "args": "",
+        "hash": "f6e97d4a"
+      },
+      "LrDevelopController.setEnhance": {
+        "args": "paramName, value, denoiseAmount",
+        "hash": "a5f21723"
+      },
+      "LrDevelopController.setLensBlurBokeh": {
+        "args": "bokeh",
+        "hash": "82085f20"
+      },
+      "LrDevelopController.setMultipleAdjustmentThreshold": {
+        "args": "seconds",
+        "hash": "c27d04c4"
+      },
+      "LrDevelopController.setProcessVersion": {
+        "args": "value",
+        "hash": "2a2cd975"
+      },
+      "LrDevelopController.setRemovePanelPreferences": {
+        "args": "preferencesTable",
+        "hash": "eb1a253a"
+      },
+      "LrDevelopController.setSelectedSpotIndex": {
+        "args": "spotIndex, whichFeature",
+        "hash": "bc8e861e"
+      },
+      "LrDevelopController.setSelectedSpotParams": {
+        "args": "spotParams",
+        "hash": "99cbf71a"
+      },
+      "LrDevelopController.setSelectedSpotType": {
+        "args": "spotType, useGenAI",
+        "hash": "2b0072ea"
+      },
+      "LrDevelopController.setTrackingDelay": {
+        "args": "seconds",
+        "hash": "05e90e19"
+      },
+      "LrDevelopController.setValue": {
+        "args": "param, value, withClippingOn",
+        "hash": "e376abcc"
+      },
+      "LrDevelopController.showClipping": {
+        "args": "",
+        "hash": "e027bc0e"
+      },
+      "LrDevelopController.startTracking": {
+        "args": "param",
+        "hash": "8aaf3bbb"
+      },
+      "LrDevelopController.stopTracking": {
+        "args": "isLocalParam",
+        "hash": "daf131a1"
+      },
+      "LrDevelopController.subtractFromCurrentMask": {
+        "args": "maskType, maskSubtype",
+        "hash": "3d0a4763"
+      },
+      "LrDevelopController.toggleEnhance": {
+        "args": "paramName, denoiseAmount, callback, callbackFuncArgTable",
+        "hash": "5c6c12ff"
+      },
+      "LrDevelopController.toggleHideMask": {
+        "args": "id, param",
+        "hash": "7379513c"
+      },
+      "LrDevelopController.toggleHideMaskTool": {
+        "args": "id, param",
+        "hash": "e033d7ee"
+      },
+      "LrDevelopController.toggleInvertMaskTool": {
+        "args": "id, param",
+        "hash": "d7351f5e"
+      },
+      "LrDevelopController.toggleLensBlurDepthVisualization": {
+        "args": "",
+        "hash": "c0e1df1e"
+      },
+      "LrDevelopController.toggleOverlay": {
+        "args": "",
+        "hash": "ad593fb6"
+      },
+      "LrDevelopController.togglePointColorRangeVisualization": {
+        "args": "isForMasking",
+        "hash": "9a67a586"
+      },
+      "LrDevelopController.toggleReflectionRemoval": {
+        "args": "amount, quality, callback, callbackFuncArgTable",
+        "hash": "1555bc2b"
+      },
+      "LrDevelopController.updateSelectedPointColorSwatch": {
+        "args": "colorSwatchTable, isForMasking",
+        "hash": "16f9fbe4"
+      }
+    },
+    "LrDevelopPreset": {
+      "preset:getFile": {
+        "args": "",
+        "hash": "b124bf75"
+      },
+      "preset:getName": {
+        "args": "",
+        "hash": "bb3b96bc"
+      },
+      "preset:getParent": {
+        "args": "",
+        "hash": "d9fbf32d"
+      },
+      "preset:getSetting": {
+        "args": "",
+        "hash": "d9ddad95"
+      },
+      "preset:getUuid": {
+        "args": "",
+        "hash": "112e1033"
+      },
+      "preset:type": {
+        "args": "",
+        "hash": "446a37b3"
+      }
+    },
+    "LrDevelopPresetFolder": {
+      "folder:getDevelopPresets": {
+        "args": "",
+        "hash": "d7e05326"
+      },
+      "folder:getName": {
+        "args": "",
+        "hash": "2c62d17d"
+      },
+      "folder:getPath": {
+        "args": "",
+        "hash": "70c8c4e0"
+      },
+      "folder:type": {
+        "args": "",
+        "hash": "57bf1500"
+      }
+    },
+    "LrDevelopSettingsGroups": {},
+    "LrDialogs": {
+      "LrDialogs.attachErrorDialogToFunctionContext": {
+        "args": "context",
+        "hash": "26a925a1"
+      },
+      "LrDialogs.confirm": {
+        "args": "message, info, actionVerb, cancelVerb, otherVerb",
+        "hash": "3f585728"
+      },
+      "LrDialogs.message": {
+        "args": "message, info, style",
+        "hash": "9a3caac1"
+      },
+      "LrDialogs.messageWithDoNotShow": {
+        "args": "args",
+        "hash": "f09c15d4"
+      },
+      "LrDialogs.presentFloatingDialog": {
+        "args": "plugin, args",
+        "hash": "4757e8da"
+      },
+      "LrDialogs.presentModalDialog": {
+        "args": "args",
+        "hash": "3fa28c16"
+      },
+      "LrDialogs.promptForActionWithDoNotShow": {
+        "args": "args",
+        "hash": "deba7004"
+      },
+      "LrDialogs.resetDoNotShowFlag": {
+        "args": "actionPrefKey",
+        "hash": "4fb0da84"
+      },
+      "LrDialogs.runOpenPanel": {
+        "args": "args",
+        "hash": "f6aa3e37"
+      },
+      "LrDialogs.runSavePanel": {
+        "args": "args",
+        "hash": "9e527199"
+      },
+      "LrDialogs.showBezel": {
+        "args": "message, fadeDelay",
+        "hash": "13baf5b5"
+      },
+      "LrDialogs.showError": {
+        "args": "errorString",
+        "hash": "8fe5cde5"
+      },
+      "LrDialogs.showModalProgressDialog": {
+        "args": "params",
+        "hash": "82c1293d"
+      },
+      "LrDialogs.stopModalWithResult": {
+        "args": "dialog, result",
+        "hash": "4ecf7b8a"
+      }
+    },
+    "LrDigest": {
+      "Factory.digest": {
+        "args": "input, digest_name, key",
+        "hash": "8648ca90"
+      },
+      "Factory.init": {
+        "args": "",
+        "hash": "bc737ded"
+      },
+      "LrDigest.HMAC.init": {
+        "args": "digest_name, key",
+        "hash": "6496bc1a"
+      },
+      "digester:digest": {
+        "args": "",
+        "hash": "3b2f9bf1"
+      },
+      "digester:reset": {
+        "args": "",
+        "hash": "1242f2d6"
+      },
+      "digester:update": {
+        "args": "str",
+        "hash": "438c7966"
+      }
+    },
+    "LrErrors": {
+      "LrErrors.isCanceledError": {
+        "args": "errorString",
+        "hash": "137b3563"
+      },
+      "LrErrors.throwCanceled": {
+        "args": "",
+        "hash": "8b166a04"
+      },
+      "LrErrors.throwUserError": {
+        "args": "text",
+        "hash": "c56de1e6"
+      }
+    },
+    "LrExportContext": {
+      "exportContext.exportSession": {
+        "args": "",
+        "hash": "314cda0d"
+      },
+      "exportContext.propertyTable": {
+        "args": "",
+        "hash": "d878f0be"
+      },
+      "exportContext.publishService": {
+        "args": "",
+        "hash": "c834b205"
+      },
+      "exportContext.publishedCollection": {
+        "args": "",
+        "hash": "77a536ff"
+      },
+      "exportContext.publishedCollectionInfo": {
+        "args": "",
+        "hash": "573f4db0"
+      },
+      "exportContext:configureProgress": {
+        "args": "args",
+        "hash": "fabc4664"
+      },
+      "exportContext:renditions": {
+        "args": "args",
+        "hash": "b3f30091"
+      },
+      "exportContext:startRendering": {
+        "args": "",
+        "hash": "1daecd33"
+      }
+    },
+    "LrExportRendition": {
+      "exportRendition.destinationPath": {
+        "args": "",
+        "hash": "885ef72b"
+      },
+      "exportRendition.photo": {
+        "args": "",
+        "hash": "cba770d6"
+      },
+      "exportRendition.publishedPhotoId": {
+        "args": "",
+        "hash": "dfb8c942"
+      },
+      "exportRendition.wasSkipped": {
+        "args": "",
+        "hash": "6decab00"
+      },
+      "exportRendition:recordPublishedPhotoId": {
+        "args": "publishedId",
+        "hash": "d6d81d7b"
+      },
+      "exportRendition:recordPublishedPhotoUrl": {
+        "args": "publishedUrl",
+        "hash": "fc6897a7"
+      },
+      "exportRendition:renditionIsDone": {
+        "args": "success, message",
+        "hash": "d34f3eda"
+      },
+      "exportRendition:skipRender": {
+        "args": "",
+        "hash": "ca890690"
+      },
+      "exportRendition:type": {
+        "args": "",
+        "hash": "6d8bf585"
+      },
+      "exportRendition:uploadFailed": {
+        "args": "message",
+        "hash": "09465a8e"
+      },
+      "exportRendition:waitForRender": {
+        "args": "",
+        "hash": "6ea28fe1"
+      }
+    },
+    "LrExportSession": {
+      "LrExportSession": {
+        "args": "params",
+        "hash": "ef072f7d"
+      },
+      "exportSession.catalog": {
+        "args": "",
+        "hash": "bab16ac0"
+      },
+      "exportSession:countRenditions": {
+        "args": "",
+        "hash": "40588c94"
+      },
+      "exportSession:doExportOnCurrentTask": {
+        "args": "",
+        "hash": "3c6239af"
+      },
+      "exportSession:doExportOnNewTask": {
+        "args": "",
+        "hash": "0384f3f9"
+      },
+      "exportSession:photosToExport": {
+        "args": "",
+        "hash": "d6299a86"
+      },
+      "exportSession:recordRemoteCollectionId": {
+        "args": "remoteId",
+        "hash": "fa2e4017"
+      },
+      "exportSession:recordRemoteCollectionUrl": {
+        "args": "remoteUrl",
+        "hash": "7df133a5"
+      },
+      "exportSession:removePhoto": {
+        "args": "photo",
+        "hash": "f092fcf6"
+      },
+      "exportSession:renditions": {
+        "args": "params",
+        "hash": "cfd4a5ee"
+      },
+      "exportSession:renditionsForFilter": {
+        "args": "params",
+        "hash": "fe804176"
+      },
+      "exportSession:type": {
+        "args": "",
+        "hash": "f467d955"
+      }
+    },
+    "LrExportSettings": {
+      "LrExportSettings.addVideoExportPresets": {
+        "args": "definition, pluginObject",
+        "hash": "d38ecb42"
+      },
+      "LrExportSettings.applyVideoExportPreset": {
+        "args": "exportSettings, preset",
+        "hash": "91ec2bb9"
+      },
+      "LrExportSettings.extensionForFormat": {
+        "args": "format",
+        "hash": "87927e92"
+      },
+      "LrExportSettings.removeVideoExportPreset": {
+        "args": "presetObject, pluginObject",
+        "hash": "b4f7d9f5"
+      },
+      "LrExportSettings.supportableVideoExportFormats": {
+        "args": "",
+        "hash": "e743bb95"
+      },
+      "LrExportSettings.videoExportPresets": {
+        "args": "",
+        "hash": "963bfa32"
+      },
+      "LrExportSettings.videoExportPresetsForPlugin": {
+        "args": "pluginObject",
+        "hash": "0ee100a0"
+      }
+    },
+    "LrFileUtils": {
+      "LrFileUtils.chooseUniqueFileName": {
+        "args": "path",
+        "hash": "42ed7c74"
+      },
+      "LrFileUtils.copy": {
+        "args": "srcPath, destPath",
+        "hash": "5e156869"
+      },
+      "LrFileUtils.createAllDirectories": {
+        "args": "path",
+        "hash": "d275d13d"
+      },
+      "LrFileUtils.createDirectory": {
+        "args": "path",
+        "hash": "eb45ee58"
+      },
+      "LrFileUtils.delete": {
+        "args": "path",
+        "hash": "2b3a61df"
+      },
+      "LrFileUtils.directoryEntries": {
+        "args": "pathToFolder",
+        "hash": "35e392a0"
+      },
+      "LrFileUtils.exists": {
+        "args": "path",
+        "hash": "6b1f5425"
+      },
+      "LrFileUtils.fileAttributes": {
+        "args": "path",
+        "hash": "550f9ee9"
+      },
+      "LrFileUtils.files": {
+        "args": "pathToFolder",
+        "hash": "c35b8a6c"
+      },
+      "LrFileUtils.hasNoVisibleFiles": {
+        "args": "path",
+        "hash": "f134ca89"
+      },
+      "LrFileUtils.isDeletable": {
+        "args": "path",
+        "hash": "74bf822c"
+      },
+      "LrFileUtils.isEmptyDirectory": {
+        "args": "path",
+        "hash": "7dab3b92"
+      },
+      "LrFileUtils.isReadable": {
+        "args": "path",
+        "hash": "0e29479a"
+      },
+      "LrFileUtils.isWritable": {
+        "args": "path",
+        "hash": "3bce5dbe"
+      },
+      "LrFileUtils.makeFileWritable": {
+        "args": "path",
+        "hash": "da4b41e6"
+      },
+      "LrFileUtils.move": {
+        "args": "srcPath, destPath",
+        "hash": "df3418b9"
+      },
+      "LrFileUtils.moveToTrash": {
+        "args": "path",
+        "hash": "6bc92187"
+      },
+      "LrFileUtils.pathsAreOnSameVolume": {
+        "args": "path1, path2",
+        "hash": "39efd83d"
+      },
+      "LrFileUtils.readFile": {
+        "args": "path",
+        "hash": "80d8c16f"
+      },
+      "LrFileUtils.recursiveDirectoryEntries": {
+        "args": "pathToFolder",
+        "hash": "dc7fbff2"
+      },
+      "LrFileUtils.recursiveFiles": {
+        "args": "pathToFolder",
+        "hash": "06ff51c0"
+      },
+      "LrFileUtils.resolveAlias": {
+        "args": "path",
+        "hash": "9bae29b9"
+      },
+      "LrFileUtils.resolveAllAliases": {
+        "args": "path",
+        "hash": "6bd6bb15"
+      },
+      "LrFileUtils.volumeAttributes": {
+        "args": "path",
+        "hash": "ac365ca1"
+      }
+    },
+    "LrFilterContext": {
+      "filterContext.propertyTable": {
+        "args": "",
+        "hash": "894cefe0"
+      },
+      "filterContext.renditionsToSatisfy": {
+        "args": "",
+        "hash": "fe2dba25"
+      },
+      "filterContext.sourceExportSession": {
+        "args": "",
+        "hash": "2b3c5268"
+      },
+      "filterContext:renditions": {
+        "args": "params",
+        "hash": "834317bf"
+      }
+    },
+    "LrFolder": {
+      "folder.catalog": {
+        "args": "",
+        "hash": "6b20999e"
+      },
+      "folder:getChildren": {
+        "args": "",
+        "hash": "789d277d"
+      },
+      "folder:getName": {
+        "args": "",
+        "hash": "2c62d17d"
+      },
+      "folder:getParent": {
+        "args": "",
+        "hash": "f3342078"
+      },
+      "folder:getPath": {
+        "args": "",
+        "hash": "70c8c4e0"
+      },
+      "folder:getPhotos": {
+        "args": "includeChildren",
+        "hash": "1ad9b548"
+      },
+      "folder:type": {
+        "args": "",
+        "hash": "da9edd29"
+      }
+    },
+    "LrFtp": {
+      "LrFtp.appendFtpPaths": {
+        "args": "root, child",
+        "hash": "7cf23bb5"
+      },
+      "LrFtp.create": {
+        "args": "params, autoNegotiate",
+        "hash": "061693ae"
+      },
+      "LrFtp.ftpPathValidator": {
+        "args": "view, inValue",
+        "hash": "cfb85a63"
+      },
+      "LrFtp.makeFtpPresetPopup": {
+        "args": "params",
+        "hash": "473de04e"
+      },
+      "LrFtp.queryForPasswordIfNeeded": {
+        "args": "ftpSettings",
+        "hash": "358928ba"
+      },
+      "ftpConnection.connected": {
+        "args": "",
+        "hash": "9fbcbbb7"
+      },
+      "ftpConnection.passive": {
+        "args": "",
+        "hash": "9e2a2f28"
+      },
+      "ftpConnection.password": {
+        "args": "",
+        "hash": "b42e7bf3"
+      },
+      "ftpConnection.path": {
+        "args": "",
+        "hash": "6521ade3"
+      },
+      "ftpConnection.port": {
+        "args": "",
+        "hash": "0b0f25e7"
+      },
+      "ftpConnection.protocol": {
+        "args": "",
+        "hash": "776abb18"
+      },
+      "ftpConnection.server": {
+        "args": "",
+        "hash": "720ba874"
+      },
+      "ftpConnection.username": {
+        "args": "",
+        "hash": "a9a7bc86"
+      },
+      "ftpConnection:disconnect": {
+        "args": "",
+        "hash": "2b7ac7cf"
+      },
+      "ftpConnection:exists": {
+        "args": "filename",
+        "hash": "8865671a"
+      },
+      "ftpConnection:getContents": {
+        "args": "remoteFileName",
+        "hash": "614804d9"
+      },
+      "ftpConnection:makeDirectory": {
+        "args": "directoryName",
+        "hash": "ce849c09"
+      },
+      "ftpConnection:pRemoveDirectory": {
+        "args": "directoryName",
+        "hash": "a2020c0e"
+      },
+      "ftpConnection:pRemoveFile": {
+        "args": "filename",
+        "hash": "032b1ec0"
+      },
+      "ftpConnection:putFile": {
+        "args": "theLocalFilePath, destFileName",
+        "hash": "f2f780cf"
+      },
+      "ftpConnection:removeDirectory": {
+        "args": "directoryName",
+        "hash": "129aad83"
+      },
+      "ftpConnection:removeFile": {
+        "args": "filename",
+        "hash": "c68f2ece"
+      },
+      "ftpConnection:toTable": {
+        "args": "",
+        "hash": "4be3718a"
+      }
+    },
+    "LrFunctionContext": {
+      "LrFunctionContext.callWithContext": {
+        "args": "name, func, ...",
+        "hash": "6687192f"
+      },
+      "LrFunctionContext.callWithContext_noyield": {
+        "args": "name, func, ...",
+        "hash": "d004a893"
+      },
+      "LrFunctionContext.callWithEmptyEnvironment": {
+        "args": "func, ...",
+        "hash": "98292ce7"
+      },
+      "LrFunctionContext.callWithEnvironment": {
+        "args": "func, env, ...",
+        "hash": "09ba7ba9"
+      },
+      "LrFunctionContext.pcallWithContext": {
+        "args": "name, func, ...",
+        "hash": "3d39e44d"
+      },
+      "LrFunctionContext.pcallWithContext_noyield": {
+        "args": "name, func, ...",
+        "hash": "1a9b0e81"
+      },
+      "LrFunctionContext.pcallWithEmptyEnvironment": {
+        "args": "func, ...",
+        "hash": "88282eb1"
+      },
+      "LrFunctionContext.pcallWithEnvironment": {
+        "args": "func, env, ...",
+        "hash": "5a407789"
+      },
+      "LrFunctionContext.postAsyncTaskWithContext": {
+        "args": "name, func",
+        "hash": "e6091bf2"
+      },
+      "functionContext:addCleanupHandler": {
+        "args": "func",
+        "hash": "0d268669"
+      },
+      "functionContext:addFailureHandler": {
+        "args": "func",
+        "hash": "4f48f32d"
+      },
+      "functionContext:addOperationTitleForError": {
+        "args": "title",
+        "hash": "092f2fda"
+      }
+    },
+    "LrHttp": {
+      "LrHttp.get": {
+        "args": "url, headers, timeout",
+        "hash": "89d75df7"
+      },
+      "LrHttp.openUrlInBrowser": {
+        "args": "url",
+        "hash": "f50a3e88"
+      },
+      "LrHttp.parseCookie": {
+        "args": "cookie, decodeUrlEncoding",
+        "hash": "417506ea"
+      },
+      "LrHttp.post": {
+        "args": "url, postBody, headers, method, timeout, totalSize",
+        "hash": "95d0a1cd"
+      },
+      "LrHttp.postMultipart": {
+        "args": "url, content, headers, timeout, callbackFn, suppressFormData",
+        "hash": "75bb3ebe"
+      }
+    },
+    "LrKeyword": {
+      "keyword.catalog": {
+        "args": "",
+        "hash": "1798d14b"
+      },
+      "keyword.localIdentifier": {
+        "args": "",
+        "hash": "17756ff1"
+      },
+      "keyword.type": {
+        "args": "_",
+        "hash": "2b6fc6bd"
+      },
+      "keyword:getAttributes": {
+        "args": "",
+        "hash": "f12941ac"
+      },
+      "keyword:getChildren": {
+        "args": "",
+        "hash": "b5f06962"
+      },
+      "keyword:getName": {
+        "args": "",
+        "hash": "6c60747c"
+      },
+      "keyword:getParent": {
+        "args": "",
+        "hash": "d393f1c5"
+      },
+      "keyword:getPhotos": {
+        "args": "",
+        "hash": "89b00bd8"
+      },
+      "keyword:getSynonyms": {
+        "args": "",
+        "hash": "cc472b58"
+      },
+      "keyword:setAttributes": {
+        "args": "keywordInfo",
+        "hash": "4a886065"
+      },
+      "keyword:setParent": {
+        "args": "parent",
+        "hash": "0739d725"
+      }
+    },
+    "LrLocalization": {
+      "LOC": {
+        "args": "string, ...",
+        "hash": "2ec8f367"
+      },
+      "LrLocalization.currentLanguage": {
+        "args": "",
+        "hash": "dbd02979"
+      },
+      "LrLocalization.encodeUtf8Character": {
+        "args": "ch",
+        "hash": "3c02a2e3"
+      },
+      "LrLocalization.translateForPlugin": {
+        "args": "pluginId, string, ...",
+        "hash": "02546fb1"
+      }
+    },
+    "LrLogger": {
+      "LrLogger": {
+        "args": "name",
+        "hash": "bf004822"
+      },
+      "logger:debug": {
+        "args": "...",
+        "hash": "4644a707"
+      },
+      "logger:debugf": {
+        "args": "format, ...",
+        "hash": "fe11f5b5"
+      },
+      "logger:disable": {
+        "args": "",
+        "hash": "ceae66bb"
+      },
+      "logger:enable": {
+        "args": "actions",
+        "hash": "267217ec"
+      },
+      "logger:error": {
+        "args": "...",
+        "hash": "afe6d3ae"
+      },
+      "logger:errorf": {
+        "args": "format, ...",
+        "hash": "e17bf8dd"
+      },
+      "logger:fatal": {
+        "args": "...",
+        "hash": "4f67c6ca"
+      },
+      "logger:fatalf": {
+        "args": "format, ...",
+        "hash": "7b2e498f"
+      },
+      "logger:info": {
+        "args": "...",
+        "hash": "0a7a5e9f"
+      },
+      "logger:infof": {
+        "args": "format, ...",
+        "hash": "9db954d1"
+      },
+      "logger:quick": {
+        "args": "...",
+        "hash": "dd613c2e"
+      },
+      "logger:quickf": {
+        "args": "...",
+        "hash": "aeab4345"
+      },
+      "logger:trace": {
+        "args": "...",
+        "hash": "811ba1c4"
+      },
+      "logger:tracef": {
+        "args": "format, ...",
+        "hash": "50f4a9b8"
+      },
+      "logger:type": {
+        "args": "",
+        "hash": "589e935d"
+      },
+      "logger:warn": {
+        "args": "...",
+        "hash": "87f7686b"
+      },
+      "logger:warnf": {
+        "args": "format, ...",
+        "hash": "75b7cc5c"
+      }
+    },
+    "LrMD5": {
+      "LrMD5.digest": {
+        "args": "data",
+        "hash": "c6e785bb"
+      }
+    },
+    "LrMath": {
+      "LrMath.bitAnd": {
+        "args": "a, b",
+        "hash": "f7d24d61"
+      },
+      "LrMath.bitOr": {
+        "args": "a, b",
+        "hash": "032aac48"
+      },
+      "LrMath.bitXor": {
+        "args": "a, b",
+        "hash": "5e09bbdd"
+      }
+    },
+    "LrObservableTable": {
+      "observableTable:addObserver": {
+        "args": "condition, table, func",
+        "hash": "32a7f14e"
+      },
+      "observableTable:pairs": {
+        "args": "",
+        "hash": "51061256"
+      },
+      "observableTable:removeObserver": {
+        "args": "condition, table",
+        "hash": "15560131"
+      }
+    },
+    "LrPasswords": {
+      "LrPasswords.retrieve": {
+        "args": "keystring, salt, pluginId",
+        "hash": "51d6f44f"
+      },
+      "LrPasswords.store": {
+        "args": "keystring, myPassword, salt, pluginId",
+        "hash": "8bd12047"
+      }
+    },
+    "LrPathUtils": {
+      "LrPathUtils.addExtension": {
+        "args": "path, extension",
+        "hash": "3d5755df"
+      },
+      "LrPathUtils.child": {
+        "args": "path, child",
+        "hash": "4aff4e8f"
+      },
+      "LrPathUtils.extension": {
+        "args": "path",
+        "hash": "c15751ca"
+      },
+      "LrPathUtils.getStandardFilePath": {
+        "args": "which",
+        "hash": "1f69a9a7"
+      },
+      "LrPathUtils.isAbsolute": {
+        "args": "path",
+        "hash": "cfcbd8e6"
+      },
+      "LrPathUtils.isRelative": {
+        "args": "path",
+        "hash": "4139962b"
+      },
+      "LrPathUtils.leafName": {
+        "args": "path",
+        "hash": "1ec05767"
+      },
+      "LrPathUtils.makeAbsolute": {
+        "args": "path, base",
+        "hash": "98013631"
+      },
+      "LrPathUtils.makeRelative": {
+        "args": "path, base",
+        "hash": "a57d67ae"
+      },
+      "LrPathUtils.maxPathLength": {
+        "args": "",
+        "hash": "f16e050d"
+      },
+      "LrPathUtils.parent": {
+        "args": "path",
+        "hash": "46cc0b66"
+      },
+      "LrPathUtils.removeExtension": {
+        "args": "path",
+        "hash": "d94b29bc"
+      },
+      "LrPathUtils.replaceExtension": {
+        "args": "path, extension",
+        "hash": "cc9d1be5"
+      },
+      "LrPathUtils.standardizePath": {
+        "args": "path",
+        "hash": "822a10e5"
+      }
+    },
+    "LrPhoto": {
+      "photo.catalog": {
+        "args": "",
+        "hash": "03ffca43"
+      },
+      "photo.localIdentifier": {
+        "args": "",
+        "hash": "5f544098"
+      },
+      "photo:addKeyword": {
+        "args": "keyword",
+        "hash": "f581df33"
+      },
+      "photo:addOrRemoveFromTargetCollection": {
+        "args": "include_selected",
+        "hash": "a7b8d5d5"
+      },
+      "photo:applyDevelopPreset": {
+        "args": "preset, plugin, presetAmount, updateAISettings",
+        "hash": "dbf1b1e7"
+      },
+      "photo:applyDevelopSettings": {
+        "args": "settings, optHistoryName, optFlattenAutoNow, optUpdateAISettings, optProgressScopeName",
+        "hash": "f2f13390"
+      },
+      "photo:applyDevelopSnapshot": {
+        "args": "id",
+        "hash": "91918952"
+      },
+      "photo:applyMetadataPreset": {
+        "args": "presetId",
+        "hash": "bd741a63"
+      },
+      "photo:buildSmartPreview": {
+        "args": "",
+        "hash": "b903a3fe"
+      },
+      "photo:checkPhotoAvailability": {
+        "args": "",
+        "hash": "af4a12fa"
+      },
+      "photo:copySettings": {
+        "args": "optPreset, optSettingsGroups",
+        "hash": "9a459021"
+      },
+      "photo:createDevelopSnapshot": {
+        "args": "snapshotName, updateInPlace",
+        "hash": "1437e71c"
+      },
+      "photo:deleteDevelopSnapshot": {
+        "args": "id",
+        "hash": "9d86ccc4"
+      },
+      "photo:deleteSmartPreview": {
+        "args": "",
+        "hash": "265a99b5"
+      },
+      "photo:getContainedCollections": {
+        "args": "",
+        "hash": "53d23d57"
+      },
+      "photo:getContainedPublishedCollections": {
+        "args": "",
+        "hash": "5db7c299"
+      },
+      "photo:getDevelopSettings": {
+        "args": "",
+        "hash": "91c7b937"
+      },
+      "photo:getDevelopSnapshots": {
+        "args": "",
+        "hash": "af9cbab1"
+      },
+      "photo:getFormattedMetadata": {
+        "args": "key",
+        "hash": "d7bfd0fd"
+      },
+      "photo:getNameViaPreset": {
+        "args": "filenamePresetId, customString, sequenceNumber",
+        "hash": "6323b25b"
+      },
+      "photo:getPropertyForPlugin": {
+        "args": "plugin, fieldId, optVersion, noThrow",
+        "hash": "365049c8"
+      },
+      "photo:getRawMetadata": {
+        "args": "key",
+        "hash": "98dd7c4d"
+      },
+      "photo:isAvailableForEditing": {
+        "args": "",
+        "hash": "c2b67c06"
+      },
+      "photo:needsUpdateAISettings": {
+        "args": "",
+        "hash": "09569d73"
+      },
+      "photo:openExportDialog": {
+        "args": "",
+        "hash": "96570303"
+      },
+      "photo:openExportWithPreviousDialog": {
+        "args": "",
+        "hash": "50ff52ce"
+      },
+      "photo:pasteSettings": {
+        "args": "updateAISettings, replaceMasks",
+        "hash": "a3d7fd60"
+      },
+      "photo:quickDevelopAdjustImage": {
+        "args": "settingName, size",
+        "hash": "28b50a53"
+      },
+      "photo:quickDevelopAdjustWhiteBalance": {
+        "args": "settingName, amount",
+        "hash": "1d6bb478"
+      },
+      "photo:quickDevelopCropAspect": {
+        "args": "aspectRatio",
+        "hash": "b10ba11e"
+      },
+      "photo:quickDevelopSetTreatment": {
+        "args": "value",
+        "hash": "1a157aeb"
+      },
+      "photo:quickDevelopSetWhiteBalacne": {
+        "args": "value",
+        "hash": "8434fbc3"
+      },
+      "photo:quickDevelopSetWhiteBalance": {
+        "args": "value",
+        "hash": "54c820d9"
+      },
+      "photo:removeKeyword": {
+        "args": "keyword",
+        "hash": "cea19ecf"
+      },
+      "photo:requestJpegThumbnail": {
+        "args": "width, height, callback",
+        "hash": "05a57a78"
+      },
+      "photo:rotateLeft": {
+        "args": "",
+        "hash": "47eff922"
+      },
+      "photo:rotateRight": {
+        "args": "",
+        "hash": "ec9ab811"
+      },
+      "photo:setPropertyForPlugin": {
+        "args": "plugin, fieldId, value, optVersion",
+        "hash": "aee092e9"
+      },
+      "photo:setRawMetadata": {
+        "args": "key, value",
+        "hash": "cdb3d99b"
+      },
+      "photo:type": {
+        "args": "",
+        "hash": "2d458d1f"
+      },
+      "photo:updateAISettings": {
+        "args": "updateOne",
+        "hash": "ac53d9f4"
+      }
+    },
+    "LrPhotoInfo": {
+      "LrPhotoInfo.fileAttributes": {
+        "args": "path",
+        "hash": "5e9bfcc1"
+      }
+    },
+    "LrPlugin": {
+      "plugin.enabled": {
+        "args": "",
+        "hash": "aea85c63"
+      },
+      "plugin.id": {
+        "args": "",
+        "hash": "1456a608"
+      },
+      "plugin.path": {
+        "args": "",
+        "hash": "686ae9d9"
+      },
+      "plugin:hasResource": {
+        "args": "name",
+        "hash": "82f1e329"
+      },
+      "plugin:resourceId": {
+        "args": "name",
+        "hash": "0c6a3169"
+      },
+      "plugin:type": {
+        "args": "",
+        "hash": "3e990227"
+      }
+    },
+    "LrPrefs": {
+      "LrPrefs.prefsForPlugin": {
+        "args": "pluginId",
+        "hash": "d88b4f41"
+      }
+    },
+    "LrProgressScope": {
+      "LrProgressScope": {
+        "args": "params",
+        "hash": "b9793c55"
+      },
+      "progressScope:attachToFunctionContext": {
+        "args": "context",
+        "hash": "e75ec488"
+      },
+      "progressScope:cancel": {
+        "args": "",
+        "hash": "e0f9b93d"
+      },
+      "progressScope:done": {
+        "args": "dismissalStrategy",
+        "hash": "e32a0316"
+      },
+      "progressScope:getParentScope": {
+        "args": "",
+        "hash": "e1645521"
+      },
+      "progressScope:getPortionComplete": {
+        "args": "",
+        "hash": "89e42436"
+      },
+      "progressScope:isCancelable": {
+        "args": "",
+        "hash": "0691442e"
+      },
+      "progressScope:isCanceled": {
+        "args": "",
+        "hash": "2b754865"
+      },
+      "progressScope:isDone": {
+        "args": "",
+        "hash": "5eca330e"
+      },
+      "progressScope:isIndeterminate": {
+        "args": "",
+        "hash": "9888554f"
+      },
+      "progressScope:isLowUiPriority": {
+        "args": "",
+        "hash": "447ae013"
+      },
+      "progressScope:isPausable": {
+        "args": "",
+        "hash": "a4d04338"
+      },
+      "progressScope:isPaused": {
+        "args": "",
+        "hash": "bfea7c89"
+      },
+      "progressScope:pause": {
+        "args": "",
+        "hash": "5cce3871"
+      },
+      "progressScope:setCancelable": {
+        "args": "cancelable",
+        "hash": "20c861cf"
+      },
+      "progressScope:setCaption": {
+        "args": "caption",
+        "hash": "664b2842"
+      },
+      "progressScope:setIndeterminate": {
+        "args": "",
+        "hash": "a0c3f43d"
+      },
+      "progressScope:setLowUiPriority": {
+        "args": "inPrior",
+        "hash": "8c6e102f"
+      },
+      "progressScope:setPausable": {
+        "args": "pausable, cancelable",
+        "hash": "85a013cf"
+      },
+      "progressScope:setPortionComplete": {
+        "args": "amountDone, totalAmount",
+        "hash": "90559b82"
+      },
+      "progressScope:type": {
+        "args": "",
+        "hash": "f32582a8"
+      }
+    },
+    "LrPublishService": {
+      "publishService.catalog": {
+        "args": "",
+        "hash": "ee994acd"
+      },
+      "publishService.localIdentifier": {
+        "args": "",
+        "hash": "c5c9eb24"
+      },
+      "publishService:createPublishedCollection": {
+        "args": "name, parent, canReturnExisting",
+        "hash": "2589b50d"
+      },
+      "publishService:createPublishedCollectionSet": {
+        "args": "name, parent, canReturnExisting",
+        "hash": "5063a373"
+      },
+      "publishService:createPublishedSmartCollection": {
+        "args": "name, searchDesc, parent, canReturnExisting",
+        "hash": "38552cd3"
+      },
+      "publishService:getChildCollectionSets": {
+        "args": "",
+        "hash": "a427ff45"
+      },
+      "publishService:getChildCollections": {
+        "args": "",
+        "hash": "6d235af6"
+      },
+      "publishService:getName": {
+        "args": "",
+        "hash": "d29399fb"
+      },
+      "publishService:getPluginId": {
+        "args": "",
+        "hash": "d35715ae"
+      },
+      "publishService:getPublishSettings": {
+        "args": "",
+        "hash": "a560597b"
+      },
+      "publishService:type": {
+        "args": "",
+        "hash": "3d685017"
+      }
+    },
+    "LrPublishedCollection": {
+      "pubCollection.catalog": {
+        "args": "",
+        "hash": "908f8523"
+      },
+      "pubCollection.localIdentifier": {
+        "args": "",
+        "hash": "24bb4a98"
+      },
+      "pubCollection:addPhotoByRemoteId": {
+        "args": "photo, remoteID, remoteUrl, published",
+        "hash": "b9bc6067"
+      },
+      "pubCollection:addPhotos": {
+        "args": "photos",
+        "hash": "af6b0deb"
+      },
+      "pubCollection:addPublishedPhotos": {
+        "args": "publishedPhotos",
+        "hash": "49762bd6"
+      },
+      "pubCollection:delete": {
+        "args": "",
+        "hash": "cdda41f2"
+      },
+      "pubCollection:getCollectionInfoSummary": {
+        "args": "",
+        "hash": "9ec916c9"
+      },
+      "pubCollection:getName": {
+        "args": "",
+        "hash": "b324c3be"
+      },
+      "pubCollection:getParent": {
+        "args": "",
+        "hash": "412429bc"
+      },
+      "pubCollection:getPhotos": {
+        "args": "",
+        "hash": "67dfe39d"
+      },
+      "pubCollection:getPublishedPhotos": {
+        "args": "",
+        "hash": "8efba9f0"
+      },
+      "pubCollection:getRemoteId": {
+        "args": "",
+        "hash": "69e8dc6a"
+      },
+      "pubCollection:getRemoteUrl": {
+        "args": "",
+        "hash": "40d5090b"
+      },
+      "pubCollection:getSearchDescription": {
+        "args": "",
+        "hash": "bdc853c4"
+      },
+      "pubCollection:getService": {
+        "args": "",
+        "hash": "ed50ddb4"
+      },
+      "pubCollection:isSmartCollection": {
+        "args": "",
+        "hash": "a583d43f"
+      },
+      "pubCollection:publishNow": {
+        "args": "doneCallback",
+        "hash": "c90416dd"
+      },
+      "pubCollection:removeAllPhotos": {
+        "args": "",
+        "hash": "9906d1ad"
+      },
+      "pubCollection:removePhotos": {
+        "args": "photos",
+        "hash": "78642e88"
+      },
+      "pubCollection:setCollectionSettings": {
+        "args": "settings",
+        "hash": "45ea3144"
+      },
+      "pubCollection:setName": {
+        "args": "name",
+        "hash": "3903f829"
+      },
+      "pubCollection:setParent": {
+        "args": "parent",
+        "hash": "6571a412"
+      },
+      "pubCollection:setRemoteId": {
+        "args": "remoteId",
+        "hash": "ab38d770"
+      },
+      "pubCollection:setRemoteUrl": {
+        "args": "url",
+        "hash": "65d48f1b"
+      },
+      "pubCollection:setSearchDescription": {
+        "args": "searchDesc",
+        "hash": "afb2e032"
+      },
+      "pubCollection:type": {
+        "args": "",
+        "hash": "ae781a9a"
+      }
+    },
+    "LrPublishedCollectionSet": {
+      "pubCollectionSet.catalog": {
+        "args": "",
+        "hash": "62474e2e"
+      },
+      "pubCollectionSet.localIdentifier": {
+        "args": "",
+        "hash": "47a520b1"
+      },
+      "pubCollectionSet:delete": {
+        "args": "",
+        "hash": "569388a6"
+      },
+      "pubCollectionSet:getChildCollectionSets": {
+        "args": "",
+        "hash": "b2d8e52f"
+      },
+      "pubCollectionSet:getChildCollections": {
+        "args": "",
+        "hash": "8caf1d5c"
+      },
+      "pubCollectionSet:getChildren": {
+        "args": "",
+        "hash": "a6b6d077"
+      },
+      "pubCollectionSet:getCollectionSetInfoSummary": {
+        "args": "",
+        "hash": "0b86dd48"
+      },
+      "pubCollectionSet:getName": {
+        "args": "",
+        "hash": "17007fa6"
+      },
+      "pubCollectionSet:getParent": {
+        "args": "",
+        "hash": "fbb8c3fa"
+      },
+      "pubCollectionSet:getRemoteId": {
+        "args": "",
+        "hash": "e329204d"
+      },
+      "pubCollectionSet:getRemoteUrl": {
+        "args": "",
+        "hash": "aadec342"
+      },
+      "pubCollectionSet:getService": {
+        "args": "",
+        "hash": "948df4ef"
+      },
+      "pubCollectionSet:setCollectionSetSettings": {
+        "args": "settings",
+        "hash": "91da0bab"
+      },
+      "pubCollectionSet:setName": {
+        "args": "name",
+        "hash": "bdf227f6"
+      },
+      "pubCollectionSet:setParent": {
+        "args": "parent",
+        "hash": "e25a37b2"
+      },
+      "pubCollectionSet:setRemoteId": {
+        "args": "remoteId",
+        "hash": "267c988d"
+      },
+      "pubCollectionSet:setRemoteUrl": {
+        "args": "url",
+        "hash": "ecba1dda"
+      },
+      "pubCollectionSet:type": {
+        "args": "",
+        "hash": "11e7acb7"
+      }
+    },
+    "LrPublishedPhoto": {
+      "publishedPhoto.catalog": {
+        "args": "",
+        "hash": "aa4404c2"
+      },
+      "publishedPhoto:getEditedFlag": {
+        "args": "",
+        "hash": "f5581a12"
+      },
+      "publishedPhoto:getPhoto": {
+        "args": "",
+        "hash": "eb7b7df2"
+      },
+      "publishedPhoto:getPublishCount": {
+        "args": "",
+        "hash": "f571e7dd"
+      },
+      "publishedPhoto:getRemoteId": {
+        "args": "",
+        "hash": "1a551542"
+      },
+      "publishedPhoto:getRemoteUrl": {
+        "args": "",
+        "hash": "8271d9a9"
+      },
+      "publishedPhoto:setEditedFlag": {
+        "args": "edited",
+        "hash": "d3ecd782"
+      },
+      "publishedPhoto:setRemoteId": {
+        "args": "remoteID",
+        "hash": "fbe1e203"
+      },
+      "publishedPhoto:setRemoteUrl": {
+        "args": "url",
+        "hash": "12176614"
+      },
+      "publishedPhoto:type": {
+        "args": "",
+        "hash": "84331e9b"
+      }
+    },
+    "LrRecursionGuard": {
+      "LrRecursionGuard": {
+        "args": "name",
+        "hash": "cd4f7f64"
+      },
+      "recursionGuard.active": {
+        "args": "",
+        "hash": "4133da24"
+      },
+      "recursionGuard:performWithGuard": {
+        "args": "func, ...",
+        "hash": "6b790515"
+      }
+    },
+    "LrSelection": {
+      "LrSelection.clearLabels": {
+        "args": "",
+        "hash": "7dd8fdf5"
+      },
+      "LrSelection.decreaseRating": {
+        "args": "",
+        "hash": "a2690075"
+      },
+      "LrSelection.deselectActive": {
+        "args": "",
+        "hash": "709d42b4"
+      },
+      "LrSelection.deselectOthers": {
+        "args": "",
+        "hash": "9f8efad4"
+      },
+      "LrSelection.extendSelection": {
+        "args": "direction, amount",
+        "hash": "d54a6658"
+      },
+      "LrSelection.flagAsPick": {
+        "args": "",
+        "hash": "cba4a2cb"
+      },
+      "LrSelection.flagAsReject": {
+        "args": "",
+        "hash": "80ec9942"
+      },
+      "LrSelection.getColorLabel": {
+        "args": "",
+        "hash": "149f9e84"
+      },
+      "LrSelection.getFlag": {
+        "args": "",
+        "hash": "6b89965c"
+      },
+      "LrSelection.getRating": {
+        "args": "",
+        "hash": "a037196c"
+      },
+      "LrSelection.increaseRating": {
+        "args": "",
+        "hash": "41ab83b9"
+      },
+      "LrSelection.nextPhoto": {
+        "args": "",
+        "hash": "5ab21e43"
+      },
+      "LrSelection.previousPhoto": {
+        "args": "",
+        "hash": "c124eca7"
+      },
+      "LrSelection.removeFlag": {
+        "args": "",
+        "hash": "37468852"
+      },
+      "LrSelection.removeFromCatalog": {
+        "args": "",
+        "hash": "9a5a4fb4"
+      },
+      "LrSelection.selectAll": {
+        "args": "",
+        "hash": "e2f4be94"
+      },
+      "LrSelection.selectFirstPhoto": {
+        "args": "",
+        "hash": "a19a031a"
+      },
+      "LrSelection.selectInverse": {
+        "args": "",
+        "hash": "06793b95"
+      },
+      "LrSelection.selectLastPhoto": {
+        "args": "",
+        "hash": "713c0baa"
+      },
+      "LrSelection.selectNone": {
+        "args": "",
+        "hash": "cfddca4f"
+      },
+      "LrSelection.setColorLabel": {
+        "args": "label",
+        "hash": "9f113ea6"
+      },
+      "LrSelection.setRating": {
+        "args": "rating",
+        "hash": "d6c0bede"
+      },
+      "LrSelection.toggleBlueLabel": {
+        "args": "",
+        "hash": "72622a44"
+      },
+      "LrSelection.toggleGreenLabel": {
+        "args": "",
+        "hash": "a4517928"
+      },
+      "LrSelection.togglePurpleLabel": {
+        "args": "",
+        "hash": "1d9d1135"
+      },
+      "LrSelection.toggleRedLabel": {
+        "args": "",
+        "hash": "b8a88bd2"
+      },
+      "LrSelection.toggleYellowLabel": {
+        "args": "",
+        "hash": "26999068"
+      }
+    },
+    "LrShell": {
+      "LrShell.openFilesInApp": {
+        "args": "files, appPath",
+        "hash": "85e038b2"
+      },
+      "LrShell.openPathsViaCommandLine": {
+        "args": "files, appPath, extraArgs",
+        "hash": "5d988183"
+      },
+      "LrShell.revealInShell": {
+        "args": "path",
+        "hash": "d0795831"
+      }
+    },
+    "LrSlideshow": {
+      "LrSlideshow.startSlideshow": {
+        "args": "",
+        "hash": "b1a685dd"
+      },
+      "LrSlideshow.stopSlideshow": {
+        "args": "",
+        "hash": "ef8b89bb"
+      }
+    },
+    "LrSocket": {
+      "LrSocket.bind": {
+        "args": "params",
+        "hash": "acd52c84"
+      },
+      "socket:close": {
+        "args": "",
+        "hash": "641c0ae5"
+      },
+      "socket:reconnect": {
+        "args": "",
+        "hash": "cd3e8493"
+      },
+      "socket:send": {
+        "args": "message",
+        "hash": "06820890"
+      },
+      "socket:type": {
+        "args": "",
+        "hash": "c7c90656"
+      }
+    },
+    "LrSounds": {
+      "LrSounds.getSystemSounds": {
+        "args": "",
+        "hash": "590072a9"
+      },
+      "LrSounds.playSystemSound": {
+        "args": "systemSound",
+        "hash": "43567b2c"
+      }
+    },
+    "LrStringUtils": {
+      "LrStringUtils.byteString": {
+        "args": "number, precision",
+        "hash": "761501d1"
+      },
+      "LrStringUtils.compareStrings": {
+        "args": "string1, string2, treatNumberAsString",
+        "hash": "7d5f7eae"
+      },
+      "LrStringUtils.decodeBase64": {
+        "args": "string",
+        "hash": "69631a9b"
+      },
+      "LrStringUtils.encodeBase64": {
+        "args": "string",
+        "hash": "56d06333"
+      },
+      "LrStringUtils.isOnlyAscii": {
+        "args": "string",
+        "hash": "3cb2d5ad"
+      },
+      "LrStringUtils.localizedStringSort": {
+        "args": "strings",
+        "hash": "a9c2417c"
+      },
+      "LrStringUtils.lower": {
+        "args": "string",
+        "hash": "6908060e"
+      },
+      "LrStringUtils.numberToString": {
+        "args": "number, precision",
+        "hash": "e0b6a0e9"
+      },
+      "LrStringUtils.numberToStringWithSeparators": {
+        "args": "number, precision",
+        "hash": "3931a16d"
+      },
+      "LrStringUtils.trimWhitespace": {
+        "args": "string",
+        "hash": "23cd849e"
+      },
+      "LrStringUtils.truncate": {
+        "args": "string, maxBytes",
+        "hash": "31f84f30"
+      },
+      "LrStringUtils.upper": {
+        "args": "string",
+        "hash": "453a67e9"
+      }
+    },
+    "LrSystemInfo": {
+      "LrSystemInfo.appWindowSize": {
+        "args": "",
+        "hash": "1efa92ed"
+      },
+      "LrSystemInfo.architecture": {
+        "args": "",
+        "hash": "6a1ea0f1"
+      },
+      "LrSystemInfo.displayInfo": {
+        "args": "",
+        "hash": "ef6d6960"
+      },
+      "LrSystemInfo.getAll": {
+        "args": "",
+        "hash": "ad26a833"
+      },
+      "LrSystemInfo.ipAddress": {
+        "args": "",
+        "hash": "c3e09b26"
+      },
+      "LrSystemInfo.is64Bit": {
+        "args": "",
+        "hash": "19332e76"
+      },
+      "LrSystemInfo.isGCOptimizationEnabled": {
+        "args": "",
+        "hash": "48502e5f"
+      },
+      "LrSystemInfo.isSyncEnabled": {
+        "args": "",
+        "hash": "d502a1b0"
+      },
+      "LrSystemInfo.memSize": {
+        "args": "",
+        "hash": "51bd620e"
+      },
+      "LrSystemInfo.numCPUs": {
+        "args": "",
+        "hash": "73aff9e7"
+      },
+      "LrSystemInfo.osVersion": {
+        "args": "",
+        "hash": "6c7af95d"
+      },
+      "LrSystemInfo.summaryString": {
+        "args": "",
+        "hash": "61f1414c"
+      }
+    },
+    "LrTasks": {
+      "LrTasks.canYield": {
+        "args": "",
+        "hash": "365f45df"
+      },
+      "LrTasks.execute": {
+        "args": "cmd",
+        "hash": "fc9ea748"
+      },
+      "LrTasks.pcall": {
+        "args": "func, ...",
+        "hash": "5b7ddcc8"
+      },
+      "LrTasks.sleep": {
+        "args": "delay",
+        "hash": "b445ae3d"
+      },
+      "LrTasks.startAsyncTask": {
+        "args": "func, optName",
+        "hash": "b8baf61d"
+      },
+      "LrTasks.startAsyncTaskWithoutErrorHandler": {
+        "args": "func, optName",
+        "hash": "41b616ea"
+      },
+      "LrTasks.yield": {
+        "args": "",
+        "hash": "24d62a9b"
+      }
+    },
+    "LrTether": {
+      "LrTether.getAdvanceSelectionOnTetheredCapture": {
+        "args": "",
+        "hash": "1dd0e091"
+      },
+      "LrTether.isTetherActive": {
+        "args": "",
+        "hash": "1f405b50"
+      },
+      "LrTether.numDownloadsPending": {
+        "args": "",
+        "hash": "f4edfff7"
+      },
+      "LrTether.setAdvanceSelectionOnTetheredCapture": {
+        "args": "advance",
+        "hash": "2bd87174"
+      },
+      "LrTether.startTether": {
+        "args": "",
+        "hash": "cff92d1d"
+      },
+      "LrTether.stopTether": {
+        "args": "",
+        "hash": "a052a9ae"
+      },
+      "LrTether.triggerCapture": {
+        "args": "",
+        "hash": "27af5812"
+      },
+      "LrTether.triggerCaptureBlocking": {
+        "args": "",
+        "hash": "0ba33cbe"
+      }
+    },
+    "LrUndo": {
+      "LrUndo.canRedo": {
+        "args": "",
+        "hash": "512b1664"
+      },
+      "LrUndo.canUndo": {
+        "args": "",
+        "hash": "dc8acfa8"
+      },
+      "LrUndo.redo": {
+        "args": "",
+        "hash": "3c7ba1c6"
+      },
+      "LrUndo.undo": {
+        "args": "",
+        "hash": "f607f442"
+      }
+    },
+    "LrVideoExportPreset": {
+      "videoExportPreset:extension": {
+        "args": "",
+        "hash": "0c32de46"
+      },
+      "videoExportPreset:formatID": {
+        "args": "",
+        "hash": "dc94104a"
+      },
+      "videoExportPreset:name": {
+        "args": "",
+        "hash": "3d9987d8"
+      },
+      "videoExportPreset:presetPath": {
+        "args": "",
+        "hash": "0783bfb3"
+      },
+      "videoExportPreset:targetInfo": {
+        "args": "",
+        "hash": "b1bb3032"
+      },
+      "videoExportPreset:type": {
+        "args": "",
+        "hash": "abaea902"
+      }
+    },
+    "LrView": {
+      "LrView.bind": {
+        "args": "binding",
+        "hash": "16adfb07"
+      },
+      "LrView.conditionalItem": {
+        "args": "condition, view",
+        "hash": "f2a5c64c"
+      },
+      "LrView.osFactory": {
+        "args": "",
+        "hash": "2e1b8c19"
+      },
+      "LrView.share": {
+        "args": "name",
+        "hash": "bdd8f1c4"
+      },
+      "kIgnoredView": {
+        "args": "",
+        "hash": "4349a2ae"
+      },
+      "view": {
+        "args": "_, dict, args",
+        "hash": "fa10814c"
+      },
+      "viewFactory:catalog_photo": {
+        "args": "args",
+        "hash": "d7a79be0"
+      },
+      "viewFactory:checkbox": {
+        "args": "args",
+        "hash": "1aac722d"
+      },
+      "viewFactory:color_well": {
+        "args": "args",
+        "hash": "78278a3d"
+      },
+      "viewFactory:column": {
+        "args": "args",
+        "hash": "5180a1a7"
+      },
+      "viewFactory:combo_box": {
+        "args": "args",
+        "hash": "c5e0b41a"
+      },
+      "viewFactory:control_spacing": {
+        "args": "",
+        "hash": "fd928f0c"
+      },
+      "viewFactory:dialog_spacing": {
+        "args": "",
+        "hash": "6ae517b0"
+      },
+      "viewFactory:edit_field": {
+        "args": "args",
+        "hash": "6d3735a3"
+      },
+      "viewFactory:group_box": {
+        "args": "args",
+        "hash": "a76b76bc"
+      },
+      "viewFactory:label_spacing": {
+        "args": "",
+        "hash": "0094434c"
+      },
+      "viewFactory:password_field": {
+        "args": "args",
+        "hash": "b1929263"
+      },
+      "viewFactory:picture": {
+        "args": "args",
+        "hash": "3ca3e111"
+      },
+      "viewFactory:popup_menu": {
+        "args": "args",
+        "hash": "a97997f1"
+      },
+      "viewFactory:push_button": {
+        "args": "args",
+        "hash": "4ac83f03"
+      },
+      "viewFactory:radio_button": {
+        "args": "args",
+        "hash": "2ff4ba3a"
+      },
+      "viewFactory:row": {
+        "args": "args",
+        "hash": "a04cfc6f"
+      },
+      "viewFactory:scrolled_view": {
+        "args": "args",
+        "hash": "3e243cce"
+      },
+      "viewFactory:separator": {
+        "args": "args",
+        "hash": "b96a7920"
+      },
+      "viewFactory:simple_list": {
+        "args": "args",
+        "hash": "66b4857c"
+      },
+      "viewFactory:slider": {
+        "args": "args",
+        "hash": "fbcc5e22"
+      },
+      "viewFactory:spacer": {
+        "args": "args",
+        "hash": "61cef830"
+      },
+      "viewFactory:static_text": {
+        "args": "args",
+        "hash": "bcf0bce1"
+      },
+      "viewFactory:tab_view": {
+        "args": "args",
+        "hash": "58710dc8"
+      },
+      "viewFactory:tab_view_item": {
+        "args": "args",
+        "hash": "094afc82"
+      }
+    },
+    "LrView child layout properties": {
+      "margin": {
+        "args": "",
+        "hash": "c4be8c9f"
+      },
+      "margin_bottom": {
+        "args": "",
+        "hash": "4b5e65d6"
+      },
+      "margin_horizontal": {
+        "args": "",
+        "hash": "ec8a9ea5"
+      },
+      "margin_left": {
+        "args": "",
+        "hash": "331b88ce"
+      },
+      "margin_right": {
+        "args": "",
+        "hash": "2a0d6fe3"
+      },
+      "margin_top": {
+        "args": "",
+        "hash": "1c781e51"
+      },
+      "margin_vertical": {
+        "args": "",
+        "hash": "d2f70f31"
+      },
+      "place": {
+        "args": "",
+        "hash": "4bc32520"
+      },
+      "spacing": {
+        "args": "",
+        "hash": "eef8d033"
+      }
+    },
+    "LrView control view properties": {
+      "enabled": {
+        "args": "",
+        "hash": "70ffc7a7"
+      },
+      "font": {
+        "args": "",
+        "hash": "dc066685"
+      },
+      "size": {
+        "args": "",
+        "hash": "a9aacae9"
+      }
+    },
+    "LrView edit view properties": {
+      "alignment": {
+        "args": "",
+        "hash": "841bdbd0"
+      },
+      "auto_completion": {
+        "args": "",
+        "hash": "b21158f3"
+      },
+      "completion": {
+        "args": "",
+        "hash": "15828682"
+      },
+      "completion_delimiters": {
+        "args": "",
+        "hash": "28da787a"
+      },
+      "immediate": {
+        "args": "",
+        "hash": "dd6e220d"
+      },
+      "increment": {
+        "args": "",
+        "hash": "0e92a63f"
+      },
+      "large_increment": {
+        "args": "",
+        "hash": "26bc29f2"
+      },
+      "max": {
+        "args": "",
+        "hash": "5bd97fb4"
+      },
+      "min": {
+        "args": "",
+        "hash": "31023664"
+      },
+      "placeholder_string": {
+        "args": "",
+        "hash": "fe77d0e9"
+      },
+      "precision": {
+        "args": "",
+        "hash": "bfd9191d"
+      },
+      "string_to_value": {
+        "args": "",
+        "hash": "328c9640"
+      },
+      "text_color": {
+        "args": "",
+        "hash": "d7f44e6e"
+      },
+      "validate": {
+        "args": "",
+        "hash": "ea70a40a"
+      },
+      "value": {
+        "args": "",
+        "hash": "f4eaa26e"
+      },
+      "value_to_string": {
+        "args": "",
+        "hash": "2b93c201"
+      },
+      "wraps": {
+        "args": "",
+        "hash": "92a14c3b"
+      }
+    },
+    "LrView node layout properties": {
+      "fill": {
+        "args": "",
+        "hash": "b0f002d7"
+      },
+      "fill_horizontal": {
+        "args": "",
+        "hash": "999dd359"
+      },
+      "fill_vertical": {
+        "args": "",
+        "hash": "13a48a8b"
+      },
+      "height": {
+        "args": "",
+        "hash": "4bb0e1d3"
+      },
+      "place_horizontal": {
+        "args": "",
+        "hash": "4d718ab2"
+      },
+      "place_vertical": {
+        "args": "",
+        "hash": "c327def1"
+      },
+      "width": {
+        "args": "",
+        "hash": "beaf18da"
+      }
+    },
+    "LrView text properties": {
+      "height_in_lines": {
+        "args": "",
+        "hash": "0b22bc5b"
+      },
+      "width_in_chars": {
+        "args": "",
+        "hash": "ad3ad445"
+      },
+      "width_in_digits": {
+        "args": "",
+        "hash": "50a33296"
+      }
+    },
+    "LrView view properties": {
+      "bind_to_object": {
+        "args": "",
+        "hash": "b15746b6"
+      },
+      "enable_composite_picture": {
+        "args": "",
+        "hash": "15733ac5"
+      },
+      "tooltip": {
+        "args": "",
+        "hash": "d15c72dd"
+      },
+      "visible": {
+        "args": "",
+        "hash": "bde97a27"
+      }
+    },
+    "LrWebViewFactory": {
+      "webViewFactory:checkbox_and_color_row": {
+        "args": "args",
+        "hash": "8b97fa82"
+      },
+      "webViewFactory:checkbox_row": {
+        "args": "args",
+        "hash": "9a8814a2"
+      },
+      "webViewFactory:color_content_column": {
+        "args": "args",
+        "hash": "15c7f273"
+      },
+      "webViewFactory:content_column": {
+        "args": "args",
+        "hash": "1b5960ca"
+      },
+      "webViewFactory:content_section": {
+        "args": "args",
+        "hash": "89c8b6b2"
+      },
+      "webViewFactory:header_section": {
+        "args": "args",
+        "hash": "43cd7a22"
+      },
+      "webViewFactory:header_section_label": {
+        "args": "args",
+        "hash": "a036a541"
+      },
+      "webViewFactory:identity_plate": {
+        "args": "args",
+        "hash": "cda74292"
+      },
+      "webViewFactory:label_and_color_row": {
+        "args": "args",
+        "hash": "8bfffd73"
+      },
+      "webViewFactory:labeled_text_input": {
+        "args": "args",
+        "hash": "4c3ce5c9"
+      },
+      "webViewFactory:metadataModeControl": {
+        "args": "args",
+        "hash": "6b698ae0"
+      },
+      "webViewFactory:panel_content": {
+        "args": "args",
+        "hash": "2040bb31"
+      },
+      "webViewFactory:popup_row": {
+        "args": "args",
+        "hash": "47436a40"
+      },
+      "webViewFactory:row": {
+        "args": "args",
+        "hash": "d5b39ae5"
+      },
+      "webViewFactory:row_column_picker": {
+        "args": "args",
+        "hash": "b4898946"
+      },
+      "webViewFactory:slider_content_column": {
+        "args": "args",
+        "hash": "25c0e2c1"
+      },
+      "webViewFactory:slider_row": {
+        "args": "args",
+        "hash": "807a0c68"
+      },
+      "webViewFactory:subdivided_sections": {
+        "args": "args",
+        "hash": "a8520f39"
+      },
+      "webViewFactory:warning_icon": {
+        "args": "args",
+        "hash": "d445a485"
+      }
+    },
+    "LrXml": {
+      "LrXml.createXmlBuilder": {
+        "args": "omitDeclaration",
+        "hash": "68fd7674"
+      },
+      "LrXml.parseXml": {
+        "args": "xmlString",
+        "hash": "420e42c0"
+      },
+      "builderInstance:append": {
+        "args": "otherXmlBuilder",
+        "hash": "6458ce9e"
+      },
+      "builderInstance:beginBlock": {
+        "args": "name, attributes",
+        "hash": "d71cc588"
+      },
+      "builderInstance:comment": {
+        "args": "contents",
+        "hash": "5e9cc943"
+      },
+      "builderInstance:endBlock": {
+        "args": "",
+        "hash": "541e54c0"
+      },
+      "builderInstance:serialize": {
+        "args": "",
+        "hash": "0f30e5c2"
+      },
+      "builderInstance:tag": {
+        "args": "name, value, attributes",
+        "hash": "5ac76f07"
+      },
+      "builderInstance:text": {
+        "args": "value",
+        "hash": "0a3e8be6"
+      },
+      "xmlDomInstance:attributes": {
+        "args": "",
+        "hash": "e1a3e412"
+      },
+      "xmlDomInstance:childAtIndex": {
+        "args": "index",
+        "hash": "36952d40"
+      },
+      "xmlDomInstance:childCount": {
+        "args": "",
+        "hash": "8e4b7639"
+      },
+      "xmlDomInstance:name": {
+        "args": "",
+        "hash": "1f1e8896"
+      },
+      "xmlDomInstance:serialize": {
+        "args": "",
+        "hash": "2b421008"
+      },
+      "xmlDomInstance:text": {
+        "args": "",
+        "hash": "348605df"
+      },
+      "xmlDomInstance:transform": {
+        "args": "xsltString",
+        "hash": "53ff4876"
+      },
+      "xmlDomInstance:type": {
+        "args": "",
+        "hash": "7e353cdb"
+      }
+    },
+    "SDK - Export service provider": {
+      "exportServiceProvider.allowColorSpaces": {
+        "args": "",
+        "hash": "e2d178cc"
+      },
+      "exportServiceProvider.allowFileFormats": {
+        "args": "",
+        "hash": "2a84bb0c"
+      },
+      "exportServiceProvider.allowVideoExportPresets": {
+        "args": "",
+        "hash": "494a5219"
+      },
+      "exportServiceProvider.canExportToTemporaryLocation": {
+        "args": "",
+        "hash": "20d6315a"
+      },
+      "exportServiceProvider.canExportVideo": {
+        "args": "",
+        "hash": "ec16bebd"
+      },
+      "exportServiceProvider.disallowColorSpaces": {
+        "args": "",
+        "hash": "ee6fa482"
+      },
+      "exportServiceProvider.disallowFileFormats": {
+        "args": "",
+        "hash": "c03d2e30"
+      },
+      "exportServiceProvider.disallowVideoExportPresets": {
+        "args": "",
+        "hash": "2df16fe9"
+      },
+      "exportServiceProvider.endDialog": {
+        "args": "propertyTable, why",
+        "hash": "381e393f"
+      },
+      "exportServiceProvider.exportPresetFields": {
+        "args": "",
+        "hash": "19bf3075"
+      },
+      "exportServiceProvider.hidePrintResolution": {
+        "args": "",
+        "hash": "29455d02"
+      },
+      "exportServiceProvider.hideSections": {
+        "args": "",
+        "hash": "6e16386f"
+      },
+      "exportServiceProvider.processRenderedPhotos": {
+        "args": "functionContext, exportContext",
+        "hash": "f214b84e"
+      },
+      "exportServiceProvider.sectionsForBottomOfDialog": {
+        "args": "f, propertyTable",
+        "hash": "05443cea"
+      },
+      "exportServiceProvider.sectionsForTopOfDialog": {
+        "args": "f, propertyTable",
+        "hash": "c940c535"
+      },
+      "exportServiceProvider.showSections": {
+        "args": "",
+        "hash": "8197de99"
+      },
+      "exportServiceProvider.startDialog": {
+        "args": "propertyTable",
+        "hash": "88c0b420"
+      },
+      "exportServiceProvider.supportsIncrementalPublish": {
+        "args": "",
+        "hash": "116850ee"
+      },
+      "exportServiceProvider.updateExportSettings": {
+        "args": "exportSettings",
+        "hash": "b6d2c226"
+      }
+    },
+    "SDK - Metadata tagset provider": {
+      "id": {
+        "args": "",
+        "hash": "df52aab6"
+      },
+      "items": {
+        "args": "",
+        "hash": "03573300"
+      },
+      "title": {
+        "args": "",
+        "hash": "9c0b60cd"
+      }
+    },
+    "SDK - Publish service provider": {
+      "publishServiceProvider.addCommentToPublishedPhoto": {
+        "args": "publishSettings, remotePhotoId, commentText",
+        "hash": "4c3a4ab5"
+      },
+      "publishServiceProvider.canAddCommentsToService": {
+        "args": "publishSettings",
+        "hash": "91451e4d"
+      },
+      "publishServiceProvider.deleteFirstOnPublish": {
+        "args": "",
+        "hash": "f912e726"
+      },
+      "publishServiceProvider.deletePhotosFromPublishedCollection": {
+        "args": "publishSettings, arrayOfPhotoIds, deletedCallback, localCollectionId",
+        "hash": "745fa9f9"
+      },
+      "publishServiceProvider.deletePublishedCollection": {
+        "args": "publishSettings, info",
+        "hash": "bab14512"
+      },
+      "publishServiceProvider.didCreateNewPublishService": {
+        "args": "publishSettings, info",
+        "hash": "86ed12f4"
+      },
+      "publishServiceProvider.didUpdatePublishService": {
+        "args": "publishSettings, info",
+        "hash": "ec71ddd4"
+      },
+      "publishServiceProvider.disableRenamePublishedCollection": {
+        "args": "",
+        "hash": "f690f98a"
+      },
+      "publishServiceProvider.disableRenamePublishedCollectionSet": {
+        "args": "",
+        "hash": "277f45fd"
+      },
+      "publishServiceProvider.endDialogForCollectionSetSettings": {
+        "args": "publishSettings, info",
+        "hash": "a737d64e"
+      },
+      "publishServiceProvider.endDialogForCollectionSettings": {
+        "args": "publishSettings, info",
+        "hash": "dcdda1a8"
+      },
+      "publishServiceProvider.getCollectionBehaviorInfo": {
+        "args": "publishSettings",
+        "hash": "36e05c1d"
+      },
+      "publishServiceProvider.getCommentsFromPublishedCollection": {
+        "args": "publishSettings, arrayOfPhotoInfo, commentCallback",
+        "hash": "f2d1cc30"
+      },
+      "publishServiceProvider.getRatingsFromPublishedCollection": {
+        "args": "publishSettings, arrayOfPhotoInfo, ratingCallback",
+        "hash": "a8c66ff1"
+      },
+      "publishServiceProvider.goToPublishedCollection": {
+        "args": "publishSettings, info",
+        "hash": "5c33ffb7"
+      },
+      "publishServiceProvider.goToPublishedPhoto": {
+        "args": "publishSettings, info",
+        "hash": "5847e325"
+      },
+      "publishServiceProvider.imposeSortOrderOnPublishedCollection": {
+        "args": "publishSettings, info, remoteIdSequence",
+        "hash": "3fe62ae3"
+      },
+      "publishServiceProvider.metadataThatTriggersRepublish": {
+        "args": "publishSettings",
+        "hash": "cec62c00"
+      },
+      "publishServiceProvider.publish_fallbackNameBinding": {
+        "args": "",
+        "hash": "f006ad78"
+      },
+      "publishServiceProvider.renamePublishedCollection": {
+        "args": "publishSettings, info",
+        "hash": "5b0a8497"
+      },
+      "publishServiceProvider.reparentPublishedCollection": {
+        "args": "publishSettings, info",
+        "hash": "ea29fbed"
+      },
+      "publishServiceProvider.shouldDeletePhotosFromServiceOnDeleteFromCatalog": {
+        "args": "publishSettings, nPhotos",
+        "hash": "7c630f8f"
+      },
+      "publishServiceProvider.shouldDeletePublishService": {
+        "args": "publishSettings, info",
+        "hash": "6ad7372d"
+      },
+      "publishServiceProvider.shouldDeletePublishedCollection": {
+        "args": "publishSettings, info",
+        "hash": "56ac5c87"
+      },
+      "publishServiceProvider.shouldReverseSequenceForPublishedCollection": {
+        "args": "publishSettings, collectionInfo",
+        "hash": "df90beb8"
+      },
+      "publishServiceProvider.small_icon": {
+        "args": "",
+        "hash": "527da95a"
+      },
+      "publishServiceProvider.supportsCustomSortOrder": {
+        "args": "",
+        "hash": "c17d96bf"
+      },
+      "publishServiceProvider.titleForGoToPublishedCollection": {
+        "args": "",
+        "hash": "d602ca7f"
+      },
+      "publishServiceProvider.titleForGoToPublishedPhoto": {
+        "args": "",
+        "hash": "bfed2661"
+      },
+      "publishServiceProvider.titleForPhotoRating": {
+        "args": "",
+        "hash": "24c73336"
+      },
+      "publishServiceProvider.titleForPublishedCollection": {
+        "args": "",
+        "hash": "af57c4f9"
+      },
+      "publishServiceProvider.titleForPublishedCollectionSet": {
+        "args": "",
+        "hash": "baaffcb6"
+      },
+      "publishServiceProvider.titleForPublishedCollectionSet_standalone": {
+        "args": "",
+        "hash": "ca9b15de"
+      },
+      "publishServiceProvider.titleForPublishedCollection_standalone": {
+        "args": "",
+        "hash": "d0438e48"
+      },
+      "publishServiceProvider.titleForPublishedSmartCollection": {
+        "args": "",
+        "hash": "e70fd1dd"
+      },
+      "publishServiceProvider.titleForPublishedSmartCollection_standalone": {
+        "args": "",
+        "hash": "4d92550b"
+      },
+      "publishServiceProvider.updateCollectionSetSettings": {
+        "args": "publishSettings, info",
+        "hash": "e8c741e1"
+      },
+      "publishServiceProvider.updateCollectionSettings": {
+        "args": "publishSettings, info",
+        "hash": "10e5c949"
+      },
+      "publishServiceProvider.validatePublishedCollectionName": {
+        "args": "proposedName",
+        "hash": "f289d4ae"
+      },
+      "publishServiceProvider.viewForCollectionSetSettings": {
+        "args": "f, publishSettings, info",
+        "hash": "12973f5f"
+      },
+      "publishServiceProvider.viewForCollectionSettings": {
+        "args": "f, publishSettings, info",
+        "hash": "070903b6"
+      },
+      "publishServiceProvider.willDeletePublishService": {
+        "args": "publishSettings, info",
+        "hash": "c28a1a9d"
+      }
+    }
+  },
+  "developParameters": [
+    "AutoLateralCA",
+    "Blacks",
+    "BlueHue",
+    "BlueSaturation",
+    "Brightness",
+    "Clarity",
+    "ColorGradeBlending",
+    "ColorGradeGlobalHue",
+    "ColorGradeGlobalLum",
+    "ColorGradeGlobalSat",
+    "ColorGradeHighlightLum",
+    "ColorGradeMidtoneHue",
+    "ColorGradeMidtoneLum",
+    "ColorGradeMidtoneSat",
+    "ColorGradeShadowLum",
+    "ColorNoiseReduction",
+    "ColorNoiseReductionDetail",
+    "ColorNoiseReductionSmoothness",
+    "Contrast",
+    "CurveRefineSaturation",
+    "DefringeGreenAmount",
+    "DefringeGreenHueHi",
+    "DefringeGreenHueLo",
+    "DefringePurpleAmount",
+    "DefringePurpleHueHi",
+    "DefringePurpleHueLo",
+    "Dehaze",
+    "Exposure",
+    "Glow",
+    "GlowDirection",
+    "GlowDirectionalSoftness",
+    "GlowRange",
+    "GlowSpread",
+    "GlowStyle",
+    "GlowWarmth",
+    "GrainAmount",
+    "GrainFrequency",
+    "GrainSize",
+    "GrayMixerAqua",
+    "GrayMixerBlue",
+    "GrayMixerGreen",
+    "GrayMixerMagenta",
+    "GrayMixerOrange",
+    "GrayMixerPurple",
+    "GrayMixerRed",
+    "GrayMixerYellow",
+    "GreenHue",
+    "GreenSaturation",
+    "Highlights",
+    "HueAdjustmentAqua",
+    "HueAdjustmentBlue",
+    "HueAdjustmentGreen",
+    "HueAdjustmentMagenta",
+    "HueAdjustmentOrange",
+    "HueAdjustmentPurple",
+    "HueAdjustmentRed",
+    "HueAdjustmentYellow",
+    "LensBlurActive",
+    "LensBlurAmount",
+    "LensBlurCatEye",
+    "LensBlurFocalRange",
+    "LensBlurHighlightsBoost",
+    "LensManualDistortionAmount",
+    "LensProfileDistortionScale",
+    "LensProfileEnable",
+    "LensProfileVignettingScale",
+    "LuminanceAdjustmentAqua",
+    "LuminanceAdjustmentBlue",
+    "LuminanceAdjustmentGreen",
+    "LuminanceAdjustmentMagenta",
+    "LuminanceAdjustmentOrange",
+    "LuminanceAdjustmentPurple",
+    "LuminanceAdjustmentRed",
+    "LuminanceAdjustmentYellow",
+    "LuminanceNoiseReductionContrast",
+    "LuminanceNoiseReductionDetail",
+    "LuminanceSmoothing",
+    "ParametricDarks",
+    "ParametricHighlightSplit",
+    "ParametricHighlights",
+    "ParametricLights",
+    "ParametricMidtoneSplit",
+    "ParametricShadowSplit",
+    "ParametricShadows",
+    "PerspectiveAspect",
+    "PerspectiveHorizontal",
+    "PerspectiveRotate",
+    "PerspectiveScale",
+    "PerspectiveUpright",
+    "PerspectiveVertical",
+    "PerspectiveX",
+    "PerspectiveY",
+    "PointColors",
+    "PostCropVignetteAmount",
+    "PostCropVignetteFeather",
+    "PostCropVignetteHighlightContrast",
+    "PostCropVignetteMidpoint",
+    "PostCropVignetteRoundness",
+    "PostCropVignetteStyle",
+    "PresetAmount",
+    "ProfileAmount",
+    "RedHue",
+    "RedSaturation",
+    "ReshapeAmount",
+    "Saturation",
+    "SaturationAdjustmentAqua",
+    "SaturationAdjustmentBlue",
+    "SaturationAdjustmentGreen",
+    "SaturationAdjustmentMagenta",
+    "SaturationAdjustmentOrange",
+    "SaturationAdjustmentPurple",
+    "SaturationAdjustmentRed",
+    "SaturationAdjustmentYellow",
+    "ShadowTint",
+    "Shadows",
+    "SharpenDetail",
+    "SharpenEdgeMasking",
+    "SharpenRadius",
+    "Sharpness",
+    "SplitToningBalance",
+    "SplitToningHighlightHue",
+    "SplitToningHighlightSaturation",
+    "SplitToningShadowHue",
+    "SplitToningShadowSaturation",
+    "Temperature",
+    "Texture",
+    "Tint",
+    "ToneCurve",
+    "ToneCurvePV2012",
+    "ToneCurvePV2012Blue",
+    "ToneCurvePV2012Green",
+    "ToneCurvePV2012Red",
+    "Vibrance",
+    "VignetteAmount",
+    "VignetteMidpoint",
+    "Whites",
+    "local_Amount",
+    "local_Blacks",
+    "local_Bluecurve",
+    "local_Clarity",
+    "local_ColorgradeBalance",
+    "local_ColorgradeBlending",
+    "local_ColorgradeGlobalHue",
+    "local_ColorgradeGlobalLum",
+    "local_ColorgradeGlobalSat",
+    "local_ColorgradeHighlightHue",
+    "local_ColorgradeHighlightLum",
+    "local_ColorgradeHighlightSat",
+    "local_ColorgradeMidtoneHue",
+    "local_ColorgradeMidtoneLum",
+    "local_ColorgradeMidtoneSat",
+    "local_ColorgradeShadowHue",
+    "local_ColorgradeShadowLum",
+    "local_ColorgradeShadowSat",
+    "local_Contrast",
+    "local_Defringe",
+    "local_Dehaze",
+    "local_Exposure",
+    "local_Grain",
+    "local_Greencurve",
+    "local_Highlights",
+    "local_Hue",
+    "local_LuminanceNoise",
+    "local_Maincurve",
+    "local_Moire",
+    "local_PointColors",
+    "local_Redcurve",
+    "local_RefineSaturation",
+    "local_Saturation",
+    "local_Shadows",
+    "local_Sharpness",
+    "local_Temperature",
+    "local_Texture",
+    "local_Tint",
+    "local_ToningHue",
+    "local_ToningLuminance",
+    "local_ToningSaturation",
+    "local_Whites",
+    "straightenAngle"
+  ]
+}

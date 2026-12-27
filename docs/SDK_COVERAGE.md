@@ -1,0 +1,211 @@
+# SDK coverage and feature list
+
+Parity means the current Lightroom Classic SDK, 16.1 [stated: Jim, 2026-12-26]. The SDK is pinned by name in [`docs/sdk/sdk-16.1.json`](sdk/sdk-16.1.json). `engine/tests/sdk-coverage.test.ts` checks this page against the pin and the engine's tool definitions, so a registered tool or an SDK module that is missing, an unknown name, or a row that contradicts its own status fails the tests. It does not check that every single function has a row: `sdk:diff` lists the new ones of an SDK, and the functions no row names are variations of the ones here [inference].
+
+**Keep it true:** a PR that adds or changes a feature updates its row in the same PR.
+
+| Status | Meaning |
+|---|---|
+| have | Implemented in code and reached by a tool |
+| partial | Part of it is there; the issue, where one is linked, has the rest |
+| planned #n | Not there; issue #n plans it |
+| not planned | Not there and no open issue plans it |
+| internal | Used by the plugin or the project itself; no feature of its own |
+
+"have" means implemented in code, not checked in Lightroom. Lightroom checks are recorded in [`docs/reports`](reports). **Version** is the first release with the feature, or `unreleased` when it came after v1.10.0. **Added** is the date it reached `main`. Both belong to the first part of a row; a part that came later is dated in the Feature cell.
+
+**For a new SDK:** `npm run sdk:pin -- <kit>`, then `npm run sdk:diff -- <old> <new>`, then a row and an issue for each new feature.
+
+## SDK features
+
+### Foundation
+
+| ID | Feature | SDK calls | Tool | Status | Issue | Priority | Version | Added |
+|---|---|---|---|---|---|---|---|---|
+| F01 | SDK 16.1 baseline: eight new Develop keys by name, declared version 16.1 | `LrDevelopController` | `lr_set_develop_settings` | have | [#345](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/345) | P1 | unreleased | 2026-12-27 |
+
+### Library and catalog
+
+| ID | Feature | SDK calls | Tool | Status | Issue | Priority | Version | Added |
+|---|---|---|---|---|---|---|---|---|
+| LIB-01 | Photo search | `catalog:findPhotos`, `catalog:findPhotoByUuid` | `lr_search_photos` | have | [#369](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/369) | P3 | 1.1.0 | 2026-10-02 |
+| LIB-02 | Read the selection and open source | `catalog:getTargetPhotos`, `catalog:getTargetPhoto`, `catalog:getActiveSources` | `lr_get_selected_photos`, `lr_get_catalog_info` | partial | [#370](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/370) | P3 | 1.1.0 | 2026-10-02 |
+| LIB-03 | Show a source and select photos on screen | `catalog:setSelectedPhotos`, `catalog:setActiveSources` | none | planned #358 | [#358](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/358) | P2 | - | - |
+| LIB-04 | Folders | `catalog:getFolders`, `folder:getPhotos`, `LrFolder` | `lr_list_folders`, `lr_search_photos` | have | - | - | 1.1.0 | 2026-10-13 |
+| LIB-05 | Read collections | `catalog:getChildCollections`, `collection:getPhotos`, `LrCollection`, `LrCollectionSet` | `lr_list_collections`, `lr_search_photos` | have | - | - | 1.1.0 | 2026-10-02 |
+| LIB-06 | Create and fill collections | `catalog:createCollection`, `catalog:createCollectionSet`, `collection:addPhotos`, `collection:removePhotos` | `lr_create_collection`, `lr_add_to_collection` | have | - | - | 1.1.0 | 2026-10-04 |
+| LIB-07 | Delete collections; rename and move (unreleased, 2026-12-24) | `collection:setName`, `collection:setParent`, `collection:delete`, `collectionSet:delete` | `lr_edit_collection`, `lr_delete_collection` | have | - | - | 1.10.0 | 2026-10-27 |
+| LIB-08 | Smart collections | `catalog:createSmartCollection`, `collection:setSearchDescription` | `lr_create_smart_collection`, `lr_edit_collection`, `lr_list_collections` | have | - | - | 1.10.0 | 2026-10-27 |
+| LIB-09 | Quick Collection | `catalog:addToQuickCollection`, `catalog:removeFromQuickCollection` | none | planned #374 | [#374](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/374) | P3 | - | - |
+| LIB-10 | Library filter bar | `catalog:setViewFilter`, `catalog:getCurrentViewFilter` | none | planned #375 | [#375](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/375) | P3 | - | - |
+| LIB-11 | Virtual copies | `catalog:createVirtualCopies` | `lr_create_virtual_copies` | have | - | - | 1.10.0 | 2026-10-27 |
+| LIB-12 | Remove from catalog | `LrSelection.removeFromCatalog` | `lr_remove_photos` | have | - | - | 1.10.0 | 2026-10-28 |
+| LIB-13 | Rotate | `photo:rotateLeft`, `photo:rotateRight` | `lr_rotate_photos` | have | - | - | unreleased | 2026-12-24 |
+| LIB-14 | Smart Previews | `photo:buildSmartPreview`, `photo:deleteSmartPreview` | `lr_smart_previews` | have | - | - | unreleased | 2026-12-24 |
+| LIB-15 | Catalog health check | `catalog:batchGetRawMetadata`, `catalog:getAllPhotos` | `lr_audit_catalog` | have | - | - | unreleased | 2026-12-25 |
+| LIB-16 | Catalog information | `catalog:getPath`, `LrApplication.versionTable` | `lr_get_catalog_info` | have | - | - | unreleased | 2026-12-24 |
+
+### Metadata and keywords
+
+| ID | Feature | SDK calls | Tool | Status | Issue | Priority | Version | Added |
+|---|---|---|---|---|---|---|---|---|
+| MET-01 | Read metadata | `photo:getRawMetadata`, `photo:getFormattedMetadata` | `lr_get_metadata`, `lr_get_active_photo_context` | have | - | - | 1.1.0 | 2026-09-26 |
+| MET-02 | Ratings and flags; color labels (1.10.0, 2026-10-27) | `photo:setRawMetadata` | `lr_set_rating`, `lr_set_flag`, `lr_set_color_label` | have | - | - | 1.1.0 | 2026-10-02 |
+| MET-03 | Core text fields | `photo:setRawMetadata` | `lr_set_iptc` | have | - | - | 1.1.0 | 2026-10-13 |
+| MET-04 | Extended IPTC and PLUS fields | `photo:setRawMetadata` | none | planned #359 | [#359](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/359) | P2 | - | - |
+| MET-05 | GPS position | `photo:setRawMetadata` | `lr_set_gps` | have | - | - | 1.1.0 | 2026-10-03 |
+| MET-06 | GPS altitude and direction | `photo:setRawMetadata` | none | planned #352 | [#352](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/352) | P2 | - | - |
+| MET-07 | Keywords on photos | `photo:addKeyword`, `photo:removeKeyword`, `catalog:createKeyword` | `lr_set_keywords`, `lr_remove_keyword_subtree` | have | - | - | 1.1.0 | 2026-10-02 |
+| MET-08 | Keyword list; rename (1.10.0, 2026-10-27), synonyms (unreleased, 2026-12-24) | `catalog:getKeywords`, `keyword:setAttributes`, `LrKeyword` | `lr_list_keywords`, `lr_rename_keyword`, `lr_set_keyword_synonyms` | have | - | - | 1.1.0 | 2026-10-03 |
+| MET-09 | Move a keyword, Include on Export | `keyword:setParent`, `keyword:setAttributes` | none | planned #376 | [#376](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/376) | P3 | - | - |
+| MET-10 | Metadata presets | `LrApplication.metadataPresets`, `photo:applyMetadataPreset` | `lr_list_presets`, `lr_apply_metadata_preset`, `lr_create_metadata_preset` | have | - | - | unreleased | 2026-12-24 |
+| MET-11 | Private plug-in metadata | `photo:setPropertyForPlugin`, `photo:getPropertyForPlugin` | `lr_set_ai_metadata`, `lr_get_ai_metadata` | have | - | - | 1.10.0 | 2026-10-27 |
+| MET-12 | Metadata to a file | `catalog:batchGetFormattedMetadata` | `lr_export_metadata` | have | - | - | 1.10.0 | 2026-10-27 |
+
+### Import, export and publishing
+
+| ID | Feature | SDK calls | Tool | Status | Issue | Priority | Version | Added |
+|---|---|---|---|---|---|---|---|---|
+| IO-01 | Import files in place | `catalog:addPhoto`, `catalog:findPhotoByPath` | `lr_import_photos` | have | - | - | 1.1.0 | 2026-10-04 |
+| IO-02 | Presets at import | `catalog:addPhoto` | none | planned #353 | [#353](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/353) | P2 | - | - |
+| IO-03 | Stack at import | `catalog:addPhoto` | `lr_import_photos` | have | - | - | 1.10.0 | 2026-10-29 |
+| IO-04 | Export photos | `LrExportSession`, `exportSession:doExportOnCurrentTask` | `lr_export_photos` | have | - | - | 1.1.0 | 2026-10-04 |
+| IO-05 | Export presets and full export settings | `LrExportSession` | `lr_list_export_presets` | partial | [#351](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/351) | P1 | unreleased | 2026-12-25 |
+| IO-06 | Export manifest | `LrExportSession` | none | planned #346 | [#346](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/346) | P3 | - | - |
+| IO-07 | JPEG XL and AVIF output | `LrExportSettings.extensionForFormat` | none | planned #282 | [#282](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/282) | P3 | - | - |
+| IO-08 | Video export | `LrExportSettings.applyVideoExportPreset`, `LrVideoExportPreset` | none | planned #381 | [#381](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/381) | P3 | - | - |
+| IO-09 | Publish status | `catalog:getPublishServices`, `publishedPhoto:getEditedFlag`, `LrPublishService`, `LrPublishedCollection`, `LrPublishedCollectionSet`, `LrPublishedPhoto` | `lr_get_publish_status` | have | - | - | unreleased | 2026-12-25 |
+| IO-10 | Publish now | `pubCollection:publishNow` | none | planned #377 | [#377](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/377) | P3 | - | - |
+
+### Develop: global editing
+
+| ID | Feature | SDK calls | Tool | Status | Issue | Priority | Version | Added |
+|---|---|---|---|---|---|---|---|---|
+| DEV-01 | Write Develop settings | `photo:applyDevelopSettings`, `photo:getDevelopSettings`, `LrPhoto` | `lr_set_develop_settings`, `lr_step` | have | - | - | 1.1.0 | 2026-09-26 |
+| DEV-02 | Batch write with AI recalculation | `catalog:applyDevelopSettings` | none | planned #347 | [#347](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/347) | P1 | - | - |
+| DEV-04 | Slider ranges | `LrDevelopController.getRange` | `lr_get_develop_range` | have | - | - | unreleased | 2026-12-24 |
+| DEV-05 | Auto Tone and white balance | `LrDevelopController.setAutoTone`, `LrDevelopController.setAutoWhiteBalance` | `lr_apply_auto` | have | - | - | 1.10.0 | 2026-10-27 |
+| DEV-06 | Reset | `LrDevelopController.resetAllDevelopAdjustments` | `lr_reset` | have | - | - | 1.10.0 | 2026-10-27 |
+| DEV-07 | Process version (no second route for Windows 16.0) | `LrDevelopController.setProcessVersion`, `LrDevelopController.getProcessVersion` | `lr_set_process_version` | have | [#371](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/371) | P3 | 1.10.0 | 2026-10-27 |
+| DEV-08 | Crop and straighten (only inside an edit session) | `photo:applyDevelopSettings` | `lr_crop` | partial | [#363](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/363) | P3 | 1.10.0 | 2026-10-29 |
+| DEV-09 | Guided Upright (one photo a call) | `photo:applyDevelopSettings` | `lr_set_upright_guides` | partial | [#364](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/364) | P3 | unreleased | 2026-12-24 |
+| DEV-10 | Point Color, whole photo | `LrDevelopController.addPointColorSwatch`, `LrDevelopController.updateSelectedPointColorSwatch`, `LrDevelopController.deletePointColorSwatch` | `lr_edit_point_colors` | have | - | - | unreleased | 2026-12-24 |
+| DEV-11 | Lens Blur | `LrDevelopController.setLensBlurBokeh` | `lr_set_lens_blur` | have | - | - | unreleased | 2026-12-24 |
+| DEV-12 | Glow | `LrDevelopController.setValue`, `Glow`, `GlowStyle`, `GlowRange`, `GlowSpread`, `GlowWarmth`, `GlowDirection`, `GlowDirectionalSoftness` | none | planned #348 | [#348](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/348) | P1 | - | - |
+| DEV-13 | Reshape | `LrDevelopController.setValue`, `ReshapeAmount` | none | planned #383 | [#383](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/383) | P3 | - | - |
+| DEV-14 | HDR editing (curves; other keys unranged) | `photo:applyDevelopSettings` | `lr_set_develop_settings` | partial | [#360](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/360) | P2 | 1.10.0 | 2026-10-25 |
+| DEV-15 | Copy settings to other photos (no masks; `copySettings`, `pasteSettings` and the settings groups are not used) | `photo:applyDevelopSettings`, `photo:copySettings`, `catalog:pasteSettings`, `LrDevelopSettingsGroups` | `lr_sync_series` | partial | [#274](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/274) | P1 | 1.1.0 | 2026-09-27 |
+
+### Develop: AI and retouching
+
+| ID | Feature | SDK calls | Tool | Status | Issue | Priority | Version | Added |
+|---|---|---|---|---|---|---|---|---|
+| AI-01 | AI Denoise | `LrDevelopController.setEnhance`, `LrDevelopController.changeDenoiseAmount`, `LrDevelopController.getEnhancePanelState` | `lr_apply_denoise` | have | - | - | 1.1.0 | 2026-10-24 |
+| AI-02 | Raw Details and Super Resolution | `LrDevelopController.setEnhance` | none | planned #355 | [#355](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/355) | P2 | - | - |
+| AI-03 | Update AI edits | `photo:updateAISettings` | `lr_update_ai_settings` | have | - | - | unreleased | 2026-12-24 |
+| AI-04 | AI edit status and photo lock | `photo:needsUpdateAISettings`, `photo:isAvailableForEditing`, `catalog:getPhotosAvailableForEditing` | none | planned #350 | [#350](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/350) | P1 | - | - |
+| AI-05 | Remove tool spots | `LrDevelopController.getAllSpots`, `LrDevelopController.deleteSelectedSpot`, `LrDevelopController.setSelectedSpotParams` | `lr_spots` | have | - | - | unreleased | 2026-12-24 |
+| AI-06 | Move spots, change type, step variations | `LrDevelopController.moveSelectedSpot`, `LrDevelopController.setSelectedSpotType`, `LrDevelopController.gotoNextVariation` | none | planned #372 | [#372](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/372) | P3 | - | - |
+| AI-07 | Reflection removal | `LrDevelopController.toggleReflectionRemoval`, `LrDevelopController.changeReflectionRemovalAmount` | none | planned #356 | [#356](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/356) | P2 | - | - |
+| AI-08 | Distracting people removal | `LrDevelopController.detectDistractingPeople`, `LrDevelopController.applyRemovalOnDetectedDistractingPeople` | none | planned #373 | [#373](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/373) | P3 | - | - |
+
+### Masking
+
+| ID | Feature | SDK calls | Tool | Status | Issue | Priority | Version | Added |
+|---|---|---|---|---|---|---|---|---|
+| MASK-01 | List and read masks | `LrDevelopController.getAllMasks` | `lr_list_masks` | have | - | - | 1.1.0 | 2026-10-04 |
+| MASK-02 | Subject, Sky, Background | `LrDevelopController.createNewMask` | `lr_create_mask` | have | - | - | 1.1.0 | 2026-10-04 |
+| MASK-03 | Landscape and People parts | `photo:applyDevelopSettings`, `photo:updateAISettings` | `lr_create_mask` | have | - | - | 1.1.0 | 2026-10-04 |
+| MASK-04 | One chosen person | `photo:applyDevelopSettings`, `photo:updateAISettings` | `lr_create_mask` | have | - | - | 1.1.0 | 2026-10-04 |
+| MASK-05 | Gradients; brush (2026-10-24) | `photo:applyDevelopSettings` | `lr_create_mask`, `lr_edit_mask` | have | - | - | 1.1.0 | 2026-10-04 |
+| MASK-06 | Range masks: luminance; color and depth (2026-10-24); 16.0 generated depth maps unused | `photo:applyDevelopSettings` | `lr_create_mask` | partial | [#361](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/361) | P2 | 1.1.0 | 2026-10-04 |
+| MASK-07 | Mask sliders | `photo:applyDevelopSettings` | `lr_edit_mask` | have | - | - | 1.1.0 | 2026-10-04 |
+| MASK-08 | Color grading inside a mask (14 parameters) | `LrDevelopController.setValue`, `local_ColorgradeShadowHue`, `local_ColorgradeShadowSat`, `local_ColorgradeShadowLum`, `local_ColorgradeMidtoneHue`, `local_ColorgradeMidtoneSat`, `local_ColorgradeMidtoneLum`, `local_ColorgradeHighlightHue`, `local_ColorgradeHighlightSat`, `local_ColorgradeHighlightLum`, `local_ColorgradeGlobalHue`, `local_ColorgradeGlobalSat`, `local_ColorgradeGlobalLum`, `local_ColorgradeBlending`, `local_ColorgradeBalance` | none | planned #349 | [#349](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/349) | P1 | - | - |
+| MASK-09 | Mask curves and Point Color | `LrDevelopController.setValue`, `LrDevelopController.getValue`, `LrDevelopController.addPointColorSwatch`, `LrDevelopController.selectMask` | `lr_edit_mask` | have | - | - | 1.10.0 | 2026-10-28 |
+| MASK-10 | Add, subtract, intersect | `photo:applyDevelopSettings` | `lr_edit_mask` | have | - | - | 1.1.0 | 2026-10-12 |
+| MASK-11 | Invert, hide, delete | `photo:applyDevelopSettings` | `lr_edit_mask`, `lr_delete_mask` | have | - | - | 1.1.0 | 2026-10-04 |
+| MASK-12 | Clear empty masks | `catalog:deleteAllEmptyMasks` | `lr_delete_empty_masks` | have | - | - | 1.10.0 | 2026-10-27 |
+| MASK-13 | One mask on many photos | `LrDevelopController.createNewMask` | `lr_create_mask_batch` | have | - | - | unreleased | 2026-12-24 |
+
+### Presets, snapshots and history
+
+| ID | Feature | SDK calls | Tool | Status | Issue | Priority | Version | Added |
+|---|---|---|---|---|---|---|---|---|
+| PRE-01 | List, read, compare presets | `LrApplication.developPresetFolders`, `preset:getSetting`, `LrDevelopPreset`, `LrDevelopPresetFolder` | `lr_list_presets`, `lr_get_preset`, `lr_compare_presets` | have | - | - | 1.10.0 | 2026-10-27 |
+| PRE-02 | Apply a preset | `photo:applyDevelopPreset` | `lr_apply_preset` | have | - | - | 1.10.0 | 2026-10-27 |
+| PRE-03 | Preset amount | `photo:applyDevelopPreset` | none | planned #357 | [#357](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/357) | P2 | - | - |
+| PRE-04 | Create presets | `LrApplication.addDevelopPresetForPlugin` | `lr_create_checkpoint`, `lr_create_preset_from_active` | have | - | - | 1.1.0 | 2026-09-27 |
+| PRE-05 | Export a preset file | `preset:getFile` | `lr_export_preset` | have | - | - | 1.10.0 | 2026-10-27 |
+| PRE-06 | Develop settings to a file | `photo:getDevelopSettings` | `lr_export_metadata` | have | [#369](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/369) | P3 | 1.10.0 | 2026-10-27 |
+| PRE-07 | Snapshots | `photo:createDevelopSnapshot`, `photo:applyDevelopSnapshot`, `photo:deleteDevelopSnapshot`, `photo:getDevelopSnapshots` | `lr_list_snapshots`, `lr_create_snapshot`, `lr_apply_snapshot`, `lr_delete_snapshot` | have | - | - | 1.10.0 | 2026-10-27 |
+| PRE-08 | Undo | `LrUndo.undo` | `lr_undo_last_step` | have | - | - | 1.10.0 | 2026-10-28 |
+| PRE-09 | Redo | `LrUndo.redo` | none | planned #378 | [#378](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/378) | P3 | - | - |
+| PRE-10 | Develop History recording switch | `catalog:recordDevelopHistory`, `catalog:getRecordDevelopHistory` | none | planned #362 | [#362](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/362) | P2 | - | - |
+
+### Previews, comparison and on screen
+
+| ID | Feature | SDK calls | Tool | Status | Issue | Priority | Version | Added |
+|---|---|---|---|---|---|---|---|---|
+| VIEW-01 | Preview image and exact render | `photo:requestJpegThumbnail`, `LrExportSession` | `lr_get_preview` | have | - | - | 1.1.0 | 2026-09-26 |
+| VIEW-05 | Compare edits (image, not interactive) | `catalog:createVirtualCopies` | `lr_compare_edits` | partial | [#365](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/365) | P3 | unreleased | 2026-12-25 |
+| VIEW-06 | Summary of past edits | `photo:getDevelopSettings` | `lr_summarize_develop_settings` | have | - | - | unreleased | 2026-12-24 |
+| EDIT-03 | Variants A, B, C | `catalog:createVirtualCopies` | `lr_select_variant`, `lr_begin_session` | have | - | - | 1.1.0 | 2026-09-27 |
+| EDIT-07 | On-screen HUD and Deck | `LrDialogs.presentFloatingDialog` | `lr_begin_session` | have | - | - | 1.1.0 | 2026-09-29 |
+| EDIT-08 | Watch the user's own slider moves | `LrDevelopController.addAdjustmentChangeObserver` | none | planned #379 | [#379](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/379) | P3 | - | - |
+| SAFE-01 | Link to Lightroom (one engine at a time) | `LrSocket.bind` | `lr_get_active_photo_context` | partial | [#260](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/260) | P2 | 1.1.0 | 2026-09-26 |
+| SAFE-04 | Catalog allow-list | `catalog:getPath` | none | planned #354 | [#354](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/354) | P2 | - | - |
+| SAFE-07 | System report | `LrSystemInfo.getAll` | none | planned #382 | [#382](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/382) | P3 | - | - |
+| UI-01 | Module, zoom and view (switching used internally) | `LrApplicationView.switchToModule`, `LrApplicationView.zoomToOneToOne`, `LrApplicationView.zoomToFit`, `LrApplicationView.zoomToFill` | none | planned #358 | [#358](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/358) | P2 | - | - |
+| UI-02 | Tethered capture | `LrTether.startTether`, `LrTether.triggerCapture` | none | planned #380 | [#380](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/380) | P3 | - | - |
+| UI-03 | Slideshow, sounds, haptics, FTP | `LrSlideshow.startSlideshow`, `LrSounds.playSystemSound`, `LrApplication.addHapticObserver`, `LrFtp` | none | not planned | - | - | - | - |
+| UI-04 | Second display and screen modes | `LrApplicationView.toggleSecondaryDisplay`, `LrApplicationView.showSecondaryView`, `LrApplicationView.nextScreenMode` | none | not planned | - | - | - | - |
+| UI-05 | Step through and extend the selection | `LrSelection.nextPhoto`, `LrSelection.previousPhoto`, `LrSelection.selectAll`, `LrSelection.selectInverse`, `LrSelection.extendSelection` | none | not planned | - | - | - | - |
+| UI-06 | Lightroom's own import and export dialogs | `catalog:triggerImportUI`, `photo:openExportDialog` | none | not planned | - | - | - | - |
+| UI-07 | Edit in Photoshop | `LrDevelopController.editInPhotoshop` | none | not planned | - | - | - | - |
+| UI-08 | Quick Develop steps (sliders are written directly) | `photo:quickDevelopAdjustImage`, `photo:quickDevelopSetTreatment`, `photo:quickDevelopCropAspect` | none | not planned | - | - | - | - |
+
+### Modules with no feature of their own
+
+| ID | Feature | SDK calls | Tool | Status | Issue | Priority | Version | Added |
+|---|---|---|---|---|---|---|---|---|
+| SDK-01 | Tasks and async context | `LrTasks`, `LrFunctionContext` | none | internal | - | - | - | - |
+| SDK-02 | Files and paths | `LrFileUtils`, `LrPathUtils` | none | internal | - | - | - | - |
+| SDK-03 | Plug-in object and preferences | `LrPlugin`, `LrPrefs` | none | internal | - | - | - | - |
+| SDK-04 | Dialogs, views, bindings and display text | `LrDialogs`, `LrView`, `LrBinding`, `LrView child layout properties`, `LrView control view properties`, `LrView edit view properties`, `LrView node layout properties`, `LrView text properties`, `LrView view properties`, `LrObservableTable`, `LrLocalization` | none | internal | - | - | - | - |
+| SDK-05 | Dates and strings | `LrDate`, `LrStringUtils` | none | internal | - | - | - | - |
+| SDK-06 | Application, catalog and selection namespaces | `LrApplication`, `LrCatalog`, `LrSelection`, `LrApplicationView` | none | internal | - | - | - | - |
+| SDK-07 | Sockets and export renditions | `LrSocket`, `LrExportRendition` | none | internal | - | - | - | - |
+| SDK-08 | Hashes, math and colors | `LrMD5`, `LrDigest`, `LrMath`, `LrColor` | none | not planned | - | - | - | - |
+| SDK-09 | Network, shell and web views | `LrHttp`, `LrShell`, `LrWebViewFactory`, `LrXml` | none | not planned | - | - | - | - |
+| SDK-10 | Logging and errors (the plugin has its own log) | `LrLogger`, `LrErrors` | none | not planned | - | - | - | - |
+| SDK-11 | Progress, recursion guard | `LrProgressScope`, `LrRecursionGuard` | none | not planned | - | - | - | - |
+| SDK-12 | Stored passwords | `LrPasswords` | none | not planned | - | - | - | - |
+| SDK-13 | Export and publish providers, filters, photo info | `SDK - Export service provider`, `SDK - Publish service provider`, `SDK - Metadata tagset provider`, `LrExportContext`, `LrExportSettings`, `LrFilterContext`, `LrPhotoInfo` | none | not planned | - | - | - | - |
+
+## Not from the SDK
+
+| ID | Feature | SDK calls | Tool | Status | Issue | Priority | Version | Added |
+|---|---|---|---|---|---|---|---|---|
+| F02 | SDK coverage page and check | - | none | internal | [#384](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/384) | P0 | unreleased | 2026-12-26 |
+| EDIT-01 | Edit session: passes, guardrails, revert | - | `lr_begin_session`, `lr_step`, `lr_end_session` | have | - | - | 1.1.0 | 2026-09-26 |
+| EDIT-02 | Slider test and protected regions | - | `lr_probe`, `lr_set_regions` | have | - | - | 1.1.0 | 2026-09-26 |
+| EDIT-04 | Approval of each pass | - | `lr_approve_pass` | have | - | - | 1.1.0 | 2026-09-30 |
+| EDIT-05 | Looks | - | `lr_list_intents`, `lr_get_intent`, `lr_save_intent`, `lr_delete_intent` | have | - | - | 1.1.0 | 2026-09-26 |
+| EDIT-06 | Edit log | - | `lr_get_session_log` | have | - | - | 1.1.0 | 2026-09-26 |
+| VIEW-02 | Image measurements | - | `lr_get_metrics`, `lr_get_photo_stats` | have | - | - | 1.1.0 | 2026-09-26 |
+| VIEW-03 | Contact sheet (not interactive) | - | `lr_get_contact_sheet` | partial | [#365](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/365) | P3 | 1.10.0 | 2026-10-29 |
+| VIEW-04 | Duplicates, bursts and brackets | - | `lr_find_duplicates` | have | - | - | unreleased | 2026-12-25 |
+| VIEW-07 | Client favorites (no pick-list matching) | - | `lr_search_photos`, `lr_create_collection`, `lr_add_to_collection` | partial | [#367](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/367) | P3 | 1.1.0 | 2026-10-04 |
+| VIEW-08 | Local visual search and tagging | - | none | not planned | - | - | - | - |
+| DEV-03 | Review before a batch write (text only) | - | `lr_set_develop_settings` | partial | [#365](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/365) | P3 | unreleased | 2026-12-25 |
+| DEV-16 | Match a reference photo (two calls) | - | `lr_get_metadata`, `lr_sync_series` | partial | [#368](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/368) | P3 | 1.1.0 | 2026-10-13 |
+| AI-09 | Dust and horizon suggestions | - | `lr_suggest_corrections` | have | - | - | unreleased | 2026-12-25 |
+| SAFE-02 | Read-only mode (LRC_AVG_READ_ONLY) | - | `lr_help` | have | - | - | unreleased | 2026-12-26 |
+| SAFE-03 | Tool profiles (full, edit only) | - | `lr_help` | partial | [#366](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/366) | P3 | 1.10.0 | 2026-10-28 |
+| SAFE-05 | Interrupted writes | - | `lr_get_write_status` | have | - | - | unreleased | 2026-12-25 |
+| SAFE-06 | Built-in help and prompts | - | `lr_help` | have | - | - | 1.1.0 | 2026-10-16 |
+| SAFE-08 | macOS | - | none | not planned | - | - | - | - |
+| X01 | Deck opens on Lightroom's monitor | - | none | planned #308 | [#308](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/308) | P3 | - | - |
+| X02 | Best of 3 candidates per pass | - | none | planned #279 | [#279](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/279) | P3 | - | - |
+| X03 | Publish to package registries | - | none | planned #273 | [#273](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/273) | P2 | - | - |
+| X04 | Signed Windows setup | - | none | planned #171 | [#171](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/171) | P3 | - | - |

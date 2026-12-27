@@ -1,5 +1,7 @@
 # Keeping up with Automaat/lightroom-mcp
 
+> Frozen 2026-12-26: history of the comparison with Automaat/lightroom-mcp, no longer kept current. Parity now means the Lightroom Classic SDK: [SDK_COVERAGE.md](../SDK_COVERAGE.md). The renewal procedure on this page is retired.
+
 LrC-AVG tracks [Automaat/lightroom-mcp](https://github.com/Automaat/lightroom-mcp) (epic #207): every upstream tool has a row in [`PARITY.md`](PARITY.md), and code taken from upstream is credited in `engine/THIRD_PARTY_NOTICES.md` and `plugin/LrC-AVG.lrplugin/THIRD_PARTY_NOTICES.md`.
 
 | | |
@@ -25,7 +27,7 @@ New tool names against the pin (the `=>` lines are new upstream, `<=` lines were
 $new = git -C $up show origin/main:server/src/tool-contracts.ts |
   Select-String -Pattern '^    name: "([a-z_]+)"' |
   ForEach-Object { $_.Matches[0].Groups[1].Value }
-$old = Get-Content D:\Developer\LrC_Autonomous_Gateway\docs\parity\upstream-tools-c1cda03.txt |
+$old = Get-Content D:\Developer\LrC_Autonomous_Gateway\docs\history\parity\upstream-tools-c1cda03.txt |
   Where-Object { $_ -and -not $_.StartsWith('#') }
 Compare-Object $old $new
 ```
@@ -35,7 +37,7 @@ The pattern is the one that produced the pin (`grep -oE '^    name: "[a-z_]+"' s
 ## 2. Checklist for a new comparison
 
 1. Read the new commits (step 1) and note the ones that change Lightroom behaviour, tools or the plugin protocol. Their claims are `[upstream claim]` until Jim runs them on Windows (`.claude/rules/02-sourcing.md`).
-2. Write the new pin: `docs/parity/upstream-tools-<short hash>.txt`, same two comment lines, one name per line in the file's order. Delete the old pin and change the file name in `engine/tests/parity-map.test.ts` and in this page.
+2. Write the new pin: `docs/history/parity/upstream-tools-<short hash>.txt`, same two comment lines, one name per line in the file's order. Delete the old pin and change the file name in `engine/tests/parity-map.test.ts` and in this page.
 3. For each new upstream name, add a row to the table in `PARITY.md`: the upstream name, our `lr_*` tool (or "none"), a status (`have`, `ours+`, `planned #nnn` with the issue, `not planned` with the reason, or `decision Dn` naming Jim's open decision, never deciding it), and a short note. A removed upstream name loses its row.
 4. Update the "Count:" line in `PARITY.md` and the counts in `engine/tests/parity-map.test.ts` together.
 5. When a new `lr_*` tool is registered, `npm test` fails until `PARITY.md` names it: give it a row or add it to "LrC-AVG tools with no upstream counterpart".

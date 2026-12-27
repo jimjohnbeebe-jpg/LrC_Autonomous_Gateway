@@ -228,8 +228,8 @@ end
 -- --- Export.
 
 -- The export settings a preset may add (issue #351), the engine's list again (engine\src\library\
--- export-preset-settings.ts). Names, types and values: SDK Guide (16.1), export settings properties; what Lightroom does
--- with them here is [unverified]. Never here: destination, collisions, re-import, post-processing, service, video.
+-- export-preset-settings.ts). Names, types and values: SDK Guide (16.1), export settings properties; those tried
+-- here and what the files held: docs\reports\phase11\EXPORT-PRESETS-351.md. Never here: destination, collisions, re-import, post-processing, service, video.
 local function oneOf(...)
     local set = {}
     for _, v in ipairs({ ... }) do set[v] = true end

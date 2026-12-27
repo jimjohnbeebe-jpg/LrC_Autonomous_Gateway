@@ -5,7 +5,8 @@
 //
 // Each photo is exported in an LrExportSession of its own (plugin Transfer.lua), so Lightroom cannot count across them:
 // the sequence number's start is raised by the photo's place in the run (`done_before` photos of earlier calls, then
-// this call's), and the "image #" and "total #" tokens are written into the template as numbers. What Lightroom does with either is [unverified].
+// this call's), and the "image #" and "total #" tokens are written into the template as numbers. Lightroom 16.1 wrote
+// both as asked [handle: docs\reports\phase11\EXPORT-PRESETS-351.md "Numbers"].
 
 import path from "node:path";
 import { ToolError } from "../mcp/errors.js";

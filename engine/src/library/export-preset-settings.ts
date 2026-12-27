@@ -1,7 +1,7 @@
 // Which settings of a Lightroom export preset lr_export_photos passes to Lightroom (GitHub issue #351), and which it
 // cannot, in words. The keys are a preset file's, sent as "LR_..." export settings: the names, types and values are those
-// of the SDK Guide's export settings properties (Lightroom Classic SDK 16.1, chapter 3). What Lightroom does with them
-// from a plug-in's export is [unverified] until `npm run export-preset:check` has run.
+// of the SDK Guide's export settings properties (Lightroom Classic SDK 16.1, chapter 3). Those tried from a
+// plug-in's export, and what the files held: docs\reports\phase11\EXPORT-PRESETS-351.md; the others are [unverified].
 
 import type { LuaTable, LuaValue } from "./lrtemplate.js";
 
@@ -96,7 +96,7 @@ function picture(s: LuaTable, format: string, m: Mapped): void {
   }
   if (s.get("useWatermark") === true) {
     const id = s.get("watermarking_id");
-    if (typeof id === "string" && id !== "" && id.length <= 200) m.carried.push({ text: "watermark (sent by its id; not yet confirmed that Lightroom draws it from a plug-in's export: look at a file)", set: { LR_useWatermark: true, LR_watermarking_id: id } });
+    if (typeof id === "string" && id !== "" && id.length <= 200) m.carried.push({ text: "watermark (sent by its id; the built-in copyright one was seen drawn, one you made yourself is not yet confirmed: look at a file)", set: { LR_useWatermark: true, LR_watermarking_id: id } });
     else m.important.push("watermark (the preset names none)");
   }
   formatSettings(s, format, m);

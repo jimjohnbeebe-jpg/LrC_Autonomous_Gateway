@@ -10,7 +10,7 @@ import { runBatchProbe } from "../src/devtools/batch-probe.js";
 import type { Deps } from "../src/devtools/batch-probe-lab.js";
 import { C, IMAGE, M, MASK_TABLE_KEY, WHAT } from "../src/params/mask-table.js";
 
-/** Lightroom as far as the steps need it: copies, a mask table per photo, sky masks only, and no batch_probe. */
+/** Lightroom as far as the steps need it: copies, a mask table per photo, masks computed at once, and no batch_probe. */
 function refusing(): Deps["client"] {
   const tables = new Map<string, unknown[]>();
   let n = 0;
@@ -23,12 +23,6 @@ function refusing(): Deps["client"] {
     if (name === "apply_settings") {
       const table = (p["settings"] as Record<string, unknown>)[MASK_TABLE_KEY];
       if (Array.isArray(table)) tables.set(uuid, table.map((e) => computed(e as Record<string, unknown>)));
-    }
-    if (name === "create_ai_mask_dc") {
-      if (p["subtype"] !== "sky") return { new_ids: [] };
-      const id = `mask ${(n += 1)}`;
-      tables.set(uuid, [...(tables.get(uuid) ?? []), computed({ [C.id]: id, [C.name]: "Sky" })]);
-      return { new_ids: [id] };
     }
     return {};
   };

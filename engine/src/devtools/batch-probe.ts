@@ -3,9 +3,9 @@
 // Report: docs\reports\phase11\BATCH-347.md.
 
 import { existsSync, renameSync } from "node:fs";
-import { computed, firstComponent, tableSettings, type Correction } from "../params/index.js";
+import { tableSettings, type Correction } from "../params/index.js";
 import { C } from "../params/mask-table.js";
-import { COMPUTE_MS, HISTORY, lab, darkSky, sleep, sourceMasks, waitComputed, type Batch, type Deps, type Json, type Lab } from "./batch-probe-lab.js";
+import { COMPUTE_MS, HISTORY, lab, darkSky, sleep, sourceMasks, type Batch, type Deps, type Json, type Lab } from "./batch-probe-lab.js";
 import { aiParts, footprint, settled, shares, withPings } from "./batch-probe-measure.js";
 import { describeError } from "./phase1-check.js";
 
@@ -27,7 +27,7 @@ type Targets = { variant: (typeof VARIANTS)[number]; photos: [string, string] };
 type Set_ = { timing: string[]; refB: string; refC: string; targets: Targets[]; lock: string };
 
 /** Every virtual copy the run needs, made before any write or mask: 10 and 50 timing photos, and the mask targets. */
-async function copies(d: Deps, l: Lab, photos: Imported): Promise<Set_> {
+async function copies(d: Deps, l: Lab, photos: Imported, photosToTime: number): Promise<Set_> {
   const [, b, c] = photos.uuids;
   const hold_id = `batch-probe-${d.stamp}`;
   await d.client.request("hold_view", { hold_id });
@@ -35,7 +35,7 @@ async function copies(d: Deps, l: Lab, photos: Imported): Promise<Set_> {
   const copy = (of: string): Promise<string> => l.copy(of, `${HISTORY} ${(n += 1)}`);
   try {
     const timing: string[] = [...photos.uuids];
-    for (let i = 0; timing.length < 50; i++) timing.push(await copy(photos.uuids[i % 5] as string));
+    for (let i = 0; timing.length < photosToTime; i++) timing.push(await copy(photos.uuids[i % 5] as string));
     const targets: Targets[] = [];
     for (const variant of VARIANTS) targets.push({ variant, photos: [await copy(b), await copy(c)] });
     return { timing, refB: await copy(b), refC: await copy(c), targets, lock: await copy(b) };
@@ -121,19 +121,18 @@ async function masks(d: Deps, l: Lab, a: string, set: Set_): Promise<Json> {
 }
 
 /**
- * Question 5: Lightroom makes its own AI mask on one photo (createNewMask, outside any write gate, so the batch's gate
- * is not waiting for it), and the batch is written over that photo and two others, again until the plugin saw it locked
- * or the mask is done.
+ * Question 5: AI Denoise runs on one photo (it locks the photo but leaves the write gate free [handle: AI-STATUS-350.md
+ * "Observed"]), and the batch is written over that photo and two others, again until the plugin saw it locked or Denoise
+ * is done. Run 1 used createNewMask: never seen locked.
  */
 async function locked(d: Deps, l: Lab, set: Set_): Promise<Json> {
   const others = [set.timing[5] as string, set.timing[6] as string];
   const uuids = [set.lock, ...others];
-  await d.client.request("select_photo", { uuid: set.lock, in_develop: true }, { timeoutMs: 60_000 });
-  const mask: { done: boolean; id?: string; error?: string } = { done: false };
-  const creating = d.client
-    .request("create_ai_mask_dc", { target_uuid: set.lock, subtype: "sky" }, { timeoutMs: 40_000 })
-    .then((made) => { const id = made.new_ids[0]; if (id !== undefined) mask.id = id; }, (err: unknown) => { mask.error = describeError(err); })
-    .then(() => { mask.done = true; });
+  const denoise: { done: boolean; status?: string; error?: string } = { done: false };
+  const holding = d.client
+    .request("apply_denoise", { photo_uuid: set.lock, amount: 30, snapshot_name: `${HISTORY} lock` }, { timeoutMs: COMPUTE_MS })
+    .then((r) => { denoise.status = r.status; }, (err: unknown) => { denoise.error = describeError(err); })
+    .then(() => { denoise.done = true; });
   const t0 = performance.now();
   let attempts = 0;
   let sdk: Record<string, unknown>;
@@ -145,8 +144,7 @@ async function locked(d: Deps, l: Lab, set: Set_): Promise<Json> {
     got = await l.batch({ route: "catalog", photo_uuids: uuids, settings: sdk, history_name: `${HISTORY} locked ${attempts}`, update_ai: false });
     seen = got.value?.locked.includes(set.lock) === true;
     if (seen || got.error !== undefined || performance.now() - t0 >= COMPUTE_MS) break;
-    // The mask is done, or none was made: nothing is left that could hold the photo.
-    if (mask.done && (mask.id === undefined || computed(firstComponent(await l.table(set.lock), mask.id) ?? {}))) break;
+    if (denoise.done) break; // nothing is left that could hold the photo
     await sleep(500);
   }
   const written = async (): Promise<boolean[]> => {
@@ -156,9 +154,8 @@ async function locked(d: Deps, l: Lab, set: Set_): Promise<Json> {
   };
   const at_once = await written();
   const gate = await d.client.request("probe_write_gate", {}, { timeoutMs: 15_000 });
-  await creating;
-  const mask_computed = mask.id !== undefined && (await waitComputed(l, set.lock, mask.id)) !== null;
-  return { locked_seen: seen, attempts, create: mask, ...got, written_at_once: at_once, gate_after: gate, mask_computed, waited_at_most_ms: COMPUTE_MS, written_after_compute: await written(), photo_order: "the locked photo first" };
+  await holding;
+  return { locked_seen: seen, attempts, denoise, ...got, written_at_once: at_once, gate_after: gate, written_after_denoise: await written(), photo_order: "the locked photo first" };
 }
 
 /** Question 4: the file of one photo moved away, then a batch with update_ai true over it and one other. */
@@ -200,8 +197,8 @@ const UNMEASURED = {
   offline: (q: Answer): string | null => (q.value || /no response within/.test(q.error ?? "") ? null : `no answer and no timeout: ${q.error}`),
 };
 
-/** All the questions, in order; `save` is called after each, so a hang leaves what was measured. */
-export async function runBatchProbe(d: Deps, photos: Imported, save: (steps: Step[]) => void): Promise<Step[]> {
+/** All the questions, in order (`time` false leaves out question 2 and its 42 further copies); `save` is called after each, so a hang leaves what was measured. */
+export async function runBatchProbe(d: Deps, photos: Imported, save: (steps: Step[]) => void, time = true): Promise<Step[]> {
   const l = lab(d);
   const steps: Step[] = [];
   const step = async <T>(name: string, fn: () => Promise<T>, unmeasured: (detail: T) => string | null = () => null): Promise<void> => {
@@ -219,10 +216,10 @@ export async function runBatchProbe(d: Deps, photos: Imported, save: (steps: Ste
     save(steps);
   };
   let set: Set_ | undefined;
-  await step("virtual copies", async () => (set = await copies(d, l, photos)));
+  await step("virtual copies", async () => (set = await copies(d, l, photos, time ? 50 : 8)));
   if (!set) return steps;
   const made = set;
-  await step("question 2: time", () => timings(d, l, made.timing) as Promise<Parameters<typeof UNMEASURED.time>[0]>, UNMEASURED.time);
+  if (time) await step("question 2: time", () => timings(d, l, made.timing) as Promise<Parameters<typeof UNMEASURED.time>[0]>, UNMEASURED.time);
   await step("question 1: masks", () => masks(d, l, photos.uuids[0], made) as Promise<Masked>, UNMEASURED.masks);
   await step("question 5: a locked photo", () => locked(d, l, made) as Promise<{ locked_seen: boolean }>, UNMEASURED.locked);
   const off = photos.off;

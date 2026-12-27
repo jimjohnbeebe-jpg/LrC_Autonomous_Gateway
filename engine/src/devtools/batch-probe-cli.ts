@@ -3,7 +3,7 @@
 // with this build's plugin loaded and Claude Desktop quit. It asks nothing. It copies five raws into a folder beside
 // that catalog, imports them, makes their virtual copies and leaves them all there: taking photos out can make
 // Lightroom ask. --offline adds the unavailable-original step, last; Lightroom may show a dialog there, so it is off
-// by default. Results: %TEMP%\LrC-AVG\batch-probe\<time>\ (batch_probe.json and the renders).
+// by default. --no-timing leaves out question 2, whose copies take most of the time. Results: %TEMP%\LrC-AVG\batch-probe\<time>\ (batch_probe.json and the renders).
 
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -26,6 +26,7 @@ const OUT = path.join(os.tmpdir(), "LrC-AVG", "batch-probe", stamp);
 const at = process.argv.indexOf("--fixtures");
 const FIXTURES = at > 0 ? path.resolve(process.argv[at + 1] ?? "") : path.join(process.cwd(), "fixtures");
 const OFFLINE = process.argv.includes("--offline");
+const TIMING = !process.argv.includes("--no-timing");
 /** A to E: different pictures with sky. */
 const SOURCES = ["20260907-_OZ80093.NEF", "20260907-_OZ80099.NEF", "20260906-_OZ80005.NEF", "20250413-_OZ81430.NEF", "20260110-_Z8A0173.NEF"];
 
@@ -64,7 +65,7 @@ async function main(say: (l: string) => void): Promise<number> {
   const previews = new PreviewService(client);
   const tools = new Tools({ client, map, previews, intents: new IntentLibrary({ map }), sessionLogDir: mkdtempSync(path.join(os.tmpdir(), "lrc-avg-batch-probe-")), engineVersion: ENGINE_VERSION, ensureBridge: (ms) => gate.ready(ms), hud: false });
   mkdirSync(OUT, { recursive: true });
-  const r: Record<string, unknown> = { check: "batch-probe", started: stamp, engine_version: ENGINE_VERSION, offline: OFFLINE };
+  const r: Record<string, unknown> = { check: "batch-probe", started: stamp, engine_version: ENGINE_VERSION, offline: OFFLINE, timing: TIMING };
   const file = path.join(OUT, "batch_probe.json");
   const save = (): void => writeFileSync(file, `${redactHome(JSON.stringify(r, null, 2), os.homedir())}\n`);
   try {
@@ -76,8 +77,8 @@ async function main(say: (l: string) => void): Promise<number> {
     const { folder, photos } = await importPhotos(tools, client.hello()?.catalog_path ?? "");
     r["folder"] = folder;
     const names = (n: number): string[] => ["photo 1", "catalog 1", "photo 2", "catalog 2"].map((x) => `AVG batch probe n${n} ${x}`);
-    r["history_to_look"] = { panel: "History, in Develop", open: { [`${PREFIX}-a.NEF`]: [...names(10), ...names(50)], [`the virtual copy "${LAST_TIMING_COPY}" of ${PREFIX}-e.NEF`]: names(50) } };
-    const steps: Step[] = await runBatchProbe({ client, previews, map, out: OUT, stamp, say }, photos, (s) => { r["steps"] = s; save(); });
+    if (TIMING) r["history_to_look"] = { panel: "History, in Develop", open: { [`${PREFIX}-a.NEF`]: [...names(10), ...names(50)], [`the virtual copy "${LAST_TIMING_COPY}" of ${PREFIX}-e.NEF`]: names(50) } };
+    const steps: Step[] = await runBatchProbe({ client, previews, map, out: OUT, stamp, say }, photos, (s) => { r["steps"] = s; save(); }, TIMING);
     r["headline"] = steps.length > 0 && steps.every((s) => s.ok) ? "WORKED" : "FAILED";
   } catch (err) {
     Object.assign(r, { errors: [describeError(err)], headline: "FAILED" });

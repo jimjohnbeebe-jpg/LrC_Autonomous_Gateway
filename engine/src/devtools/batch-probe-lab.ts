@@ -52,8 +52,8 @@ export function lab(d: Deps) {
       const view = map.fromSdk(await settings(uuid));
       return map.toSdk(canonical, { processVersion: view.process_version, pipeline: view.pipeline });
     },
-    /** A Sky mask entry not yet computed, as lr_create_mask writes it, added to the photo's table. */
-    addEntry: async (uuid: string, kind: "sky" | "linear", name: string): Promise<string> => {
+    /** A mask entry (an AI one not yet computed), as lr_create_mask writes it, added to the photo's table. */
+    addEntry: async (uuid: string, kind: "sky" | "subject" | "linear", name: string): Promise<string> => {
       const now = readTable(await settings(uuid));
       const geometry = kind === "linear" ? { zero: { x: 0.5, y: 0.6 }, full: { x: 0.5, y: 0.9 } } : {};
       const entry = newCorrection(kind, name, geometry, null, {}, now);
@@ -77,12 +77,11 @@ export async function waitComputed(l: Lab, uuid: string, id: string): Promise<Co
   }
 }
 
-/** A Sky or Subject mask through LrDevelopController (create_ai_mask_dc); its id once computed, or null when Lightroom made none. */
-async function makeMask(d: Deps, l: Lab, uuid: string, subtype: "sky" | "subject"): Promise<string | null> {
-  await d.client.request("select_photo", { uuid, in_develop: true }, timeout);
-  const made = await d.client.request("create_ai_mask_dc", { target_uuid: uuid, subtype }, { timeoutMs: 40_000 });
-  const id = made.new_ids[0];
-  return id !== undefined && (await waitComputed(l, uuid, id)) ? id : null;
+/** A Sky or Subject mask as lr_create_mask makes it (table entry, then update_ai_settings): its id once computed, or null. Run 1 used create_ai_mask_dc, which made no Sky mask on A. */
+async function makeMask(d: Deps, l: Lab, uuid: string, kind: "sky" | "subject"): Promise<string | null> {
+  const id = await l.addEntry(uuid, kind, `AVG ${kind}`);
+  await d.client.request("update_ai_settings", { photo_uuid: uuid }, timeout);
+  return id !== "" && (await waitComputed(l, uuid, id)) ? id : null;
 }
 
 /** The photo given a Sky mask darkened by 3 EV: where its own sky is, seen in two renders. */

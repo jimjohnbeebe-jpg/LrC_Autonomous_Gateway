@@ -16,7 +16,7 @@
 //            and lr_set_gps (GitHub issue #60, from later Automaat commits).
 //   metadata (tools-metadata.ts): lr_set_flag, lr_set_iptc, lr_get_metadata (GitHub issues #111,
 //            #112, #139; library\metadata.ts).
-//   files    (tools-collections.ts, tools-files.ts): lr_create_collection, lr_add_to_collection,
+//   files    (tools-collections.ts, tools-files.ts, tools-export.ts): lr_create_collection, lr_add_to_collection,
 //            lr_export_photos, lr_import_photos (GitHub issue #55; library\files.ts).
 //   develop  (tools-develop.ts, tools-snapshots.ts): lr_apply_auto, lr_reset, lr_set_process_version, the snapshot
 //            tools and lr_create_virtual_copies (GitHub issue #214).
@@ -61,7 +61,8 @@ import {
   type SnapshotListArgs,
   type VirtualCopiesArgs,
 } from "./tools-snapshots.js";
-import { exportPhotos, importPhotos, type Budget, type ExportPhotosArgs, type ImportPhotosArgs } from "./tools-files.js";
+import { exportPhotos, type ExportPhotosArgs } from "./tools-export.js";
+import { importPhotos, type Budget, type ImportPhotosArgs } from "./tools-files.js";
 import { deleteIntent, getIntent, listIntents, saveIntent, type DeleteIntentArgs, type SaveIntentArgs } from "./tools-intents.js";
 import { getMetadata, setFlag, setIptc, type GetMetadataArgs, type SetFlagArgs, type SetIptcArgs } from "./tools-metadata.js";
 import * as presets from "./tools-presets.js";

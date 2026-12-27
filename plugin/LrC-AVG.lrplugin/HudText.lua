@@ -87,6 +87,8 @@ HudText.PUT_BACK = {
     failed = "Put back: not possible — %s; in Develop > Snapshots click '%s'.",
     -- Plugin 0.16.0 (Pending.lua, D16): no snapshot to click while Lightroom computes an AI mask.
     computing = "Put back: not yet. Lightroom is still computing an AI mask on this photo: wait, or restart Lightroom.",
+    -- Issue #350 (Pending.LOCKED).
+    locked = "Put back: not yet. Lightroom is running a background operation on this photo: wait, then click Put back again.",
 }
 HudText.PUT_BACK_REASON = {
     no_photo = "the photo is not in the catalog",
@@ -96,6 +98,7 @@ HudText.PUT_BACK_REASON = {
     read_back = "Lightroom could not read the photo back",
     newer = "a newer edit began",
     computing = "Lightroom is still computing an AI mask on this photo: wait, or restart Lightroom",
+    locked = "Lightroom is running a background operation on this photo",
     not_in_develop = "Lightroom did not switch to Develop (press D there, then click Put back again)",
 }
 

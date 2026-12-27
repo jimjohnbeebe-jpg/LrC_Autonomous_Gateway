@@ -153,6 +153,8 @@ export type CommandPayloads = {
     height?: number;
     /** Issue #327: the file is written without its GPS position; answered with the same field, which an older plugin lacks. */
     remove_location?: boolean;
+    /** Issue #351: more LrExportSession settings, "LR_…" keys from an export preset (library\export-preset-settings.ts); the plugin has its own allow-list. */
+    settings?: Record<string, string | number | boolean>;
   };
   /** An absolute file path; added in place. stack_with (plugin 1.9.0, issue #139): a photo's uuid; the file joins its stack, below it. */
   import_photo: { path: string; stack_with?: string };
@@ -169,6 +171,8 @@ export type CommandPayloads = {
   /** Issue #309 (DevelopRange.lua): Lightroom's range and value per slider; switches to Develop, then puts the view back. */
   get_develop_range: { photo_uuid: string; params: Array<{ name: string; candidates: string[] }> };
   clear_pending_ai: { photo_uuid: string };
+  /** Issue #350 (AiStatus.lua): what Lightroom says of each photo's AI edits and lock; reads only. 1-100 photos. */
+  ai_status: { photo_uuids: string[] };
   /** Plugin 1.1.0 (Denoise.lua): AI Denoise at `amount` 1-100 on the photo with that uuid, after a snapshot named snapshot_name ("AVG …"); switches Lightroom to Develop and selects the photo, then puts both back. */
   apply_denoise: { photo_uuid: string; amount: number; snapshot_name: string };
   /** Issue #214 (DevelopTools.lua): on the photo with that uuid, made active in Develop, then the view put back; snapshot_name "AVG …" taken before a change. */

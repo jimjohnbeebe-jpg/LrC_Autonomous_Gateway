@@ -49,6 +49,8 @@ export function captureLook(view: Pick<FromSdkResult, "settings" | "pipeline">, 
   const own: Record<string, CanonicalValue> = {};
   for (const [key, value] of Object.entries(copied)) {
     if (mono && isColourParam(key)) continue;
+    // Glow that is off is not part of a look: a photo of an older Lightroom would refuse the whole look (issue #348).
+    if (copied["glow.amount"] === 0 && key.startsWith("glow.")) continue;
     (CUSTOM_WHITE_BALANCE_PARAMS.includes(key) ? own : set)[key] = value;
   }
   const out: CapturedLook = { set, set_by_pipeline: Object.keys(own).length ? { [view.pipeline]: own } : {} };

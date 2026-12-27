@@ -1,0 +1,78 @@
+{
+ "answer": {
+  "folder": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\export-compare",
+  "preset": {
+   "name": "PNG Preset",
+   "folder": "User Presets",
+   "scope": "user"
+  },
+  "applied": [
+   "format png",
+   "16 bits per channel",
+   "location left out",
+   "resize to 1 megapixels",
+   "resolution 72 per inch",
+   "colour space DisplayP3",
+   "output sharpening (screen, level 3)",
+   "file naming template \"{{custom_token}}-{{naming_sequenceNumber_1Digit}}\"",
+   "keywords written as a hierarchy"
+  ],
+  "overridden": [
+   "folder"
+  ],
+  "not_applied": [
+   "remove person info",
+   "after the export: revealInFinder",
+   "ask what to do with a file already there (without on_existing the new file is renamed)",
+   "other settings: maximumCompatibility"
+  ],
+  "note": "The preset's settings were passed to Lightroom. That the files match Lightroom's own export with this preset is not yet confirmed.",
+  "location_removed": true,
+  "exported": [
+   {
+    "uuid": "696AC9AB-5477-4D1B-908C-EBDAFC82894A",
+    "filename": "AVGEP-12-27T09-01-03-a.NEF",
+    "files": [
+     {
+      "file": "%USERPROFILE%\\AppData\\Local\\Temp\\LrC-AVG\\export-compare\\<custom text>-1.png",
+      "status": "written"
+     }
+    ]
+   }
+  ],
+  "failed": []
+ },
+ "icc_same": true,
+ "xmp_same": true,
+ "lightroom": {
+  "name": "<custom text>-1.png",
+  "bytes": 5137113,
+  "size": [
+   1224,
+   816
+  ],
+  "depth": "ushort",
+  "density": 72,
+  "icc": "Display P3",
+  "exif": false
+ },
+ "ours": {
+  "name": "<custom text>-1.png",
+  "bytes": 5137113,
+  "size": [
+   1224,
+   816
+  ],
+  "depth": "ushort",
+  "density": 72,
+  "icc": "Display P3",
+  "exif": false
+ },
+ "pixels": {
+  "values": 2996352,
+  "differing": 0,
+  "max": 0,
+  "mean": 0,
+  "of": 65535
+ }
+}

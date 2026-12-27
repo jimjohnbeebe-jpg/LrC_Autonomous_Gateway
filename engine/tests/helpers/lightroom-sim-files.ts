@@ -86,7 +86,7 @@ export class SimFiles {
     mkdirSync(dir, { recursive: true });
     const file = path.join(dir, photo.filename.replace(/\.[^.]+$/, "") + (EXT[String(p["format"])] ?? ".bin"));
     writeFileSync(file, `export of ${photo.uuid}`);
-    return ok({ uuid: photo.uuid, filename: photo.filename, dir, files: [file], ...(p["remove_location"] === true && !this.oldPlugin ? { remove_location: true } : {}), export_ms: 5 });
+    return ok({ uuid: photo.uuid, filename: photo.filename, dir, files: [file], ...(p["remove_location"] === true && !this.oldPlugin ? { remove_location: true } : {}), ...(p["settings"] !== undefined && !this.oldPlugin ? { settings: Object.keys(p["settings"] as object).sort() } : {}), export_ms: 5 });
   }
 
   private import(p: Record<string, unknown>): FakeReply {

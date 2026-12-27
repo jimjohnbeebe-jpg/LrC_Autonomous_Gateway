@@ -7,7 +7,7 @@
 // tests\sync.test.ts "writes to photos by uuid and leaves the selection alone"].
 
 import { BridgeError } from "../bridge/index.js";
-import { ToolError, originalMissing, readbackError, toToolError } from "../mcp/errors.js";
+import { ToolError, originalMissing, readbackError, requireSettings, toToolError } from "../mcp/errors.js";
 import { differingSettings, type CanonicalValue, type FromSdkResult } from "../params/index.js";
 import type { RenderedPreview } from "../preview/index.js";
 import { roundForSlider } from "../session/rules.js";
@@ -146,6 +146,7 @@ export async function syncTarget(run: SyncRun, uuid: string): Promise<TargetResu
   const photo = await identify(run, uuid);
   const before = map.fromSdk((await client.request("get_settings", { photo_uuid: uuid })).settings);
   const { writable, not_transferable } = splitTransferable(map, run.copied, run.sourcePipeline, before);
+  requireSettings(Object.keys(writable), before.settings, client.hello()); // issue #348: skipped before its snapshot
   map.toSdk(writable, { processVersion: before.process_version, pipeline: before.pipeline }); // a value this photo's pipeline refuses: skipped before its snapshot
   if (Object.keys(writable).length === 0 && !run.goal) {
     const groups = not_transferable.map((n) => `${n.group} (${n.names.join(", ")})`).join("; ");

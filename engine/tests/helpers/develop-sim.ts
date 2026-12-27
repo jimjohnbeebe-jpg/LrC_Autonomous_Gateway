@@ -4,7 +4,7 @@
 // recorded around the sim's own create_snapshot, which keeps only ids.
 
 import type { FakePlugin, FakeReply } from "./fake-plugin.js";
-import { luaize, type LightroomSim } from "./lightroom-sim.js";
+import { GLOW_DEFAULTS, luaize, type LightroomSim } from "./lightroom-sim.js";
 
 /** The tone sliders the simulated photo has set, as a Reset leaves them. */
 export const RESET_TONE = { Exposure2012: 0, Contrast2012: 0, Highlights2012: 0, Shadows2012: 0, Texture: 0, Clarity2012: 0 };
@@ -55,7 +55,7 @@ export function installDevelop(plugin: FakePlugin, lr: LightroomSim): DevelopSim
     const u = photo(p);
     if (!u) return unknownPhoto;
     const snapshot = snap(u, String(p["snapshot_name"]));
-    Object.assign(lr.settingsOf(u), RESET_TONE);
+    Object.assign(lr.settingsOf(u), RESET_TONE, "Glow" in lr.settingsOf(u) ? GLOW_DEFAULTS : {});
     delete lr.settingsOf(u)["MaskGroupBasedCorrections"];
     return answer(u, "reset", { snapshot });
   });

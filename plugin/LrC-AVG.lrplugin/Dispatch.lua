@@ -10,6 +10,7 @@
 
 local LrTasks = import 'LrTasks'
 
+local AiStatus = require 'AiStatus'
 local Audit = require 'Audit'
 local Catalog = require 'Catalog'
 local CatalogInfo = require 'CatalogInfo'
@@ -91,6 +92,7 @@ function Dispatch.handlers(hello)
         create_ai_mask_dc = Masks.createAiMaskDc,
         probe_write_gate = Masks.probeWriteGate,
         clear_pending_ai = Pending.clearPhoto,
+        ai_status = AiStatus.read,
         delete_empty_masks = MaskClean.deleteEmptyMasks,
         mask_controller = MaskControl.run,
         apply_denoise = Denoise.apply,

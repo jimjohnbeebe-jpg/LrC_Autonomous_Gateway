@@ -8,7 +8,7 @@
 // In approve_each_pass mode a step from pass 2 on first waits for the user's approval (approval.ts).
 
 import type { GuardrailAction } from "../log/index.js";
-import { ToolError } from "../mcp/errors.js";
+import { ToolError, requireSettings } from "../mcp/errors.js";
 import { deltaMetrics, summarize, type MetricsDelta } from "../metrics/index.js";
 import type { CanonicalValue, FromSdkResult } from "../params/index.js";
 import { approveEachPass, awaitApproval } from "./approval.js";
@@ -37,6 +37,7 @@ export async function step(ctx: SessionContext, s: Session, args: StepArgs): Pro
   s.work = { target: t, pass: n };
   await focus(ctx, s, t);
   const beforeView = await read(ctx, s, t);
+  requireSettings(Object.keys(args.settings), beforeView.settings, ctx.deps.client.hello()); // issue #348: nothing written
   const plan = planStep(args.settings, beforeView.settings, n, ctx.deps.map, s.decay, t.pipeline); // ParamError: nothing written
   let baseline: { last: Rendered; refreshed: boolean };
   try {

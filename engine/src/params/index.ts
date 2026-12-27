@@ -48,6 +48,7 @@ export type { LensBlurRequest, Spot } from "./develop-panels.js";
 export type { PointColorsOp } from "./mask-point-colors.js";
 export { rangeParams, type RangeParam } from "./develop-range.js";
 export { isBlackAndWhite, withProfileFor } from "./black-and-white.js";
+export { absentFeature, differingFromStored } from "./absent.js";
 export { sdkPassthrough, type Passthrough } from "./sdk-passthrough.js";
 export { UPRIGHT_KEYS, UPRIGHT_LIMITS, transformOn, uprightIsNone, uprightNotTaken, uprightWrite, type UprightGuide, type UprightWrite } from "./upright.js";
 export {

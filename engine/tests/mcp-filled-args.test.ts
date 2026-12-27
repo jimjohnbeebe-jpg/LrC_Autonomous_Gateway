@@ -12,7 +12,7 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import { BridgeClient } from "../src/bridge/index.js";
 import { IntentLibrary } from "../src/intents/index.js";
 import { createServer, ENGINE_VERSION, Tools } from "../src/mcp/index.js";
-import { exportPayload } from "../src/mcp/tools-files.js";
+import { exportPayload } from "../src/mcp/tools-export.js";
 import { loadDefaultParamMap } from "../src/params/index.js";
 import { PreviewService } from "../src/preview/index.js";
 import { FakePlugin } from "./helpers/fake-plugin.js";

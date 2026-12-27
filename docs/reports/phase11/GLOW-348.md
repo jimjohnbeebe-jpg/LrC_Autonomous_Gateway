@@ -1,7 +1,7 @@
 ---
 report: GLOW-348
 phase: "11"
-status: run once, WORKED; verdict waits for Jim
+status: run once, WORKED; Jim's panel names in; verdict waits for Jim
 authored_by: "Claude Code (Sonnet 5.6): purpose, harness, pre-run findings, 2026-12-27. Claude Code (Opus 5.6): run, Observed, Numbers, 2026-12-27."
 date: 2026-12-27
 ---
@@ -27,7 +27,7 @@ Do the seven Glow sliders work through this engine on Lightroom Classic 16: read
 
 `render_change` records the share of pixels whose grey level moved by more than 2, and the mean change where the pixel was bright (192 or more) and elsewhere. The results are one file, `%TEMP%\LrC-AVG\glow-check\<time>\glow_check.json`.
 
-**Not covered**: a photo without the keys (Lightroom 15), which is tested against the simulator only; the names Lightroom shows for styles 0-4; how the picture looks.
+**Not covered**: a photo without the keys (Lightroom 15), which is tested against the simulator only; how the picture looks.
 
 ## Pre-run findings (Claude Code)
 
@@ -46,6 +46,22 @@ Run of 2026-12-27, Lightroom Classic 16.1, throwaway catalog: **WORKED**, 8 of 8
 - A checkpoint made from a photo with Glow 40, style 3 and warmth 20 put all seven values back after a Reset [handle: `GLOW-348\checkpoint.json`]. This was a separate run of the same day, made with the fix from Greptile's review and the plugin of `main` (1.10.0) loaded.
 - Glow at 48 with Range 30 changed the dark parts about as much as the bright ones, so it is not only a highlight effect at that setting [inference from the brightness figures below].
 
+### The panel, and the names of the styles
+
+Jim read the panel on 2026-12-27 [stated]: Glow is in Effects, with Amount 0 to 100; Style: Bloom, Diffusion, Halation, Motion, Streak; Range and Spread 0 to 100, default 50; Warmth -100 to 100, default 0; and, only with Motion or Streak, Direction -180 to 180, default 0, and Softness 0 to 100, default 50. All ranges and defaults are the engine's. The menu is alphabetical, so its order does not give the numbers:
+
+| GlowStyle | Name | From |
+|---|---|---|
+| 0 | Diffusion | the one left over [inference]; Adobe's presets "Dream" and "Sheer" use it |
+| 1 | Bloom | Adobe's presets "Soft Bloom" and "Strong Bloom" use it |
+| 2 | Halation | the one left over [inference]; Adobe's presets "Amber Aura" and "Gentle Aura" use it |
+| 3 | Motion | Adobe's presets "Fast Motion" and "Slow Motion" use it; Direction changes the picture |
+| 4 | Streak | the other style where Direction changes the picture |
+
+[handle: `GlowStyle` in the .xmp files of `C:\Program Files\Adobe\Adobe Lightroom Classic\Resources\Settings\Premium\Style - Glow`; `GLOW-348\direction_by_style.json`: Direction 0 against 90 changes no pixel value with styles 0, 1 and 2, and about 90 % of them with 3 and 4]
+
+A mask has a Glow slider of its own in Effects, -100 to 100, default 0, and none of the other settings [stated: Jim, 2026-12-27]. The tools do not set it.
+
 ## Numbers
 
 | | Raw | JPEG |
@@ -56,4 +72,4 @@ Run of 2026-12-27, Lightroom Classic 16.1, throwaway catalog: **WORKED**, 8 of 8
 
 ## Verdict
 
-Jim's. By the go rule: **go** (proposed). Left for Jim's eye: the panel's names for styles 0 to 4 and for the sliders, and how it looks.
+Jim's. By the go rule: **go** (proposed). Left for Jim's eye: that styles 0 and 2 are Diffusion and Halation, and how it looks.

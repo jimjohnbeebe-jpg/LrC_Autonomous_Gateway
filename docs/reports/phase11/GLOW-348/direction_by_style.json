@@ -1,0 +1,50 @@
+{
+ "what": "One unedited raw, Glow 80, exported at 600 px (PNG, 16 bit) with Direction 0 and 90 for each GlowStyle; the difference between the two files",
+ "lightroom": "16.1",
+ "direction": {
+  "0": {
+   "values": 720000,
+   "differing": 0,
+   "max": 0,
+   "mean": 0,
+   "of": 65535
+  },
+  "1": {
+   "values": 720000,
+   "differing": 0,
+   "max": 0,
+   "mean": 0,
+   "of": 65535
+  },
+  "2": {
+   "values": 720000,
+   "differing": 0,
+   "max": 0,
+   "mean": 0,
+   "of": 65535
+  },
+  "3": {
+   "values": 720000,
+   "differing": 669421,
+   "max": 246,
+   "mean": 32.645,
+   "of": 65535
+  },
+  "4": {
+   "values": 720000,
+   "differing": 630489,
+   "max": 241,
+   "mean": 32.478,
+   "of": 65535
+  }
+ },
+ "put_back": {
+  "GlowDirectionalSoftness": 50,
+  "Glow": 0,
+  "GlowWarmth": 0,
+  "GlowSpread": 50,
+  "GlowStyle": 1,
+  "GlowRange": 50,
+  "GlowDirection": 0
+ }
+}

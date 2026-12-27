@@ -52,14 +52,14 @@ const LABELS: ReadonlyMap<string, string> = new Map([
   ["grain.amount", "Grain Amount"],
   ["grain.size", "Grain Size"],
   ["grain.frequency", "Grain Roughness"],
-  // Glow (issue #348): [unverified] until Jim compares them with his panel.
-  ["glow.amount", "Glow"],
+  // Glow (issue #348): the panel's names [stated: Jim, 2026-12-27], with "Glow" before them.
+  ["glow.amount", "Glow Amount"],
   ["glow.style", "Glow Style"],
   ["glow.range", "Glow Range"],
   ["glow.spread", "Glow Spread"],
   ["glow.warmth", "Glow Warmth"],
   ["glow.direction", "Glow Direction"],
-  ["glow.directional_softness", "Glow Directional Softness"],
+  ["glow.directional_softness", "Glow Softness"],
   // B&W and Calibration panels (Phase 10 row 2): [unverified] until Jim compares them with his panels.
   ...COLOURS.map((c) => [`bw.${c}`, `B&W ${title(c)}`] as const),
   ["calibration.shadow_tint", "Shadows Tint"],

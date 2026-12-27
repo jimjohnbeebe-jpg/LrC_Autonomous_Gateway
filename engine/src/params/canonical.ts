@@ -79,7 +79,7 @@ const S14_CALIBRATION = `[handle: ${S14_RUN} photos[0..1].calibration.per_parame
 /**
  * Glow (issue #348), Lightroom Classic 16: ranges are getRange's answers on the raw and the JPEG copy, and Glow,
  * each style 0-4 and one value of each other slider read back as written (docs\reports\phase11\SDK16-BASELINE.md).
- * The limits themselves were not written, and what Lightroom's menu calls styles 0-4 is [unverified]. A photo of an
+ * The limits themselves were not written. Styles: 0 Diffusion, 1 Bloom, 2 Halation, 3 Motion, 4 Streak (0 and 2 [inference], docs\reports\phase11\GLOW-348.md). A photo of an
  * older Lightroom has none of these keys (absent.ts).
  */
 export const GLOW_RUN = "docs/reports/phase11/SDK16-BASELINE/run3/sdk16_dump.json";

@@ -1,7 +1,7 @@
 ---
 report: GLOW-348
 phase: "11"
-status: run once, WORKED; Jim's panel names in; verdict waits for Jim
+status: run once, WORKED; Jim's panel names in
 authored_by: "Claude Code (Sonnet 5.6): purpose, harness, pre-run findings, 2026-12-27. Claude Code (Opus 5.6): run, Observed, Numbers, 2026-12-27."
 date: 2026-12-27
 ---
@@ -52,9 +52,9 @@ Jim read the panel on 2026-12-27 [stated]: Glow is in Effects, with Amount 0 to 
 
 | GlowStyle | Name | From |
 |---|---|---|
-| 0 | Diffusion | the one left over [inference]; Adobe's presets "Dream" and "Sheer" use it |
+| 0 | Diffusion | Adobe's presets "Dream" and "Sheer" use it; the panel shows Diffusion with "Dream" [stated: Jim, 2026-12-27] |
 | 1 | Bloom | Adobe's presets "Soft Bloom" and "Strong Bloom" use it |
-| 2 | Halation | the one left over [inference]; Adobe's presets "Amber Aura" and "Gentle Aura" use it |
+| 2 | Halation | the one name left; Adobe's presets "Amber Aura" and "Gentle Aura" use it |
 | 3 | Motion | Adobe's presets "Fast Motion" and "Slow Motion" use it; Direction changes the picture |
 | 4 | Streak | the other style where Direction changes the picture |
 
@@ -72,4 +72,4 @@ A mask has a Glow slider of its own in Effects, -100 to 100, default 0, and none
 
 ## Verdict
 
-Jim's. By the go rule: **go** (proposed). Left for Jim's eye: that styles 0 and 2 are Diffusion and Halation, and how it looks.
+Jim's. By the go rule: **go** (proposed). Jim's panel checks passed [stated: Jim, 2026-12-27]; how it looks was not judged.

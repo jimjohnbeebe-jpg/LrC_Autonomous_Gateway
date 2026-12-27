@@ -8,6 +8,8 @@ authored_by: Claude Code (Opus 5.6), cloud session (Linux container), 2026-12-23
 
 # Handover: upstream comparison and PR 306, 2026-12-23
 
+> Frozen 2026-12-26: history of the comparison with Automaat/lightroom-mcp, no longer kept current. Parity now means the Lightroom Classic SDK: [SDK_COVERAGE.md](../SDK_COVERAGE.md).
+
 > **Self-attribution.** Written by Claude Code in a cloud session without Lightroom, Windows or the Obsidian vault. It compared upstream with this repo, then built [PR 306](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/pull/306) on branch `claude/modest-ramanujan-6serwf`. Upstream's statements about Lightroom are [upstream claim]. PR, CI and issue states below are as of this date: read them again before acting.
 
 > **Update, 2026-12-24 (Claude Code): closed.** PRs #306, #307 and #310 to #313 are merged, and so are groups 1 (#314 to #316) and 2 (#317 to #319) of [issue #309](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/309), which tracks what is left of the comparison: groups 3 and 4. Read-only mode is issue #285, the Deck's monitor issue #308. The sections below are the state of 2026-12-23.

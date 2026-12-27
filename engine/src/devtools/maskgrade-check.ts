@@ -20,7 +20,7 @@ export const GRADE: Grading = {
   balance: 20,
 };
 const SECOND: Grading = { midtones: { hue: 200, sat: 60 } };
-/** Lifts the dark foreground, so the clipping limit does not undo the pass as it did in run 1. */
+/** The sessions lift the clipping limits (as review-check.ts does): the raw starts at 0.99 % clipped blacks, and runs 1 and 2 lost mask B to the 1 % limit. */
 const B_GRADE: Grading = { global: { hue: 40, sat: 10, lum: 20 } };
 const wheel = (hue: number, sat: number, lum: number) => ({ hue, sat, lum });
 const EDGES: Array<[string, Grading]> = [
@@ -64,7 +64,7 @@ export async function runMaskGrade(d: CheckDeps): Promise<void> {
   let session = "";
   const begin = async (): Promise<Json> => {
     await client.request("select_photo", { uuid, in_develop: true }, { timeoutMs: 60_000 });
-    const j = await call(tools, "lr_begin_session", { max_passes: 8, return_image: "none" });
+    const j = await call(tools, "lr_begin_session", { max_passes: 8, return_image: "none", guardrails: { clip_high_pct: 100, clip_low_pct: 100 } });
     session = String(j["session_id"] ?? "");
     return j;
   };

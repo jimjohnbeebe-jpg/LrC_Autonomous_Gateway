@@ -20,7 +20,7 @@
 -- engine bounds its own wait for this command.
 --
 -- Pending.lua's guard (D16) is not asked: the check writes while an AI mask computes on purpose, to see what raises
--- (issue #347, question 5). Every call here is [unverified] until the check has run.
+-- (issue #347, question 5). What each call did in Lightroom 16.1: docs\reports\phase11\BATCH-347.md.
 
 local LrApplication = import 'LrApplication'
 local LrDate = import 'LrDate'

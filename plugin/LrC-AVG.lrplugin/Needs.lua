@@ -19,6 +19,8 @@
 --                                    "API Reference" finds nothing]; it worked on LrC 15.6 [handle: LR_SDK_NOTES
 --                                    "Recorded in Phase 9"], so its first release is [unverified] and the 14.5 above
 --                                    is that of the two documented calls beside it.
+--   isAvailableForEditing 15.3, catalog batch writes and paste 16.0 (pasteSettings itself 15.3): BatchProbe.lua, a
+--                                    spike [handle: API Reference 16.1, each "First supported"]
 -- The mask calls (getAllMasks, createNewMask, ...) are from 11.0 [handle: LrDevelopController.html, "First supported
 -- in version 11.0"], below LrSdkMinimumVersion 13.0, so they have no gate of their own; MaskProbe.lua still probes
 -- them, to name a build that lacks one.

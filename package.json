@@ -64,6 +64,7 @@
     "source:probe": "npm run build && node engine/dist/devtools/source-probe-cli.js",
     "mask-copy:probe": "npm run build && node engine/dist/devtools/mask-copy-probe-cli.js",
     "effects:probe": "npm run build && node engine/dist/devtools/effects-probe-cli.js",
+    "batch:probe": "npm run build && node engine/dist/devtools/batch-probe-cli.js",
     "stall:check": "npm run build && node engine/dist/devtools/stall-check-cli.js",
     "intents:check": "npm run build && node engine/dist/devtools/intents-check-cli.js",
     "presets:msix": "npm run build && node engine/dist/devtools/presets-msix-cli.js",

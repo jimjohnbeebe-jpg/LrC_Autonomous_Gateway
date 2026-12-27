@@ -38,6 +38,8 @@ export const METADATA_RESULTS = {
   set_flag: written(z.number()),
   set_iptc: written(iptcText),
   list_metadata_presets: z.object({ presets: z.array(z.object({ name: z.string(), id: z.string() })) }),
+  // Issue #330: the file written, and the listing read again after it.
+  create_metadata_preset: z.object({ path: z.string(), presets: z.array(z.object({ name: z.string(), id: z.string() })) }),
   // Only what differs, by SDK key ("keywords": the paths); with after_error, every value held before. `partial`:
   // only the text fields and keywords could be read.
   apply_metadata_preset: z.object({
@@ -56,6 +58,8 @@ export const METADATA_RESULTS = {
     last_edit: z.number().optional(),
     // Issue #309 group 3: the capture time in the same seconds, false for none; an older plugin sends neither.
     capture_seconds: z.union([z.number(), z.literal(false)]).optional(),
+    // Issue #336: seconds, f-number, ISO and EV, each when the photo has it, false for none; an older plugin sends nothing.
+    exposure: z.union([z.literal(false), z.object({ shutter_speed: z.number(), aperture: z.number(), iso: z.number(), bias: z.number() }).partial()]).optional(),
     catalog_path: z.string().optional(),
     label: z.string().optional(),
     rating: z.number().optional(),

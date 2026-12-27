@@ -59,7 +59,8 @@ export const PRESET_DEFS: ToolDef[] = [
     description:
       "List the Develop presets Lightroom has (built-in and the user's, scope \"lightroom\") and LrC-AVG checkpoints (scope \"plugin\", which the " +
       "Develop Presets panel does not show), grouped by folder, each with its uuid. Filter by folder, scope or a part of the name; page with offset and " +
-      "limit (`next_offset`). kind \"metadata\": Lightroom's metadata presets as { name, id } instead. Changes nothing.",
+      "limit (`next_offset`). kind \"metadata\": Lightroom's metadata presets instead, each as { name, id } with what it sets, read from its file: `fields` by lr_set_iptc's names and " +
+      "`other_fields` by Lightroom's own. \"\" means that applying the preset EMPTIES that field on the photo, also when its box looks unticked in Lightroom; a field in neither list is left alone. `unreadable` says why a preset's fields are not known. Changes nothing.",
     schema: listArgs,
     annotations: READ_ONLY,
     run: (tools, args) => tools.listPresets(args as z.infer<typeof listArgs>),

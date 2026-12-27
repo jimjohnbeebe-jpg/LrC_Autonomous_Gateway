@@ -2222,7 +2222,7 @@
   {
     "name": "lr_list_presets",
     "title": "List presets",
-    "description": "List the Develop presets Lightroom has (built-in and the user's, scope \"lightroom\") and LrC-AVG checkpoints (scope \"plugin\", which the Develop Presets panel does not show), grouped by folder, each with its uuid. Filter by folder, scope or a part of the name; page with offset and limit (`next_offset`). kind \"metadata\": Lightroom's metadata presets as { name, id } instead. Changes nothing.",
+    "description": "List the Develop presets Lightroom has (built-in and the user's, scope \"lightroom\") and LrC-AVG checkpoints (scope \"plugin\", which the Develop Presets panel does not show), grouped by folder, each with its uuid. Filter by folder, scope or a part of the name; page with offset and limit (`next_offset`). kind \"metadata\": Lightroom's metadata presets instead, each as { name, id } with what it sets, read from its file: `fields` by lr_set_iptc's names and `other_fields` by Lightroom's own. \"\" means that applying the preset EMPTIES that field on the photo, also when its box looks unticked in Lightroom; a field in neither list is left alone. `unreadable` says why a preset's fields are not known. Changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2979,9 +2979,135 @@
     }
   },
   {
+    "name": "lr_create_metadata_preset",
+    "title": "Create a metadata preset",
+    "description": "Make a new Lightroom metadata preset with exactly the text fields given (`fields`), or with fields copied from a photo (`from_photo`, `copy_fields`). It holds no other field, so applying it leaves the rest of a photo's metadata alone. Call it first without confirm: it writes nothing and returns the name and every field to show the user; after their yes call it again with confirm: true. A name in use is refused (PRESET_EXISTS); no existing preset is ever changed. `restart_needed`: true when Lightroom lists the preset only after a restart, as 16.1 does. No photo is changed.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "the new preset's name; one in use is refused; none of < > : \" / \\ | ? *"
+        },
+        "fields": {
+          "description": "the preset's fields and their text, by lr_set_iptc's names; or from_photo with copy_fields",
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1
+            },
+            "caption": {
+              "type": "string",
+              "minLength": 1
+            },
+            "headline": {
+              "type": "string",
+              "minLength": 1
+            },
+            "creator": {
+              "type": "string",
+              "minLength": 1
+            },
+            "copyright": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sublocation": {
+              "type": "string",
+              "minLength": 1
+            },
+            "city": {
+              "type": "string",
+              "minLength": 1
+            },
+            "state": {
+              "type": "string",
+              "minLength": 1
+            },
+            "country": {
+              "type": "string",
+              "minLength": 1
+            },
+            "iso_country_code": {
+              "type": "string",
+              "minLength": 1
+            },
+            "rights_usage_terms": {
+              "type": "string",
+              "minLength": 1
+            },
+            "copyright_info_url": {
+              "type": "string",
+              "minLength": 1
+            },
+            "creator_website": {
+              "type": "string",
+              "minLength": 1
+            },
+            "alt_text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "extended_description": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "from_photo": {
+          "description": "a photo's uuid to copy the text from",
+          "type": "string",
+          "minLength": 1
+        },
+        "copy_fields": {
+          "description": "with from_photo: which of its fields to copy; an empty one is left out",
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "title",
+              "caption",
+              "headline",
+              "creator",
+              "copyright",
+              "sublocation",
+              "city",
+              "state",
+              "country",
+              "iso_country_code",
+              "rights_usage_terms",
+              "copyright_info_url",
+              "creator_website",
+              "alt_text",
+              "extended_description"
+            ]
+          }
+        },
+        "confirm": {
+          "description": "true: write it; the user has seen the name and the fields and agreed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "lr_apply_metadata_preset",
     "title": "Apply a metadata preset to photos",
-    "description": "Apply one Lightroom metadata preset (lr_list_presets with kind \"metadata\") to photos named by uuid. It can overwrite any metadata field. Each photo's `before` and `after` list only the fields that changed; a photo where nothing readable changed is in `failed` (NOTHING_CHANGED). Needs confirm: true: ask the user first. No History step or snapshot covers this: only lr_set_iptc's fields, keywords, rating, colour label and GPS can be put back with a tool, anything else with Edit > Undo in Lightroom. A photo that fails is listed in `failed` and the others are still written; if Lightroom stops answering, the call stops and names the photo that may still have been written (`maybe_written`). Not while a session is open.",
+    "description": "Apply one Lightroom metadata preset (lr_list_presets with kind \"metadata\") to photos named by uuid. It can overwrite any metadata field. Each photo's `before` and `after` list only the fields that changed; a photo where nothing readable changed is in `failed` (NOTHING_CHANGED). With dry_run: true it writes nothing and returns, for each photo, the current and the new value of every field the preset would change (a new value of \"\" empties the field); show the user that, then call with confirm: true. A preset whose file cannot be read is refused there (PRESET_UNREADABLE), never guessed. No History step or snapshot covers this: only lr_set_iptc's fields, keywords, rating, colour label and GPS can be put back with a tool, anything else with Edit > Undo in Lightroom. A photo that fails is listed in `failed` and the others are still written; if Lightroom stops answering, the call stops and names the photo that may still have been written (`maybe_written`). Not while a session is open.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3005,14 +3131,17 @@
           "type": "string",
           "minLength": 1
         },
+        "dry_run": {
+          "description": "true: write nothing, return each photo's current and new values",
+          "type": "boolean"
+        },
         "confirm": {
-          "type": "boolean",
-          "description": "must be true: the user agreed to apply this preset to these photos"
+          "description": "must be true to write: the user agreed to apply this preset to these photos",
+          "type": "boolean"
         }
       },
       "required": [
-        "uuids",
-        "confirm"
+        "uuids"
       ]
     },
     "annotations": {
@@ -3210,7 +3339,7 @@
   {
     "name": "lr_get_metadata",
     "title": "Read photos' metadata",
-    "description": "Read the catalog metadata of photos named by uuid: the text fields lr_set_iptc writes (\"\" for none; alt_text and extended_description from Lightroom Classic 13.2), flag (pick, reject or none), label (the colour label, none for none), rating, capture_time, last_edit_time (UTC, null for none), path, copy_name and virtual_copy, keywords (as paths, the form lr_set_keywords takes), gps ({latitude, longitude}, null for none) and stack (null outside one, else position (1 = top), count, collapsed and top_uuid); and once, `catalog` (the open catalog's path and name). Read these before a write so the user sees what will change. A photo Lightroom could not find is listed in `failed`; a part it could not read is left out and named in `errors`. With raw: true, also every Develop setting (`develop`), with `lens_blur` (null for none), `point_colors` (the photo's own swatches) and `spots` (the Remove tool's) decoded. Lightroom's plugin SDK cannot stack photos that are already in the catalog, so no tool makes or breaks a stack: use Photo > Stacking in Lightroom. Changes nothing.",
+    "description": "Read the catalog metadata of photos named by uuid: the text fields lr_set_iptc writes (\"\" for none; alt_text and extended_description from Lightroom Classic 13.2), flag (pick, reject or none), label (the colour label, none for none), rating, capture_time, last_edit_time (UTC, null for none), path, copy_name and virtual_copy, keywords (as paths, the form lr_set_keywords takes), gps ({latitude, longitude}, null for none), exposure (shutter_speed in seconds, aperture, iso, bias in EV; null for none) and stack (null outside one, else position (1 = top), count, collapsed and top_uuid); and once, `catalog` (the open catalog's path and name). Read these before a write so the user sees what will change. A photo Lightroom could not find is listed in `failed`; a part it could not read is left out and named in `errors`. With raw: true, also every Develop setting (`develop`), with `lens_blur` (null for none), `point_colors` (the photo's own swatches) and `spots` (the Remove tool's) decoded. Lightroom's plugin SDK cannot stack photos that are already in the catalog, so no tool makes or breaks a stack: use Photo > Stacking in Lightroom. Changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5236,8 +5365,8 @@
   },
   {
     "name": "lr_find_duplicates",
-    "title": "Find near-identical photos",
-    "description": "Group near-identical photos of a burst: in a group EVERY two photos were taken within time_window_seconds and look alike (max_distance). Each of `groups` lists its `photos` best first, by `sharpness_evened`, then least clipping (`clipped_pct`), with `suggested_keeper` (or null), `needs_review` and `review_reasons`: tie, same_capture (the best are copies of one file, whose focus is the same: the choice is between edits, so no keeper), small_sharpness_gap (under 10 %), more_clipping (than another in the group), different_preview_sizes, incomplete. A photo with far more clipping than another comes last. Sharpness is measured on the EDITED photo: `sharpness` rises with brightness and contrast, `sharpness_evened` has exposure evened out, but texture, clarity, sharpening, noise and blur edits still change both. The keeper is a measurement, not a judgement: it knows nothing of eyes, faces or expression. Show each group with lr_get_contact_sheet (`keepers` marks the suggestions) and let the user decide before you flag anything. Virtual copies of a photo group with it (`copy_name`). `ungrouped` have no near-identical photo; `failed` could not be compared, for example with no capture time. Uses Lightroom's cached previews, or the exact export where there is none. After about 30 seconds it stops: `complete` is then false, no keeper is suggested, and `next` says to call again with ALL the uuids, which goes on where it stopped. Not while a session is open. Changes nothing.",
+    "title": "Find near-identical photos and exposure brackets",
+    "description": "Group near-identical photos of a burst, and list exposure brackets apart: in a group EVERY two photos were taken within time_window_seconds and look alike (max_distance). Each of `groups` lists its `photos` best first, by `sharpness_evened`, then least clipping (`clipped_pct`), with `suggested_keeper` (or null), `needs_review` and `review_reasons`: tie, same_capture (the best are copies of one file, whose focus is the same: the choice is between edits, so no keeper), small_sharpness_gap (under 10 %), more_clipping (than another in the group), different_preview_sizes, incomplete. A photo with far more clipping than another comes last. Sharpness is measured on the EDITED photo: `sharpness` rises with brightness and contrast, `sharpness_evened` has exposure evened out, but texture, clarity, sharpening, noise and blur edits still change both. The keeper is a measurement, not a judgement: it knows nothing of eyes, faces or expression. Show each group with lr_get_contact_sheet (`keepers` marks the suggestions) and let the user decide before you flag anything. Virtual copies of a photo group with it (`copy_name`). `brackets`: frames of one scene shot at different exposures, whatever the limits, each with `frames` from dark to bright (`ev`: stops above the darkest) and `merges`, the HDR files made of them, known by the \"-HDR\" in Lightroom's file name. They are left out of `groups` and get no keeper: a bracket's frames belong together. Its `review_reasons`: no_bracket_bias (the camera noted no bracketing; the shutter speeds are a stop or more apart), picture_unclear (too dark or bright to compare the pictures), incomplete. `ungrouped` have no near-identical photo; `failed` could not be compared, for example with no capture time. Uses Lightroom's cached previews, or the exact export where there is none. After about 30 seconds it stops: `complete` is then false, no keeper is suggested, and `next` says to call again with ALL the uuids, which goes on where it stopped. Not while a session is open. Changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {

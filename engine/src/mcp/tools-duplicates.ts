@@ -9,8 +9,9 @@
 // since, or in another catalog, is read again. A photo that failed is kept as failed until a call has gone through all.
 
 import { CALL_BUDGET_MS } from "../library/index.js";
-import { dHash, evenedSharpness, hashDistance } from "../metrics/index.js";
+import { dHash, evenedSharpness, hashDistance, toneCells } from "../metrics/index.js";
 import { UNANSWERED } from "../sync/target.js";
+import { describeBracket, findBrackets, type Exposure, type Sample } from "./brackets.js";
 import { callCancelled } from "./call-context.js";
 import { featureUnavailable, toToolError } from "./errors.js";
 import type { Budget } from "./tools-files.js";
@@ -28,10 +29,7 @@ export type FindDuplicatesArgs = { uuids: string[]; time_window_seconds?: number
 /** More clipping than this above the group's least, in percent of the frame, puts a photo below the others however sharp [inference: the figure; issue #335 saw 36 %]. */
 export const HEAVY_CLIPPING_PCT = 10;
 
-/** What a photo's result shows; `sharpness_evened` ranks; `clipped_pct` = blown tone (2+ channels) plus crushed blacks. */
-type Shown = { uuid: string; filename: string | null; copy_name?: string; capture_time: string | null; sharpness: number; sharpness_evened: number; clipped_pct: number; width: number; height: number; stale_possible: boolean };
-/** `file`: the original's path, the same for a photo and its virtual copies; the uuid when Lightroom gave none. */
-export type Sample = { seconds: number; hash: bigint; file: string; shown: Shown };
+export type { Sample };
 type Failure = { uuid: string; code: string; message: string };
 type Kept = { until: number; version: string; sample?: Sample; failure?: Failure };
 
@@ -85,11 +83,12 @@ async function read(ctx: ToolContext, uuid: string, seconds: number, meta: Metad
     const text = (key: string): string | null => (typeof meta[key] === "string" && meta[key] !== "" ? (meta[key] as string) : null);
     const copy = text("copy_name");
     const { sharpness, clip_high_tone_pct, clip_low_pct } = preview.metrics;
-    const shown: Shown = {
+    const shown: Sample["shown"] = {
       uuid, filename: text("filename"), ...(copy ? { copy_name: copy } : {}), capture_time: text("capture_time"), sharpness: sharpness ?? 0, sharpness_evened: evenedSharpness(preview.metrics),
       clipped_pct: Math.round((clip_high_tone_pct + clip_low_pct) * 1e4) / 1e4, width: preview.width, height: preview.height, stale_possible: preview.source === "thumbnail",
     };
-    return { sample: { seconds, hash: await dHash(preview.jpeg), file: text("path") ?? uuid, shown } };
+    const exposure = meta.exposure ? (meta.exposure as Exposure) : undefined;
+    return { sample: { seconds, hash: await dHash(preview.jpeg), cells: await toneCells(preview.jpeg), exposure, file: text("path") ?? uuid, shown } };
   } catch (err) {
     const e = toToolError(err);
     if (e.code === "BRIDGE_DISCONNECTED") throw e;
@@ -114,6 +113,8 @@ async function capture(ctx: ToolContext, uuid: string): Promise<{ meta: Metadata
   throw featureUnavailable("lr_find_duplicates", client.hello(), "this LrC-AVG plugin does not send the capture time it needs. Update the plugin, then restart Lightroom so it loads it.");
 }
 
+const OLD_PLUGIN = "Exposure brackets were not looked for: this LrC-AVG plugin does not send the exposure settings. Update the plugin, then restart Lightroom.";
+
 async function readAll(ctx: ToolContext, uuids: readonly string[], budget: Budget) {
   const store = kept.get(ctx) ?? new Map<string, Kept>();
   kept.set(ctx, store);
@@ -122,18 +123,20 @@ async function readAll(ctx: ToolContext, uuids: readonly string[], budget: Budge
   const samples: Sample[] = [];
   const failed: Failure[] = [];
   let read_now = 0;
+  let old_plugin = false;
   for (const [i, uuid] of uuids.entries()) {
     const cancelled = callCancelled();
-    if (cancelled) return { samples, failed, left: uuids.slice(i), cancelled };
+    if (cancelled) return { samples, failed, left: uuids.slice(i), cancelled, old_plugin };
     const c = await capture(ctx, uuid);
     if ("code" in c) {
       failed.push(c);
       continue;
     }
+    old_plugin ||= c.meta["exposure"] === undefined;
     let k = store.get(uuid);
     if (k?.version !== c.version) {
       // At least one photo a call, however slow, so that calling again always gets further.
-      if (read_now > 0 && budget.now() - start > budget.ms) return { samples, failed, left: uuids.slice(i), cancelled };
+      if (read_now > 0 && budget.now() - start > budget.ms) return { samples, failed, left: uuids.slice(i), cancelled, old_plugin };
       read_now++;
       k = { until: budget.now() + KEEP_MS, version: c.version, ...(await read(ctx, uuid, c.seconds, c.meta)) };
       store.set(uuid, k);
@@ -142,7 +145,7 @@ async function readAll(ctx: ToolContext, uuids: readonly string[], budget: Budge
     if (k.failure) failed.push(k.failure);
   }
   for (const f of failed) store.delete(f.uuid); // asked again, they are tried again
-  return { samples, failed, left: [], cancelled: false };
+  return { samples, failed, left: [], cancelled: false, old_plugin };
 }
 
 export function findDuplicates(ctx: ToolContext, args: FindDuplicatesArgs, budget: Budget = { now: () => performance.now(), ms: CALL_BUDGET_MS }): Promise<ToolOutput> {
@@ -151,18 +154,21 @@ export function findDuplicates(ctx: ToolContext, args: FindDuplicatesArgs, budge
     const find = async (): Promise<ToolOutput> => {
       const started = performance.now();
       const limits = { time_window_seconds: args.time_window_seconds ?? DEFAULT_WINDOW_SECONDS, max_distance: args.max_distance ?? DEFAULT_MAX_DISTANCE };
-      const { samples, failed, left, cancelled } = await readAll(ctx, args.uuids, budget);
+      const { samples, failed, left, cancelled, old_plugin } = await readAll(ctx, args.uuids, budget);
       const complete = left.length === 0;
-      const all = groupSamples(samples, limits.time_window_seconds, limits.max_distance);
+      const { brackets, rest } = findBrackets(samples, limits.time_window_seconds);
+      const all = groupSamples(rest, limits.time_window_seconds, limits.max_distance);
       const groups = all.filter((g) => g.length > 1).map((g) => rankGroup(g, complete));
       const json = {
         ok: true,
         complete,
         ...limits,
         groups,
+        brackets: brackets.map((b) => describeBracket(b, complete)),
+        ...(old_plugin ? { brackets_note: OLD_PLUGIN } : {}),
         ungrouped: all.filter((g) => g.length === 1).map((g) => g[0]!.shown.uuid),
         failed,
-        counts: { compared: samples.length, groups: groups.length, failed: failed.length },
+        counts: { compared: samples.length, groups: groups.length, brackets: brackets.length, failed: failed.length },
         ...(complete ? {} : { not_yet: left, next: `${cancelled ? "The call was cancelled" : "Time is up for this call"}: call again with ALL the same uuids, not only not_yet (${left.length} photos), and the same limits. The photos already read are kept for 5 minutes. Until then the groups can still change.` }),
         ...(failed.length > 0 ? { failed_note: "The photos in `failed` were not compared: one may belong in a group." } : {}),
         ...(samples.some((s) => s.shown.stale_possible) ? { stale_note: STALE_NOTE } : {}),

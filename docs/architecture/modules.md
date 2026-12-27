@@ -7,6 +7,7 @@ flowchart LR
   bridge
   devtools
   devtools --> bridge
+  devtools --> hud
   devtools --> intents
   devtools --> library
   devtools --> log

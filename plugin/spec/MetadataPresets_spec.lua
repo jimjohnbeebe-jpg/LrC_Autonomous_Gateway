@@ -67,4 +67,55 @@ describe("MetadataPresets", function()
         assert.is_true(r.partial)
         assert.are.same({ { field = "keywords", before = {}, after = { "Birds" } } }, r.changes)
     end)
+
+    describe("create", function()
+        local root, there, made, removed, opened
+        local payload
+
+        before_each(function()
+            made, removed, there, opened = {}, {}, {}, nil
+            import("LrPathUtils").leafName = function(p) return p:match("[^\\]+$") end
+            import("LrPathUtils").child = function(a, b) return a .. "\\" .. b end
+            import("LrFileUtils").exists = function(p) return there[p] or false end
+            import("LrFileUtils").createAllDirectories = function(p) made[#made + 1] = p end
+            import("LrFileUtils").delete = function(p) removed[#removed + 1] = p end
+            root = io.open
+            io.open = function(p, mode)
+                opened = { path = p, mode = mode }
+                return { write = function(self, s) opened.text = s; if opened.full then return nil, "disk full" end return self end, close = function() return true end }
+            end
+            payload = { dir = "C:\\x\\Metadata Presets", file = "New.lrtemplate", name = "New", text = "s = {}" }
+        end)
+        after_each(function() io.open = root end)
+
+        it("writes a new file and answers the listing again", function()
+            local r = MetadataPresets.create(payload)
+            assert.are.same({ path = "C:\\x\\Metadata Presets\\New.lrtemplate", mode = "wb", text = "s = {}" }, opened)
+            assert.are.equal(opened.path, r.path)
+            assert.are.equal(2, #r.presets)
+        end)
+
+        it("never writes over a file, a listed name, or outside a Metadata Presets folder", function()
+            local function code(change)
+                local p = {}
+                for k, v in pairs(payload) do p[k] = v end
+                for k, v in pairs(change) do p[k] = v end
+                return select(2, MetadataPresets.create(p)).code
+            end
+            there["C:\\x\\Metadata Presets\\Old.lrtemplate"] = "file"
+            assert.are.equal("preset_exists", code({ file = "Old.lrtemplate" }))
+            assert.are.equal("preset_exists", code({ name = "rights" }))
+            assert.are.equal("bad_payload", code({ dir = "C:\\x" }))
+            assert.are.equal("bad_payload", code({ file = "..\\New.lrtemplate" }))
+            assert.are.equal("bad_payload", code({ file = "New.lua" }))
+            assert.is_nil(opened)
+        end)
+
+        it("takes its own file away again when it could not be written", function()
+            local open = io.open
+            io.open = function(...) local fh = open(...); opened.full = true; return fh end
+            assert.are.equal("write_failed", select(2, MetadataPresets.create(payload)).code)
+            assert.are.same({ opened.path }, removed)
+        end)
+    end)
 end)

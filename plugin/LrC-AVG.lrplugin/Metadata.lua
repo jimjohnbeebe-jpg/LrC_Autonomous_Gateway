@@ -41,6 +41,9 @@
 -- wrong_catalog before the photo is looked up.
 -- Issue #309 group 3: capture_seconds, getRawMetadata("dateTimeOriginal"), counted the same way [handle: LrPhoto.html
 -- getRawMetadata], false for none; capture_time is text in the user's own date format. A photo without one is [unverified].
+-- Issue #336: exposure { shutter_speed (seconds), aperture, iso, bias (EV) }, getRawMetadata's shutterSpeed, aperture,
+-- isoSpeedRating and exposureBias, all numbers [handle: LrPhoto.html getRawMetadata]; a part the photo has not got is left
+-- out, false for none.
 
 local LrApplication = import 'LrApplication'
 local LrTasks = import 'LrTasks'
@@ -206,6 +209,17 @@ local function stackOf(catalog, photo)
 end
 Metadata.stackOf = stackOf -- Transfer.importPhoto reads a photo it stacked (plugin 1.9.0, issue #139)
 
+-- The exposure settings from `get` (SDK key -> value), or false when it gives none.
+local EXPOSURE_KEYS = { shutter_speed = "shutterSpeed", aperture = "aperture", iso = "isoSpeedRating", bias = "exposureBias" }
+local function exposureFrom(get)
+    local out = {}
+    for name, key in pairs(EXPOSURE_KEYS) do
+        local v = get(key)
+        if type(v) == "number" then out[name] = v end
+    end
+    return next(out) and out or false
+end
+
 -- get_metadata's parts, each read on its own (the reads before issue #212, now the fallback): `parts` holds
 -- path, text, flag, label, keywords, gps and stack; a part that fails is left out and named in `errors`.
 local function partsOneByOne(catalog, photo)
@@ -216,6 +230,9 @@ local function partsOneByOne(catalog, photo)
     parts.path = readIn(catalog, function() return photo:getRawMetadata("path") end)
     parts.last_edit = readIn(catalog, function() return photo:getRawMetadata("lastEditTime") end)
     take("capture_seconds", "dateTimeOriginal", readIn(catalog, function() return photo:getRawMetadata("dateTimeOriginal") or false end))
+    take("exposure", "exposure", readIn(catalog, function()
+        return exposureFrom(function(key) return photo:getRawMetadata(key) end)
+    end))
     take("text", "title, caption, headline", textOf(catalog, photo))
     take("flag", "pickStatus", flagOf(catalog, photo))
     take("label", "colorNameForLabel", labelOf(catalog, photo))
@@ -237,7 +254,8 @@ local STACK_KEYS = { "isInStackInFolder", "topOfStackInFolderContainingPhoto", "
 local function partsBatched(catalog, photo)
     local formattedKeys = { unpack(Metadata.TEXT_FIELDS) }
     if accessible() then for _, key in ipairs(Metadata.ACCESSIBILITY) do formattedKeys[#formattedKeys + 1] = key end end
-    local rawKeys = { "path", "lastEditTime", "dateTimeOriginal", "pickStatus", "colorNameForLabel", "keywords", "gps", unpack(STACK_KEYS) }
+    local rawKeys = { "path", "lastEditTime", "dateTimeOriginal", "pickStatus", "colorNameForLabel", "keywords", "gps",
+        "shutterSpeed", "aperture", "isoSpeedRating", "exposureBias", unpack(STACK_KEYS) }
     local ok, raw, formatted = LrTasks.pcall(function()
         return (catalog:batchGetRawMetadata({ photo }, rawKeys) or {})[photo] or {},
             (catalog:batchGetFormattedMetadata({ photo }, formattedKeys) or {})[photo] or {}
@@ -245,7 +263,7 @@ local function partsBatched(catalog, photo)
     if not ok then return nil, tostring(raw) end
     if raw.path == nil then return nil, "no batch row with a path" end
     local parts, errors = { path = raw.path, last_edit = raw.lastEditTime, capture_seconds = raw.dateTimeOriginal or false, text = {}, flag = raw.pickStatus or 0, label = Photos.labelName(raw.colorNameForLabel),
-        gps = Photos.position(raw.gps) or false, stack = false }, {}
+        gps = Photos.position(raw.gps) or false, exposure = exposureFrom(function(key) return raw[key] end), stack = false }, {}
     for _, key in ipairs(formattedKeys) do parts.text[key] = formatted[key] or "" end
     local keywords, keywordsErr = KeywordTree.listed(raw.keywords)
     if keywords then parts.keywords = keywords.paths else errors[#errors + 1] = "keywords: " .. keywordsErr end
@@ -278,7 +296,7 @@ function Metadata.getMetadata(payload)
         parts, errors = partsOneByOne(catalog, photo)
     end
     out.path, out.last_edit, out.catalog_path = parts.path, parts.last_edit, catalogPath
-    out.capture_seconds = parts.capture_seconds
+    out.capture_seconds, out.exposure = parts.capture_seconds, parts.exposure
     for key, v in pairs(parts.text or {}) do out[key] = v end
     out.flag, out.label, out.keywords, out.gps, out.stack = parts.flag, parts.label, parts.keywords, parts.gps, parts.stack
     if #errors > 0 then out.errors = errors end

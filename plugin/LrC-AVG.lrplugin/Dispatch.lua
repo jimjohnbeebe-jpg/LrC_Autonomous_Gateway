@@ -117,6 +117,7 @@ function Dispatch.handlers(hello)
         set_color_label = Metadata.setColorLabel,
         list_metadata_presets = MetadataPresets.list,
         apply_metadata_preset = MetadataPresets.apply,
+        create_metadata_preset = MetadataPresets.create,
         keyword_synonyms = KeywordEdit.synonyms,
         set_keyword_synonyms = KeywordEdit.setSynonyms,
         create_smart_collection = CollectionEdit.createSmart,

@@ -33,6 +33,8 @@ const GATES = [
   // Issue #347, the spike BatchProbe.lua [handle: API Reference\modules\LrCatalog.html and LrPhoto.html of SDK 16.1, each "First supported"].
   { feature: "Asking whether a photo is locked", version: "15.3", prefix: "photo:", object: "photo", names: ["isAvailableForEditing"], file: "BatchProbe.lua" },
   { feature: "Batch develop settings", version: "16.0", prefix: "catalog:", object: "catalog", names: ["applyDevelopSettings"], file: "BatchProbe.lua" },
+  // Issue #274 [handle: API Reference\modules\LrCatalog.html:631, SDK 16.1].
+  { feature: "Copying AI masks to other photos", version: "16.0", prefix: "catalog:", object: "LrApplication.activeCatalog()", names: ["applyDevelopSettings"], file: "Develop.lua" },
   { feature: "Pasting develop settings", version: "16.0", prefix: "catalog:", object: "catalog", names: ["copySettingsOfActiveSelection", "pasteSettings"], file: "BatchProbe.lua" },
 ] as const;
 const [AI_MASK, DENOISE] = GATES;

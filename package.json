@@ -35,6 +35,7 @@
     "sdkver:check": "npm run build && node engine/dist/devtools/sdkver-check-cli.js",
     "sdk16:dump": "npm run build && node engine/dist/devtools/sdk16-dump-cli.js",
     "maskgrade:check": "npm run build && node engine/dist/devtools/maskgrade-check-cli.js",
+    "syncmasks:check": "npm run build && node engine/dist/devtools/syncmasks-check-cli.js",
     "glow:check": "npm run build && node engine/dist/devtools/glow-check-cli.js",
     "offline:check": "npm run build && node engine/dist/devtools/offline-check-cli.js",
     "ai:probe": "npm run build && node engine/dist/devtools/ai-probe-cli.js",

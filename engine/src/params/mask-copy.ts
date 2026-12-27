@@ -15,7 +15,7 @@
 import { AI_KINDS, BRUSH, C, M, MaskError, RADIAL, RECOMPUTED, WHAT, componentKind, components, isAiKind, newMaskId, newSyncId, type AiKind, type Component, type Correction } from "./mask-table.js";
 
 /** A component with fresh MaskID / MaskSyncID, a brush's strokes too, and no computed AI fields. */
-function fresh(m: Component): Component {
+export function fresh(m: Component): Component {
   const out: Component = { ...m, [M.id]: newMaskId(), [M.syncId]: newSyncId() };
   for (const f of RECOMPUTED) delete out[f];
   const strokes = m[BRUSH.masks];

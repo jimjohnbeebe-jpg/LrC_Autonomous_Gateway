@@ -82,7 +82,7 @@ Parity means the current Lightroom Classic SDK, 16.1 [stated: Jim, 2026-12-26]. 
 | ID | Feature | SDK calls | Tool | Status | Issue | Priority | Version | Added |
 |---|---|---|---|---|---|---|---|---|
 | DEV-01 | Write Develop settings | `photo:applyDevelopSettings`, `photo:getDevelopSettings`, `LrPhoto` | `lr_set_develop_settings`, `lr_step` | have | - | - | 1.1.0 | 2026-09-26 |
-| DEV-02 | Batch write with AI recalculation | `catalog:applyDevelopSettings` | none | planned #347 | [#347](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/347) | P1 | - | - |
+| DEV-02 | Batch write with AI recalculation (used one photo at a time, for AI masks in a sync) | `catalog:applyDevelopSettings` | `lr_sync_series` | have | [#347](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/347) | P1 | unreleased | 2026-12-27 |
 | DEV-04 | Slider ranges | `LrDevelopController.getRange` | `lr_get_develop_range` | have | - | - | unreleased | 2026-12-24 |
 | DEV-05 | Auto Tone and white balance | `LrDevelopController.setAutoTone`, `LrDevelopController.setAutoWhiteBalance` | `lr_apply_auto` | have | - | - | 1.10.0 | 2026-10-27 |
 | DEV-06 | Reset | `LrDevelopController.resetAllDevelopAdjustments` | `lr_reset` | have | - | - | 1.10.0 | 2026-10-27 |
@@ -94,7 +94,7 @@ Parity means the current Lightroom Classic SDK, 16.1 [stated: Jim, 2026-12-26]. 
 | DEV-12 | Glow: seven named parameters, refused on a photo without them; not in the preset files we write | `LrDevelopController.setValue`, `Glow`, `GlowStyle`, `GlowRange`, `GlowSpread`, `GlowWarmth`, `GlowDirection`, `GlowDirectionalSoftness` | `lr_step`, `lr_set_develop_settings`, `lr_sync_series` | have | [#348](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/348) | P1 | unreleased | 2026-12-27 |
 | DEV-13 | Reshape | `LrDevelopController.setValue`, `ReshapeAmount` | none | planned #383 | [#383](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/383) | P3 | - | - |
 | DEV-14 | HDR editing (curves; other keys unranged) | `photo:applyDevelopSettings` | `lr_set_develop_settings` | partial | [#360](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/360) | P2 | 1.10.0 | 2026-10-25 |
-| DEV-15 | Copy settings to other photos (no masks; `copySettings`, `pasteSettings` and the settings groups are not used) | `photo:applyDevelopSettings`, `photo:copySettings`, `catalog:pasteSettings`, `LrDevelopSettingsGroups` | `lr_sync_series` | partial | [#274](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/274) | P1 | 1.1.0 | 2026-09-27 |
+| DEV-15 | Copy settings to other photos, with masks when asked (masks added 2026-12-27, unreleased; brushes, color and depth ranges and one person's masks stay behind; `copySettings`, `pasteSettings` and the settings groups are not used) | `photo:applyDevelopSettings`, `photo:copySettings`, `catalog:pasteSettings`, `LrDevelopSettingsGroups` | `lr_sync_series` | partial | [#274](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/274) | P1 | 1.1.0 | 2026-09-27 |
 
 ### Develop: AI and retouching
 

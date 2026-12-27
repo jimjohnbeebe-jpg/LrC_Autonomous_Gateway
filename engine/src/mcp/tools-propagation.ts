@@ -4,7 +4,7 @@
 import { loadDefaultPresetFormat } from "../params/index.js";
 import { createPreset, type CreatePresetArgs } from "../presets/index.js";
 import { folderOf } from "../session/index.js";
-import { syncSeries as runSync, type MaskGroup, type SyncSource, type SyncTargets } from "../sync/index.js";
+import { syncSeries as runSync, type MaskGroup, type MaskMode, type SyncSource, type SyncTargets } from "../sync/index.js";
 import { ToolError } from "./errors.js";
 import { DEFAULT_LONG_EDGE, PREVIEW_QUALITY, renderRequest, run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
@@ -12,6 +12,7 @@ export type SyncSeriesArgs = {
   source: SyncSource;
   targets: SyncTargets;
   parameter_mask?: MaskGroup[] | undefined;
+  masks?: MaskMode | undefined;
   adaptive_exposure: boolean;
   return_image?: "sheet" | "none" | undefined;
   long_edge?: number | undefined;

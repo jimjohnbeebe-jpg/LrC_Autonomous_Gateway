@@ -31,10 +31,13 @@ const syncArgs = z.object({
     .describe('"selected": the photos selected in Lightroom; or {uuids: [...]}. The source photo is left out'),
   parameter_mask: z
     .array(z.enum(MASK_GROUPS))
-    .min(1)
     .refine(distinct, "groups must differ")
     .optional()
-    .describe("the groups to copy (default: all): basic_tone (exposure, contrast, highlights, shadows, whites, blacks, texture, clarity, dehaze, vibrance, saturation), white_balance, tone_curve, hsl, grading, detail (sharpening, noise), lens, effects (post-crop vignette, grain, glow), bw (the B&W mixer), calibration, camera_profile"),
+    .describe("the groups to copy (default: all; [] with masks: the masks only): basic_tone (exposure, contrast, highlights, shadows, whites, blacks, texture, clarity, dehaze, vibrance, saturation), white_balance, tone_curve, hsl, grading, detail (sharpening, noise), lens, effects (post-crop vignette, grain, glow), bw (the B&W mixer), calibration, camera_profile"),
+  masks: z
+    .enum(["copy", "replace"])
+    .optional()
+    .describe('copy the source photo\'s masks too (left out: no masks). "copy": a photo that already has masks is skipped (HAS_MASKS); "replace": its own masks are replaced, only with the user\'s yes'),
   adaptive_exposure: z
     .boolean()
     .describe("true (same-scene bursts): exposure is not copied; each target's exposure is moved until its mean luma matches the source photo's within 2/255"),
@@ -65,6 +68,10 @@ export const PROPAGATION_DEFS: ToolDef[] = [
       "step \"AVG sync <id>\" and reads them back. adaptive_exposure (for bursts of the same scene): exposure is not copied; each target " +
       "is rendered and its exposure moved (\"AVG sync <id> exposure k\", at most 4 renders of about 3.5 s) until its mean luma is within " +
       "2/255 of the source photo's; the source photo must still hold the recipe's settings (else SOURCE_CHANGED). " +
+      "masks copies the source photo's masks as they are now, in the same History step: Lightroom finds sky, subject, background, landscape " +
+      "and people masks afresh on each photo (Lightroom Classic 16 or later; a few seconds each), linear and radial ones keep their relative " +
+      "place, luminance ranges their tones. Brushes, color and depth ranges and one person's masks stay behind, listed in `masks.left_out`. Tell " +
+      "the user about each target's `masks.not_made`: masks Lightroom could not make on that photo. " +
       `At most ${MAX_TARGETS} targets per call. ${TIMED} Each call has its own sync id, so its photos' snapshots and History steps carry it. ` +
       "Tell the user which photos will change before calling. A target that fails is listed in `skipped` with the reason, and the " +
       "others still sync; if Lightroom stops answering, the call stops and the error names the photo it stopped at and any step " +

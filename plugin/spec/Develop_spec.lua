@@ -23,6 +23,7 @@ describe("Develop's wait for a raw still loading", function()
         Develop = helper.load('Develop', {
             Log = helper.log(), Pending = { refusal = function() end },
             Photos = { find = function() return lr.photo, { uuid = "U1" } end, missing = function() end },
+            Needs = { check = function() if lr.lacking then return nil, { code = "feature_unavailable" } end return true end },
             Gate = { write = function(_, _, f) f(); return "executed" end },
         })
         Develop.watchLoads({ filled = { "Kelvin", "Relative" }, unset = -999999, profile = "Profile", rendered = "Embedded" })
@@ -56,6 +57,23 @@ describe("Develop's wait for a raw still loading", function()
     it("waits for a put-back too, but never refuses it", function()
         assert.are.equal("U1", write({ put_back = true }).uuid)
         assert.are.equal(1, #lr.writes)
+    end)
+
+    it("writes AI masks through the catalog call with AI updates on, and only where Lightroom has it", function()
+        lr.settings.Kelvin = 5000
+        local got
+        local catalog = import("LrApplication").activeCatalog()
+        catalog.applyDevelopSettings = function(_, photos, settings, name, flatten, update) got = { photos, settings, name, flatten, update } end
+        local p = { photo_uuid = "U1", settings = { A = 1 }, history_name = "AVG sync 1" }
+        assert.are.equal("U1", Develop.applySettingsAi(p).uuid)
+        assert.are.same({ { lr.photo }, { A = 1 }, "AVG sync 1", false, true }, got)
+        assert.are.equal(0, #lr.writes)
+        local _, empty = Develop.applySettingsAi({ settings = {}, history_name = "AVG sync" })
+        assert.are.equal("bad_request", empty.code)
+        lr.lacking = true
+        local r, err = Develop.applySettingsAi(p)
+        assert.is_nil(r)
+        assert.are.equal("feature_unavailable", err.code)
     end)
 
     it("does not wait for a photo not shown in Develop, a loaded or a rendered one, nor without the engine's names", function()

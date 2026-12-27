@@ -62,6 +62,7 @@ function Dispatch.handlers(hello)
         get_context = Develop.getContext,
         get_settings = Develop.getSettings,
         apply_settings = Develop.applySettings,
+        apply_settings_ai = Develop.applySettingsAi,
         create_snapshot = Develop.createSnapshot,
         apply_snapshot = Snapshots.apply,
         export_preview = Preview.exportPreview,

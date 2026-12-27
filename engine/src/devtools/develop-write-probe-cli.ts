@@ -49,7 +49,7 @@ async function importPairs(rig: Rig): Promise<Pair[]> {
 /** Whether this probe's photos and their files are gone, those an earlier run left included (as mask-copy-probe-cli.ts). */
 async function putBack(client: BridgeClient, tools: Tools): Promise<{ ok: boolean; answer: unknown }> {
   const found = await call(tools, "lr_search_photos", { filename: "AVGwrite", limit: 100 });
-  if (!Array.isArray(found["photos"])) return { ok: false, answer: found };
+  if (!Array.isArray(found["photos"]) || found["has_more"] === true) return { ok: false, answer: found };
   const other = catalogRefusal(client.hello()?.catalog_path); // Lightroom may have been restarted into another catalog
   if (other) return { ok: false, answer: other };
   const ours = rows(found, "photos").filter((p) => OURS.test(String(p["filename"])));

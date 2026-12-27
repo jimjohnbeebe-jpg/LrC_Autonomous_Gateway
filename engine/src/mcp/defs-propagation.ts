@@ -34,7 +34,7 @@ const syncArgs = z.object({
     .min(1)
     .refine(distinct, "groups must differ")
     .optional()
-    .describe("the groups to copy (default: all): basic_tone (exposure, contrast, highlights, shadows, whites, blacks, texture, clarity, dehaze, vibrance, saturation), white_balance, tone_curve, hsl, grading, detail (sharpening, noise), lens, effects (post-crop vignette, grain), bw (the B&W mixer), calibration, camera_profile"),
+    .describe("the groups to copy (default: all): basic_tone (exposure, contrast, highlights, shadows, whites, blacks, texture, clarity, dehaze, vibrance, saturation), white_balance, tone_curve, hsl, grading, detail (sharpening, noise), lens, effects (post-crop vignette, grain, glow), bw (the B&W mixer), calibration, camera_profile"),
   adaptive_exposure: z
     .boolean()
     .describe("true (same-scene bursts): exposure is not copied; each target's exposure is moved until its mean luma matches the source photo's within 2/255"),

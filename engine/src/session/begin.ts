@@ -11,9 +11,9 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { UPDATE_HUD_NOTE, updateNotices, type CommandResult } from "../bridge/index.js";
-import type { LoadedIntent } from "../intents/index.js";
+import { priorsFor, setFor, type LoadedIntent } from "../intents/index.js";
 import { SessionLogFiles, type SessionLogData } from "../log/index.js";
-import { ToolError, originalMissing } from "../mcp/errors.js";
+import { ToolError, originalMissing, requireSettings } from "../mcp/errors.js";
 import { summarize } from "../metrics/index.js";
 import { WHITE_BALANCE_UNITS, cropKeys, type CanonicalSettings, type FromSdkResult } from "../params/index.js";
 import { readPage, resolveSessionSettings, type PageRead, type SessionSettings } from "../settings/index.js";
@@ -73,7 +73,15 @@ export async function checkBegin(ctx: SessionContext, given: BeginArgs): Promise
   const toneMode = args.tone_mode ?? loaded.intent.tone_mode ?? "set"; // the request first, then the intent (Phase 10 R3)
   checkAutoPlugin(ctx, toneMode); // PLUGIN_TOO_OLD, before the snapshot
   const variantCount = mode === "variants" ? checkVariants(ctx, loaded, photo, settings.variantCount) : null;
-  return { args, mode, toneMode, page, loaded, settings, photo, variantCount, ...(await readView(ctx, photo.uuid, args.profile)) };
+  const read = await readView(ctx, photo.uuid, args.profile);
+  requireSettings(lookNames(loaded.intent, read.view.pipeline, variantCount !== null), read.view.settings, ctx.deps.client.hello()); // issue #348, before the snapshot
+  return { args, mode, toneMode, page, loaded, settings, photo, variantCount, ...read };
+}
+
+/** The settings an intent's pass 0 writes by name: its set values and priors, and in Variants mode its variants'. */
+function lookNames(intent: LoadedIntent["intent"], pipeline: FromSdkResult["pipeline"], variants: boolean): string[] {
+  const sets = [intent, ...(variants && intent.variants ? Object.values(intent.variants) : [])];
+  return [...Object.keys(setFor(intent, pipeline)), ...sets.flatMap((s) => Object.keys(priorsFor(s, pipeline)))];
 }
 
 /** The photo's settings and crop keys. Before the snapshot: an unknown profile or one of the other pipeline is refused with nothing written. */
@@ -248,10 +256,10 @@ export function sessionHeader(opened: Opened): Record<string, unknown> {
 
 /**
  * The zero-neutral sliders: basic tone, presence, HSL, color grading saturation, luminance and balance,
- * vignette and grain amounts. Left out: white balance, profile, sharpening, noise reduction, lens,
+ * vignette, grain and glow amounts. Left out: white balance, profile, sharpening, noise reduction, lens,
  * curves, masks, and sliders whose neutral is not 0 (grading hues and blending, vignette midpoint …).
  */
-const ZERO_NEUTRAL = /^(exposure|contrast|highlights|shadows|whites|blacks|texture|clarity|dehaze|vibrance|saturation|hsl\.\w+\.\w+|grading\.\w+\.(sat|lum)|grading\.balance|(vignette|grain)\.amount)$/;
+const ZERO_NEUTRAL = /^(exposure|contrast|highlights|shadows|whites|blacks|texture|clarity|dehaze|vibrance|saturation|hsl\.\w+\.\w+|grading\.\w+\.(sat|lum)|grading\.balance|(vignette|grain|glow)\.amount)$/;
 
 /**
  * The begin result's `start_off_zero` (engine 0.35.0): the zero-neutral sliders that are not 0 on the photo at begin,

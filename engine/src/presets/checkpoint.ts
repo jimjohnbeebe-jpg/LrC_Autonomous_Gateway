@@ -9,7 +9,7 @@
 // HandlerDevelop.lua createDevelopPreset at 1040453, "use a versioned preset_name"].
 
 import type { BridgeClient } from "../bridge/index.js";
-import { ToolError } from "../mcp/errors.js";
+import { ToolError, requireSettings, type LightroomVersions } from "../mcp/errors.js";
 import { PROCESS_VERSION_KEY, type CanonicalSettings, type ParamMap } from "../params/index.js";
 import { MASK_GROUPS, type MaskGroup } from "../sync/mask.js";
 import { checkPresetName } from "./folder.js";
@@ -33,9 +33,10 @@ function nextVersion(name: string, taken: ReadonlySet<string>): string {
 type Table = { table: Record<string, unknown>; written: string[]; left_out?: LeftOut[] };
 
 /** The SDK table to store: the given settings for the photo's process version and pipeline, or the photo's own (select.ts). */
-function tableOf(map: ParamMap, sdk: Record<string, unknown>, args: CheckpointArgs): Table {
+function tableOf(map: ParamMap, sdk: Record<string, unknown>, args: CheckpointArgs, lightroom: LightroomVersions): Table {
   if (args.settings) {
     const read = map.fromSdk(sdk);
+    requireSettings(Object.keys(args.settings), read.settings, lightroom); // issue #348
     const table = { [PROCESS_VERSION_KEY]: read.process_version, ...map.toSdk(args.settings, { processVersion: read.process_version, pipeline: read.pipeline, hdr: read.hdr }) };
     return { table, written: Object.keys(args.settings).sort() };
   }
@@ -55,7 +56,7 @@ export async function createCheckpoint(deps: { client: BridgeClient; map: ParamM
   const target = args.photo_uuid !== undefined ? { photo_uuid: args.photo_uuid } : {};
   const context = await client.request("get_context", target);
   const { settings: sdk } = await client.request("get_settings", args.photo_uuid !== undefined ? target : { target_uuid: context.uuid });
-  const { table, written, left_out } = tableOf(map, sdk, args);
+  const { table, written, left_out } = tableOf(map, sdk, args, client.hello());
   const created = await client.request("create_checkpoint", { name, settings: table });
   const filename = typeof context["filename"] === "string" ? context["filename"] : null;
   const json = {

@@ -1,0 +1,49 @@
+---
+report: GLOW-348
+phase: "11"
+status: not run yet
+authored_by: "Claude Code (Sonnet 5.6): purpose, harness, pre-run findings, 2026-12-27."
+date: 2026-12-27
+---
+
+# Glow (issue #348)
+
+## Purpose
+
+Do the seven Glow sliders work through this engine on Lightroom Classic 16: read, written with the per-pass caps, changing the render, and put back by revert, Reset and a snapshot? Does `getRange` answer the ranges the engine holds?
+
+**Go rule** (PHASES.md has none for an issue check; proposed [inference]): **go** when every step on both photos is ok.
+
+## Harness
+
+`npm run glow:check -- --fixtures D:\Developer\LrC_Autonomous_Gateway\fixtures` (`engine\src\devtools\glow-check-cli.ts`, steps in `glow-check.ts`). It asks nothing. It needs a catalog marked by `npm run catalog:throwaway`, and refuses a plugin that declares an SDK before 16.1. It copies one raw and one JPEG beside the catalog, imports the copies and leaves them there. On each:
+
+| Step | ok when |
+|---|---|
+| `lr_get_develop_range` on the seven | all seven answered, none differs from ours |
+| A session (no intent, clipping limits 100 %), two `lr_step` passes, revert | context and `lr_get_metadata` raw read amount 48, style 4, range 30, spread 65, warmth 30; the 1600 px render differs from the one before; the revert gives the start values |
+| `lr_set_develop_settings` with the seven keys, then `lr_reset` | read back as written, then the start values |
+| Snapshot at Glow 25, write 60, apply the snapshot | Glow is 25 |
+
+`render_change` records the share of pixels whose grey level moved by more than 2, and the mean change where the pixel was bright (192 or more) and elsewhere. The results are one file, `%TEMP%\LrC-AVG\glow-check\<time>\glow_check.json`.
+
+**Not covered**: a photo without the keys (Lightroom 15), which is tested against the simulator only; the names Lightroom shows for styles 0-4; how the picture looks.
+
+## Pre-run findings (Claude Code)
+
+- The keys, defaults, ranges and read-back of written values are recorded in [SDK16-BASELINE.md](SDK16-BASELINE.md) "Observed".
+- The limits of each range were not written [unverified].
+- Without Lightroom: the caps, the style in one pass, the revert, `lr_reset`, and the refusals of `lr_step`, `lr_begin_session`, `lr_set_develop_settings`, `lr_sync_series`, a checkpoint and applying it, on a photo without the keys [handle: `engine\tests\glow.test.ts`].
+- Preset files written by `lr_create_preset_from_active` leave Glow out: how Lightroom writes it into a preset has not been observed.
+
+## Observed
+
+not run yet
+
+## Numbers
+
+not run yet
+
+## Verdict
+
+not run yet

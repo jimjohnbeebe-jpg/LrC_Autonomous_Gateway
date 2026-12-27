@@ -61,6 +61,10 @@ export function baseMaxStep(name: string, pipeline: Pipeline = "raw"): number | 
   // not an amount: no base step, so lr_probe refuses it, and planStep does not cap it (isChoice).
   if (name === "vignette.style") return null;
   if (name.startsWith("vignette.") || name.startsWith("grain.")) return 30;
+  // Glow (issue #348): the issue's caps; its style is a choice, as vignette.style.
+  if (name === "glow.style") return null;
+  if (name === "glow.direction") return 90;
+  if (name.startsWith("glow.")) return 30;
   // Phase 10 row 2 [inference]: a B&W mixer band is the grey-tone counterpart of an HSL band, same -100..100
   // range, so it takes HSL's 40; Calibration shifts every colour of the photo at once, so it moves in 20s.
   if (name.startsWith("bw.")) return 40;
@@ -77,9 +81,9 @@ export function isCircularHue(name: string): boolean {
   return /^grading\.(shadows|midtones|highlights|global)\.hue$/.test(name);
 }
 
-/** A numeric setting that picks one of a few values (vignette.style 1..3): lr_step takes it in one pass, uncapped. */
+/** A numeric setting that picks one of a few values (vignette.style 1..3, glow.style 0..4): lr_step takes it in one pass, uncapped. */
 export function isChoice(name: string): boolean {
-  return name === "vignette.style";
+  return name === "vignette.style" || name === "glow.style";
 }
 
 /**

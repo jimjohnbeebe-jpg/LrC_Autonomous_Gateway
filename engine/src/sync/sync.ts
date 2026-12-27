@@ -16,7 +16,7 @@
 import { randomUUID } from "node:crypto";
 import { pluginVersionAtLeast } from "../bridge/index.js";
 import { ToolError, toToolError } from "../mcp/errors.js";
-import { differingSettings } from "../params/index.js";
+import { differingFromStored } from "../params/index.js";
 import { composite, type Panel, type RenderedPreview } from "../preview/index.js";
 import { MASK_GROUPS, applyMask } from "./mask.js";
 import { resolveSource, type ResolvedSource } from "./source.js";
@@ -51,7 +51,7 @@ type Reference = { luma: number; exposure: number | null; render: RenderedPrevie
 async function measureSource(deps: SyncDeps, args: SyncArgs, source: ResolvedSource): Promise<Reference> {
   const photo = source.photo as NonNullable<ResolvedSource["photo"]>;
   const now = deps.map.fromSdk((await deps.client.request("get_settings", { photo_uuid: photo.uuid })).settings);
-  const differing = differingSettings(source.settings, now.settings);
+  const differing = differingFromStored(source.settings, now.settings);
   if (differing.length > 0) {
     throw new ToolError(
       "SOURCE_CHANGED",

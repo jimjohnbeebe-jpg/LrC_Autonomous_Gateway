@@ -7,7 +7,7 @@
 
 import { BridgeError } from "../bridge/index.js";
 import { IntentError } from "../intents/index.js";
-import { MaskError, PIPELINES, ParamError, UnknownCameraProfileError, lightroomLabel, sdkKeysOf, type ParamMap, type SdkSettings } from "../params/index.js";
+import { MaskError, PIPELINES, ParamError, UnknownCameraProfileError, absentFeature, lightroomLabel, sdkKeysOf, type ParamMap, type SdkSettings } from "../params/index.js";
 import { PreviewError } from "../preview/index.js";
 
 export type ToolErrorBody = { code: string; message: string; recoverable: boolean; details?: unknown };
@@ -54,6 +54,15 @@ export function featureUnavailable(feature: string, lightroom: LightroomVersions
     ...(plugin ? { plugin_version: plugin } : {}),
     ...extra,
   });
+}
+
+/**
+ * Before a write (issue #348): FEATURE_UNAVAILABLE when `requested` names a setting of a newer Lightroom that the
+ * photo's read settings do not hold (params\absent.ts; both sides canonical names, or both SDK keys).
+ */
+export function requireSettings(requested: Iterable<string>, present: Readonly<Record<string, unknown>>, lightroom: LightroomVersions): void {
+  const feature = absentFeature(requested, present);
+  if (feature) throw featureUnavailable(feature, lightroom, `${feature} needs Lightroom Classic 16 or later: this photo has no ${feature} setting. Nothing was written.`);
 }
 
 /** readbackError's last sentence when other keys were written; an lr_step undoes them and drops it (session\guardrail.ts undoRefused). */

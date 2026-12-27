@@ -12,7 +12,7 @@ import { CALL_BUDGET_MS } from "../library/index.js";
 import { updateAiOnPhoto } from "../session/index.js";
 import { ParamError, RESET_UNNAMED_KEYS, aiCorrectionIds, differingSettings, resetKept, sdkPassthrough, tableInfo, withProfileFor, type ParamMap, type SdkSettings } from "../params/index.js";
 import { WRITE_TIMEOUT_MS } from "../sync/target.js";
-import { ToolError } from "./errors.js";
+import { ToolError, requireSettings, type LightroomVersions } from "./errors.js";
 import { withHeldView } from "./held-view.js";
 import { eachInBudget, type Budget } from "./tools-files.js";
 import { needPlugin, run, sessionTools, type LastWrite, type ToolContext, type ToolOutput } from "./tools-shared.js";
@@ -156,8 +156,9 @@ export function setProcessVersion(ctx: ToolContext, args: ProcessVersionArgs, bu
  * sdkPassthrough for a photo with the settings `now`, with the profile a black and white switch needs (issue #332), and with
  * an unknown key's hint pointing at the SDK keys, not at the canonical names toToolError names.
  */
-export function passthrough(map: ParamMap, settings: Readonly<Record<string, unknown>>, now: SdkSettings): ReturnType<typeof sdkPassthrough> {
+export function passthrough(map: ParamMap, settings: Readonly<Record<string, unknown>>, now: SdkSettings, lightroom: LightroomVersions): ReturnType<typeof sdkPassthrough> {
   const view = map.fromSdk(now); // a legacy or unknown process version is refused here
+  requireSettings(Object.keys(settings), now, lightroom); // issue #348: SDK keys on both sides
   try {
     const out = sdkPassthrough(map, settings, { processVersion: view.process_version, pipeline: view.pipeline, hdr: view.hdr });
     return { ...out, sdk: withProfileFor(map.cameraProfiles(), out.sdk, now, view.pipeline) };
@@ -201,7 +202,7 @@ export function writeDevelop(
   const { client, map } = ctx.deps;
   const need = { plugin: DECISIONS_PLUGIN, why: "it has the set_develop_settings command" };
   return developTool(ctx, "lr_set_develop_settings", args, uuids, "pre-set", budget, async (uuid, before, name) => {
-    const { sdk, unranged, raw } = passthrough(map, settingsOf(uuid), before); // refused here, nothing is sent
+    const { sdk, unranged, raw } = passthrough(map, settingsOf(uuid), before, client.hello()); // refused here, nothing is sent
     const changed = approval?.since(uuid, before, sdk) ?? [];
     if (changed.length > 0) return { uuid, ...changedSince(changed), read_back: before, ms: 0 };
     const history_name = `AVG set develop settings ${name.slice(-6)}`;

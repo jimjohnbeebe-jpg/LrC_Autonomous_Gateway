@@ -118,7 +118,7 @@ writes the two release assets to `release\`: `lrc-avg-<version>.tgz` (the engine
 | `npm run lua:lint`, `npm run lua:test` | Issue #213: selene and busted on the plugin's Lua ("Lua lint and specs" above) |
 | `npm run perf:check` | Issue #212: read-only timings of the catalog reads, p50/p95; `-- --label baseline` before the speed-up, `-- --label after` after it (`docs\reports\phase11\PERF.md`) |
 | `npm test` (`engine\tests\sdk-coverage.test.ts`) | [`SDK_COVERAGE.md`](SDK_COVERAGE.md): the Lightroom Classic SDK feature list, checked against the SDK pin and the registered `lr_*` tools |
-| `npm run sdk:pin -- <kit folder>` | Writes the SDK pin `docs\sdk\sdk-<version>.json`: names, argument names and a hash of each entry's text, none of Adobe's text |
+| `npm run sdk:pin -- <kit folder>` | Writes the SDK pin `docs\sdk\sdk-<version>.json`: names, argument names, the version each entry is first supported in and a hash of its text, none of Adobe's text |
 | `npm run sdk:diff -- <old kit or pin> <new kit or pin>` | Lists what changed between two SDKs |
 | `node spikes\S1\measure.ts` | Spike scripts run directly (Node type stripping) |
 | `node engine\dist\mcp\main.js` | The stdio MCP server, as Claude Desktop starts it |

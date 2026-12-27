@@ -4,7 +4,8 @@
 //   with nothing more: a catalog that `npm run catalog:throwaway` marked (or --i-know); it imports one raw and three JPEGs
 //   it draws from a folder of its own under %TEMP%\LrC-AVG\audit-check\, runs the steps, then removes every photo and
 //   virtual copy of this run from the catalog and deletes the folder.
-//   --read-only: any catalog, the audit only. It sends only commands that read, and keeps counts and times, no photo's name.
+//   --fixes: the same photos, but the steps of fix-steps.ts (issues #327 to #335) in place of the audit's.
+//   --read-only: any catalog, the audit and five keyword listings (issue #325) only. It sends only commands that read, and keeps counts and times, no photo's name.
 
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -19,6 +20,7 @@ import { loadDefaultParamMap } from "../params/index.js";
 import { PreviewService } from "../preview/index.js";
 import { readOnly, runSteps, type Photos } from "./audit-check.js";
 import { requireBuild } from "./develop-panels-probe.js";
+import { keywordReads, runFixSteps } from "./fix-steps.js";
 import { call, verdict, type StepLog } from "./library-check.js";
 import { describeError } from "./phase1-check.js";
 import { redactHome } from "./phase2-check.js";
@@ -84,23 +86,28 @@ async function putBack(tools: Tools, uuids: string[]): Promise<{ ok: boolean; an
 async function main(say: (l: string) => void): Promise<number> {
   const argv = process.argv.slice(2);
   const reads = argv.includes("--read-only");
+  const fixes = argv.includes("--fixes");
   const build = requireBuild(argv);
-  say(`Audit check${reads ? ", reading only" : ""}, build ${build.slice(0, 7)}`);
+  say(`${fixes ? "Fixes check" : "Audit check"}${reads ? ", reading only" : ""}, build ${build.slice(0, 7)}`);
   const dev = devOverrides();
   const map = loadDefaultParamMap();
   const client = new BridgeClient({ engineVersion: ENGINE_VERSION, log: (m) => console.error(`  (${m})`), silenceAllowanceMs: () => SESSION_SILENCE_MS, ...dev.bridge });
   const gate = new BridgeGate(client, () => acquireInstanceLock(dev.lockPort));
-  const tools = new Tools({ client, map, previews: new PreviewService(client), intents: new IntentLibrary({ map }), sessionLogDir: mkdtempSync(path.join(os.tmpdir(), "lrc-avg-audit-check-")), engineVersion: ENGINE_VERSION, ensureBridge: (waitMs) => gate.ready(waitMs), hud: false, journal: new WriteJournal(path.join(OUT_DIR, "writes.jsonl")) });
+  const previews = new PreviewService(client);
+  const tools = new Tools({ client, map, previews, intents: new IntentLibrary({ map }), sessionLogDir: mkdtempSync(path.join(os.tmpdir(), "lrc-avg-audit-check-")), engineVersion: ENGINE_VERSION, ensureBridge: (waitMs) => gate.ready(waitMs), hud: false, journal: new WriteJournal(path.join(OUT_DIR, "writes.jsonl")) });
   mkdirSync(OUT_DIR, { recursive: true });
   const c: StepLog = { tools, say, steps: [] };
-  const r: Record<string, unknown> = { check: "audit-check", read_only: reads, build, started: stamp, node: process.version, engine_version: ENGINE_VERSION };
+  const r: Record<string, unknown> = { check: fixes ? "fixes-check" : "audit-check", read_only: reads, build, started: stamp, node: process.version, engine_version: ENGINE_VERSION };
   const uuids: string[] = [];
   let back = { ok: reads, answer: null as unknown };
   let writes = false;
   try {
     await gate.ready();
     Object.assign(r, { plugin_version: client.hello()?.plugin_version, lrc_version: client.hello()?.lrc_version });
-    if (reads) await readOnly(c);
+    if (reads) {
+      await keywordReads(c);
+      await readOnly(c);
+    }
     else {
       requireThrowaway(client);
       // Asked before anything is written: an older plugin does not know the command.
@@ -108,8 +115,17 @@ async function main(say: (l: string) => void): Promise<number> {
       writes = true;
       say("Importing four photos: do not click in Lightroom until this window says WORKED or FAILED.");
       const photos = await makePhotos(tools, uuids);
-      await runSteps({ ...c, photos, hide: () => rmSync(LOST) });
-      await runStatusSteps({ ...c, photos, cut: cutter(client) });
+      if (fixes) {
+        const render = async (photoUuid: string, label: string): Promise<Buffer> => {
+          const { jpeg } = await previews.render({ photoUuid, longEdge: 1024, quality: 90 });
+          writeFileSync(path.join(OUT_DIR, `${label}.jpg`), jpeg);
+          return jpeg;
+        };
+        await runFixSteps({ ...c, photos, outDir: OUT_DIR, folder: path.join(PHOTOS_DIR, "a"), run, render });
+      } else {
+        await runSteps({ ...c, photos, hide: () => rmSync(LOST) });
+        await runStatusSteps({ ...c, photos, cut: cutter(client) });
+      }
     }
   } catch (err) {
     r["errors"] = [describeError(err)];
@@ -129,7 +145,7 @@ async function main(say: (l: string) => void): Promise<number> {
   say("");
   for (const line of v.lines) say(`  ${line}`);
   say("");
-  say(`Audit check: ${worked ? "WORKED" : "FAILED"}`);
+  say(`${fixes ? "Fixes check" : "Audit check"}: ${worked ? "WORKED" : "FAILED"}`);
   say(writes ? `put back: ${back.ok ? "YES" : "NO"}` : "put back: YES (nothing was written)");
   if (writes && !back.ok) say(`  Photos whose names start with AVG${run} may still be in the catalog: select them in the Library grid, Photo > Remove Photos..., Remove from Lightroom.`);
   say(`Results saved automatically: ${redactHome(file, os.homedir())}`);

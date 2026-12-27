@@ -19,6 +19,9 @@ In this repository, not in a release yet: twenty-one new tools. 105 of the origi
 | Delivery | Export presets read as settings Claude can export with; what is published and what changed since; a client's JPEG names matched to the raw files | same report; published collections and their photos `[unverified]` |
 | Catalog audit | One look through the whole catalog: missing originals and Smart Previews, unfinished AI masks, shared file names, missing copyright, edits not published yet; alt text and GPS on request | not yet `[unverified]` |
 | Interrupted batches | After a timeout, a lost connection or a restart: which photos were done, are in doubt or were not started, so that Claude goes on with the rest only | not yet `[unverified]` |
+| Keywords | All keywords of a photo replaced or cleared in one write, up to 500, after a yes | not yet `[unverified]`: `docs/reports/phase11/FIXES-2026-12.md` |
+| Privacy | Exports without the photo's GPS position; what an export preset would lose is named | not yet `[unverified]`: same report |
+| Read-only mode | `LRC_AVG_READ_ONLY=true`: Claude can look at the catalog and change nothing | does not reach Lightroom; tested in `engine/tests/tool-profiles.test.ts` |
 
 LrC-AVG's own additions to these tools: a snapshot before each Develop change, a read-back after it, and the photo put back when Lightroom did not store what was asked.
 

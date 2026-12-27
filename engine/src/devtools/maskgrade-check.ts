@@ -20,7 +20,8 @@ export const GRADE: Grading = {
   balance: 20,
 };
 const SECOND: Grading = { midtones: { hue: 200, sat: 60 } };
-const B_GRADE: Grading = { shadows: { hue: 40, sat: 20 } };
+/** Lifts the dark foreground, so the clipping limit does not undo the pass as it did in run 1. */
+const B_GRADE: Grading = { global: { hue: 40, sat: 10, lum: 20 } };
 const wheel = (hue: number, sat: number, lum: number) => ({ hue, sat, lum });
 const EDGES: Array<[string, Grading]> = [
   ["upper ends", { shadows: wheel(360, 100, 100), midtones: wheel(360, 100, 100), highlights: wheel(360, 100, 100), global: wheel(360, 100, 100), blending: 100, balance: 100 }],
@@ -117,7 +118,7 @@ export async function runMaskGrade(d: CheckDeps): Promise<void> {
 
   await step(log, "a table write after the grade keeps it", async () => {
     // lr_edit_mask sliders write the whole mask table back.
-    const j = await pass("lr_edit_mask", { mask_id: a, sliders: { exposure: 0.3 } });
+    const j = await pass("lr_edit_mask", { mask_id: a, sliders: { "local.exposure": 0.3 } });
     return {
       checks: { "the slider edit was written": j["code"] === undefined && j["undone"] === undefined, "A still holds its grade": holds(await live(a), GRADE), "B still holds its grade": holds(await live(b), B_GRADE) },
       detail: { answer: j, a_entry: await entry(a), b_entry: await entry(b) },

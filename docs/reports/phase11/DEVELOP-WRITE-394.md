@@ -50,12 +50,18 @@ The probe removes its photos and their files, and keeps the renders beside `deve
 2. In Lightroom Classic: File > Open Catalog, `D:\LrC-AVG-Checks-16\LrC-AVG-Checks-16.lrcat`. Wait until its Library shows, then press G.
 3. In PowerShell:
    ```powershell
-   Set-Location D:\Developer\LrC_Autonomous_Gateway\.claude\worktrees\develop-write-probe-394
-   npm run develop-write:probe -- `
-     --fixtures D:\Developer\LrC_Autonomous_Gateway\fixtures
+   Set-Location D:\Developer\LrC_Autonomous_Gateway\.claude\worktrees\check-394
+   ```
+   ```powershell
+   npm run develop-write:probe -- --fixtures D:\Developer\LrC_Autonomous_Gateway\fixtures
    ```
 4. Do not click in Lightroom until PowerShell says "Develop write probe: SAME" (or DIFFERENT, or FAILED) and "put back: YES". That takes about five minutes [inference]. Lightroom goes to Develop by itself and ends there with no photo: press G.
-5. In Lightroom: File > Open Recent, your normal catalog. Start Claude Desktop again and say "done".
+5. In the same PowerShell window:
+   ```powershell
+   npm run version:check
+   ```
+6. When it says "Now quit Lightroom": File > Exit. Wait until PowerShell says "Version check: WORKED" (or FAILED), about a minute.
+7. Start Lightroom with your normal catalog (File > Open Recent), start Claude Desktop again and say "done".
 
 ### If something goes wrong
 

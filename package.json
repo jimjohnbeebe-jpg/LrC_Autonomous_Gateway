@@ -71,6 +71,7 @@
     "aistatus:check": "npm run build && node engine/dist/devtools/aistatus-check-cli.js",
     "effects:probe": "npm run build && node engine/dist/devtools/effects-probe-cli.js",
     "batch:probe": "npm run build && node engine/dist/devtools/batch-probe-cli.js",
+    "version:check": "npm run build && node engine/dist/devtools/version-check-cli.js",
     "develop-write:probe": "npm run build && node engine/dist/devtools/develop-write-probe-cli.js",
     "export-preset:check": "npm run build && node engine/dist/devtools/export-preset-check-cli.js",
     "stall:check": "npm run build && node engine/dist/devtools/stall-check-cli.js",

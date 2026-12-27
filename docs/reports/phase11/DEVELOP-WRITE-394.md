@@ -1,0 +1,92 @@
+---
+report: DEVELOP-WRITE-394
+phase: "11"
+status: template
+authored_by: "Claude Code (Opus 5.6): purpose, harness, steps, expected, 2026-12-27. Observed: Jim's run, not made yet. The verdict is Jim's."
+date: 2026-12-27
+---
+
+# Can lr_set_develop_settings write without opening the photo in Develop? (issue #394)
+
+## Purpose
+
+`lr_set_develop_settings` opens each photo in Develop before it writes. On LrC 16.1 that took 20 to 54 s a photo [handle: `%TEMP%\LrC-AVG\bridge.log`, the calls of 2026-12-25 21:19-22:54 UTC and 2026-12-27 07:03 UTC]. `lr_sync_series` writes by the photo's uuid instead, without opening it: 13 photos in 2.2 s [handle: the same log].
+
+Lightroom checks a write only on the photo open in Develop, so a read-back on another photo proves storage, not acceptance [handle: `docs\reports\phase8\S10.md`, run 1 against run 2]. The engine would check the ranges itself, as it already does before today's route [handle: `engine\src\params\sdk-passthrough.ts`]. The questions left:
+
+1. For values in range, is the picture the same by both routes?
+2. Are the values still the same after that photo is opened in Develop?
+3. How long does each route take?
+4. Do white balance (with `WhiteBalance` Custom), the tone curve, HSL and keys outside the canonical map arrive, and does the crop stay?
+
+**Go rule** (PHASES.md has none for an issue check; proposed [inference]):
+
+- **SAME**, and by uuid much faster: a PR can move `lr_set_develop_settings` to the uuid route.
+- **DIFFERENT**: today's route stays, or stays for the keys that differ. Jim decides.
+- **FAILED**: neither; the probe is run again.
+
+## Harness
+
+`npm run develop-write:probe` (`engine\src\devtools\develop-write-probe-cli.ts`, `develop-write-probe.ts`; tests in `engine\tests\develop-write-probe.test.ts`). It asks nothing, and the plugin is unchanged. It runs only on `D:\LrC-AVG-Checks-16\LrC-AVG-Checks-16.lrcat`.
+
+It imports two copies of a raw and two of a JPEG from the fixtures folder. Both copies get the same crop and are rendered. Then the same settings go to both: to one by `get_settings`, `create_snapshot` and `apply_settings` with its uuid, to the other by `lr_set_develop_settings`. At the end each photo written by uuid is opened in Develop, read and rendered again.
+
+The settings: exposure, contrast, highlights, shadows, vibrance, three HSL sliders, the point curve, white balance (Kelvin on the raw, relative on the JPEG), and four keys outside the canonical map (`ParametricShadows`, `LensManualDistortionAmount`, `PerspectiveVertical`, `DefringePurpleAmount`).
+
+"Same picture" is, beyond the difference of the two copies before any write, at most 0.3 levels of 255 on average and at most 4 for 99.9% of the values, the limits of [MASK-COPY-324.md](MASK-COPY-324.md) [inference: the limits]. Settings nobody wrote that differ between the two routes are listed as a note and do not decide.
+
+The probe removes its photos and their files, and keeps the renders beside `develop_write_probe.json`.
+
+**Not covered:** values out of range; a photo with masks, in HDR edit mode or edited before; Lightroom 15; what an edit by hand in Develop after the uuid write does.
+
+## Pre-run findings (Claude Code)
+
+- Against the simulated Lightroom the program ran to the end on a raw and a JPEG, answered SAME and removed its photos; on another catalog it wrote nothing [handle: Claude Code, 2026-12-27, the built CLI against `engine\tests\helpers\fake-plugin.ts` on scratch ports; the output was not kept]. This says nothing about Lightroom itself.
+- The commands used are all in the plugin: `apply_settings`, `get_settings`, `create_snapshot`, `set_develop_settings`, `select_photo`, `export_preview`, `import_photo`, `remove_photos` [handle: `plugin\LrC-AVG.lrplugin\Dispatch.lua`].
+
+## Steps for Jim
+
+1. Quit Claude Desktop (tray icon > Quit). Use a separate PowerShell 7 window, not the terminal inside Claude.
+2. In Lightroom Classic: File > Open Catalog, `D:\LrC-AVG-Checks-16\LrC-AVG-Checks-16.lrcat`. Wait until its Library shows, then press G.
+3. In PowerShell:
+   ```powershell
+   Set-Location D:\Developer\LrC_Autonomous_Gateway\.claude\worktrees\develop-write-probe-394
+   npm run develop-write:probe -- `
+     --fixtures D:\Developer\LrC_Autonomous_Gateway\fixtures
+   ```
+4. Do not click in Lightroom until PowerShell says "Develop write probe: SAME" (or DIFFERENT, or FAILED) and "put back: YES". That takes about five minutes [inference]. Lightroom goes to Develop and back by itself.
+5. In Lightroom: File > Open Recent, your normal catalog. Start Claude Desktop again and say "done".
+
+### If something goes wrong
+
+- If it says "the open catalog is ...": do step 2 again, then step 3.
+- If it says "not connected": wait until Lightroom shows its Library, then do step 3 again.
+- If Lightroom asks whether to remove the photos: click Remove.
+- If it says "put back: NO" or "FAILED": say so to Claude Code.
+
+## Expected
+
+| Compared, for the raw and the JPEG | Expected |
+|---|---|
+| The two copies before any write | alike |
+| Values and crop after the write by uuid | as written; the crop as set |
+| Picture by uuid against today's route, before that photo is opened in Develop | same |
+| Values and crop after it is opened in Develop | as written; the crop as set |
+| Picture after it is opened in Develop | same |
+| Time a photo, today's route | 20 to 54 s |
+| Time a photo, by uuid | under 2 s [inference: from `lr_sync_series`, plus the snapshot] |
+
+## Observed (Jim)
+
+## Numbers
+
+| Photo | Today's route | By uuid | Largest difference of the picture (mean; 99.9% within) |
+|---|---|---|---|
+| Raw | | | |
+| JPEG | | | |
+
+## Verdict
+
+Jim's.
+
+## Consequences / open questions

@@ -131,10 +131,13 @@ describe("lua: LrC-AVG.lrplugin", () => {
     const read = (f: string): string => codeOnly(readFileSync(path.join(avgPlugin, f), "utf8"));
     const develop = read("Develop.lua");
     expect(develop).toMatch(/local function writeTarget\(payload\)\s+local catalog, photo, uuid, err = Develop\.target\(payload\)\s+if err then return nil, nil, nil, err end\s+local refused = Pending\.refusal\(catalog, photo, uuid\)\s+if refused then return nil, nil, nil, refused end/);
-    for (const fn of ["applySettings", "createSnapshot", "applySnapshot"]) {
-      const body = develop.match(new RegExp(`function Develop\\.${fn}\\(payload\\)([\\s\\S]*?)\\nend`))?.[1] ?? "";
-      expect(body, fn).toMatch(/= writeTarget\(payload\)[\s\S]*Gate\.write/);
+    for (const fn of ["local function writeSettings(payload, apply)", "function Develop.createSnapshot(payload)", "function Develop.applySnapshot(payload)"]) {
+      const at = develop.indexOf(fn);
+      expect(at, fn).toBeGreaterThan(0);
+      expect(develop.slice(at).split(/\r?\nend/)[0], fn).toMatch(/= writeTarget\(payload\)[\s\S]*Gate\.write/);
     }
+    // Both settings writes (issue #274) go through writeSettings, and nothing else writes develop settings here.
+    for (const fn of ["applySettings", "applySettingsAi"]) expect(develop, fn).toMatch(new RegExp(`function Develop\\.${fn}\\(payload\\)[\\s\\S]*?return writeSettings\\(payload, function`));
     const masks = read("Masks.lua");
     expect(masks).toMatch(/local guard = Pending\.start\(found\.uuid, rec\.request_id, payload\.watch, rec\)\s+LrTasks\.startAsyncTask/);
     expect(masks).toMatch(/if rec\.state == "" or rec\.state == "" then Pending\.clear\(found\.uuid, guard\) end/);

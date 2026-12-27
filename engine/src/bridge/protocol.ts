@@ -95,6 +95,8 @@ export type CommandPayloads = {
   get_settings: Target;
   /** `put_back` (plugin 0.19.0): values the photo held before, let through to a photo whose original is missing (Develop.lua applySettings). */
   apply_settings: Target & { settings: Record<string, unknown>; history_name: string; put_back?: boolean };
+  /** As apply_settings, through catalog:applyDevelopSettings with AI updates on (Lightroom 16, issue #274): the photo's AI masks are computed when it answers. */
+  apply_settings_ai: Target & { settings: Record<string, unknown>; history_name: string };
   /** long_edge in pixels; quality 0-100 (the plugin converts it to the export setting's scale). */
   export_preview: Target & { long_edge: number; quality: number };
   /** Issue #216: Lightroom's cached preview of at least long_edge (it may be larger, and stale), written as a file like export_preview. */

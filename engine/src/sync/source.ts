@@ -26,7 +26,7 @@ export type ResolvedSource = {
   photo: { uuid: string; filename: string | null } | null;
   session_id: string | null;
   recipe_path: string | null;
-  /** How many masks the recipe's photo kept (engine 0.16.0 recipes); the sync copies none of them. */
+  /** How many masks the recipe's photo kept (engine 0.16.0 recipes); the recipe carries none of them (masks.ts reads them from the photo). */
   masks: number;
 };
 

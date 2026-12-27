@@ -8,12 +8,13 @@
 
 import { BridgeError } from "../bridge/index.js";
 import { ToolError, originalMissing, readbackError, requireSettings, toToolError } from "../mcp/errors.js";
-import { differingSettings, type CanonicalValue, type FromSdkResult } from "../params/index.js";
+import { differingSettings, tableSettings, verifyTable, type CanonicalValue, type FromSdkResult, type SdkSettings } from "../params/index.js";
 import type { RenderedPreview } from "../preview/index.js";
 import { roundForSlider } from "../session/rules.js";
 import { solveExposure } from "./exposure.js";
+import { AI_WRITE_TIMEOUT_MS, requireNoMasks, settleMasks } from "./masks.js";
 import { splitTransferable } from "./transfer.js";
-import type { SyncRun, TargetResult } from "./types.js";
+import type { SyncRun, TargetMasks, TargetResult } from "./types.js";
 
 /**
  * A write with its read-back took ~0.39 s in Phase 2 [handle: docs\reports\phase2\PHASE2.md:240]; the
@@ -53,27 +54,37 @@ async function identify(run: SyncRun, uuid: string): Promise<Photo> {
 }
 
 /**
- * Write canonical values as one History step and check the read-back. The step's name joins `names`
+ * Write SDK settings as one History step and return the read-back. The step's name joins `names`
  * once Lightroom answered, also when the read-back then shows a value it did not take. With no
  * answer, Lightroom may still make the step after the engine stopped waiting (Greptile, PR #35): the
  * error names it as `maybe_written` [handle: tests\sync.test.ts "stops when a write gets no answer
  * in time"].
  */
-async function write(run: SyncRun, uuid: string, values: Record<string, CanonicalValue>, historyName: string, photo: Pick<FromSdkResult, "process_version" | "pipeline" | "hdr">, names: string[]): Promise<FromSdkResult> {
-  const { client, map } = run.deps;
-  const sdk = map.toSdk(values, { processVersion: photo.process_version, pipeline: photo.pipeline, hdr: photo.hdr }); // checked against this photo's own pipeline: Lightroom checks writes only on the photo in Develop [handle: docs\reports\phase8\S10.md "Observed", "Run 1"]
+async function send(run: SyncRun, uuid: string, settings: Record<string, unknown>, historyName: string, names: string[], ai = false): Promise<SdkSettings> {
   let res;
   try {
-    res = await client.request("apply_settings", { photo_uuid: uuid, settings: sdk, history_name: historyName }, { timeoutMs: run.deps.writeTimeoutMs ?? WRITE_TIMEOUT_MS });
+    res = await run.deps.client.request(ai ? "apply_settings_ai" : "apply_settings", { photo_uuid: uuid, settings, history_name: historyName }, { timeoutMs: run.deps.writeTimeoutMs ?? (ai ? AI_WRITE_TIMEOUT_MS : WRITE_TIMEOUT_MS) });
   } catch (err) {
     const error = toToolError(err);
     if (!mayHaveLanded(err)) throw error;
     throw new ToolError(error.code, `${error.message} Lightroom may still write "${historyName}" to this photo.`, error.recoverable, { maybe_written: historyName });
   }
   names.push(historyName);
-  const error = readbackError(map, sdk, res.read_back, historyName, client.hello()); // WRITE_NOT_TAKEN or FEATURE_UNAVAILABLE
+  return res.read_back;
+}
+
+type Target = Pick<FromSdkResult, "process_version" | "pipeline" | "hdr">;
+
+/** Write canonical values, with the source's masks when `masks` is set, and check that Lightroom took them. */
+async function write(run: SyncRun, uuid: string, values: Record<string, CanonicalValue>, historyName: string, photo: Target, names: string[], masks: SyncRun["masks"] = null): Promise<{ view: FromSdkResult; raw: SdkSettings }> {
+  const { client, map } = run.deps;
+  const sdk = map.toSdk(values, { processVersion: photo.process_version, pipeline: photo.pipeline, hdr: photo.hdr }); // checked against this photo's own pipeline: Lightroom checks writes only on the photo in Develop [handle: docs\reports\phase8\S10.md "Observed", "Run 1"]
+  const raw = await send(run, uuid, masks ? { ...sdk, ...tableSettings(masks.entries, false) } : sdk, historyName, names, masks?.ai);
+  const error = readbackError(map, sdk, raw, historyName, client.hello()); // WRITE_NOT_TAKEN or FEATURE_UNAVAILABLE
   if (error) throw error;
-  return map.fromSdk(res.read_back);
+  const problems = masks ? verifyTable(masks.entries, raw) : [];
+  if (problems.length > 0) throw new ToolError("WRITE_NOT_TAKEN", `Lightroom did not take the masks as written in "${historyName}": ${problems.join("; ")}.`, false, { history_name: historyName });
+  return { view: map.fromSdk(raw), raw };
 }
 
 const render = (run: SyncRun, uuid: string): Promise<RenderedPreview> => run.deps.render({ longEdge: run.longEdge, quality: run.quality, photoUuid: uuid });
@@ -92,7 +103,7 @@ async function adapt(run: SyncRun, uuid: string, view: FromSdkResult, names: str
   let current = view;
   const step = async (exposure: number): Promise<void> => {
     const name = `AVG sync ${run.short} exposure ${names.filter((n) => n.includes(" exposure ")).length + 1}`;
-    current = await write(run, uuid, { exposure }, name, view, names);
+    current = (await write(run, uuid, { exposure }, name, view, names)).view;
   };
   const measure = async (exposure: number): Promise<number> => {
     await step(exposure);
@@ -144,11 +155,13 @@ function failedAfterSnapshot(err: unknown, photo: Photo, snapshotName: string, s
 export async function syncTarget(run: SyncRun, uuid: string): Promise<TargetResult> {
   const { client, map } = run.deps;
   const photo = await identify(run, uuid);
-  const before = map.fromSdk((await client.request("get_settings", { photo_uuid: uuid })).settings);
+  const raw = (await client.request("get_settings", { photo_uuid: uuid })).settings;
+  requireNoMasks(run, raw, photo.filename, uuid);
+  const before = map.fromSdk(raw);
   const { writable, not_transferable } = splitTransferable(map, run.copied, run.sourcePipeline, before);
   requireSettings(Object.keys(writable), before.settings, client.hello()); // issue #348: skipped before its snapshot
   map.toSdk(writable, { processVersion: before.process_version, pipeline: before.pipeline }); // a value this photo's pipeline refuses: skipped before its snapshot
-  if (Object.keys(writable).length === 0 && !run.goal) {
+  if (Object.keys(writable).length === 0 && !run.goal && !run.masks) {
     const groups = not_transferable.map((n) => `${n.group} (${n.names.join(", ")})`).join("; ");
     throw new ToolError("NOTHING_TRANSFERABLE", `Nothing of the source goes onto ${photo.filename ?? uuid}: ${groups}. Nothing was written to this photo.`, false, { filename: photo.filename, not_transferable });
   }
@@ -159,11 +172,16 @@ export async function syncTarget(run: SyncRun, uuid: string): Promise<TargetResu
     const snap = await client.request("create_snapshot", { photo_uuid: uuid, name: snapshotName }, { timeoutMs: run.deps.writeTimeoutMs ?? WRITE_TIMEOUT_MS });
     snapshot = { name: snapshotName, id: snap.snapshot_id };
     let now = before;
-    if (Object.keys(writable).length > 0) now = await write(run, uuid, writable, `AVG sync ${run.short}`, before, names);
+    let masks: TargetMasks | undefined;
+    if (Object.keys(writable).length > 0 || run.masks) {
+      const written = await write(run, uuid, writable, `AVG sync ${run.short}`, before, names, run.masks);
+      now = written.view;
+      if (run.masks) masks = await settleMasks(run, uuid, written.raw, (table) => send(run, uuid, table, `AVG sync ${run.short} masks`, names));
+    }
     const adapted = run.goal ? await adapt(run, uuid, now, names) : null;
     if (adapted) now = adapted.view;
     const changed = differingSettings(before.settings, now.settings);
-    return { ...photo, pipeline: before.pipeline, snapshot, history_names: names, changed, not_transferable, exposure: adapted?.exposure ?? null, luma: adapted?.luma ?? null, render: adapted?.render ?? null };
+    return { ...photo, pipeline: before.pipeline, snapshot, history_names: names, changed, not_transferable, ...(masks ? { masks } : {}), exposure: adapted?.exposure ?? null, luma: adapted?.luma ?? null, render: adapted?.render ?? null };
   } catch (err) {
     throw failedAfterSnapshot(err, photo, snapshotName, snapshot, names, not_transferable);
   }

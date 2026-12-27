@@ -25,6 +25,8 @@
 //     once the hold ends. While the gate is held, writes answer gate_busy
 //     and exports export_failed (each counted in `blocked`); reads answer;
 //   - clear_pending_ai drops the guard on the photo (plugin 0.20.0, issue #124);
+//   - apply_settings_ai (Develop.lua applySettingsAi, issue #274): apply_settings, then the photo's AI masks computed as
+//     `tableRoute` says; `aiWrite` "unknown" answers as an older plugin, "unavailable" as a Lightroom before 16;
 //   - probe_write_gate: "aborted" while the gate is held, else "executed", with the update's record;
 //     `probe` "unknown" answers unknown_command, as a plugin without it;
 //   - create_ai_mask_dc refuses a missing target_uuid or another selected photo (MaskProbe.lua begin);
@@ -64,6 +66,7 @@ export class SimMasks {
   personDrift: boolean | "wanted" = false;
   instanceFromPoint = false;
   foreignUpdate = false;
+  aiWrite: "works" | "unknown" | "unavailable" = "works";
   /** probe_write_gate: answered; "unknown" as a plugin without it; "silent": no answer (a stuck plugin). */
   probe: "known" | "unknown" | "silent" = "known";
   /** "late": the mask shows in the table only after the command's wait, so it answers no new id. */
@@ -115,7 +118,7 @@ function compute(sim: MaskSim, uuid: string, route = sim.masks.tableRoute): void
     const person = Array.isArray(m[IMAGE.instanceIds]);
     if (route === "absent" || (person && route === "computes" && sm.people.length === 0)) m[IMAGE.errorReason] = 1;
     else if (route === "computes") {
-      m[IMAGE.digest] = "D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0";
+      m[IMAGE.digest] = `D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0${uuid === sim.selected ? "" : uuid}`; // another photo, another result
       if (person) m[IMAGE.instanceBounds] = structuredClone(sm.people);
       const probe = m[IMAGE.subCategory] === 20036 && (m[IMAGE.instanceIds] as Array<Record<string, unknown>>)[0]?.[IMAGE.instanceId] === 0;
       if (probe && sm.instanceFromPoint) {
@@ -263,4 +266,16 @@ export function installMasks(sim: MaskSim, plugin: FakePlugin): void {
         : fail("gate_busy", `Lightroom's catalog stayed busy for 60 s, so '${String(p["history_name"] ?? name)}' was not written`, true);
     });
   }
+  const write = plugin.handlers.get("apply_settings");
+  if (!write) return;
+  plugin.handlers.set("apply_settings_ai", async (p, id) => {
+    if (sim.masks.aiWrite === "unknown") return fail("unknown_command", "unknown command apply_settings_ai", false);
+    if (sim.masks.aiWrite === "unavailable") return fail("feature_unavailable", "Copying AI masks to other photos needs Lightroom Classic 16.0 or later: catalog:applyDevelopSettings not found in this Lightroom Classic 15.6", true);
+    if (Object.keys((p["settings"] as Entry | undefined) ?? {}).length === 0) return fail("bad_request", "settings must be a non-empty object", false);
+    const res = await write(p, id);
+    if (typeof res === "string" || !res.ok) return res;
+    const uuid = String(p["photo_uuid"]);
+    compute(sim, uuid);
+    return { ok: true, payload: { ...(res.payload as Entry), read_back: structuredClone(sim.settingsOf(uuid)) } };
+  });
 }

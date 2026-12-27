@@ -16,9 +16,10 @@
 import { randomUUID } from "node:crypto";
 import { pluginVersionAtLeast } from "../bridge/index.js";
 import { ToolError, lockedJson, toToolError } from "../mcp/errors.js";
-import { differingFromStored } from "../params/index.js";
+import { differingFromStored, maskAnswers } from "../params/index.js";
 import { composite, type Panel, type RenderedPreview } from "../preview/index.js";
 import { MASK_GROUPS, applyMask } from "./mask.js";
+import { sourceMasks } from "./masks.js";
 import { resolveSource, type ResolvedSource } from "./source.js";
 import { UNANSWERED, syncTarget } from "./target.js";
 import { resolveTargets, type FailureDetails, type Skip } from "./targets.js";
@@ -137,9 +138,10 @@ export async function syncSeries(deps: SyncDeps, args: SyncArgs): Promise<SyncOu
   if (args.adaptive_exposure && !source.photo) {
     throw new ToolError("INVALID_ARGUMENTS", "adaptive_exposure needs a source photo to match (a session or a recipe); bare settings have none.", false);
   }
-  if (!args.adaptive_exposure && Object.keys(copied).length === 0) {
+  if (!args.adaptive_exposure && !args.masks && Object.keys(copied).length === 0) {
     throw new ToolError("INVALID_ARGUMENTS", `Nothing to copy: the source has no settings in parameter_mask ${JSON.stringify(groups)}.`, false);
   }
+  const masks = args.masks ? await sourceMasks(deps, source, args.masks) : null;
   const { uuids, skipped } = await resolveTargets(deps.client, args.targets, source.photo?.uuid ?? null, MAX_TARGETS);
   const reference = args.adaptive_exposure ? await measureSource(deps, args, source) : null;
   const id = (deps.newId ?? randomUUID)();
@@ -149,6 +151,7 @@ export async function syncSeries(deps: SyncDeps, args: SyncArgs): Promise<SyncOu
     copied,
     sourcePipeline: source.pipeline,
     goal: reference && { luma: reference.luma, exposure: reference.exposure },
+    masks,
     longEdge: args.long_edge,
     quality: args.quality,
   };
@@ -182,6 +185,10 @@ type OutputParts = {
   started: number;
 };
 
+function masksJson(m: NonNullable<SyncRun["masks"]>): Record<string, unknown> {
+  return { mode: m.mode, copied: maskAnswers(m.entries).map((a) => a.name), left_out: m.left, ...(m.note ? { note: m.note } : {}) };
+}
+
 function output(p: OutputParts): SyncOutput {
   const sourceJson = {
     kind: p.source.kind,
@@ -203,8 +210,8 @@ function output(p: OutputParts): SyncOutput {
     adaptive_exposure: p.args.adaptive_exposure,
     copied: Object.keys(p.run.copied).sort(),
     not_copied: p.left,
-    // A recipe's photo kept masks: the sync copies global settings only (GitHub issue #59).
-    ...(p.source.masks > 0 ? { left_out: [{ name: "masks", reason: `the source photo's ${p.source.masks} mask(s) stay on it; masks are not synced` }] } : {}),
+    // Masks are copied only when asked for (issue #274); a recipe says how many its photo kept (issue #59).
+    ...(p.run.masks ? { masks: masksJson(p.run.masks) } : p.source.masks > 0 ? { left_out: [{ name: "masks", reason: `the source photo's ${p.source.masks} mask(s) stay on it: masks "copy" copies them too` }] } : {}),
     applied: p.results.length,
     skipped: p.skipped.filter((s) => !isLocked(s)),
     ...lockedJson(p.skipped.filter(isLocked).map((s) => s.uuid as string)),
@@ -219,6 +226,6 @@ function output(p: OutputParts): SyncOutput {
     ...(p.imageError ? { image_error: p.imageError } : {}),
     timings: { total_ms: ms(p.started) },
   };
-  const log = { sync_id: p.id, source: sourceJson, parameter_mask: p.groups, adaptive_exposure: p.args.adaptive_exposure, applied: p.results.length, skipped: p.skipped, not_yet: p.notYet.length, targets, timings: json["timings"] };
+  const log = { sync_id: p.id, source: sourceJson, parameter_mask: p.groups, ...(p.run.masks ? { masks: masksJson(p.run.masks) } : {}), adaptive_exposure: p.args.adaptive_exposure, applied: p.results.length, skipped: p.skipped, not_yet: p.notYet.length, targets, timings: json["timings"] };
   return { json, ...(p.image ? { image: p.image.image } : {}), log };
 }

@@ -120,6 +120,12 @@ export class SimLibrary {
     plugin.handlers.set("list_keywords", (p) => this.listKeywords(p));
     plugin.handlers.set("set_rating", (p) => this.write(p, (photo) => this.rate(photo, Number(p["rating"]))));
     plugin.handlers.set("set_keywords", (p) => this.write(p, (photo) => this.tag(photo, p["add"] as string[], p["remove"] as string[])));
+    plugin.handlers.set("replace_keywords", (p) =>
+      this.write(p, (photo) => {
+        const keep = (p["keywords"] as string[]).map(fold);
+        return this.tag(photo, p["keywords"] as string[], photo.keywords.filter((k) => !keep.includes(fold(k))));
+      }),
+    );
     plugin.handlers.set("set_gps", (p) =>
       this.write(p, (photo) => this.locate(photo, p["clear"] === true ? null : { latitude: Number(p["latitude"]), longitude: Number(p["longitude"]) })),
     );

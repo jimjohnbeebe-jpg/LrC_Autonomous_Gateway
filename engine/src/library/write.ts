@@ -15,8 +15,13 @@ import { UNANSWERED, mayHaveLanded } from "../sync/target.js";
 
 /** Photos per call [inference: the figure]. */
 export const MAX_PHOTOS = 100;
-/** Keyword names per call, added and removed each [inference: the figure; Automaat takes 1000, vendor\automaat\server\src\tool-contracts.ts:13]. */
+/** Keyword names to search by, or in a smart collection's rule [inference: the figure]. */
 export const MAX_KEYWORDS = 50;
+/**
+ * Keyword names per write, added and removed each, so that a photo cleared of more than 50 gets them back in one call
+ * (issue #331) [inference: the figure; Automaat takes 1000, vendor\automaat\server\src\tool-contracts.ts:13].
+ */
+export const MAX_KEYWORDS_WRITTEN = 500;
 /** Characters per keyword level [inference: the figure]. */
 export const MAX_KEYWORD_LENGTH = 100;
 /** Characters per keyword path, levels and separators included [inference: the figure]. */

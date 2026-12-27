@@ -103,21 +103,24 @@ end
 -- matched case aside; a one-level name is the top-level keyword of that name, for adding and removing
 -- alike, never a deeper keyword of the same name. So removing what was added puts the photo back.
 --   toAdd: each path to add that the photo does not hold, once;
---   removeAt: the positions in `paths` of the keywords to take off.
+--   removeAt: the positions in `paths` of the keywords to take off; with `remove` nil (replace_keywords,
+--   issue #331) those of every keyword not in `add`.
 function KeywordTree.changes(paths, add, remove)
-    local held, toAdd = {}, {}
+    local held, toAdd, wanted = {}, {}, {}
     for _, path in ipairs(paths) do held[KeywordTree.fold(path)] = true end
     for _, parts in ipairs(add) do
         local k = KeywordTree.fold(KeywordTree.join(parts))
+        wanted[k] = true
         if not held[k] then
             held[k] = true
             toAdd[#toAdd + 1] = parts
         end
     end
     local removing, removeAt = {}, {}
-    for _, parts in ipairs(remove) do removing[KeywordTree.fold(KeywordTree.join(parts))] = true end
+    for _, parts in ipairs(remove or {}) do removing[KeywordTree.fold(KeywordTree.join(parts))] = true end
     for i, path in ipairs(paths) do
-        if removing[KeywordTree.fold(path)] then removeAt[#removeAt + 1] = i end
+        local k = KeywordTree.fold(path)
+        if removing[k] or (remove == nil and not wanted[k]) then removeAt[#removeAt + 1] = i end
     end
     return toAdd, removeAt
 end

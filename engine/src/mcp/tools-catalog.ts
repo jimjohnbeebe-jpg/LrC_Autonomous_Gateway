@@ -17,6 +17,7 @@ import {
   WHERE_PLUGIN,
   folderPath,
   gpsNotTaken,
+  keywordKey,
   keywordsNotTaken,
   listing,
   matchNames,
@@ -45,7 +46,7 @@ export type SearchPhotosArgs = SearchFilters &
 export type ListCollectionsArgs = Page & { collection_id?: number | undefined; collection?: string | undefined };
 export type ListKeywordsArgs = Page & { query?: string | undefined; refresh?: boolean | undefined };
 export type SetRatingArgs = { uuids: string[]; rating: number };
-export type SetKeywordsArgs = { uuids: string[]; add?: string[] | undefined; remove?: string[] | undefined };
+export type SetKeywordsArgs = { uuids: string[]; add?: string[] | undefined; remove?: string[] | undefined; replace?: boolean | undefined; confirm?: boolean | undefined };
 export type SetGpsArgs = { uuids: string[]; position: Gps };
 
 /** Keyword paths, list_keywords and set_gps came with this plugin (Library.lua, KeywordTree.lua). */
@@ -202,18 +203,25 @@ export async function setKeywords(ctx: ToolContext, args: SetKeywordsArgs): Prom
   return run(ctx, "lr_set_keywords", args, async () => {
     const add = (args.add ?? []).map(normalizeKeyword);
     const remove = (args.remove ?? []).map(normalizeKeyword);
+    const replace = args.replace === true;
+    if (replace && args.confirm !== true) {
+      throw new ToolError("CONFIRM_REQUIRED", "replace takes off every keyword the photos hold that is not in add, also those the user typed and people's names. Nothing was written: tell the user which (lr_get_metadata), then call again with confirm: true.", false);
+    }
     const sessions = sessionTools(ctx);
     await ctx.deps.ensureBridge();
     needKeywordPlugin(ctx, "lr_set_keywords", "for keyword paths and its top-level rule for plain names");
     return sessions.whenIdle("lr_set_keywords", async () => {
       const out = await writeEach(
         args.uuids,
-        (uuid) => ctx.deps.client.request("set_keywords", { photo_uuid: uuid, add, remove }, { timeoutMs: WRITE_TIMEOUT_MS }),
-        (r) => keywordsNotTaken(r.after, add, remove),
+        (uuid) =>
+          replace
+            ? ctx.deps.client.request("replace_keywords", { photo_uuid: uuid, keywords: add, confirm: true }, { timeoutMs: WRITE_TIMEOUT_MS })
+            : ctx.deps.client.request("set_keywords", { photo_uuid: uuid, add, remove }, { timeoutMs: WRITE_TIMEOUT_MS }),
+        (r) => keywordsNotTaken(r.after, add, replace ? r.before.filter((k) => !add.some((a) => keywordKey(a) === keywordKey(k))) : remove),
         "keywords",
         "KEYWORDS_NOT_TAKEN",
       );
-      return written(out, { add, remove });
+      return written(out, replace ? { replaced_with: add } : { add, remove });
     });
   });
 }

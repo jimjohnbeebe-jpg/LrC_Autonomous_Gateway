@@ -29,7 +29,7 @@ export { AUDIT_CHECKS, CatalogAudit, OPT_IN_CHECKS, folderCounts, readPublished 
 export type { AuditCheck, AuditFinding } from "./audit.js";
 export { TURNS } from "./rotation.js";
 export type { Turn } from "./rotation.js";
-export { GPS_TOLERANCE, MAX_KEYWORDS, MAX_KEYWORD_LENGTH, MAX_KEYWORD_PATH_LENGTH, MAX_PHOTOS, gpsNotTaken, writeEach } from "./write.js";
+export { GPS_TOLERANCE, MAX_KEYWORDS, MAX_KEYWORDS_WRITTEN, MAX_KEYWORD_LENGTH, MAX_KEYWORD_PATH_LENGTH, MAX_PHOTOS, gpsNotTaken, writeEach } from "./write.js";
 export type { Failed, Gps, PhotoWrite, WriteResult } from "./write.js";
 export {
   CALL_BUDGET_MS,

@@ -122,6 +122,8 @@ export type CommandPayloads = {
   set_rating: { photo_uuid: string; rating: number };
   /** Keyword names or paths (library\keywords.ts); at least one between add and remove. */
   set_keywords: { photo_uuid: string; add: string[]; remove: string[] };
+  /** Issue #331 (Library.lua replaceKeywords): the photo ends up with exactly these; an empty list clears it. */
+  replace_keywords: { photo_uuid: string; keywords: string[]; confirm: true };
   /** A position in decimal degrees, or clear: true to remove the photo's position. */
   set_gps: { photo_uuid: string; latitude: number; longitude: number } | { photo_uuid: string; clear: true };
   /** Plugin 0.22.0 (Metadata.lua): the pick flag, 1 picked, 0 none, -1 rejected. */

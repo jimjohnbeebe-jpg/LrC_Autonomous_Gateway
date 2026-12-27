@@ -82,6 +82,15 @@ const photoIdentity = {
   path: z.string().optional(),
 };
 
+const keywordsWritten = z.object({
+  ...targeted,
+  filename: z.string().optional(),
+  before: z.array(z.string()),
+  after: z.array(z.string()).optional(),
+  write_error: z.string().optional(),
+  after_error: z.string().optional(),
+});
+
 /** A photo in a listing (get_selection, search_photos). A photo whose uuid could not be read has none. */
 const listedPhoto = z.object({ ...photoIdentity, uuid: z.string().optional() });
 
@@ -170,14 +179,8 @@ export const COMMAND_RESULTS = {
   list_keywords: z.object({ count: z.number(), keywords: z.array(z.string()), cached: z.boolean().optional() }),
   // One photo's keywords before and after; not written when nothing would change. As set_rating.
   // Plain names up to plugin 0.9.0; paths ("Parent|Child"; a top-level keyword is its name) from 0.10.0.
-  set_keywords: z.object({
-    ...targeted,
-    filename: z.string().optional(),
-    before: z.array(z.string()),
-    after: z.array(z.string()).optional(),
-    write_error: z.string().optional(),
-    after_error: z.string().optional(),
-  }),
+  set_keywords: keywordsWritten,
+  replace_keywords: keywordsWritten,
   // Plugin 0.10.0: one photo's GPS position before and after; not written when it already held it.
   // As set_rating.
   set_gps: z.object({

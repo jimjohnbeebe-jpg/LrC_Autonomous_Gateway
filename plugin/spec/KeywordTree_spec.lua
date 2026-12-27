@@ -51,6 +51,9 @@ describe("KeywordTree.changes", function()
     end)
 
     it("takes a one-level name as the top-level keyword only", function()
+        local more, all = KeywordTree.changes({ "Places|Paris", "Paris", "Old" }, { { "paris" }, { "New" } }, nil)
+        assert.are.same({ { "New" } }, more)
+        assert.are.same({ 1, 3 }, all) -- issue #331: everything but what is to stay
         local _, removeAt = KeywordTree.changes({ "Places|Paris", "Paris" }, {}, { { "Paris" } })
         assert.are.same({ 2 }, removeAt)
     end)

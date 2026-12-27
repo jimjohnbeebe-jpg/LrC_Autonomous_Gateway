@@ -21,8 +21,8 @@ Lightroom checks a write only on the photo open in Develop, so a read-back on an
 
 **Go rule** (PHASES.md has none for an issue check; proposed [inference]):
 
-- **SAME**, and by uuid much faster: a PR can move `lr_set_develop_settings` to the uuid route.
-- **DIFFERENT**: today's route stays, or stays for the keys that differ. Jim decides.
+- **SAME**, and by uuid much faster: a PR can move `lr_set_develop_settings` to the uuid route for photos that are not open in Develop.
+- **DIFFERENT**: today's route stays, or stays for the keys that differ. Jim decides. A difference on the raw only can come from its fresh import: Lightroom puts its own values over writes while it works out a new raw [handle: `DEVELOP-309.md` "Probe"].
 - **FAILED**: neither; the probe is run again.
 
 ## Harness
@@ -37,7 +37,7 @@ The settings: exposure, contrast, highlights, shadows, vibrance, three HSL slide
 
 The probe removes its photos and their files, and keeps the renders beside `develop_write_probe.json`.
 
-**Not covered:** values out of range; a photo with masks, in HDR edit mode or edited before; Lightroom 15; what an edit by hand in Develop after the uuid write does.
+**Not covered:** the photo open in Develop now, or opened there earlier; values out of range; a photo with masks, in HDR edit mode or edited before; Lightroom 15; what an edit by hand in Develop after the uuid write does.
 
 ## Pre-run findings (Claude Code)
 
@@ -54,13 +54,13 @@ The probe removes its photos and their files, and keeps the renders beside `deve
    npm run develop-write:probe -- `
      --fixtures D:\Developer\LrC_Autonomous_Gateway\fixtures
    ```
-4. Do not click in Lightroom until PowerShell says "Develop write probe: SAME" (or DIFFERENT, or FAILED) and "put back: YES". That takes about five minutes [inference]. Lightroom goes to Develop and back by itself.
+4. Do not click in Lightroom until PowerShell says "Develop write probe: SAME" (or DIFFERENT, or FAILED) and "put back: YES". That takes about five minutes [inference]. Lightroom goes to Develop by itself and ends there with no photo: press G.
 5. In Lightroom: File > Open Recent, your normal catalog. Start Claude Desktop again and say "done".
 
 ### If something goes wrong
 
-- If it says "the open catalog is ...": do step 2 again, then step 3.
-- If it says "not connected": wait until Lightroom shows its Library, then do step 3 again.
+- If it says "the open catalog is ...": do steps 2 and 3 again.
+- If it says "not connected": wait until Lightroom shows its Library, press G, then do step 3 again.
 - If Lightroom asks whether to remove the photos: click Remove.
 - If it says "put back: NO" or "FAILED": say so to Claude Code.
 
@@ -69,6 +69,7 @@ The probe removes its photos and their files, and keeps the renders beside `deve
 | Compared, for the raw and the JPEG | Expected |
 |---|---|
 | The two copies before any write | alike |
+| Values and crop after today's route | as written; the crop as set |
 | Values and crop after the write by uuid | as written; the crop as set |
 | Picture by uuid against today's route, before that photo is opened in Develop | same |
 | Values and crop after it is opened in Develop | as written; the crop as set |

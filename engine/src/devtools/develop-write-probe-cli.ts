@@ -47,9 +47,11 @@ async function importPairs(rig: Rig): Promise<Pair[]> {
 }
 
 /** Whether this probe's photos and their files are gone, those an earlier run left included (as mask-copy-probe-cli.ts). */
-async function putBack(tools: Tools): Promise<{ ok: boolean; answer: unknown }> {
+async function putBack(client: BridgeClient, tools: Tools): Promise<{ ok: boolean; answer: unknown }> {
   const found = await call(tools, "lr_search_photos", { filename: "AVGwrite", limit: 100 });
   if (!Array.isArray(found["photos"])) return { ok: false, answer: found };
+  const other = catalogRefusal(client.hello()?.catalog_path); // Lightroom may have been restarted into another catalog
+  if (other) return { ok: false, answer: other };
   const ours = rows(found, "photos").filter((p) => OURS.test(String(p["filename"])));
   const folders = new Set([PHOTOS_DIR, ...ours.map((p) => path.dirname(String(p["path"])))].filter((d) => path.dirname(d) === ROOT && path.basename(d).startsWith("photos-")));
   const answer = ours.length > 0 ? await call(tools, "lr_remove_photos", { uuids: ours.map((p) => p["uuid"]), confirm: true }) : null;
@@ -102,7 +104,7 @@ async function main(say: (l: string) => void): Promise<number> {
   } finally {
     if (writes) {
       say("Removing the probe's photos. If Lightroom asks whether to remove them, click Remove.");
-      back = await putBack(tools).catch((err: unknown) => ({ ok: false, answer: describeError(err) }));
+      back = await putBack(client, tools).catch((err: unknown) => ({ ok: false, answer: describeError(err) }));
     }
     await gate.release();
   }

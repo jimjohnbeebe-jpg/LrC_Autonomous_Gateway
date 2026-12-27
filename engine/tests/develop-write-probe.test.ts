@@ -70,6 +70,36 @@ it("answers DIFFERENT when the write by uuid renders otherwise, and names a sett
   expect(answerOf(all, 1)).toBe("DIFFERENT");
 });
 
+it("answers DIFFERENT when the write by uuid is not taken, and says which route lost the crop", async () => {
+  const write = plugin.handlers.get("apply_settings")!;
+  plugin.handlers.set("apply_settings", (p, id) => write({ ...p, settings: { ...(p["settings"] as object), Vibrance: 0 } }, id));
+  expect(different((await run()).all)).toContain("values and crop stored by uuid");
+  plugin.handlers.set("apply_settings", write);
+  after("set_develop_settings", (s) => Object.assign(s, { CropLeft: 0 }));
+  const { all } = await run();
+  expect(all[0]!.compared[0]).toMatchObject({ what: "values and crop stored by today's route", same: false, detail: [{ sdk_key: "CropLeft" }] });
+  expect(answerOf(all, 1)).toBe("DIFFERENT");
+});
+
+it("snapshots the photo it writes by uuid, before the write", async () => {
+  await run();
+  const names = plugin.received.map((r) => r.name);
+  expect(names.indexOf("create_snapshot")).toBeGreaterThan(0);
+  expect(names.indexOf("create_snapshot")).toBeLessThan(names.indexOf("apply_settings", names.indexOf("apply_settings", names.indexOf("apply_settings") + 1) + 1));
+});
+
+it("answers FAILED when the two files differ before any write, or the photo does not stay open in Develop", async () => {
+  let crops = 0;
+  after("apply_settings", (s, p) => void (String(p["history_name"]).endsWith("crop") && crops++ === 0 && (s["Exposure2012"] = 3)));
+  const unlike = await run();
+  expect(unlike.all[0]!.invalid).toContain("the two files do not render alike before any write");
+  expect(answerOf(unlike.all, 1)).toBe("FAILED");
+  after("select_photo", () => void (lr.selected = ""));
+  const moved = await run();
+  expect(moved.error).toBeDefined();
+  expect(answerOf(moved.all, 1)).toBe("FAILED");
+});
+
 it("answers FAILED when today's route does not write or the photo was open already", async () => {
   const selection = plugin.handlers.get("get_selection")!;
   plugin.handlers.set("get_selection", (p, id) => {

@@ -58,9 +58,9 @@ async function picture(what: string, a: Buffer, b: Buffer, noise: Diff): Promise
   return { what, same: diff !== null && isSame(diff, noise), detail: diff ?? "the pictures are not the same size" };
 }
 
-/** The values written, and the crop the photo written in Develop has. */
-function values(d: Rig, what: string, w: { sdk: SdkSettings; develop: SdkSettings }, now: SdkSettings): Compared {
-  const wrong = d.map.verifyReadback({ ...w.sdk, ...cropKeys(w.develop) }, { ...now, ...cropKeys(now) });
+/** The values written and the crop both photos were given. */
+function values(d: Rig, what: string, sdk: SdkSettings, now: SdkSettings): Compared {
+  const wrong = d.map.verifyReadback({ ...sdk, ...CROP }, { ...now, ...cropKeys(now) });
   return { what, same: wrong.length === 0, detail: wrong };
 }
 
@@ -102,7 +102,7 @@ async function writeBoth(d: Rig, pair: Pair, m: Measured): Promise<Written> {
   if ((answer["photos"] as Json[] | undefined)?.[0]?.["status"] !== "set") throw new Error(`${pair.label}: lr_set_develop_settings did not write: ${JSON.stringify(answer).slice(0, 600)}`);
   const develop = await l.settings(pair.develop);
   const shown = await l.render(pair.develop, `${pair.label}-in-develop`);
-  m.compared.push(values(d, "values and crop stored by uuid", { sdk, develop }, now), await picture("picture, before that photo is opened in Develop", shown, byUuid, noise));
+  m.compared.push(values(d, "values and crop stored by today's route", sdk, develop), values(d, "values and crop stored by uuid", sdk, now), await picture("picture, before that photo is opened in Develop", shown, byUuid, noise));
   return { pair, m, sdk, develop, apart, picture: shown, noise };
 }
 
@@ -116,8 +116,8 @@ async function openInDevelop(d: Rig, w: Written, settleMs = SETTLE_MS): Promise<
   const now = await l.settings(uuid);
   w.m.other_keys = differingSettings(w.develop, now).filter((k) => !w.apart.includes(k) && !(k in w.sdk));
   const shown = await l.render(uuid, `${label}-by-uuid-opened`);
-  if ((await d.client.request("get_selection", { max: 1 })).photos[0]?.uuid !== uuid) w.m.invalid.push("the photo did not stay open in Develop");
-  w.m.compared.push(values(d, "values and crop after it was opened in Develop", w, now), await picture("picture after it was opened in Develop", w.picture, shown, w.noise));
+  if ((await d.client.request("get_selection", { max: 1 })).photos[0]?.uuid !== uuid) throw new Error(`${label}: the photo did not stay open in Develop`);
+  w.m.compared.push(values(d, "values and crop after it was opened in Develop", w.sdk, now), await picture("picture after it was opened in Develop", w.picture, shown, w.noise));
 }
 
 /** All pairs written first, so each Develop write starts from the view Lightroom was in, as a user's call does. */
@@ -146,7 +146,7 @@ export type Answer = "SAME" | "DIFFERENT" | "FAILED";
 export function answerOf(all: Measured[], pairs: number): Answer {
   const valid = all.filter((m) => m.invalid.length === 0);
   if (valid.some((m) => m.compared.some((c) => !c.same))) return "DIFFERENT";
-  return valid.length === pairs && valid.every((m) => m.compared.length === 4) ? "SAME" : "FAILED";
+  return valid.length === pairs && valid.every((m) => m.compared.length === 5) ? "SAME" : "FAILED";
 }
 
 export function lines(all: Measured[]): string[] {

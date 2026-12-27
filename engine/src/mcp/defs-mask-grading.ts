@@ -14,6 +14,6 @@ export const grading = z
   .strictObject({ shadows: wheel("shadows"), midtones: wheel("midtones"), highlights: wheel("highlights"), global: wheel("global"), blending: value("blending"), balance: value("balance") })
   .describe(
     "color grading inside the mask only (the Masking panel's wheels), e.g. { shadows: { hue: 220, sat: 20 } }. Each value given is SET, in the units of the global grading.* settings; the others keep theirs. On lr_create_mask it is written after the mask, and a failure takes the new mask out again. " +
-      "Needs Lightroom Classic 16 or later (FEATURE_UNAVAILABLE before). Not yet tried in Lightroom, and the ranges inside a mask are assumed to be the global ones: look at the result. " +
+      "Needs Lightroom Classic 16 or later (FEATURE_UNAVAILABLE before). " +
       "Goes through Lightroom's Develop module: the session's photo must be selected and open in Develop (NOT_IN_DEVELOP otherwise: ask the user to press D in Lightroom)",
   );

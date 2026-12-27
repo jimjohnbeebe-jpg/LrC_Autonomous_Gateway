@@ -9,8 +9,8 @@
 // these writes itself, so `history_names` stays empty [inference: setValue and the swatch calls take no name,
 // LrDevelopController.html]. lr_list_masks `live_mask_id` reads the same
 // values without writing. Color grading (issue #349, params\mask-grading.ts) goes the same way, for lr_edit_mask and,
-// after the table write, for lr_create_mask (gradeNewMask). In Lightroom [unverified] until `npm run masks:parity` (docs\reports\phase11\MASK-CONTROLLER.md)
-// and, for grading, `npm run maskgrade:check` (MASK-GRADE-349.md).
+// after the table write, for lr_create_mask (gradeNewMask). Checked in Lightroom by `npm run masks:parity`
+// (docs\reports\phase11\MASK-CONTROLLER.md) and, for grading, `npm run maskgrade:check` (MASK-GRADE-349.md).
 
 import { isDeepStrictEqual } from "node:util";
 import { pluginVersionAtLeast, type BridgeClient, type CommandPayloads } from "../bridge/index.js";

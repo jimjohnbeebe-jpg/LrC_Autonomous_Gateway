@@ -1,9 +1,9 @@
 // Color grading inside a mask (GitHub issue #349): the tools' `grading` argument and the 14 local_Colorgrade… values
 // that mask_controller writes and reads (mask-controller.ts). The names are candidates under rule 03: the 16.1 SDK
 // reference lists them (LrDevelopController.html, introduction), and Lightroom 16.1's controller read all 14 on a
-// fresh mask, 0 and Blending 50 [handle: docs\reports\phase11\SDK16-BASELINE.md "Observed"]. Writing them is
-// [unverified] until `npm run maskgrade:check` (docs\reports\phase11\MASK-GRADE-349.md). The ranges are the global
-// grading.* ones (canonical.ts); that a mask's are the same is [inference].
+// fresh mask, 0 and Blending 50 [handle: docs\reports\phase11\SDK16-BASELINE.md "Observed"]. The ranges
+// are the global grading.* ones (canonical.ts): a mask kept both ends of each [handle: docs\reports\phase11\
+// MASK-GRADE-349.md "Observed"].
 
 import { CANONICAL_PARAMS } from "./canonical.js";
 import { MaskError } from "./mask-table.js";

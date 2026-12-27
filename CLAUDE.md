@@ -1,6 +1,6 @@
 # LrC-AVG — Lightroom Classic Autonomous Vision Gateway
 
-LrC-AVG is a Lightroom Classic (Windows) plugin written in Lua, plus a Node.js/TypeScript MCP server (the "engine"). Together they let Claude, running in Claude Desktop, edit raw photos iteratively using only native Develop settings: apply an adjustment, render a preview, measure it, look at it, refine, up to a pass cap and within guardrails. The engine does the deterministic work (metrics with `sharp`, session state, guardrails, provenance logs); Claude's vision does the aesthetic judgement. Every edit is non-destructive, shows on the Develop sliders, and is reversible through History and Snapshots. The engine is a fork of Automaat/lightroom-mcp, vendored read-only under `vendor\automaat\`.
+LrC-AVG is a Lightroom Classic (Windows) plugin written in Lua, plus a Node.js/TypeScript MCP server (the "engine"). Together they let Claude, running in Claude Desktop, edit raw photos iteratively using only native Develop settings: apply an adjustment, render a preview, measure it, look at it, refine, up to a pass cap and within guardrails. The engine does the deterministic work (metrics with `sharp`, session state, guardrails, provenance logs); Claude's vision does the aesthetic judgement. Every edit is non-destructive, shows on the Develop sliders, and is reversible through History and Snapshots. The engine began as a fork of Automaat/lightroom-mcp, vendored read-only under `vendor\automaat\`; that project is history. **Parity means the current Lightroom Classic SDK, now 16.1** [stated: Jim, 2026-12-26]: `docs\SDK_COVERAGE.md`.
 
 ## Spec set (Obsidian vault — the source of truth)
 
@@ -18,7 +18,7 @@ Vault folder: `C:\Users\jimbe\Documents\Obsidian Vault\Projects\LrC_Autonomous_G
   `AVG-001-fork-automaat-no-python.md`, `AVG-002-claude-desktop-runtime-client.md`, `AVG-003-claude-orchestrated-step-loop.md`, `AVG-004-lrsocket-transport-http-fallback.md`, `AVG-005-snapshots-for-rollback.md`, `AVG-006-settings-in-plugin-manager-autonomous-default.md`, `AVG-007-intent-library-local-install.md`, `AVG-008-variants-mode-three-copies-v1.md`, `AVG-009-guardrail-and-convergence-defaults.md`, `AVG-010-camera-profile-pass-zero.md`, `AVG-011-provenance-logs.md`
 - Reports: `C:\Users\jimbe\Documents\Obsidian Vault\Projects\LrC_Autonomous_Gateway\Reports\` (mirrored in `docs\reports\`)
 
-Repo-side records: `docs\UPSTREAM_2026-12_HANDOVER.md` (closed 2026-12-24: the upstream comparison of 2026-12-23; what is left is issue #309), `docs\PHASE0_HANDOVER.md` (start here in a fresh session), `docs\AUTOMAAT_SURVEY.md`, `docs\MCP_AVAILABILITY.md`, `docs\DEPENDENCIES.md`, `docs\DEVELOPMENT.md` (developer instructions; the root `README.md` is the user guide).
+Repo-side records: `docs\SDK_COVERAGE.md` (the SDK's features: our tool, status, issue, priority, version; the upstream comparison pages are frozen in `docs\history\`), `docs\PHASE0_HANDOVER.md` (start here in a fresh session), `docs\AUTOMAAT_SURVEY.md`, `docs\MCP_AVAILABILITY.md`, `docs\DEPENDENCIES.md`, `docs\DEVELOPMENT.md` (developer instructions; the root `README.md` is the user guide).
 
 ## Rules (details in `.claude\rules\`)
 
@@ -26,6 +26,7 @@ Repo-side records: `docs\UPSTREAM_2026-12_HANDOVER.md` (closed 2026-12-24: the u
 - **Sourcing rule.** Every claim about SDK or runtime behaviour, in reports and in commit messages, carries a handle (script path + observed output, screenshot path, or URL) or is tagged `[unverified]`. Do not write results you did not observe. → `.claude\rules\02-sourcing.md`
 - **Interaction rule.** Jim sets direction. When a decision is needed, present the options with a recommendation and stop. Never proceed past a STOP marker. → `.claude\rules\04-workflow.md`
 - **Every change reaches `main` through a reviewer-triaged pull request** (reviewer: Greptile, `greptile.json`). Branch `phase-<n>/<topic>` or `fix/<topic>`, never commit to `main`, triage every finding in a PR-comment table, merge only with `arch-check` green. → `.claude\rules\04-workflow.md`
+- **A PR that adds or changes a feature updates its row in `docs\SDK_COVERAGE.md` in the same PR.** `engine\tests\sdk-coverage.test.ts` checks the page, in CI too. → `.claude\rules\04-workflow.md`
 - **Read `LR_SDK_NOTES.md` before touching Lua.** → `.claude\rules\03-lightroom.md`
 - **Query Graphify before grepping for structural questions.** The per-repo graph exists: run `graphify query "<question>"` (or `graphify path "A" "B"`, `graphify explain "X"`) from the repo root. After code changes, refresh it with `graphify update .`. Graph answers point you at code; they are not sourced facts. See `docs\MCP_AVAILABILITY.md`.
 - **Lightroom-side results are Jim's observations: ask, do not assume.** Claude Code writes harnesses and report templates; Jim runs Lightroom and fills in the "Observed" sections.
@@ -69,6 +70,7 @@ npm test                    # vitest (engine)
 npm test -w hud             # vitest (hud\ui) + cargo test (hud\src-tauri; rustup MSVC needed)
 npm run typecheck           # engine src+tests, spikes, hud
 npm run arch:check          # module boundaries + no import cycles in engine\src (see "Module Map"; CI runs it on every PR)
+npm run sdk:pin -- <kit>    # pin an SDK kit's names to docs\sdk\ (sdk:diff -- <old> <new> lists what changed; docs\SDK_COVERAGE.md)
 npm run arch:graph          # redraw docs\architecture\modules.md (Mermaid, one node per module)
 npm run schemas             # regenerate engine\schemas\*.schema.json from the zod schemas (a test fails when stale)
 npm run desktop:install     # register the engine in Claude Desktop as lrc-avg (backup first; removes lrc-avg-spike-s3)

@@ -104,7 +104,7 @@ The file has no `put_back` step and no put-back line in `lines`; the run's headl
 
 ## Consequences / open questions
 
-- YES on all: the names in `engine\src\params\mask-controller.ts` count as round-tripped (rule 03); the `[unverified]` notes in `defs-masks.ts`, `mask-controller.ts` and `docs\PARITY.md` go.
+- YES on all: the names in `engine\src\params\mask-controller.ts` count as round-tripped (rule 03); the `[unverified]` notes in `defs-masks.ts`, `mask-controller.ts` and `docs\history\PARITY.md` go.
 - `settled` false after a write: Lightroom keeps the local curve outside `getDevelopSettings()`, so a session's revert through History or a snapshot may not undo it; that would need its own check [unverified].
 - **The 2026-10-29 run answered YES on all five steps**, on one photo (`_DSC0091-Rendered.dng`), with `getValue` reading back what was written and `settled` true after each write (Observed). Under the first line above, that is the round trip rule 03 asks for; whether it is enough on one photo is Jim's call (Verdict).
 - `settled` true after every write: the photo's settings changed after each controller write, so the curves and swatch reached the settings the snapshot and History hold [inference: what `settled` measures, `plugin\LrC-AVG.lrplugin\MaskControl.lua:22`]. The parity part of the same run found a hand-dragged mask curve in the mask table as `MainCurve` (`MASK-PARITY.md`, run 2). That a snapshot put-back removes a controller-written curve is not shown: the file records no put-back [unverified].

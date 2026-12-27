@@ -43,6 +43,7 @@ Run of 2026-12-27, Lightroom Classic 16.1, throwaway catalog: **WORKED**, 8 of 8
 - `getRange` gives the ranges and defaults the engine holds, on both photos.
 - Two passes were held to 30 a pass: 30, then 48. Every value read back as set.
 - The render changed, and revert, Reset and the snapshot each put Glow back.
+- A checkpoint made from a photo with Glow 40, style 3 and warmth 20 put all seven values back after a Reset [handle: `GLOW-348\checkpoint.json`]. This was a separate run of the same day, made with the fix from Greptile's review and the plugin of `main` (1.10.0) loaded.
 - Glow at 48 with Range 30 changed the dark parts about as much as the bright ones, so it is not only a highlight effect at that setting [inference from the brightness figures below].
 
 ## Numbers

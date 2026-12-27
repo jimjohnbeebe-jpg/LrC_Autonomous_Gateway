@@ -37,13 +37,13 @@ export type PresetSelection = { entries: PresetEntry[]; written: string[]; also_
 const SHARPEN_DETAILS = ["sharpening.radius", "sharpening.detail", "sharpening.masking"];
 
 /** Why a chosen setting is not written, or null when it is. */
-function leaveOut(map: ParamMap, name: string, value: CanonicalValue, sdk: SdkSettings, copied: CanonicalSettings, pipeline: Pipeline): string | null {
+function leaveOut(map: ParamMap, name: string, value: CanonicalValue, sdk: SdkSettings, copied: CanonicalSettings, pipeline: Pipeline, toFile: boolean): string | null {
   if (name === "lens.corrections_enable") return "Lightroom's own presets do not carry it: none of the reference files has it";
   // ponytail: Effects left out of presets until the preset harness (#113, #118) records how Lightroom writes them.
   if (name.startsWith("vignette.") || name.startsWith("grain.")) {
     return "how Lightroom writes vignette and grain into a preset has not been observed: the reference files hold only GrainAmount and PostCropVignetteAmount, both 0";
   }
-  if (name.startsWith("glow.")) return "how Lightroom writes Glow into a preset file has not been observed (issue #348)";
+  if (toFile && name.startsWith("glow.")) return "how Lightroom writes Glow into a preset file has not been observed (issue #348)";
   // Observed on raw photos (both raw references); a rendered photo with As Shot is [inference] from them.
   if ((name === "temperature" || name === "tint") && sdk[WHITE_BALANCE_KEY] === AS_SHOT_WHITE_BALANCE) {
     return `white balance is "As Shot": the preset says so and, like Lightroom's ${pipeline === "raw" ? "two raw references" : "raw references"}, carries no temperature or tint`;
@@ -95,8 +95,8 @@ function companions(sdk: SdkSettings, groups: readonly MaskGroup[]): PresetEntry
   return out;
 }
 
-/** The preset's settings from a getDevelopSettings() table. Throws ParamError on an unsupported process version. */
-export function selectPresetSettings(map: ParamMap, sdk: SdkSettings, groups: readonly MaskGroup[]): PresetSelection {
+/** The preset's settings from a getDevelopSettings() table; `toFile`: for a preset file we write, not a checkpoint, which Lightroom writes. Throws ParamError on an unsupported process version. */
+export function selectPresetSettings(map: ParamMap, sdk: SdkSettings, groups: readonly MaskGroup[], toFile = true): PresetSelection {
   const read = map.fromSdk(sdk);
   const { copied } = applyMask(read.settings, groups);
   const extra: PresetEntry[] = [{ key: PROCESS_VERSION_KEY, value: read.process_version }, ...companions(sdk, groups)];
@@ -110,7 +110,7 @@ export function selectPresetSettings(map: ParamMap, sdk: SdkSettings, groups: re
     left_out.push({ name: CAMERA_PROFILE_PARAM, reason: `the photo's profile (${read.camera_profile.camera_profile ?? "none"}) is not one of the pinned profiles` });
   }
   for (const [name, value] of Object.entries(copied)) {
-    const reason = leaveOut(map, name, value, sdk, copied, read.pipeline);
+    const reason = leaveOut(map, name, value, sdk, copied, read.pipeline, toFile);
     if (reason !== null) left_out.push({ name, reason });
     else {
       entries.push(...entriesOf(map, name, value, read.pipeline));

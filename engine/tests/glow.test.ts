@@ -11,8 +11,10 @@ import { captureLook } from "../src/mcp/look-capture.js";
 import { setDevelopSettings } from "../src/mcp/tools-develop.js";
 import { CANONICAL_PARAMS, GLOW_RUN } from "../src/params/canonical.js";
 import { absentFeature, loadDefaultParamMap } from "../src/params/index.js";
+import { selectPresetSettings } from "../src/presets/index.js";
 import { PreviewService } from "../src/preview/index.js";
 import { baseMaxStep, isChoice } from "../src/session/rules.js";
+import { MASK_GROUPS } from "../src/sync/mask.js";
 import { installDevelop } from "./helpers/develop-sim.js";
 import { installCompare } from "./helpers/compare-sim.js";
 import { GLOW_DEFAULTS } from "./helpers/lightroom-sim.js";
@@ -101,6 +103,14 @@ describe("glow: a photo that has it", () => {
     installPresets([]);
     await tools.createCheckpoint({ name: "g v1", settings: { "glow.amount": 20 } });
     expect(sent("create_checkpoint")).toHaveLength(1);
+  });
+
+  it("goes into a checkpoint of the photo's own settings, and not into a preset file", async () => {
+    installPresets([]);
+    lr.settings["Glow"] = 40;
+    await tools.createCheckpoint({ name: "own v1" });
+    expect((sent("create_checkpoint")[0] as { settings: Record<string, unknown> }).settings).toMatchObject({ Glow: 40, GlowStyle: 1 });
+    expect(selectPresetSettings(map, lr.settings, [...MASK_GROUPS]).written.filter((n) => n.startsWith("glow."))).toEqual([]);
   });
 
   it("is shown by the context and metadata reads", async () => {

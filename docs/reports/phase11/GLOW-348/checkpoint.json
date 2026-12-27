@@ -1,0 +1,65 @@
+{
+ "hello": {
+  "lrc": "16.1",
+  "plugin": "1.10.0"
+ },
+ "start": {
+  "GlowDirectionalSoftness": 50,
+  "Glow": 40,
+  "GlowWarmth": 20,
+  "GlowSpread": 50,
+  "GlowStyle": 3,
+  "GlowRange": 50,
+  "GlowDirection": 0
+ },
+ "set": {
+  "GlowDirectionalSoftness": 50,
+  "Glow": 40,
+  "GlowWarmth": 20,
+  "GlowSpread": 50,
+  "GlowStyle": 3,
+  "GlowRange": 50,
+  "GlowDirection": 0
+ },
+ "checkpoint": {
+  "name": "AVG glow checkpoint 1798367060199",
+  "folder": "Plugin Develop Presets",
+  "scope": "plugin",
+  "uuid": "690A0915-F01C-4DEA-8884-37721848E92C",
+  "file": "%USERPROFILE%\\AppData\\Roaming\\Adobe\\Lightroom\\Plugin Develop Presets\\com.lrcavg.gateway.dev\\AVG glow checkpoint 1798367060199.lrtemplate",
+  "written_glow": [
+   "glow.amount",
+   "glow.direction",
+   "glow.directional_softness",
+   "glow.range",
+   "glow.spread",
+   "glow.style",
+   "glow.warmth"
+  ]
+ },
+ "reset_code": "reset",
+ "after_reset": {
+  "GlowDirectionalSoftness": 50,
+  "Glow": 0,
+  "GlowWarmth": 0,
+  "GlowSpread": 50,
+  "GlowStyle": 1,
+  "GlowRange": 50,
+  "GlowDirection": 0
+ },
+ "apply": [
+  "preset",
+  "applied",
+  "failed",
+  "undo"
+ ],
+ "after_apply": {
+  "GlowDirectionalSoftness": 50,
+  "Glow": 40,
+  "GlowWarmth": 20,
+  "GlowSpread": 50,
+  "GlowStyle": 3,
+  "GlowRange": 50,
+  "GlowDirection": 0
+ }
+}

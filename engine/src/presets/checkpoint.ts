@@ -40,7 +40,7 @@ function tableOf(map: ParamMap, sdk: Record<string, unknown>, args: CheckpointAr
     const table = { [PROCESS_VERSION_KEY]: read.process_version, ...map.toSdk(args.settings, { processVersion: read.process_version, pipeline: read.pipeline, hdr: read.hdr }) };
     return { table, written: Object.keys(args.settings).sort() };
   }
-  const selection = selectPresetSettings(map, sdk, args.categories ?? [...MASK_GROUPS]);
+  const selection = selectPresetSettings(map, sdk, args.categories ?? [...MASK_GROUPS], false);
   if (selection.entries.length <= 1) throw new ToolError("NOTHING_TO_WRITE", "None of the photo's settings in those categories can go into a checkpoint; nothing was written.", false, { left_out: selection.left_out });
   return { table: Object.fromEntries(selection.entries.map((e) => [e.key, e.value])), written: selection.written, left_out: selection.left_out };
 }

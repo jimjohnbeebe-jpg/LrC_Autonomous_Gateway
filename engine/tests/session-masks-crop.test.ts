@@ -18,7 +18,7 @@ const part = (i = 0, j = 0): Record<string, number> => (table()[i]?.["Correction
 const DSC0031 = { CropLeft: 0.008115, CropTop: 0.027339, CropRight: 0.942612, CropBottom: 0.961839, CropAngle: 0, orientation: "AB" };
 const FOREGROUND = { zero: { x: 0.5, y: 0.64 }, full: { x: 0.5, y: 1 } };
 /** Upstream's Lightroom-version check as a warning (bridge\lightroom.ts maskVersionWarnings): the simulator is 15.5.1. */
-const VERSION_WARNING = "Masks were checked in Lightroom Classic 15.6 only, and this is 15.5: look at the mask in Lightroom.";
+const VERSION_WARNING = "Masks of this kind were checked in Lightroom Classic 15.6 and 16.1 only, and this is 15.5: look at the mask in Lightroom.";
 const geometryOf = (out: { json: Record<string, unknown> }): Record<string, unknown> => (out.json["mask"] as { geometry: Record<string, unknown> }).geometry;
 const listed = async (): Promise<Record<string, unknown> | undefined> => ((await manager.listMasks({ session_id: ID })).json["masks"] as Array<{ geometry?: Record<string, unknown> }>)[0]?.geometry;
 

@@ -1,4 +1,4 @@
-// Lightroom versions (Phase 6, PR A): the supported baseline 15.0 and the newest tested 15.6
+// Lightroom versions (Phase 6, PR A): the supported baseline 15.0 and the newest tested 16.1
 // (src/bridge/lightroom.ts), their notices in lr_get_active_photo_context, the session log and the
 // HUD; an older or a newer process version; and FEATURE_UNAVAILABLE for a command an older plugin
 // does not know and for a slider Lightroom no longer reports after a write (src/mcp/errors.ts),
@@ -40,30 +40,35 @@ function dropFromReadBack(key: string): void {
 }
 
 describe("maskVersionWarnings (upstream's mask version check, a warning here)", () => {
-  it("says nothing on 15.6 and its patch releases; warns on any other version or an unreadable one", () => {
-    for (const v of ["15.6", "15.6.2", "15.6 [ 1234 ]"]) expect(maskVersionWarnings(v), v).toEqual([]);
-    expect(maskVersionWarnings("15.5.1")).toEqual(["Masks were checked in Lightroom Classic 15.6 only, and this is 15.5: look at the mask in Lightroom."]);
-    expect(maskVersionWarnings("16.0")[0]).toMatch(/this is 16\.0:/);
-    expect(maskVersionWarnings(undefined)[0]).toMatch(/this is a version that could not be read:/);
+  it("says nothing on 15.6 and its patch releases, for any kind; warns on another version or an unreadable one", () => {
+    for (const v of ["15.6", "15.6.2", "15.6 [ 1234 ]"]) for (const kind of ["sky", "brush", "depth_range"]) expect(maskVersionWarnings(v, kind, true), v).toEqual([]);
+    expect(maskVersionWarnings("15.5.1", "brush")).toEqual(["Masks of this kind were checked in Lightroom Classic 15.6 only, and this is 15.5: look at the mask in Lightroom."]);
+    expect(maskVersionWarnings("16.0", "sky")).toEqual(["Masks of this kind were checked in Lightroom Classic 15.6 and 16.1 only, and this is 16.0: look at the mask in Lightroom."]);
+    expect(maskVersionWarnings(undefined, "sky")[0]).toMatch(/this is a version that could not be read:/);
+  });
+
+  it("on 16.1 says nothing for the kinds made there, and where the others were checked", () => {
+    for (const kind of ["linear", "radial", "luminance", "sky", "subject"]) expect(maskVersionWarnings("16.1", kind, true), kind).toEqual([]);
+    for (const kind of ["color_range", "brush", "background", "person_face", "water", "mixed"]) expect(maskVersionWarnings("16.1", kind, true)[0], kind).toMatch(/^Masks of this kind were checked in Lightroom Classic 15\.6 only, and this is 16\.1:/);
   });
 
   it("from 16.0 on, a new depth range gets its own warning instead (issue #297); below 16.0 nothing changes", () => {
     for (const v of ["16.0", "16.0.1", "16.1", "17.0"]) {
-      expect(maskVersionWarnings(v, true), v).toHaveLength(1);
-      expect(maskVersionWarnings(v, true)[0], v).toMatch(/cannot tell whether this photo has a depth map/);
+      expect(maskVersionWarnings(v, "depth_range", true), v).toHaveLength(1);
+      expect(maskVersionWarnings(v, "depth_range", true)[0], v).toMatch(/cannot tell whether this photo has a depth map/);
     }
-    for (const v of ["15.5.1", "15.6", "15.7", undefined]) expect(maskVersionWarnings(v, true), v).toEqual(maskVersionWarnings(v));
+    for (const v of ["15.5.1", "15.6", "15.7", undefined]) expect(maskVersionWarnings(v, "depth_range", true), v).toEqual(maskVersionWarnings(v, "depth_range"));
   });
 });
 
 describe("lightroomNotices", () => {
-  it("says nothing from 15.0 to 15.6, patch releases included", () => {
-    for (const v of ["15.0", "15.0.1", "15.5.1", "15.6", "15.6.2", "15.6 [ 1234 ]"]) expect(lightroomNotices(v), v).toEqual([]);
+  it("says nothing from 15.0 to 16.1, patch releases included", () => {
+    for (const v of ["15.0", "15.0.1", "15.5.1", "15.6", "15.6 [ 1234 ]", "16.0.1", "16.1", "16.1.2"]) expect(lightroomNotices(v), v).toEqual([]);
   });
 
   it("says an older version may work but is untested, and a newer one may lack features", () => {
     for (const v of ["14.5", "14.9.9", "13.0"]) expect(lightroomNotices(v)).toEqual([`Lightroom Classic ${v.split(".").slice(0, 2).join(".")} is older than 15.0, the supported version. LrC-AVG may work but is untested.`]);
-    for (const v of ["15.7", "15.10", "16.0", "16.0.1"]) expect(lightroomNotices(v)[0]).toMatch(/^Lightroom Classic \d+\.\d+ is newer than 15\.6, the newest tested\. A feature that is unavailable will say so\.$/);
+    for (const v of ["16.2", "16.10", "17.0", "17.0.1"]) expect(lightroomNotices(v)[0]).toMatch(/^Lightroom Classic \d+\.\d+ is newer than 16\.1, the newest tested\. A feature that is unavailable will say so\.$/);
   });
 
   it("says when the version cannot be read", () => {
@@ -71,7 +76,7 @@ describe("lightroomNotices", () => {
   });
 
   it("keeps every notice to one HUD line in the photographer's words", () => {
-    for (const notice of ["14.5", "16.0", "x"].flatMap(lightroomNotices)) {
+    for (const notice of ["14.5", "17.0", "x"].flatMap(lightroomNotices)) {
       expect(Buffer.byteLength(notice, "utf8")).toBeLessThanOrEqual(HUD_LIMITS.text);
       expect(hudWordProblems(notice)).toEqual([]);
     }
@@ -86,12 +91,12 @@ describe("Lightroom notices in the results", () => {
   });
 
   it("logs the notices and shows the HUD line once per session", async () => {
-    await lightroom("16.0");
+    await lightroom("17.0");
     clean();
     const rig = hudRig();
     await rig.manager.begin({ max_passes: 4, intent_id: "test_plain" });
-    const [notice] = lightroomNotices("16.0");
-    expect(readLog().lightroom).toEqual({ lrc_version: "16.0", sdk_declared: 13, notices: [notice] });
+    const [notice] = lightroomNotices("17.0");
+    expect(readLog().lightroom).toEqual({ lrc_version: "17.0", sdk_declared: 13, notices: [notice] });
     expect((await hudAt("awaiting_claude")).note).toBe(notice);
     await rig.manager.step({ session_id: ID, settings: { shadows: 10 }, rationale: "r" });
     await waitUntil(() => lr.hud.last()?.pass === 1 && lr.hud.last()?.stage === "awaiting_claude");

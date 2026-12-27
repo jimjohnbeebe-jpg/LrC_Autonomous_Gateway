@@ -10,6 +10,7 @@ import { BridgeError } from "../src/bridge/index.js";
 import { TURNS, matchNames, readEvery } from "../src/library/index.js";
 import { CATALOG_DEFS } from "../src/mcp/defs-catalog.js";
 import { toToolError, type ToolError } from "../src/mcp/index.js";
+import { LRC_FEATURES, featureReport } from "../src/mcp/lightroom-support.js";
 import type { ToolContext, ToolOutput } from "../src/mcp/tools-shared.js";
 import { getCatalogInfo, rotatePhotos, smartPreviews } from "../src/mcp/tools-photos.js";
 import { avgPlugin } from "./helpers/lua-code.js";
@@ -123,19 +124,20 @@ describe("lr_smart_previews", () => {
 });
 
 describe("lr_get_catalog_info", () => {
-  it("answers with no photo selected and a newer Lightroom's notice", async () => {
+  // Issue #394: `features` is the engine's own list; the plugin's, sent or not (a later plugin), is not used.
+  it.each([[undefined], [[{ feature: "AI Denoise", tools: "lr_apply_denoise", available: false, reason: "the plugin's" }]]])("answers with no photo selected and a newer Lightroom's notice (the plugin's features: %j)", async (features) => {
     lr.selected = "";
-    vi.spyOn(client, "hello").mockReturnValue({ ...(client.hello() as NonNullable<ReturnType<typeof client.hello>>), lrc_version: "16.1" });
-    plugin.handlers.set("get_catalog_info", () => ok({ path: "D:\\Cat\\Main.v13.lrcat", platform: "windows", features: [{ feature: "AI Denoise", tools: "lr_apply_denoise", available: false, reason: "needs 14.5" }] }));
+    vi.spyOn(client, "hello").mockReturnValue({ ...(client.hello() as NonNullable<ReturnType<typeof client.hello>>), lrc_version: "17.0" });
+    plugin.handlers.set("get_catalog_info", () => ok({ path: "D:\\Cat\\Main.v13.lrcat", platform: "windows", ...(features ? { features } : {}) }));
     const out = await tools.call(getCatalogInfo, {});
     expect(out.json).toMatchObject({
       catalog: { path: "D:\\Cat\\Main.v13.lrcat", name: "Main.v13" },
       platform: "windows",
-      lightroom_version: "16.1",
+      lightroom_version: "17.0",
       engine_version: "test",
-      notices: [expect.stringContaining("16.1 is newer than")],
-      features: [{ feature: "AI Denoise", available: false, reason: "needs 14.5" }],
+      notices: [expect.stringContaining("17.0 is newer than")],
     });
+    expect(out.json["features"]).toEqual(featureReport("17.0"));
   });
 
   it("asks Needs.lua exactly what the features' own commands ask it", () => {
@@ -146,6 +148,9 @@ describe("lr_get_catalog_info", () => {
     for (const call of own.filter((c) => !c.includes("AI mask"))) expect(commands).toContain(call);
     expect(lua("Masks.lua")).toContain('Needs.check("Computing an AI mask", "13.3"');
     expect(own).toContain('Needs.release("Computing an AI mask", 13, 3)');
+    // Issue #394: each row is one of the engine's table. Its calls are too: the commands' are (sdk-version-gate.test.ts).
+    const rows = LRC_FEATURES.flatMap((x) => [`("${x.name}", "${x.since}", `, `("${x.name}", ${x.since.replace(".", ", ")})`]);
+    for (const call of own) expect(rows.filter((row) => call.includes(row)), call).toHaveLength(1);
   });
 });
 

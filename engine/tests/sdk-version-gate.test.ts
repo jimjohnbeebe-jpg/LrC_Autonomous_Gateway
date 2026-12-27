@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BridgeError } from "../src/bridge/index.js";
 import { IntentLibrary } from "../src/intents/index.js";
 import { Tools, toToolError } from "../src/mcp/index.js";
+import { LRC_FEATURES } from "../src/mcp/lightroom-support.js";
 import { VERIFIED_FORMS } from "../src/params/index.js";
 import { PreviewService } from "../src/preview/index.js";
 import { avgPlugin, codeOnly, luaFiles, pluginRoot } from "./helpers/lua-code.js";
@@ -16,33 +17,38 @@ import { ID, clean, client, fails, lr, logDir, map, newManager, plugin, tmp, use
 
 useSessionHarness();
 
-/** Every SDK call newer than LrSdkMinimumVersion 13.0 the plugin makes: what Needs.check is given, and the release the SDK 15.2 reference names. */
-const GATES = [
-  { feature: "Computing an AI mask", version: "13.3", prefix: "photo:", object: "photo", names: ["updateAISettings"], file: "Masks.lua" },
-  { feature: "AI Denoise", version: "14.5", prefix: "LrDevelopController.", object: "LrDevelopController", names: ["getEnhancePanelState", "setEnhance", "changeDenoiseAmount"], file: "Denoise.lua" },
-  // Issue #217 row 1 [handle: API Reference\modules\LrCatalog.html:861-863, "First supported in version 14.0"].
-  { feature: "Deleting empty masks", version: "14.0", prefix: "catalog:", object: "catalog", names: ["deleteAllEmptyMasks"], file: "MaskClean.lua" },
-  // Issue #217 Point Color through the controller [handle: API Reference\modules\LrDevelopController.html, addPointColorSwatch and the four beside it, "First supported in version 13.2"].
-  { feature: "Mask Point Color", version: "13.2", prefix: "LrDevelopController.", object: "LrDevelopController", names: ["getSelectedPointColorSwatchIndex", "selectPointColorSwatch", "addPointColorSwatch", "updateSelectedPointColorSwatch", "deletePointColorSwatch"], file: "MaskControl.lua" },
-  // Decision D3 of epic #207 [handle: API Reference\modules\LrSelection.html:641-643, "First supported in version 14.3"].
-  { feature: "Removing photos from the catalog", version: "14.3", prefix: "LrSelection.", object: "LrSelection", names: ["removeFromCatalog"], file: "Remove.lua" },
-  // Issue #309 group 2 [handle: API Reference\modules\LrDevelopController.html, setLensBlurBokeh "First supported in version 13.3", addPointColorSwatch 13.2, goToRemove and the spot calls 14.1].
-  { feature: "Lens Blur", version: "13.3", prefix: "LrDevelopController.", object: "LrDevelopController", names: ["getSelectedLensBlurBokeh", "setLensBlurBokeh"], file: "LensBlur.lua" },
-  { feature: "Point Color", version: "13.2", prefix: "LrDevelopController.", object: "LrDevelopController", names: ["getSelectedPointColorSwatchIndex", "selectPointColorSwatch", "addPointColorSwatch", "updateSelectedPointColorSwatch", "deletePointColorSwatch"], file: "PointColors.lua" },
-  { feature: "The Remove tool's spots", version: "14.1", prefix: "LrDevelopController.", object: "LrDevelopController", names: ["getAllSpots", "goToRemove", "getSelectedSpotIndex", "setSelectedSpotIndex", "getSelectedSpotParams", "setSelectedSpotParams", "deleteSelectedSpot"], file: "Spots.lua" },
-  // Issue #347, the spike BatchProbe.lua [handle: API Reference\modules\LrCatalog.html and LrPhoto.html of SDK 16.1, each "First supported"].
+/** One gate: the plugin file, the object it looks on, and what Needs.check is given. */
+type Gate = { feature: string; version: string; prefix: string; object: string; names: string[]; file: string };
+/** A gate of the engine's table (src\mcp\lightroom-support.ts), so that the plugin's Lua cannot drift from it. */
+function fromTable(name: string, file: string, object: string): Gate {
+  const f = LRC_FEATURES.find((x) => x.name === name);
+  if (!f?.calls) throw new Error(`${name} is not in LRC_FEATURES with its calls`);
+  const prefix = /^\w+[.:]/.exec(f.calls[0] ?? "")?.[0] ?? "";
+  return { feature: name, version: f.since, prefix, object, names: f.calls.map((c) => c.slice(prefix.length)), file };
+}
+const AI_MASK = fromTable("Computing an AI mask", "Masks.lua", "photo");
+const DENOISE = fromTable("AI Denoise", "Denoise.lua", "LrDevelopController");
+/** Every SDK call newer than LrSdkMinimumVersion 13.0 the plugin makes. */
+const GATES: Gate[] = [
+  AI_MASK,
+  DENOISE,
+  fromTable("Deleting empty masks", "MaskClean.lua", "catalog"),
+  fromTable("Mask Point Color", "MaskControl.lua", "LrDevelopController"),
+  fromTable("Removing photos from the catalog", "Remove.lua", "LrSelection"),
+  fromTable("Lens Blur", "LensBlur.lua", "LrDevelopController"),
+  fromTable("Point Color", "PointColors.lua", "LrDevelopController"),
+  fromTable("The Remove tool's spots", "Spots.lua", "LrDevelopController"),
+  fromTable("Copying AI masks to other photos", "Develop.lua", "LrApplication.activeCatalog()"),
+  // Issue #347, the spike BatchProbe.lua: no tool uses it, so it is not in the table [handle: API Reference\modules\LrCatalog.html and LrPhoto.html of SDK 16.1, each "First supported"].
   { feature: "Asking whether a photo is locked", version: "15.3", prefix: "photo:", object: "photo", names: ["isAvailableForEditing"], file: "BatchProbe.lua" },
   { feature: "Batch develop settings", version: "16.0", prefix: "catalog:", object: "catalog", names: ["applyDevelopSettings"], file: "BatchProbe.lua" },
-  // Issue #274 [handle: API Reference\modules\LrCatalog.html:631, SDK 16.1].
-  { feature: "Copying AI masks to other photos", version: "16.0", prefix: "catalog:", object: "LrApplication.activeCatalog()", names: ["applyDevelopSettings"], file: "Develop.lua" },
   { feature: "Pasting develop settings", version: "16.0", prefix: "catalog:", object: "catalog", names: ["copySettingsOfActiveSelection", "pasteSettings"], file: "BatchProbe.lua" },
-] as const;
-const [AI_MASK, DENOISE] = GATES;
+];
 
 const lua = (file: string): string => readFileSync(path.join(avgPlugin, file), "utf8");
 const own = luaFiles(avgPlugin);
 /** What Needs.check answers for a Lightroom that lacks `gate`'s first call. */
-const refusal = (gate: (typeof GATES)[number]): string => `${gate.feature} needs Lightroom Classic ${gate.version} or later: ${gate.prefix}${gate.names[0]} not found in this Lightroom Classic 13.1`;
+const refusal = (gate: Gate): string => `${gate.feature} needs Lightroom Classic ${gate.version} or later: ${gate.prefix}${gate.names[0]} not found in this Lightroom Classic 13.1`;
 
 describe("plugin: the declared SDK versions", () => {
   it("declares the newest SDK the plugin was written against and keeps 13.0 as the minimum", () => {
@@ -62,6 +68,10 @@ describe("plugin: Needs.lua", () => {
 });
 
 describe("plugin: every call newer than 13.0 goes through Needs.check", () => {
+  it("has a gate for every feature of the table that needs a call", () => {
+    expect(LRC_FEATURES.filter((f) => f.calls).map((f) => f.name).filter((name) => !GATES.some((g) => g.feature === name))).toEqual([]);
+  });
+
   it.each(GATES.map((g) => [g.file, g]))("%s gives Needs.check the feature, the release and every call it makes", (_file, gate) => {
     const names = gate.names.map((n) => `"${n}"`).join(", ");
     expect(lua(gate.file)).toContain(`Needs.check("${gate.feature}", "${gate.version}", "${gate.prefix}", ${gate.object}, { ${names} })`);

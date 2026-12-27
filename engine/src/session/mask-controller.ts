@@ -36,15 +36,9 @@ export const liveState = (values: Values) => {
   return { curves: curvesOf(values), point_colors: swatchesOf(values), ...(grading ? { grading } : {}) };
 };
 
-/** Refuses, before anything is sent, a controller write this plugin or this Lightroom cannot make. */
+/** Refuses, before anything is sent, a controller write this plugin cannot make (a Lightroom too old for one: mcp\tools-shared.ts run()). */
 export function checkControllerOp(ctx: SessionContext, op: MaskOp): void {
-  const grading = op.op !== "delete" && op.grading !== undefined;
-  if (!grading && !controllerEdit(op)) return;
-  checkControllerPlugin(ctx);
-  const lrc = ctx.deps.client.hello()?.lrc_version;
-  if (grading && lrc !== undefined && Number.parseInt(lrc, 10) < 16) {
-    throw new ToolError("FEATURE_UNAVAILABLE", `Color grading in a mask needs Lightroom Classic 16 or later; this is ${lrc}. Nothing was written and the pass is not used.`, false);
-  }
+  if (op.op !== "delete" && (op.grading !== undefined || controllerEdit(op))) checkControllerPlugin(ctx);
 }
 
 export function checkControllerPlugin(ctx: SessionContext): void {

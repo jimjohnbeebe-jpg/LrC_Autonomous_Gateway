@@ -8,6 +8,7 @@ import { CALL_BUDGET_MS, TURNS, catalogRef, writeEach, type Turn } from "../libr
 import { WRITE_TIMEOUT_MS } from "../sync/target.js";
 import { sourceFields } from "./active-source.js";
 import { ToolError } from "./errors.js";
+import { featureReport } from "./lightroom-support.js";
 import { written } from "./tools-catalog.js";
 import { leftOpenOn, leftOpenReason } from "./tools-develop.js";
 import { eachInBudget, type Budget } from "./tools-files.js";
@@ -128,7 +129,7 @@ export function getCatalogInfo(ctx: ToolContext, args: Record<string, never>): P
       engine_version: engine,
       develop_history_recording: r.record_history ?? null,
       notices: [...historyNotices(r.record_history), ...lightroomNotices(hello?.lrc_version), ...updateNotices(hello?.plugin_version, engine)],
-      features: r.features,
+      features: featureReport(hello?.lrc_version),
     };
     return { json, log: { catalog: r.path } };
   });

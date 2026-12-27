@@ -94,14 +94,6 @@ describe("session: grading", () => {
     expect(await fails(m.editMask({ ...pass, mask_id: id, grading: { balance: 25 } }))).toMatchObject({ code: "NO_CHANGE" });
   });
 
-  it("refuses a Lightroom before 16 with nothing written", async () => {
-    versions({ plugin_version: "1.10.0", lrc_version: "15.6" });
-    const m = await started();
-    expect(await fails(m.createMask({ ...pass, kind: "linear", geometry: LINEAR, grading: GRADE }))).toMatchObject({ code: "FEATURE_UNAVAILABLE" });
-    expect(masks()).toEqual([]);
-    expect(sent()).toEqual([]);
-  });
-
   it.each([
     ["a plugin that ignores values", true, true, "PLUGIN_TOO_OLD"],
     ["Lightroom outside Develop", false, false, "NOT_IN_DEVELOP"],

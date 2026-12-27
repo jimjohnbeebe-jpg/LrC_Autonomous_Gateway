@@ -30,6 +30,12 @@ function compare(a: [number, number], b: [number, number]): number {
   return a[0] !== b[0] ? a[0] - b[0] : a[1] - b[1];
 }
 
+/** Whether this Lightroom is older than `minimum` ("14.3"); false when its version cannot be read. */
+export function lrcOlderThan(lrcVersion: unknown, minimum: string): boolean {
+  const v = typeof lrcVersion === "string" ? majorMinor(lrcVersion) : null;
+  return v !== null && compare(v, majorMinor(minimum) as [number, number]) < 0;
+}
+
 /**
  * What to tell the user about this Lightroom version: nothing within the supported and tested range,
  * else one short sentence, short enough for one HUD note (bridge\hud-protocol.ts HUD_LIMITS.text).

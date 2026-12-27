@@ -153,6 +153,8 @@ export type CommandPayloads = {
     height?: number;
     /** Issue #327: the file is written without its GPS position; answered with the same field, which an older plugin lacks. */
     remove_location?: boolean;
+    /** Issue #351: more LrExportSession settings, "LR_…" keys from an export preset (library\export-preset-settings.ts); the plugin has its own allow-list. */
+    settings?: Record<string, string | number | boolean>;
   };
   /** An absolute file path; added in place. stack_with (plugin 1.9.0, issue #139): a photo's uuid; the file joins its stack, below it. */
   import_photo: { path: string; stack_with?: string };

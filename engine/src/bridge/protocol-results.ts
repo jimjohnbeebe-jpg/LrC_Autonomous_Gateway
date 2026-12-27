@@ -220,6 +220,8 @@ export const COMMAND_RESULTS = {
     dir: z.string().min(1),
     files: z.array(z.string().min(1)).min(1),
     remove_location: z.boolean().optional(),
+    /** Issue #351: the keys of the payload settings the plugin passed on; absent from an older plugin, which ignores them. */
+    settings: z.array(z.string()).optional(),
     export_ms: z.number(),
   }),
   // import_photo: the photo at that path, added now or already in the catalog. capture_time (plugin

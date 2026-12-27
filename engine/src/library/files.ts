@@ -83,7 +83,6 @@ export function isAbsoluteFolder(p: string): boolean {
 
 export type OnExisting = "rename" | "overwrite" | "skip";
 export type Placed = { file: string; status: "written" | "renamed" | "overwritten" | "skipped" };
-
 const exists = (p: string): Promise<boolean> => fs.access(p).then(() => true, () => false);
 
 /** Move, across drives too (rename gives EXDEV there). */
@@ -150,9 +149,10 @@ async function placeRenamed(file: string, folder: string): Promise<Placed> {
   }
 }
 
-async function placeOne(file: string, folder: string, onExisting: OnExisting): Promise<Placed> {
-  if (onExisting === "rename") return placeRenamed(file, folder);
+/** `written` (lower case) are the paths this export run has written: overwrite and skip are not for those, so such a name is renamed. */
+async function placeOne(file: string, folder: string, onExisting: OnExisting, written: ReadonlySet<string>): Promise<Placed> {
   const to = path.join(folder, path.basename(file));
+  if (onExisting === "rename" || written.has(to.toLowerCase())) return placeRenamed(file, folder);
   if (await placeNew(file, to)) return { file: to, status: "written" };
   if (onExisting === "skip") return { file: to, status: "skipped" };
   await replace(file, to);
@@ -169,14 +169,18 @@ const topLevel = (exportDir: string, p: string): string => (path.relative(path.r
  * `dir` is kept with whatever is left in it (issue #76, decided by Jim: "keep temp"), and
  * purgeExports() leaves it alone for the rest of this engine's run.
  */
-export async function placeExport(exportDir: string, dir: string, files: readonly string[], folder: string, onExisting: OnExisting): Promise<Placed[]> {
+export async function placeExport(exportDir: string, dir: string, files: readonly string[], folder: string, onExisting: OnExisting, written: Set<string> = new Set()): Promise<Placed[]> {
   if (!isInside(exportDir, dir) || files.some((f) => !isInside(dir, f))) {
     throw new Error(`the plugin's export is not inside ${exportDir}: ${dir}`);
   }
   const placed: Placed[] = [];
   try {
     await fs.mkdir(folder, { recursive: true });
-    for (const file of files) placed.push(await placeOne(file, folder, onExisting));
+    for (const file of files) {
+      const p = await placeOne(file, folder, onExisting, written);
+      if (p.status !== "skipped") written.add(p.file.toLowerCase());
+      placed.push(p);
+    }
   } catch (err) {
     kept.add(topLevel(exportDir, dir));
     throw err;

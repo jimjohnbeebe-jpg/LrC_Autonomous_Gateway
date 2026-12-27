@@ -7,7 +7,8 @@
 import type { Dirent } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { clip, exportPresetArgs, type Verdict } from "./export-preset-args.js";
+import { ToolError } from "../mcp/errors.js";
+import { clip, exportPresetArgs, type Usable, type Verdict } from "./export-preset-args.js";
 import { TemplateError, parseTemplate, type LuaTable } from "./lrtemplate.js";
 
 /** Lightroom's own files are about 2-3 KB [inference: the figures below, far above that]. */
@@ -107,4 +108,61 @@ export async function listExportPresets(roots: readonly PresetRoot[], only?: str
   const presets: ExportPreset[] = [];
   for (const f of files.slice(0, MAX_TEMPLATES)) presets.push(await load(f));
   return { presets, folders: [...new Set(all.map((f) => f.folder))], notes: notes.slice(0, 20) };
+}
+
+const MAX_CHOICES = 10;
+const pathOf = (p: ExportPreset): string => `${p.folder.replaceAll("\\", "/")}/${p.name}`;
+/** A preset in the form findExportPreset takes: "folder/name" ("/name" outside a folder), and "scope:" before it when both scopes hold that. */
+const where = (p: ExportPreset, among: readonly ExportPreset[]): string => {
+  const twin = among.some((o) => o.scope !== p.scope && pathOf(o).toLowerCase() === pathOf(p).toLowerCase());
+  return `"${twin ? `${p.scope}:` : ""}${pathOf(p)}" (${p.scope} presets)`;
+};
+
+/** The presets called `name` (case aside), by their title, else by their file's name. */
+function called(presets: readonly ExportPreset[], name: string): ExportPreset[] {
+  const want = name.toLowerCase();
+  const titled = presets.filter((p) => p.name.toLowerCase() === want);
+  return titled.length > 0 ? titled : presets.filter((p) => path.basename(p.file, path.extname(p.file)).toLowerCase() === want);
+}
+
+/** Names near the one asked for: those that hold it or a word of it, else the first ones. */
+function near(presets: readonly ExportPreset[], name: string): string {
+  const words = name.toLowerCase().split(/\W+/).filter((w) => w.length > 2);
+  const close = presets.filter((p) => words.some((w) => p.name.toLowerCase().includes(w)));
+  return (close.length > 0 ? close : presets).slice(0, MAX_CHOICES).map((p) => where(p, presets)).join(", ");
+}
+
+/** Every preset `asked` matches: by name, else as "folder/name", else one of those with its scope before it. */
+function matching(presets: readonly ExportPreset[], asked: string): ExportPreset[] {
+  const found = called(presets, asked);
+  if (found.length > 0) return found;
+  const scoped = /^(user|catalog):(.*)$/is.exec(asked);
+  if (scoped) return matching(presets.filter((p) => p.scope === scoped[1]!.toLowerCase()), scoped[2]!);
+  const at = Math.max(asked.lastIndexOf("/"), asked.lastIndexOf("\\"));
+  if (at < 0) return [];
+  const folder = asked.slice(0, at).replaceAll("/", "\\").toLowerCase();
+  return called(presets.filter((p) => p.folder.replaceAll("/", "\\").toLowerCase() === folder), asked.slice(at + 1));
+}
+
+/**
+ * The one preset `asked` names, a name or "folder/name" (GitHub issue #351), with its file's `value` table. Refused when
+ * none or several are called that, or when lr_export_photos cannot use it.
+ */
+export async function findExportPreset(roots: readonly PresetRoot[], asked: string): Promise<{ preset: ExportPreset & Usable; value: LuaTable }> {
+  const all = await listExportPresets(roots);
+  const found = matching(all.presets, asked);
+  const [preset, second] = found;
+  if (!preset) {
+    const choices = all.presets.length > 0 ? ` Near names: ${near(all.presets, asked)}.` : " No export preset files were found.";
+    throw new ToolError("PRESET_NOT_FOUND", `No export preset is called "${clip(asked)}".${choices}${all.notes.length > 0 ? ` ${all.notes.join(" ")}` : ""}`, false);
+  }
+  if (second) {
+    throw new ToolError("PRESET_AMBIGUOUS", `${found.length} export presets are called "${clip(asked)}": ${found.slice(0, MAX_CHOICES).map((p) => where(p, found)).join(", ")}. Ask the user which and give it as written here; two of one folder and name in the same presets must first be renamed in Lightroom.`, false);
+  }
+  if (!preset.usable) throw new ToolError("PRESET_NOT_USABLE", `The preset ${where(preset, all.presets)} cannot be used: ${preset.reason}`, false);
+  const root = roots.find((r) => r.scope === preset.scope) as PresetRoot;
+  const t = await readTemplate(path.join(root.dir, preset.folder, preset.file));
+  const value = "template" in t ? t.template.get("value") : undefined;
+  if (!(value instanceof Map)) throw new ToolError("PRESET_NOT_USABLE", `The preset ${where(preset, all.presets)} could not be read again.`, true);
+  return { preset, value };
 }

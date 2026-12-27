@@ -20,7 +20,7 @@ beforeEach(async () => {
   tmp = mkdtempSync(path.join(os.tmpdir(), "lrc-avg-client-log-"));
   const map = loadDefaultParamMap();
   const tools = new Tools({
-    client: {} as BridgeClient,
+    client: { onStateChange: () => () => undefined } as unknown as BridgeClient,
     map,
     previews: {} as PreviewService,
     intents: new IntentLibrary({ map, userDir: path.join(tmp, "intents") }),

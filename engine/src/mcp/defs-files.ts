@@ -175,7 +175,7 @@ export const FILE_DEFS: ToolDef[] = [
     name: "lr_apply_denoise",
     title: "Apply AI Denoise",
     description:
-      "Turn on Lightroom's AI Denoise (Detail panel) at `amount` on photos named by uuid, or change the amount where it is on; Lightroom Classic 15 or later. " +
+      "Turn on Lightroom's AI Denoise (Detail panel) at `amount` on photos named by uuid, or change the amount where it is on; Lightroom Classic 14.5 or later. " +
       "For each photo Lightroom switches to Develop and selects it, then the module and the selection are put back once (`selection_restored` false: they were not, tell the user). Each photo's `status`: applied, " +
       "amount_changed (`previous_amount`), unchanged (already at that amount), skipped (Lightroom says Denoise is not available for it, `reason`) or " +
       "failed (`reason`; Lightroom can show a change and not save it while it still computes: try again later). A changed photo first gets a snapshot " +

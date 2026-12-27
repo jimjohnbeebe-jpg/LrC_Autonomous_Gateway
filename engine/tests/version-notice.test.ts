@@ -72,9 +72,9 @@ describe("the notice in the results", () => {
   });
 
   it("names an older plugin that Lightroom still runs, after the Lightroom version's own notice", async () => {
-    await reconnect("0.23.0", "16.0");
+    await reconnect("0.23.0", "17.0");
     const { json } = await toolsFor("1.0.0").getActivePhotoContext();
-    expect(json["lightroom"]).toMatchObject({ notices: [...lightroomNotices("16.0"), "LrC-AVG was updated: restart Lightroom Classic to finish the update (plugin 0.23.0, engine 1.0.0)"] });
+    expect(json["lightroom"]).toMatchObject({ notices: [...lightroomNotices("17.0"), "LrC-AVG was updated: restart Lightroom Classic to finish the update (plugin 0.23.0, engine 1.0.0)"] });
   });
 
   it("logs the notice and shows the HUD line once per session", async () => {
@@ -90,11 +90,11 @@ describe("the notice in the results", () => {
   });
 
   it("shows the update line before an untested-Lightroom line, and logs both", async () => {
-    await reconnect(PLUGIN_VERSION, "16.0");
+    await reconnect(PLUGIN_VERSION, "17.0");
     clean();
     const rig = hudRig({ engineVersion: "1.0.1" });
     await rig.manager.begin({ intent_id: "test_plain" });
-    expect(readLog().lightroom?.notices).toEqual([...lightroomNotices("16.0"), ...updateNotices(PLUGIN_VERSION, "1.0.1")]);
+    expect(readLog().lightroom?.notices).toEqual([...lightroomNotices("17.0"), ...updateNotices(PLUGIN_VERSION, "1.0.1")]);
     expect((await hudAt("awaiting_claude")).note).toBe(UPDATE_HUD_NOTE);
   });
 

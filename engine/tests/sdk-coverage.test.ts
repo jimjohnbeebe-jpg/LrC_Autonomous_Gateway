@@ -5,9 +5,11 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { TOOL_DEFS } from "../src/mcp/index.js";
+import { LRC_FEATURES, toolsText } from "../src/mcp/lightroom-support.js";
 
-type Pin = { version: string; build: string; modules: Record<string, Record<string, unknown>>; developParameters: string[] };
+type Pin = { version: string; build: string; modules: Record<string, Record<string, { since?: string }>>; developParameters: string[] };
 
 const HEADER = "| ID | Feature | SDK calls | Tool | Status | Issue | Priority | Version | Added |";
 const SECTIONS = ["SDK features", "Not from the SDK"];
@@ -116,6 +118,44 @@ it("pins SDK 16.1 by version, build and names", () => {
 
 it("docs/SDK_COVERAGE.md covers every registered tool and SDK module", () => {
   expect(check(read("SDK_COVERAGE.md"), pin, TOOL_DEFS.map((d) => d.name))).toEqual([]);
+});
+
+describe("the Lightroom version each feature needs (issue #394, src/mcp/lightroom-support.ts)", () => {
+  const since = new Map(Object.values(pin.modules).flatMap((entries) => Object.entries(entries).map(([name, e]) => [name, e.since] as const)));
+  const number = (version: string): number => Number(version.split(".")[0]) * 100 + Number(version.split(".")[1] ?? 0);
+
+  it("is the newest of its calls in the SDK pin, but for AI Denoise", () => {
+    const newest = (calls: readonly string[]) => calls.map((c) => since.get(c) ?? `${c} has none`).sort((a, b) => number(b) - number(a))[0];
+    const differ = LRC_FEATURES.filter((f) => f.calls && newest(f.calls) !== f.since).map((f) => [f.name, f.since, newest(f.calls ?? [])]);
+    // setEnhance is documented from 15.3; the plugin looks for it from 14.5 on (Needs.lua) [stated: Jim, 2026-12-27, "Go with it"].
+    expect(differ).toEqual([["AI Denoise", "14.5", "15.3"]]);
+    expect(LRC_FEATURES.filter((f) => !f.calls).map((f) => f.name)).toEqual(["Accessibility text", "Color grading in a mask", "Glow and Reshape", "The list of AI edits"]);
+  });
+
+  it("names registered tools and their arguments", () => {
+    for (const f of LRC_FEATURES) {
+      for (const [tool, use] of Object.entries(f.tools)) {
+        const def = TOOL_DEFS.find((d) => d.name === tool);
+        expect(def, tool).toBeDefined();
+        if (use !== true) expect(Object.keys(def?.schema.shape ?? {}), tool).toEqual(expect.arrayContaining([...use]));
+      }
+      for (const tool of f.also?.match(/lr_\w+/g) ?? []) expect(TOOL_DEFS.map((d) => d.name)).toContain(tool);
+    }
+  });
+
+  it("is what the tools' own texts say", () => {
+    const wrong = TOOL_DEFS.flatMap((d) => {
+      const known = LRC_FEATURES.filter((f) => new RegExp(`\\b${d.name}\\b`).test(toolsText(f))).map((f) => number(f.since));
+      const text = d.description + JSON.stringify(z.toJSONSchema(d.schema, { io: "input" }));
+      return [...text.matchAll(/Lightroom Classic (\d+(?:\.\d+)?)/g)].filter((m) => !known.includes(number(m[1] ?? ""))).map((m) => `${d.name}: ${m[0]}`);
+    });
+    expect(wrong).toEqual([]);
+  });
+
+  it("is on the page", () => {
+    const rows = LRC_FEATURES.map((f) => `| ${f.name} | ${f.since} | ${toolsText(f)} |`);
+    expect(read("SDK_COVERAGE.md").replaceAll("\r", "")).toContain(["| Feature | Lightroom Classic | Tools |", "|---|---|---|", ...rows, ""].join("\n"));
+  });
 });
 
 describe("the check fails on", () => {

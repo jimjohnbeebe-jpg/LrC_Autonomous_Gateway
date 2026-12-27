@@ -7,8 +7,18 @@
 
 /** The supported baseline: earlier versions may work but are untested. */
 export const MIN_SUPPORTED_LRC = "15.0";
-/** The newest version tested [handle: docs\reports\phase6\lrc-version-check\check.txt section 1, "Lightroom 15.6"]. */
-export const TESTED_LRC = "15.6";
+/**
+ * The newest version tested [handle: docs\reports\phase11\SYNC-MASKS-274.md "Observed" run 2 (an accepted session and a
+ * sync), GLOW-348.md "Observed" (two capped passes and a revert), DEVELOP-309.md runs 3 and 4; each on 16.1].
+ */
+export const TESTED_LRC = "16.1";
+/** Where every mask kind was checked, and the kinds also made on a newer one (maskVersionWarnings). */
+const MASKS_LRC = "15.6";
+/**
+ * [handle: docs\reports\phase11\, each on 16.1: MASK-GRADE-349.md run 4 (linear); DEVELOP-309\run4\check-f9e6061.json
+ * (radial); SYNC-MASKS-274.md run 1 (sky, subject, linear, luminance)]. No 16.1 run of ours made another kind.
+ */
+const NEWER_MASKS = { lrc: "16.1", kinds: ["linear", "radial", "luminance", "sky", "subject"] };
 /**
  * From this version on a depth range's read-back cannot show that the photo has no depth map: Lightroom fills
  * LuminanceDepthSampleInfo on every photo (16.0) [upstream claim: Automaat PR #495, `git show 3f4bc5f`]; that
@@ -28,6 +38,12 @@ function majorMinor(version: string): [number, number] | null {
 
 function compare(a: [number, number], b: [number, number]): number {
   return a[0] !== b[0] ? a[0] - b[0] : a[1] - b[1];
+}
+
+/** Whether this Lightroom is older than `minimum` ("14.3"); false when its version cannot be read. */
+export function lrcOlderThan(lrcVersion: unknown, minimum: string): boolean {
+  const v = typeof lrcVersion === "string" ? majorMinor(lrcVersion) : null;
+  return v !== null && compare(v, majorMinor(minimum) as [number, number]) < 0;
 }
 
 /**
@@ -60,14 +76,15 @@ export function historyNotices(recording: boolean | undefined): string[] {
  * Automaat/lightroom-mcp 1040453, plugin\LightroomMCP.lrplugin\GuardedMaskWrite.lua:8, :385-392]. Here that check is
  * a warning on a mask change, never a refusal; the session's own guard (read-back, MASKS_CHANGED, revert) stays
  * [stated: Jim, 2026-10-28, "Go with recommendation": keep ours, add upstream's version check as a warning only].
- * `newDepthRange`: the change creates a depth range, whose own warning replaces the general one from
- * NO_DEPTH_CHECK_LRC on (issue #297; upstream refuses it there).
+ * `created`: the change makes the mask. A new depth range has a warning of its own from NO_DEPTH_CHECK_LRC on, instead
+ * of the general one (issue #297; upstream refuses it there).
  */
-export function maskVersionWarnings(lrcVersion: unknown, newDepthRange = false): string[] {
+export function maskVersionWarnings(lrcVersion: unknown, kind: string, created = false): string[] {
   const v = typeof lrcVersion === "string" ? majorMinor(lrcVersion) : null;
-  if (v && compare(v, majorMinor(TESTED_LRC) as [number, number]) === 0) return [];
-  if (newDepthRange && v && compare(v, majorMinor(NO_DEPTH_CHECK_LRC) as [number, number]) >= 0) {
+  const checked = NEWER_MASKS.kinds.includes(kind) ? [MASKS_LRC, NEWER_MASKS.lrc] : [MASKS_LRC];
+  if (v && checked.includes(v.join("."))) return [];
+  if (created && kind === "depth_range" && v && compare(v, majorMinor(NO_DEPTH_CHECK_LRC) as [number, number]) >= 0) {
     return [`On Lightroom Classic ${v.join(".")} LrC-AVG cannot tell whether this photo has a depth map; without one this depth range selects nothing. Look at the mask in Lightroom.`];
   }
-  return [`Masks were checked in Lightroom Classic ${TESTED_LRC} only, and this is ${v ? v.join(".") : "a version that could not be read"}: look at the mask in Lightroom.`];
+  return [`Masks of this kind were checked in Lightroom Classic ${checked.join(" and ")} only, and this is ${v ? v.join(".") : "a version that could not be read"}: look at the mask in Lightroom.`];
 }

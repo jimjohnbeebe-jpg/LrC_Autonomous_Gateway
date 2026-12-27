@@ -80,7 +80,7 @@ export function describeProfile(env: NodeJS.ProcessEnv = process.env): Record<st
   const { name, ignored } = toolProfile(env);
   return {
     name,
-    tools: name === "full" ? "every tool" : [...EDIT_TOOLS],
+    tools: name === "full" ? "every tool, except those a Lightroom Classic is too old for (lr_get_catalog_info `features`)" : [...EDIT_TOOLS],
     ...(ignored !== undefined ? { ignored: `${PROFILE_ENV}="${ignored}" is not a profile (${PROFILES.join(", ")})` } : {}),
     switch: `${PROFILE_ENV}=${PROFILES.join(" or ")} in this server's env in the AI app's config, then restart the app`,
   };

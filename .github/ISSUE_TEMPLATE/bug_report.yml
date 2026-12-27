@@ -27,7 +27,7 @@ body:
     attributes:
       label: Lightroom Classic version
       description: Only if you have no status.txt; the file lists it.
-      placeholder: "15.6"
+      placeholder: "16.1"
   - type: input
     id: windows
     attributes:

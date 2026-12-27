@@ -173,7 +173,8 @@ export const CATALOG_RESULTS = {
     path: z.string().min(1),
     platform: z.string(),
     record_history: z.boolean().optional(),
-    features: z.array(z.object({ feature: z.string(), tools: z.string(), available: z.boolean(), reason: z.string().optional() })),
+    // What the plugin looked for and found or not; the list itself is mcp\lightroom-support.ts (issue #394). A later plugin may leave it out.
+    features: z.array(z.object({ feature: z.string(), tools: z.string(), available: z.boolean(), reason: z.string().optional() })).optional(),
   }),
   // One of the three lists, by what was asked. A row's `unavailable`: Lightroom could not read it, or what is in it.
   get_publish_status: z.object({

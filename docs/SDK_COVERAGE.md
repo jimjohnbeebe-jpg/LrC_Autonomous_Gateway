@@ -16,6 +16,26 @@ Parity means the current Lightroom Classic SDK, 16.1 [stated: Jim, 2026-12-26]. 
 
 **For a new SDK:** `npm run sdk:pin -- <kit>`, then `npm run sdk:diff -- <old> <new>`, then a row and an issue for each new feature.
 
+## The Lightroom version a feature needs
+
+LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. On an older Lightroom than a row names, the tool or argument is refused before anything is sent, and a whole tool is left out of the tool list. The words behind it (such as "AI kinds") are not refused there: only the photo can tell, so the plugin or the photo's own settings decide. The list is `engine/src/mcp/lightroom-support.ts`; the same test checks it against the SDK pin and this table (#394). AI Denoise is offered from 14.5 although Adobe documents one of its calls from 15.3: the plugin looks for that call and says so when it is missing.
+
+| Feature | Lightroom Classic | Tools |
+|---|---|---|
+| Accessibility text | 13.2 | lr_set_iptc alt_text and extended_description; lr_get_metadata |
+| Mask Point Color | 13.2 | lr_edit_mask point_colors |
+| Point Color | 13.2 | lr_edit_point_colors |
+| Lens Blur | 13.3 | lr_set_lens_blur |
+| Computing an AI mask | 13.3 | lr_update_ai_settings; lr_create_mask_batch; AI kinds in lr_create_mask and lr_edit_mask, AI masks of a preset in lr_apply_preset |
+| Deleting empty masks | 14.0 | lr_delete_empty_masks |
+| The Remove tool's spots | 14.1 | lr_spots |
+| Removing photos from the catalog | 14.3 | lr_remove_photos; lr_compare_edits |
+| AI Denoise | 14.5 | lr_apply_denoise |
+| Color grading in a mask | 16.0 | lr_create_mask grading; lr_edit_mask grading |
+| Glow and Reshape | 16.0 | settings of lr_step, lr_set_develop_settings, lr_compare_edits, looks, checkpoints and lr_sync_series |
+| Copying AI masks to other photos | 16.0 | lr_sync_series masks |
+| The list of AI edits | 16.0 | lr_update_ai_settings ai_edits |
+
 ## SDK features
 
 ### Foundation
@@ -187,6 +207,7 @@ Parity means the current Lightroom Classic SDK, 16.1 [stated: Jim, 2026-12-26]. 
 | ID | Feature | SDK calls | Tool | Status | Issue | Priority | Version | Added |
 |---|---|---|---|---|---|---|---|---|
 | F02 | SDK coverage page and check | - | none | internal | [#384](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/384) | P0 | unreleased | 2026-12-26 |
+| F03 | Refusing at once what this Lightroom is too old for; whole tools left out of the tool list | - | `lr_get_catalog_info` | have | [#394](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/394) | - | unreleased | 2026-12-27 |
 | EDIT-01 | Edit session: passes, guardrails, revert | - | `lr_begin_session`, `lr_step`, `lr_end_session` | have | - | - | 1.1.0 | 2026-09-26 |
 | EDIT-02 | Slider test and protected regions | - | `lr_probe`, `lr_set_regions` | have | - | - | 1.1.0 | 2026-09-26 |
 | EDIT-04 | Approval of each pass | - | `lr_approve_pass` | have | - | - | 1.1.0 | 2026-09-30 |

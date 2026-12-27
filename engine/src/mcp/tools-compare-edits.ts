@@ -19,7 +19,7 @@ import { contactSheet, readReferenceJpeg, type ReferenceJpeg, type RenderedPrevi
 import { UNANSWERED } from "../sync/target.js";
 import { callCancelled } from "./call-context.js";
 import { COPY_TIMING, TempCopies, type CopyTiming } from "./compare-copies.js";
-import { ToolError, featureUnavailable, originalMissing, toToolError } from "./errors.js";
+import { ToolError, originalMissing, toToolError } from "./errors.js";
 import { IMAGE_MAX_EDGE } from "./image-cap.js";
 import { selectionFields } from "./held-view.js";
 import { DECISIONS_PLUGIN, leftOpenOn, leftOpenReason, passthrough, settingChanges, type SetDevelopSettingsArgs } from "./tools-develop.js";
@@ -51,17 +51,8 @@ export function compareEdits(ctx: ToolContext, args: CompareArgs, timing: Compar
     const reference = args.reference_path === undefined ? null : await readReferenceJpeg(args.reference_path, COMPARE_LONG_EDGE, PREVIEW_QUALITY);
     await ctx.deps.ensureBridge();
     needPlugin(ctx, "lr_compare_edits", DECISIONS_PLUGIN, "it has the commands that make and remove the copies");
-    needRemoval(ctx);
     return sessions.whenIdle("lr_compare_edits", () => compare(ctx, args, reference, timing));
   });
-}
-
-/** Refused before any copy on a Lightroom that could not remove it again: Remove.lua needs 14.3 (Needs.lua, LrSelection.removeFromCatalog). */
-function needRemoval(ctx: ToolContext): void {
-  const hello = ctx.deps.client.hello();
-  const [major = 0, minor = 0] = (hello?.lrc_version ?? "").split(".").map(Number);
-  if (major > 14 || (major === 14 && minor >= 3)) return;
-  throw featureUnavailable("Comparing edits on temporary copies", hello, "it needs Lightroom Classic 14.3 or later, which can remove the copies again. No copy was made.");
 }
 
 /** The photo read and every variant checked, or a refusal; nothing is sent that changes anything. */

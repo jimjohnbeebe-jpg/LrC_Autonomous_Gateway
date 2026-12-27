@@ -83,12 +83,12 @@ describe("new mask kinds in a session", () => {
   });
 
   it.each([
-    { kind: "luminance", geometry: { lum_range: [0, 0.1, 0.3, 0.5] } },
-    { kind: "color_range", point: { x: 0.5, y: 0.75 }, geometry: { sample: { l: 0.5, a: 0.8, b: 0.7 } } },
-  ])("on Lightroom 16.0 a $kind mask carries the general version warning only", async (args) => {
+    { checked: "15.6 and 16.1", args: { kind: "luminance", geometry: { lum_range: [0, 0.1, 0.3, 0.5] } } },
+    { checked: "15.6", args: { kind: "color_range", point: { x: 0.5, y: 0.75 }, geometry: { sample: { l: 0.5, a: 0.8, b: 0.7 } } } },
+  ])("on Lightroom 16.0 a $args.kind mask carries the general version warning only", async ({ checked, args }) => {
     await fillsDepthSample("16.0");
     clean();
     await begin();
-    expect((await create(args)).json["warnings"]).toEqual(["Masks were checked in Lightroom Classic 15.6 only, and this is 16.0: look at the mask in Lightroom."]);
+    expect((await create(args)).json["warnings"]).toEqual([`Masks of this kind were checked in Lightroom Classic ${checked} only, and this is 16.0: look at the mask in Lightroom.`]);
   });
 });

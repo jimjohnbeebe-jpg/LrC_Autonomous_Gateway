@@ -18,6 +18,7 @@ import type { KnownLogFolders, PageSettings } from "../settings/index.js";
 import { callLogFields } from "./call-context.js";
 import { collectionPhotos } from "./collection-find.js";
 import { ToolError, toToolError } from "./errors.js";
+import { featuresNeeded, refuseUnsupported } from "./lightroom-support.js";
 import { observeCommand, photosOf, recordWrites } from "./write-record.js";
 
 /**
@@ -80,6 +81,8 @@ export type ToolsDeps = {
   engineVersion?: string;
   /** Resolves when the bridge is connected (bridge-gate.ts), or throws; `waitMs` shortens the wait. */
   ensureBridge: (waitMs?: number) => Promise<void>;
+  /** The Lightroom version of the last run, for tools/list before the bridge connects (bridge\endpoint.ts readStatusLrcVersion). */
+  lastLightroom?: () => string | undefined;
   log?: ToolLog;
   /** Where the writes of a batch are put down for lr_get_write_status; not at all without it. */
   journal?: WriteJournal;
@@ -309,7 +312,8 @@ export function describe(preview: RenderedPreview): Record<string, unknown> {
 
 /**
  * Run a tool: log it (progress_token from call-context.ts), and tell the bridge gate a call is in
- * progress. A tool that never uses Lightroom (`usesBridge: false`, the intent tools) leaves the gate
+ * progress. A call for something this Lightroom is too old for is refused first, from the version in hello
+ * (lightroom-support.ts, issue #394); only such a call connects here. A tool that never uses Lightroom (`usesBridge: false`, the intent tools) leaves the gate
  * alone, so it does not restart the idle release of a bridge lock this engine holds (Greptile, PR #22)
  * [handle: the gate's idle timer is cleared and restarted only in beginUse/endUse, bridge-gate.ts; test
  * tests\intents.test.ts "leaves the bridge gate alone": three intent calls, 0 gate calls].
@@ -329,6 +333,11 @@ export async function run(
   if (!KEEPS_LAST_WRITE.has(tool)) ctx.lastWrite = null;
   if (usesBridge) ctx.deps.onCallStart?.();
   try {
+    const needed = featuresNeeded(tool, args);
+    if (needed.length > 0) {
+      await ctx.deps.ensureBridge();
+      refuseUnsupported(tool, needed, ctx.deps.client.hello());
+    }
     const out = await recordWrites(ctx.deps.journal, tool, args, ctx.now, fn);
     ctx.deps.log?.append({ ts, tool, ok: true, duration_ms: ms(started), args, ...callLogFields(), ...out.log });
     const photos = [...photosOf(args), ...photosOf(out.json), ...photosOf({ items: out.json["photos"] }), ...(ctx.sessions?.current()?.photos.map((p) => p.uuid) ?? [])];

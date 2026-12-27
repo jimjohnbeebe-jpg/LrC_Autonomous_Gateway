@@ -79,6 +79,20 @@ export function readPortsFile(token: string, file: string = defaultPortsPath()):
   return { ports: { receive: parsed.data.receive, send: parsed.data.send }, problem: null };
 }
 
+const statusSchema = z.object({ lrc_version: z.string() });
+
+/**
+ * The Lightroom version in the status file the plugin writes every 2 s while Lightroom runs (Bridge.lua writeStatus):
+ * the last one seen, before the bridge connects (issue #394). Undefined without a usable file.
+ */
+export function readStatusLrcVersion(file: string = path.join(os.tmpdir(), "LrC-AVG", "bridge_status.json")): string | undefined {
+  try {
+    return statusSchema.parse(JSON.parse(readFileSync(file, "utf8"))).lrc_version;
+  } catch {
+    return undefined;
+  }
+}
+
 /** The ports of one connection attempt, and where they came from. */
 export type PortsChoice = { command: number; event: number; from: "options" | "ports file" | "default" };
 

@@ -218,7 +218,8 @@ export const DEVELOP_DEFS: ToolDef[] = [
       "changed_since), and in another catalog nothing is written (WRONG_CATALOG). " +
       "Only keys Lightroom reports for the photo's kind (raw or rendered) are taken, case-sensitive. A key the canonical names cover is checked as lr_step " +
       "checks it (type and range; Temperature/Tint also set white balance Custom; a point curve on an HDR photo goes to its HDR key). Other number and " +
-      "true/false keys are written as given and listed in `unranged`: no range is known, so Lightroom decides. Text and table keys (profile, " +
+      "true/false keys are written as given and listed in `unranged`: no range is known, so Lightroom decides. ConvertToGrayscale true makes a photo black and white: a raw photo with a color profile " +
+      "gets the profile Adobe Monochrome with it (in `changed`); false is refused under a monochrome profile, since the color profile it had is not known. Text and table keys (profile, " +
       "ProcessVersion, masks) are refused, named with the tool that sets them. Prefer lr_step in a session: this has no per-pass limits or clipping " +
       "guard. Each photo is written as one History step \"AVG set develop settings …\" and read back; `status` set, or not_taken when Lightroom did " +
       `not take a key as written (\`not_taken\`), and the photo was then put back from the snapshot. ${PER_PHOTO} ${TIMED}`,

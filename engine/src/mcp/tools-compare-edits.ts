@@ -78,10 +78,10 @@ async function prepare(ctx: ToolContext, args: CompareArgs): Promise<{ filename:
   if (aiMaskUnfinished(before)) {
     throw new ToolError("AI_MASK_UNFINISHED", "This photo has an AI mask without a result: Lightroom has not finished it, or found nothing for it. No copy was made. lr_update_ai_settings computes it; then call this again. " + ONE_BY_ONE, false);
   }
-  const view = map.fromSdk(before);
+  map.fromSdk(before); // a legacy or unknown process version is refused here
   const plans = args.variants.map(({ label, settings }) => {
     try {
-      return { label, ...passthrough(map, settings, { processVersion: view.process_version, pipeline: view.pipeline, hdr: view.hdr }) };
+      return { label, ...passthrough(map, settings, before) };
     } catch (err) {
       const e = toToolError(err);
       throw new ToolError(e.code, `Variant "${label}": ${e.message} No copy was made.`, false, e.details);

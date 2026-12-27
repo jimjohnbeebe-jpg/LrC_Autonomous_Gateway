@@ -2,6 +2,7 @@
 // on LightroomSim's own copies, for compare-edits.test.ts and develop-review.test.ts. Each fault replaces a handler or
 // wraps it, so what is in the simulated catalog afterwards is what the engine left there.
 
+import { isDeepStrictEqual } from "node:util";
 import { vi } from "vitest";
 import type { BridgeClient } from "../../src/bridge/index.js";
 import { luaize, type LightroomSim } from "./lightroom-sim.js";
@@ -45,7 +46,7 @@ export function installCompare(plugin: FakePlugin, lr: LightroomSim): void {
     if (p["expect_catalog"] !== CATALOG) return refusal("wrong_catalog", `the catalog open in Lightroom is ${CATALOG}, not ${String(p["expect_catalog"])}`);
     const now = lr.settingsOf(String(p["photo_uuid"]));
     const expect = p["expect"] as Record<string, unknown>;
-    const changed = Object.keys(p["settings"] as object).filter((k) => now[k] !== expect[k]);
+    const changed = Object.keys(p["settings"] as object).filter((k) => !isDeepStrictEqual(luaize(now[k]), luaize(expect[k])));
     if (changed.length > 0) return ok({ uuid: p["photo_uuid"], status: "changed_since", changed_since: changed, read_back: luaize(now), ms: 5 });
     return plugin.handlers.get("set_develop_settings")!(p, id);
   });

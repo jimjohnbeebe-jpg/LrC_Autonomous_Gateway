@@ -15,7 +15,7 @@ import { client, intent, logDir, map, plugin, tmp, useSessionHarness, userDir } 
 useSessionHarness();
 
 /** `scene`: another number is another picture; `blur`: less sharp. */
-type Shot = { at: number | false; scene: number; blur?: number; width?: number; edit?: number };
+type Shot = { at: number | false; scene: number; blur?: number; width?: number; edit?: number; ev?: number; file?: string };
 let shots: Record<string, Shot>;
 let tools: Tools;
 
@@ -31,11 +31,11 @@ beforeEach(() => {
     const uuid = String(p["photo_uuid"]);
     const s = shots[uuid];
     if (!s) return { ok: false, error: { code: "unknown_photo", message: `no photo ${uuid}`, recoverable: false } };
-    return { ok: true, payload: { uuid, filename: `${uuid}.NEF`, capture_time: "9/7/2026 10:13:52.770 AM", capture_seconds: s.at, last_edit: s.edit ?? 0, catalog_path: "D:\\Main.lrcat" } };
+    return { ok: true, payload: { uuid, filename: `${uuid}.NEF`, path: s.file ?? `D:\\${uuid}.NEF`, capture_time: "9/7/2026 10:13:52.770 AM", capture_seconds: s.at, last_edit: s.edit ?? 0, catalog_path: "D:\\Main.lrcat" } };
   });
   plugin.handlers.set("thumbnail_preview", async (p, id) => {
     const uuid = String(p["photo_uuid"]);
-    const { scene, blur, width = 800 } = shots[uuid]!;
+    const { scene, blur, width = 800, ev = 0 } = shots[uuid]!;
     const height = Math.round((width * 2) / 3);
     const data = new Uint8Array(width * height);
     for (let y = 0; y < height; y++) {
@@ -44,6 +44,7 @@ beforeEach(() => {
         data[y * width + x] = 128 + 50 * Math.sin(u * scene + v) + 40 * Math.cos(v * scene - u / 2) + (Math.floor(u * 12) % 2 ? 12 : -12);
       }
     }
+    if (ev !== 0) for (let i = 0; i < data.length; i++) data[i] = Math.min(255, 255 * ((data[i]! / 255) ** 2.2 * 2 ** ev) ** (1 / 2.2)); // in linear light
     const dir = path.join(tmp, "previews", id);
     mkdirSync(dir, { recursive: true });
     const file = path.join(dir, "thumbnail.jpg");
@@ -62,7 +63,7 @@ beforeEach(() => {
   });
 });
 
-type Group = { suggested_keeper: string | null; needs_review: boolean; review_reasons: string[]; photos: Array<{ uuid: string; sharpness: number }> };
+type Group = { suggested_keeper: string | null; needs_review: boolean; review_reasons: string[]; photos: Array<{ uuid: string; sharpness: number; sharpness_evened: number }> };
 type Out = { complete: boolean; groups: Group[]; ungrouped: string[]; failed: Array<{ uuid: string; code: string; message: string }>; not_yet?: string[]; next?: string };
 let clock = 0;
 /** `tick`: how far each look at the clock moves it, against a budget of 30. */
@@ -91,6 +92,20 @@ describe("lr_find_duplicates", () => {
     expect((await find({ uuids: ["A", "B"] })).groups[0]).toMatchObject({ suggested_keeper: null, review_reasons: expect.arrayContaining(["tie"]) });
     shots["B"] = { at: 1, scene: 1, width: 700, edit: 1 };
     expect((await find({ uuids: ["A", "B"] })).groups[0]!.review_reasons).toContain("different_preview_sizes");
+  });
+
+  it("suggests no keeper between two copies of one file, and says why (issue #335)", async () => {
+    shots = { A: { at: 1, scene: 1, ev: -2, file: "D:\\one.NEF" }, B: { at: 1, scene: 1, file: "D:\\one.NEF" } };
+    expect((await find({ uuids: ["A", "B"] })).groups[0]).toMatchObject({ suggested_keeper: null, needs_review: true, review_reasons: ["same_capture"] });
+  });
+
+  it("evens out exposure: a darker sharp frame beats a brighter blurred one, and one frame at two exposures stays under the 10 % of small_sharpness_gap", async () => {
+    shots = { A: { at: 1, scene: 1, ev: -2 }, B: { at: 1, scene: 1, blur: 1 }, C: { at: 1, scene: 1 } };
+    const [g] = (await find({ uuids: ["A", "B", "C"] })).groups;
+    const of = (u: string) => g!.photos.find((p) => p.uuid === u)!;
+    expect(of("B").sharpness).toBeGreaterThan(of("A").sharpness); // the raw number alone would put the blurred one first
+    expect(Math.abs(of("A").sharpness_evened / of("C").sharpness_evened - 1)).toBeLessThan(0.1);
+    expect(g!.photos.at(-1)!.uuid).toBe("B");
   });
 
   it("lists a photo with no capture time, an unknown one and one whose preview failed, and still compares the others", async () => {
@@ -167,8 +182,8 @@ describe("lr_find_duplicates", () => {
 });
 
 describe("groupSamples and rankGroup", () => {
-  const sample = (uuid: string, seconds: number, hash: bigint, sharpness = 100, clipped_pct = 0): Sample => ({
-    seconds, hash, shown: { uuid, filename: null, capture_time: null, sharpness, clipped_pct, width: 800, height: 533, stale_possible: false },
+  const sample = (uuid: string, seconds: number, hash: bigint, sharpness = 100, clipped_pct = 0, file = uuid): Sample => ({
+    seconds, hash, file, shown: { uuid, filename: null, capture_time: null, sharpness, sharpness_evened: sharpness, clipped_pct, width: 800, height: 533, stale_possible: false },
   });
   it("wants EVERY pair within both limits, not a chain", () => {
     const names = (g: Sample[][]) => g.map((s) => s.map((x) => x.shown.uuid).join(""));
@@ -180,5 +195,15 @@ describe("groupSamples and rankGroup", () => {
     expect(why([sample("a", 0, 0n, 100, 2), sample("b", 0, 0n, 100, 1)])).toMatchObject({ suggested_keeper: "b", review_reasons: ["small_sharpness_gap"] });
     expect(why([sample("a", 0, 0n, 200, 2), sample("b", 0, 0n, 100, 1)])).toMatchObject({ suggested_keeper: "a", review_reasons: ["more_clipping"] });
     expect(why([sample("a", 0, 0n, 200), sample("b", 0, 0n, 100)])).toMatchObject({ suggested_keeper: "a", needs_review: false, review_reasons: [] });
+  });
+  it("puts a heavily clipped photo last however sharp, and says it is the sharper one", () => {
+    const g = rankGroup([sample("a", 0, 0n, 300, 36), sample("b", 0, 0n, 100, 0)], true) as unknown as Group;
+    expect(g).toMatchObject({ suggested_keeper: "b", review_reasons: ["small_sharpness_gap"] });
+    expect(g.photos.map((p) => p.uuid)).toEqual(["b", "a"]);
+  });
+  it("ranks copies by their file: no keeper when the best file has two, a keeper when only another file has", () => {
+    const why = (g: Sample[]) => rankGroup(g, true) as unknown as Group;
+    expect(why([sample("a", 0, 0n, 300, 0, "one"), sample("b", 0, 0n, 200, 0), sample("c", 0, 0n, 100, 0, "one")])).toMatchObject({ suggested_keeper: null, review_reasons: ["same_capture"], photos: [{ uuid: "a" }, { uuid: "c" }, { uuid: "b" }] });
+    expect(why([sample("a", 0, 0n, 100, 0, "one"), sample("b", 0, 0n, 200, 0), sample("c", 0, 0n, 90, 0, "one")])).toMatchObject({ suggested_keeper: "b", review_reasons: [] });
   });
 });

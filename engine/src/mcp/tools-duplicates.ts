@@ -1,6 +1,6 @@
 // lr_find_duplicates (issue #309 group 3; upstream's find_duplicate_groups [upstream claim: Automaat/lightroom-mcp@c1cda03
 // server/src/duplicate-groups.ts groupSamples, rankGroup]): near-identical frames shot close together, among photos named
-// by uuid, each group ranked by sharpness and then clipping. Nothing is written. Each photo is the fast preview of
+// by uuid, each group ranked by sharpness with the exposure evened out (metrics\evened.ts, issue #335) and then clipping. Nothing is written. Each photo is the fast preview of
 // lr_get_contact_sheet (tools-preview-fast.ts renderFast), hashed (metrics\dhash.ts) and measured; its capture time is
 // get_metadata's `capture_seconds` (Metadata.lua), since the text lr_get_metadata shows follows the user's locale.
 //
@@ -9,7 +9,7 @@
 // since, or in another catalog, is read again. A photo that failed is kept as failed until a call has gone through all.
 
 import { CALL_BUDGET_MS } from "../library/index.js";
-import { dHash, hashDistance } from "../metrics/index.js";
+import { dHash, evenedSharpness, hashDistance } from "../metrics/index.js";
 import { UNANSWERED } from "../sync/target.js";
 import { callCancelled } from "./call-context.js";
 import { featureUnavailable, toToolError } from "./errors.js";
@@ -25,9 +25,13 @@ export const KEEP_MS = 300_000;
 
 export type FindDuplicatesArgs = { uuids: string[]; time_window_seconds?: number | undefined; max_distance?: number | undefined };
 
-/** What a photo's result shows; `clipped_pct` = blown tone (2+ channels) plus crushed blacks. */
-type Shown = { uuid: string; filename: string | null; copy_name?: string; capture_time: string | null; sharpness: number; clipped_pct: number; width: number; height: number; stale_possible: boolean };
-export type Sample = { seconds: number; hash: bigint; shown: Shown };
+/** More clipping than this above the group's least, in percent of the frame, puts a photo below the others however sharp [inference: the figure; issue #335 saw 36 %]. */
+export const HEAVY_CLIPPING_PCT = 10;
+
+/** What a photo's result shows; `sharpness_evened` ranks; `clipped_pct` = blown tone (2+ channels) plus crushed blacks. */
+type Shown = { uuid: string; filename: string | null; copy_name?: string; capture_time: string | null; sharpness: number; sharpness_evened: number; clipped_pct: number; width: number; height: number; stale_possible: boolean };
+/** `file`: the original's path, the same for a photo and its virtual copies; the uuid when Lightroom gave none. */
+export type Sample = { seconds: number; hash: bigint; file: string; shown: Shown };
 type Failure = { uuid: string; code: string; message: string };
 type Kept = { until: number; version: string; sample?: Sample; failure?: Failure };
 
@@ -44,18 +48,32 @@ export function groupSamples(samples: readonly Sample[], window: number, distanc
   return groups;
 }
 
-/** The group's photos best first, the keeper, and what a person should look at before trusting it. A cached preview is no reason: nearly every one is (`stale_note`). */
+/**
+ * The group's photos best first, the keeper, and what a person should look at before trusting it. A cached preview is no
+ * reason: nearly every one is (`stale_note`). Copies of one file have one focus, so the file is ranked by its sharpest
+ * photo and its copies among themselves by clipping only; when the best file has several, none is the keeper (issue #335).
+ */
 export function rankGroup(group: readonly Sample[], complete: boolean): Record<string, unknown> {
-  const photos = group.map((s) => s.shown).sort((a, b) => b.sharpness - a.sharpness || a.clipped_pct - b.clipped_pct);
-  const [best, next] = photos as [Shown, Shown];
-  const tie = best.sharpness === next.sharpness && best.clipped_pct === next.clipped_pct;
+  const least = Math.min(...group.map((s) => s.shown.clipped_pct));
+  const rows = group.map((s) => ({
+    file: s.file, shown: s.shown, heavy: s.shown.clipped_pct > least + HEAVY_CLIPPING_PCT ? 1 : 0,
+    sharp: Math.max(...group.filter((o) => o.file === s.file).map((o) => o.shown.sharpness_evened)),
+  }));
+  rows.sort((a, b) => a.heavy - b.heavy || b.sharp - a.sharp || a.shown.clipped_pct - b.shown.clipped_pct);
+  const photos = rows.map((r) => r.shown);
+  const [first] = rows as [(typeof rows)[number]];
+  const best = first.shown;
+  const others = rows.filter((r) => r.file !== first.file);
+  const copies = others.length < rows.length - 1;
+  const tie = others[0] !== undefined && others[0].heavy === first.heavy && first.sharp === others[0].sharp && best.clipped_pct === others[0].shown.clipped_pct;
   const reasons = [
     ...(complete ? [] : ["incomplete"]),
-    ...(tie ? ["tie"] : best.sharpness < next.sharpness * 1.1 ? ["small_sharpness_gap"] : []),
+    ...(copies ? ["same_capture"] : []),
+    ...(tie ? ["tie"] : others.some((o) => first.sharp < o.sharp * 1.1) ? ["small_sharpness_gap"] : []),
     ...(photos.some((p) => p.clipped_pct < best.clipped_pct) ? ["more_clipping"] : []),
     ...(photos.some((p) => p.width !== best.width || p.height !== best.height) ? ["different_preview_sizes"] : []),
   ];
-  return { suggested_keeper: complete && !tie ? best.uuid : null, needs_review: reasons.length > 0, review_reasons: reasons, photos };
+  return { suggested_keeper: complete && !tie && !copies ? best.uuid : null, needs_review: reasons.length > 0, review_reasons: reasons, photos };
 }
 
 type Metadata = Record<string, unknown>;
@@ -68,10 +86,10 @@ async function read(ctx: ToolContext, uuid: string, seconds: number, meta: Metad
     const copy = text("copy_name");
     const { sharpness, clip_high_tone_pct, clip_low_pct } = preview.metrics;
     const shown: Shown = {
-      uuid, filename: text("filename"), ...(copy ? { copy_name: copy } : {}), capture_time: text("capture_time"), sharpness: sharpness ?? 0,
+      uuid, filename: text("filename"), ...(copy ? { copy_name: copy } : {}), capture_time: text("capture_time"), sharpness: sharpness ?? 0, sharpness_evened: evenedSharpness(preview.metrics),
       clipped_pct: Math.round((clip_high_tone_pct + clip_low_pct) * 1e4) / 1e4, width: preview.width, height: preview.height, stale_possible: preview.source === "thumbnail",
     };
-    return { sample: { seconds, hash: await dHash(preview.jpeg), shown } };
+    return { sample: { seconds, hash: await dHash(preview.jpeg), file: text("path") ?? uuid, shown } };
   } catch (err) {
     const e = toToolError(err);
     if (e.code === "BRIDGE_DISCONNECTED") throw e;

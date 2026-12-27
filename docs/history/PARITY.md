@@ -1,8 +1,10 @@
 # LrC-AVG and Automaat/lightroom-mcp: tool map and coexistence
 
+> Frozen 2026-12-26: history of the comparison with Automaat/lightroom-mcp, no longer kept current. Parity now means the Lightroom Classic SDK: [SDK_COVERAGE.md](../SDK_COVERAGE.md).
+
 LrC-AVG started as a fork of [Automaat/lightroom-mcp](https://github.com/Automaat/lightroom-mcp) (MIT, Marcin Skalski) and is meant as a **complement** to it: the same reach into the Lightroom Classic catalog under `lr_*` names, plus a guarded, measured edit loop that upstream does not have (epic #207, decision D7: keep the `lr_*` names, offer no upstream aliases, and publish this table [stated: Jim, 2026-10-28, "Go with recommendations" on D6 and D7]).
 
-- Upstream compared: `Automaat/lightroom-mcp@c1cda03` (v0.32.0, 2026-12-22), **110 tools** [handle: `docs/parity/upstream-tools-c1cda03.txt`, extracted from upstream `server/src/tool-contracts.ts`].
+- Upstream compared: `Automaat/lightroom-mcp@c1cda03` (v0.32.0, 2026-12-22), **110 tools** [handle: `docs/history/parity/upstream-tools-c1cda03.txt`, extracted from upstream `server/src/tool-contracts.ts`].
 - LrC-AVG: engine 1.10.0 with issue #309 groups 1, 2 and 3 and group 4, and #330, **89 tools** [handle: `TOOL_DEFS` in `engine/src/mcp/server.ts`; `engine/tests/mcp-v1-client.test.ts` pins the count].
 - **Profiles** (decision D6, issue #165): every `lr_*` tool on this page is in the `full` profile, the default. The `edit` profile (`LRC_AVG_TOOLS=edit`) has only the edit loop: `lr_help`, `lr_get_active_photo_context`, `lr_get_preview`, `lr_list_intents`, `lr_save_intent`, `lr_begin_session`, `lr_step`, `lr_set_regions`, `lr_approve_pass`, `lr_select_variant`, `lr_end_session`, `lr_crop` and the four mask tools. A row below whose LrC-AVG tool is not in that list needs `full` [handle: `EDIT_TOOLS` in `engine/src/mcp/profiles.ts`; README "Tool profiles"].
 - **Read-only mode** (issue #285): `LRC_AVG_READ_ONLY=true` (or `1`) in the server's `env`, upstream's `LIGHTROOM_MCP_READ_ONLY`. It lists only the tools annotated `readOnlyHint: true`, in either profile, and refuses every other call before it reaches Lightroom, exports, preset and look writes and edit sessions included; `lr_smart_previews`' and `lr_compare_edits`' harmless uses are refused with them. Any other value stops the engine from starting. Upstream's desktop bundle has a switch for it [upstream claim: `v0.26.0:README.md:175`]; ours has not, the variable is set by hand [handle: `readOnlyMode` in `engine/src/mcp/profiles.ts`; `engine/tests/tool-profiles.test.ts`].
@@ -10,7 +12,7 @@ LrC-AVG started as a fork of [Automaat/lightroom-mcp](https://github.com/Automaa
 
 The notes of the rows added for `c1cda03` come from reading upstream's tool contracts and our code: what upstream does is [upstream claim], and neither side was run for them.
 
-Checked in Lightroom, each group on one PC: the catalog, Develop, preset and statistics tools of #214-#218 on 15.6 ([`CATALOG-PARITY.md`](reports/phase11/CATALOG-PARITY.md), [`DEVELOP-PARITY.md`](reports/phase11/DEVELOP-PARITY.md), [`PRESET-PARITY.md`](reports/phase11/PRESET-PARITY.md), [`METRICS-PARITY.md`](reports/phase11/METRICS-PARITY.md), each with Jim's Go); decisions D1-D3 (`lr_set_develop_settings`, `lr_undo_last_step`, `lr_remove_photos`) on 15.6 ([`DEVELOP-CATALOG-D123.md`](reports/phase11/DEVELOP-CATALOG-D123.md)); the tools of #309 on 16.1 (group 1 [`LIBRARY-309.md`](reports/phase11/LIBRARY-309.md), group 2 [`DEVELOP-309.md`](reports/phase11/DEVELOP-309.md), group 3 [`REVIEW-309.md`](reports/phase11/REVIEW-309.md)). What a report leaves open stays `[unverified]`: see its "Consequences".
+Checked in Lightroom, each group on one PC: the catalog, Develop, preset and statistics tools of #214-#218 on 15.6 ([`CATALOG-PARITY.md`](../reports/phase11/CATALOG-PARITY.md), [`DEVELOP-PARITY.md`](../reports/phase11/DEVELOP-PARITY.md), [`PRESET-PARITY.md`](../reports/phase11/PRESET-PARITY.md), [`METRICS-PARITY.md`](../reports/phase11/METRICS-PARITY.md), each with Jim's Go); decisions D1-D3 (`lr_set_develop_settings`, `lr_undo_last_step`, `lr_remove_photos`) on 15.6 ([`DEVELOP-CATALOG-D123.md`](../reports/phase11/DEVELOP-CATALOG-D123.md)); the tools of #309 on 16.1 (group 1 [`LIBRARY-309.md`](../reports/phase11/LIBRARY-309.md), group 2 [`DEVELOP-309.md`](../reports/phase11/DEVELOP-309.md), group 3 [`REVIEW-309.md`](../reports/phase11/REVIEW-309.md)). What a report leaves open stays `[unverified]`: see its "Consequences".
 
 ## Status legend
 
@@ -172,7 +174,7 @@ So both can be added in File > Plug-in Manager at once without a clash of id or 
 
 | Job | Use |
 |---|---|
-| Editing a photo with a look, measured passes, the HUD and Abort | LrC-AVG alone: turn the Automaat server off in the AI app for that chat (where each app keeps its server list: [`CLIENTS.md`](CLIENTS.md)) |
+| Editing a photo with a look, measured passes, the HUD and Abort | LrC-AVG alone: turn the Automaat server off in the AI app for that chat (where each app keeps its server list: [`CLIENTS.md`](../CLIENTS.md)) |
 | Search, keywords, collections, IPTC, ratings, import, export, presets, snapshots | Either; LrC-AVG returns the earlier values and an undo hint with each write |
 | One AI mask on many photos | Either; LrC-AVG's `lr_create_mask_batch` takes a snapshot of each photo and takes the mask out again where nothing is found |
 | macOS | Automaat; LrC-AVG is Windows only (decision D4) |

@@ -1,5 +1,6 @@
+# Frozen 2026-12-26: history of the comparison with Automaat/lightroom-mcp, no longer kept current. Parity now means the Lightroom Classic SDK: ../../SDK_COVERAGE.md.
 # Upstream tool names at Automaat/lightroom-mcp c1cda03c967d777ee8a57e3cf9a5ab94699d9a07 (v0.32.0, 2026-12-22), in the file's order.
-# Extracted with: grep -oE '^    name: "[a-z_]+"' server/src/tool-contracts.ts (110 lines). engine/tests/parity-map.test.ts reads this file; docs/UPSTREAM_SYNC.md says how to renew it.
+# Extracted with: grep -oE '^    name: "[a-z_]+"' server/src/tool-contracts.ts (110 lines). engine/tests/parity-map.test.ts reads this file; docs/history/UPSTREAM_SYNC.md says how to renew it (retired 2026-12-26).
 suggest_photo_metadata
 apply_photo_suggestions
 suggest_corrections

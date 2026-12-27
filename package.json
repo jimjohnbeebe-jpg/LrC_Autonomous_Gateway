@@ -82,6 +82,8 @@
     "cleanroom": "npm run build && node engine/dist/devtools/cleanroom-cli.js",
     "sandbox:check": "npm run build && node engine/dist/devtools/sandbox-cli.js",
     "phase9:local": "npm run build && node engine/dist/devtools/phase9-local-cli.js",
+    "sdk:pin": "node tools/sdk-pin.ts pin",
+    "sdk:diff": "node tools/sdk-pin.ts diff",
     "arch:check": "depcruise engine/src --config .dependency-cruiser.cjs --ignore-known",
     "arch:graph": "node tools/arch-graph.ts",
     "lua:lint": "node tools/lua-tool.ts selene plugin/LrC-AVG.lrplugin",

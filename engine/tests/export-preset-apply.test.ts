@@ -71,7 +71,8 @@ describe("a preset under lr_export_photos' arguments", () => {
     const a = apply('format = "JPEG", size_doConstrain = true, size_resizeType = "shortEdge", size_maxWidth = 9, size_maxHeight = 700');
     expect(a.settingsFor(0, 1)).toMatchObject({ LR_size_resizeType: "shortEdge", LR_size_maxHeight: 700 });
     expect(apply('format = "JPEG", size_doConstrain = true, size_resizeType = "percentage", size_percentage = 50').not_applied.join()).toContain("50 %");
-    expect(apply('format = "JPEG", export_colorSpace = "DisplayP3"').not_applied.join()).toContain("DisplayP3");
+    expect(apply('format = "JPEG", export_colorSpace = "DisplayP3"').settingsFor(0, 1)).toMatchObject({ LR_export_colorSpace: "DisplayP3" });
+    expect(apply('format = "JPEG", export_colorSpace = "Rec2020"').not_applied.join()).toContain("Rec2020");
   });
 
   it("counts on across the photos, each of which Lightroom exports alone", () => {

@@ -50,7 +50,6 @@ export function exportPayload(a: ExportPhotosArgs & { format: ExportFormat }): O
   };
 }
 
-const NOT_TRIED = "The preset's settings were passed to Lightroom. That the files match Lightroom's own export with this preset is not yet confirmed.";
 
 /** The preset the call names, applied under its arguments; null without one. */
 async function presetOf(ctx: ToolContext, args: ExportPhotosArgs): Promise<(AppliedPreset & { row: { name: string; folder: string; scope: string } }) | null> {
@@ -118,7 +117,7 @@ export async function exportPhotos(ctx: ToolContext, args: ExportPhotosArgs, bud
       if (left.length > 0) paused = [...paused, { folder, left: new Set(left), written }].slice(-20);
       const json = {
         folder,
-        ...(preset ? { preset: preset.row, applied: preset.applied, overridden: preset.overridden, not_applied: preset.not_applied, note: NOT_TRIED } : {}),
+        ...(preset ? { preset: preset.row, applied: preset.applied, overridden: preset.overridden, not_applied: preset.not_applied } : {}),
         ...(payload.remove_location ? { location_removed: true } : {}),
         exported,
         failed: failed.map((f) => ({ uuid: f.item, code: f.code, message: f.message })),

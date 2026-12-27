@@ -1,7 +1,7 @@
 ---
 report: EXPORT-PRESETS-351
 phase: "11"
-status: run twice, run 2 WORKED; the comparison with Lightroom's own export waits for Jim
+status: run twice, run 2 WORKED; one export compared with Lightroom's own, identical; verdict waits for Jim
 authored_by: "Claude Code (Sonnet 5.6): purpose, harness, pre-run findings, 2026-12-26. Claude Code (Opus 5.6): runs, Observed, Numbers, 2026-12-27."
 date: 2026-12-26
 ---
@@ -48,7 +48,7 @@ For question 2, after the run says WORKED:
 ## Pre-run findings
 
 - Keys, types and values are those of the SDK Guide's export settings properties (Lightroom Classic SDK 16.1, chapter 3). The guide prints the TIFF compression key as `LRtiff_compressionMethod`; `LR_tiff_compressionMethod` is sent, after the name Lightroom's preset files use [inference].
-- Not in the guide, so not sent and named in `not_applied`: person info removal (`removeFaceMetadata`), the percentage resize (`size_percentage`), the colour space `DisplayP3`, which one of Jim's preset files holds [handle: `%APPDATA%\Adobe\Lightroom\Export Presets`, read 2026-12-26].
+- Not in the guide, so not sent and named in `not_applied`: person info removal (`removeFaceMetadata`), the percentage resize (`size_percentage`), and, until the comparison below, the colour space `DisplayP3`, which one of Jim's preset files holds [handle: `%APPDATA%\Adobe\Lightroom\Export Presets`, read 2026-12-26].
 - Each photo is exported in a session of its own, so the engine raises `LR_initialSequenceNumber` by the photo's place (`done_before` counting the earlier calls') and writes the image number and total into the template [handle: `engine\tests\export-preset-apply.test.ts`].
 - Files read on disk only; nothing was exported before the run.
 
@@ -60,7 +60,9 @@ Lightroom Classic 16.1, throwaway catalog, 2026-12-27, both runs started and rea
 - **Why:** a limit is a target. At an 800 px long edge, limits of 200, 120 and 90 KB were kept, and at 70, 40 and 15 KB the file stayed at 85.9 KB [handle: `EXPORT-PRESETS-351\limit_probe.json`]. The check's expectation was wrong; it now asks for 120 KB, and the tool calls the limit a target.
 - **Run 2: WORKED, 10 of 10** [handle: `EXPORT-PRESETS-351\run2_export_preset_check.json`].
 - **Question 3, the watermark: yes, drawn** from a plug-in's export, for the built-in copyright watermark. A watermark Jim made in Lightroom's editor was not tried.
-- **Question 2, the same file as Lightroom's own export:** not measured, see "Steps for Jim".
+- **Question 2, the same file as Lightroom's own export: yes**, for one photo and one preset. Jim exported an unedited `AVGEP-` raw with their preset "PNG Preset" (PNG, 16 bit, Display P3, 1 megapixel, screen sharpening level 3, custom name) [stated: Jim, 2026-12-27]; `lr_export_photos` made the same export. Name, size, density, colour profile and metadata (apart from times and ids) are the same, and none of the 2996352 pixel values differ [handle: `EXPORT-PRESETS-351\compare_with_lightroom.json`].
+- **`DisplayP3` works from a plug-in's export**, though the SDK Guide does not list it: the file holds the Display P3 profile [same handle]. It is now passed on; before, the export would have been sRGB.
+- Not compared: a JPEG or TIFF, an edited photo, a photo with tagged people, a watermark Jim made.
 
 ## Numbers
 
@@ -80,4 +82,4 @@ From run 2.
 
 ## Verdict
 
-Jim's, after "Steps for Jim". Proposed [inference]: **go** if the two files show no difference Jim did not expect.
+Jim's. Proposed [inference]: **go** if the two files show no difference Jim did not expect.

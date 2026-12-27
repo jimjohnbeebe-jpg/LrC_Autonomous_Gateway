@@ -83,10 +83,10 @@ async function files(c: FixCheck): Promise<void> {
       const file = String(list(list(j["exported"])[0]?.["files"])[0]?.["file"] ?? "");
       return { j, found: existsSync(file), position: existsSync(file) ? await hasPosition(file) : null };
     };
-    const unset = await make("not-said", {}); // run 1: no position in it; recorded, not judged
+    const unset = await make("not-said", {});
     const kept = await make("with-position", { remove_location: false });
     const removed = await make("without-position", { remove_location: true });
-    return { checks: { "both files written": kept.found && removed.found, "false keeps it": kept.position === true, "true leaves it out": removed.position === false }, detail: { gps, unset, kept, removed } };
+    return { checks: { "all files written": unset.found && kept.found && removed.found, "left out unless told otherwise": unset.position === false, "false keeps it": kept.position === true, "true leaves it out": removed.position === false }, detail: { gps, unset, kept, removed } };
   });
   await step(c, "#329: the audit and the Smart Preview list name each photo's folder", async () => {
     let j = await call(c.tools, "lr_audit_catalog", { checks: ["gps", "duplicate_name"] });

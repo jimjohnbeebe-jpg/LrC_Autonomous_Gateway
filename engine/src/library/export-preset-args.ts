@@ -18,7 +18,7 @@ export type ExportPresetArgs = {
   width?: number;
   height?: number;
   on_existing?: OnExisting;
-  remove_location?: true;
+  remove_location?: boolean;
 };
 /** `important_losses`: what changes the picture (watermark, size, colour space); `privacy_losses`: what the preset keeps out of the file and this export would leave in; each only when there are any. */
 export type Usable = { usable: true; export_args: ExportPresetArgs; folder_needed?: string; important_losses?: string[]; privacy_losses?: string[]; not_carried: string[] };
@@ -171,7 +171,7 @@ export function exportPresetArgs(preset: LuaTable): Verdict {
     ...((format === "png" || format === "tiff") && (depth === 8 || depth === 16) ? { bit_depth: depth } : {}),
     ...(resized !== null && typeof resized !== "string" ? resized : {}),
     ...(isOnExisting(collision) ? { on_existing: collision } : {}),
-    ...(format !== "original" && s.get("removeLocationMetadata") === true ? { remove_location: true as const } : {}),
+    ...(format !== "original" && typeof s.get("removeLocationMetadata") === "boolean" ? { remove_location: s.get("removeLocationMetadata") as boolean } : {}),
   };
   const losses: Losses = { important: [], privacy: [], other: [] };
   if (format !== "original") imageExtras(s, name, resized, losses);

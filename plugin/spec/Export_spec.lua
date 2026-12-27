@@ -1,4 +1,4 @@
--- Transfer.exportPhoto's remove_location (issue #327): the SDK setting is set only when asked, and the answer says so.
+-- Transfer.exportPhoto's remove_location (issue #327): the SDK setting is always set, true unless told to keep the position, and the answer says so.
 local helper = require 'spec_helper'
 
 describe("Transfer.exportPhoto", function()
@@ -21,7 +21,7 @@ describe("Transfer.exportPhoto", function()
             Photos = { find = function() return {}, { uuid = "U1" } end, missing = function() end } })
     end)
 
-    it("sets the SDK's location setting only when asked, and says so", function()
+    it("leaves the position out unless told to keep it, and says so", function()
         local r = Transfer.exportPhoto({ photo_uuid = "U1", format = "jpeg", remove_location = true })
         assert.is_true(settings.LR_removeLocationMetadata)
         assert.is_true(r.remove_location)
@@ -29,6 +29,12 @@ describe("Transfer.exportPhoto", function()
         assert.is_false(settings.LR_removeLocationMetadata)
         assert.is_false(r.remove_location)
         r = Transfer.exportPhoto({ photo_uuid = "U1", format = "jpeg" })
+        assert.is_true(settings.LR_removeLocationMetadata)
+        assert.is_true(r.remove_location)
+    end)
+
+    it("says nothing about the position for the original file", function()
+        local r = Transfer.exportPhoto({ photo_uuid = "U1", format = "original" })
         assert.is_nil(settings.LR_removeLocationMetadata)
         assert.is_nil(r.remove_location)
     end)

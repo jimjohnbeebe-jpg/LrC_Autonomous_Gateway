@@ -130,7 +130,7 @@ export async function exportPhotos(ctx: ToolContext, args: ExportPhotosArgs, bud
       const { failed, left } = await eachInBudget(args.uuids, budget, () => exported, async (uuid) => {
         const r = await ctx.deps.client.request("export_photo", { photo_uuid: uuid, ...payload }, { timeoutMs: EXPORT_PHOTO_TIMEOUT_MS });
         if (payload.remove_location && r.remove_location !== true) {
-          throw new ToolError("PLUGIN_TOO_OLD", "Lightroom runs an LrC-AVG plugin that does not know remove_location, so the file would keep the photo's position: it was not put in the folder. Restart Lightroom so it loads the current plugin.", false);
+          throw new ToolError("PLUGIN_TOO_OLD", "Lightroom runs an LrC-AVG plugin that does not know remove_location, so the file may hold the photo's position: it was not put in the folder. Restart Lightroom so it loads the current plugin.", false);
         }
         try {
           exported.push({ uuid, filename: r.filename ?? null, files: await placeExport(exportDir, r.dir, r.files, folder, onExisting) });

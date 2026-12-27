@@ -16,21 +16,31 @@ import { DEFAULT_LONG_EDGE, PREVIEW_QUALITY, describe, type ToolContext, type To
 /** The plugin's refusals that make a fast preview fall back to the export; unknown_command: a plugin without thumbnail_preview. */
 const FALL_BACK = new Set(["thumbnail_failed", "thumbnail_timeout", "unknown_command"]);
 
+/**
+ * A cached preview of one single tone is no picture yet: shortly after an import and an edit Lightroom sent a wholly white
+ * JPEG for two photos whose exports were fine [handle: docs\reports\phase11\FIXES-2026-12.md "Run 3"]. A photo that really
+ * has one tone only costs an export.
+ */
+const BLANK = "thumbnail_blank: the cached preview was one blank tone";
+
 export const STALE_NOTE =
   "From Lightroom's preview cache: quick, but it can lag behind the photo's current settings (right after an edit or after the photo enters Develop). " +
   "For judging an edit, call lr_get_preview without quality.";
 
 /**
  * Lightroom's cached preview for `request`, or the exact export when the plugin sends none; `fallback` is
- * then the plugin's code and message. lr_get_preview "fast" and lr_get_contact_sheet (tools-sheet.ts) use it.
+ * then why: the plugin's code and message, or a blank image. lr_get_preview "fast" and lr_get_contact_sheet (tools-sheet.ts) use it.
  */
 export async function renderFast(ctx: ToolContext, request: PreviewRequest): Promise<{ preview: RenderedPreview; fallback: string | null }> {
+  let fallback = BLANK;
   try {
-    return { preview: await ctx.deps.previews.render({ ...request, fast: true }), fallback: null };
+    const preview = await ctx.deps.previews.render({ ...request, fast: true });
+    if (preview.metrics.luma_std > 0) return { preview, fallback: null };
   } catch (err) {
     if (!(err instanceof BridgeError) || !FALL_BACK.has(err.code)) throw err;
-    return { preview: await ctx.deps.previews.render({ ...request, fast: false }), fallback: `${err.code}: ${err.message}` };
+    fallback = `${err.code}: ${err.message}`;
   }
+  return { preview: await ctx.deps.previews.render({ ...request, fast: false }), fallback };
 }
 
 export type FastPreviewArgs = { long_edge?: number | undefined; uuid?: string | undefined; session_id?: string | undefined; target?: unknown; region?: unknown };

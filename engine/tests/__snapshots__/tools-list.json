@@ -3316,7 +3316,7 @@
   {
     "name": "lr_export_photos",
     "title": "Export photos to a folder",
-    "description": "Export photos named by uuid, with their Lightroom edits, to files in a folder: JPEG, PNG, TIFF (sRGB, no output sharpening) or the original file; full size, or resized by long_edge or to fit width x height. The files keep the photo's metadata, its GPS position included unless remove_location is true: ask when they are to be shared. Each photo's `files` give the paths written, and whether a name already there was renamed, overwritten or skipped. It takes no Lightroom export preset: lr_list_export_presets gives a preset's settings as these arguments. Writes only into that folder; the catalog and the photos are unchanged. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`. Tell the user what will change before calling. Runs only between editing sessions. If Lightroom stops answering, the call stops and the error lists what was done.",
+    "description": "Export photos named by uuid, with their Lightroom edits, to files in a folder: JPEG, PNG, TIFF (sRGB, no output sharpening) or the original file; full size, or resized by long_edge or to fit width x height. The files keep the photo's metadata, but its GPS position only with remove_location: false (or format original): say so when the user wants it kept. Each photo's `files` give the paths written, and whether a name already there was renamed, overwritten or skipped. It takes no Lightroom export preset: lr_list_export_presets gives a preset's settings as these arguments. Writes only into that folder; the catalog and the photos are unchanged. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`. Tell the user what will change before calling. Runs only between editing sessions. If Lightroom stops answering, the call stops and the error lists what was done.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3392,7 +3392,7 @@
           ]
         },
         "remove_location": {
-          "description": "true: Lightroom leaves the photo's GPS position out of the file (default false: the file keeps it); not for original",
+          "description": "the photo's GPS position: true (default) leaves it out of the file, false keeps it; for original it stays, so true is refused there",
           "type": "boolean"
         }
       },

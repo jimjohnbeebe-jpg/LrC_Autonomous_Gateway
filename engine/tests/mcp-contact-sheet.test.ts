@@ -23,7 +23,7 @@ beforeEach(() => {
     const dir = path.join(tmp, "previews", `thumb-${++thumbs}`);
     mkdirSync(dir);
     const file = path.join(dir, "thumbnail.jpg");
-    await sharp({ create: { width: 1200, height: 800, channels: 3, background: { r: 120, g: 110, b: 100 } } }).jpeg().toFile(file);
+    await sharp({ create: { width: 1000, height: 800, channels: 3, background: { r: 120, g: 110, b: 100 } } }).extend({ left: 200, background: "#000" }).jpeg().toFile(file);
     return { ok: true, payload: { uuid: String(p["photo_uuid"]), path: file, export_ms: 12 } };
   });
   tools = new Tools({

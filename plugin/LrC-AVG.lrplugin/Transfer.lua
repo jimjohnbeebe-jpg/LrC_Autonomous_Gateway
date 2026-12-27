@@ -243,7 +243,8 @@ local function exportSettings(payload, dir, format)
     if format == "PNG" or format == "TIFF" then s.LR_export_bitDepth = payload.bit_depth or 8 end
     -- "When true, Lightroom Classic strips all GPS location metadata from the photo on export" [handle: Lightroom Classic
     -- SDK Guide.pdf, chapter 3, "Metadata section properties", LR_removeLocationMetadata] (issue #327).
-    if payload.remove_location ~= nil then s.LR_removeLocationMetadata = payload.remove_location end
+    -- Always said: left out, Lightroom wrote no position either, false kept it [handle: docs\reports\phase11\FIXES-2026-12.md "Run 3"].
+    if format ~= "ORIGINAL" then s.LR_removeLocationMetadata = payload.remove_location ~= false end
     if payload.long_edge then
         s.LR_size_doConstrain, s.LR_size_resizeType = true, "longEdge"
         s.LR_size_maxWidth, s.LR_size_maxHeight = payload.long_edge, payload.long_edge
@@ -286,8 +287,10 @@ function Transfer.exportPhoto(payload)
     session:doExportOnCurrentTask()
     local files = {}
     for file in LrFileUtils.files(dir) do files[#files + 1] = file end
+    local removed = nil
+    if payload.format ~= "original" then removed = payload.remove_location ~= false end
     if #files == 0 then return fail("export_failed", "Lightroom's export wrote no file for " .. tostring(d.filename), true) end
-    return { uuid = d.uuid, filename = d.filename, dir = dir, files = files, remove_location = payload.remove_location, export_ms = (LrDate.currentTime() - t0) * 1000 }
+    return { uuid = d.uuid, filename = d.filename, dir = dir, files = files, remove_location = removed, export_ms = (LrDate.currentTime() - t0) * 1000 }
 end
 
 -- --- Import.

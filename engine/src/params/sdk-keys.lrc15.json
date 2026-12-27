@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "generated_by": "spikes/S5/pin.ts",
-  "generated_at": "2026-10-26T03:50:57.935Z",
+  "generated_at": "2026-12-27T08:12:56.065Z",
   "sources": [
     {
       "label": "s5_20260907-_OZ80093.NEF.json",
@@ -35,6 +35,34 @@
       "filename": "20220828-_DSC1159-HDR.dng",
       "process_version": "15.4",
       "camera_profile": "Adobe Standard"
+    },
+    {
+      "label": "sdk16_raw-default.json",
+      "filename": "AVG16-NEF-12-27T07-56-01.NEF",
+      "lr_version": "16.1",
+      "process_version": "15.4",
+      "camera_profile": "Adobe Standard"
+    },
+    {
+      "label": "sdk16_raw-glow-all.json",
+      "filename": "AVG16-NEF-12-27T07-56-01.NEF",
+      "lr_version": "16.1",
+      "process_version": "15.4",
+      "camera_profile": "Adobe Standard"
+    },
+    {
+      "label": "sdk16_raw-hdr-on.json",
+      "filename": "AVG16-NEF-12-27T07-56-01.NEF",
+      "lr_version": "16.1",
+      "process_version": "15.4",
+      "camera_profile": "Adobe Standard"
+    },
+    {
+      "label": "sdk16_raw-mask.json",
+      "filename": "AVG16-NEF-12-27T07-43-04.NEF",
+      "lr_version": "16.1",
+      "process_version": "15.4",
+      "camera_profile": "Adobe Standard"
     }
   ],
   "keys": [
@@ -47,7 +75,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -59,7 +91,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -71,7 +107,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -83,7 +123,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -95,7 +139,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -107,7 +155,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -119,7 +171,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -131,7 +187,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -143,7 +203,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -155,7 +219,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -167,7 +235,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -179,7 +251,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -191,7 +267,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -203,7 +283,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -215,7 +299,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -227,7 +315,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -239,7 +331,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -251,7 +347,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -263,7 +363,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -275,7 +379,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -287,7 +395,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -299,7 +411,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -311,7 +427,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -323,7 +443,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -335,7 +459,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -347,7 +475,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -359,7 +491,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -371,7 +507,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -383,7 +523,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -395,7 +539,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -407,7 +555,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -419,7 +571,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -431,7 +587,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -443,7 +603,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -455,7 +619,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -467,7 +635,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -479,7 +651,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -491,7 +667,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -503,7 +683,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -515,7 +699,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -527,7 +715,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -539,7 +731,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -551,7 +747,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -563,7 +763,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -575,7 +779,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -587,7 +795,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -599,7 +811,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -611,7 +827,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -623,7 +843,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -635,7 +859,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -647,7 +875,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -659,7 +891,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -671,7 +907,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -683,7 +923,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -695,7 +939,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -707,7 +955,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -719,7 +971,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -731,7 +987,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -743,7 +1003,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -755,7 +1019,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -767,7 +1035,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -780,7 +1052,8 @@
         255
       ],
       "seen_in": [
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-hdr-on.json"
       ]
     },
     {
@@ -793,7 +1066,8 @@
         255
       ],
       "seen_in": [
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-hdr-on.json"
       ]
     },
     {
@@ -806,7 +1080,8 @@
         255
       ],
       "seen_in": [
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-hdr-on.json"
       ]
     },
     {
@@ -819,7 +1094,8 @@
         255
       ],
       "seen_in": [
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-hdr-on.json"
       ]
     },
     {
@@ -831,7 +1107,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -843,7 +1123,88 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
+      ]
+    },
+    {
+      "key": "Glow",
+      "type": "number",
+      "sample": 0,
+      "seen_in": [
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
+      ]
+    },
+    {
+      "key": "GlowDirection",
+      "type": "number",
+      "sample": 0,
+      "seen_in": [
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
+      ]
+    },
+    {
+      "key": "GlowDirectionalSoftness",
+      "type": "number",
+      "sample": 50,
+      "seen_in": [
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
+      ]
+    },
+    {
+      "key": "GlowRange",
+      "type": "number",
+      "sample": 50,
+      "seen_in": [
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
+      ]
+    },
+    {
+      "key": "GlowSpread",
+      "type": "number",
+      "sample": 50,
+      "seen_in": [
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
+      ]
+    },
+    {
+      "key": "GlowStyle",
+      "type": "number",
+      "sample": 1,
+      "seen_in": [
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
+      ]
+    },
+    {
+      "key": "GlowWarmth",
+      "type": "number",
+      "sample": 0,
+      "seen_in": [
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -855,7 +1216,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -867,7 +1232,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -879,7 +1248,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -955,7 +1328,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -967,7 +1344,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -979,7 +1360,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -991,7 +1376,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1003,7 +1392,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1015,7 +1408,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1026,7 +1423,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1037,7 +1438,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1048,7 +1453,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1059,7 +1468,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1070,7 +1483,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1081,7 +1498,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1092,7 +1513,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1103,7 +1528,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1115,7 +1544,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1127,7 +1560,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1138,7 +1575,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1149,7 +1590,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1161,7 +1606,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1180,7 +1629,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1191,7 +1644,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1203,7 +1660,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1214,7 +1675,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1257,7 +1722,11 @@
       "seen_in": [
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1268,7 +1737,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1279,7 +1752,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1290,7 +1767,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1301,7 +1782,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1312,7 +1797,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1323,7 +1812,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1334,7 +1827,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1345,7 +1842,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1357,7 +1858,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1369,7 +1874,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1381,7 +1890,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1672,7 +2185,8 @@
       ],
       "seen_in": [
         "masks-capture_3_dump-1.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1684,7 +2198,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1696,7 +2214,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1708,7 +2230,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1720,7 +2246,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1732,7 +2262,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1744,7 +2278,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1756,7 +2294,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1768,7 +2310,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1780,7 +2326,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1792,7 +2342,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1804,7 +2358,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1816,7 +2374,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1828,7 +2390,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1840,7 +2406,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1852,7 +2422,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1864,7 +2438,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1876,7 +2454,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1888,7 +2470,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1900,7 +2486,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1912,7 +2502,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1924,7 +2518,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1936,7 +2534,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1948,7 +2550,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1960,7 +2566,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1972,7 +2582,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1984,7 +2598,22 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
+      ]
+    },
+    {
+      "key": "ReshapeAmount",
+      "type": "number",
+      "sample": 0,
+      "seen_in": [
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -1996,7 +2625,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2008,7 +2641,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2020,7 +2657,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2032,7 +2673,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2044,7 +2689,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2056,7 +2705,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2068,7 +2721,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2079,7 +2736,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2090,7 +2751,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2101,7 +2766,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2112,7 +2781,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2123,7 +2796,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2134,7 +2811,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2145,7 +2826,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2156,7 +2841,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2167,7 +2856,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2179,7 +2872,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2191,7 +2888,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2203,7 +2904,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2215,7 +2920,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2227,7 +2936,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2239,7 +2952,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2251,7 +2968,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2263,7 +2984,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2275,7 +3000,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2287,7 +3016,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2299,7 +3032,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2311,7 +3048,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2323,7 +3064,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2335,7 +3080,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2347,7 +3096,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2359,7 +3112,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2376,7 +3133,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2393,7 +3154,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2410,7 +3175,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2427,7 +3196,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2439,7 +3212,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2451,7 +3228,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2463,7 +3244,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2475,7 +3260,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2487,7 +3276,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2499,7 +3292,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2511,7 +3308,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2523,7 +3324,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2535,7 +3340,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2546,7 +3355,11 @@
         "s5_20260907-_OZ80093.NEF.json",
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2558,7 +3371,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2570,7 +3387,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2582,7 +3403,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2594,7 +3419,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     },
     {
@@ -2606,7 +3435,11 @@
         "s5_20260110-_Z8A0138-DxO_DeepPRIME XD3.dng.json",
         "masks-capture_3_dump-1.json",
         "s14_monochrome_20260907-_OZ80093.NEF__C19DDC67.json",
-        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json"
+        "curve_probe_settings_20220828-_DSC1159-HDR.dng__65937445.json",
+        "sdk16_raw-default.json",
+        "sdk16_raw-glow-all.json",
+        "sdk16_raw-hdr-on.json",
+        "sdk16_raw-mask.json"
       ]
     }
   ]

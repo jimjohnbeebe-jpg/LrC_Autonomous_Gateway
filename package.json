@@ -33,6 +33,7 @@
     "curve:probe": "npm run build && node engine/dist/devtools/curve-probe-cli.js",
     "perf:check": "npm run build && node engine/dist/devtools/perf-check-cli.js",
     "sdkver:check": "npm run build && node engine/dist/devtools/sdkver-check-cli.js",
+    "sdk16:dump": "npm run build && node engine/dist/devtools/sdk16-dump-cli.js",
     "offline:check": "npm run build && node engine/dist/devtools/offline-check-cli.js",
     "ai:probe": "npm run build && node engine/dist/devtools/ai-probe-cli.js",
     "masks:carry": "npm run build && node engine/dist/devtools/mask-carry-probe-cli.js",

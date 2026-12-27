@@ -1,7 +1,7 @@
 ---
 report: DEVELOP-WRITE-394
 phase: "11"
-status: SAME 2026-12-27 (one run); verdict open
+status: SAME 2026-12-27 (runs 1 and 2); verdict open
 authored_by: "Claude Code (Opus 5.6): purpose, harness, steps, expected, 2026-12-27. Observed: from the file Jim's run saved. The verdict is Jim's."
 date: 2026-12-27
 ---
@@ -175,17 +175,24 @@ SAME in all six cases; directly about 1 s or less a photo, through Develop 13 s 
 
 ## Observed (Jim)
 
+Jim ran it on 2026-12-27, 13:22 to 13:26 local, on LrC 16.1 with the plugin and engine of `754a6fd`. **Headline SAME, put back YES** [handle: `%TEMP%\LrC-AVG\develop-write-probe\run-2026-12-27T21-22-04-405Z\develop_write_probe.json`]. A start 22 s earlier found Lightroom still closed or starting and wrote nothing [handle: `run-2026-12-27T21-21-42-444Z`, the same folder].
+
+- All five comparisons were the same in all six cases. No setting outside the ones written differed between the routes.
+- All twelve photos were removed from the catalog.
+
 ## Numbers
 
 | Case | Through Develop | Directly | Result |
 |---|---|---|---|
-| new | | | |
-| hdr | | | |
-| sky | | | |
-| mono | | | |
-| opened | | | |
-| open | | | |
+| new | 21.3 s | 0.16 s | SAME, picture difference 0 |
+| hdr | 18.4 s | 0.24 s | SAME, picture difference 0 |
+| sky | 17.7 s | 0.26 s | SAME, picture difference 0 |
+| mono | 18.5 s | 0.23 s | SAME, picture difference 0 |
+| opened | 1.8 s | 0.29 s, dry run included | SAME, picture difference 0 |
+| open | 5.2 s | 0.97 s | SAME, picture difference 0 |
+
+Direct is the whole tool call; through Develop is the plugin's command alone. In "opened" the other photo was already the one shown in Develop, so that route had little to open.
 
 ## Verdict
 
-Jim's.
+Jim's. By the proposed rule: SAME in all six, so the pull request can merge.

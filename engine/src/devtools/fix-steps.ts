@@ -87,7 +87,7 @@ async function files(c: FixCheck): Promise<void> {
     return { checks: { "both files written": kept.found && removed.found, "the plain export has it": kept.position === true, "the other has not": removed.position === false }, detail: { gps, kept, removed } };
   });
   await step(c, "#329: the audit and the Smart Preview list name each photo's folder", async () => {
-    let j = await call(c.tools, "lr_audit_catalog", { checks: ["gps"] });
+    let j = await call(c.tools, "lr_audit_catalog", { checks: ["gps", "duplicate_name"] });
     for (let i = 0; j["complete"] === false && i < 200; i++) j = await call(c.tools, "lr_audit_catalog", { audit_id: j["audit_id"] });
     const shown = obj((await call(c.tools, "lr_audit_catalog", { audit_id: j["audit_id"], show: "gps", limit: 200 }))["shown"]);
     const mine = list(shown["photos"]).find((p) => p["uuid"] === one);

@@ -28,6 +28,8 @@ afterEach(() => rmSync(tmp, { recursive: true, force: true }));
 
 describe("settings: the intents folder for the library", () => {
   it("copies the older intents into the default folder", () => {
+    expect(new EngineFolders(env, () => documents).intentsDir()).toBe(target); // read-only mode's way: nothing copied
+    expect(existsSync(target)).toBe(false);
     expect(new EngineFolders(env, () => documents).intentsDirMigrating()).toBe(target);
     expect(existsSync(path.join(target, "old.json"))).toBe(true);
   });

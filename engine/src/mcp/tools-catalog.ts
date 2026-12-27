@@ -217,7 +217,8 @@ export async function setKeywords(ctx: ToolContext, args: SetKeywordsArgs): Prom
           replace
             ? ctx.deps.client.request("replace_keywords", { photo_uuid: uuid, keywords: add, confirm: true }, { timeoutMs: WRITE_TIMEOUT_MS })
             : ctx.deps.client.request("set_keywords", { photo_uuid: uuid, add, remove }, { timeoutMs: WRITE_TIMEOUT_MS }),
-        (r) => keywordsNotTaken(r.after, add, replace ? r.before.filter((k) => !add.some((a) => keywordKey(a) === keywordKey(k))) : remove),
+        // With replace every keyword left is named, one the user added meanwhile too: it was not in `before`, so the plugin did not take it off.
+        (r) => keywordsNotTaken(r.after, add, replace ? r.after.filter((k) => !add.some((a) => keywordKey(a) === keywordKey(k))) : remove),
         "keywords",
         "KEYWORDS_NOT_TAKEN",
       );

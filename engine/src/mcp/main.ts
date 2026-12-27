@@ -104,7 +104,8 @@ const tools = new Tools({
   client,
   map,
   previews,
-  intents: new IntentLibrary({ map, userDir: () => settings.folders.intentsDirMigrating() }),
+  // Read-only mode copies no older intents into the folder: that writes files.
+  intents: new IntentLibrary({ map, userDir: () => (readOnly ? settings.folders.intentsDir() : settings.folders.intentsDirMigrating()) }),
   sessionLogDir: () => settings.folders.logDir(),
   settings,
   logFolders: new KnownLogFolders(),

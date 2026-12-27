@@ -8,7 +8,7 @@ import { gpsNotTaken, keywordLevels, keywordsNotTaken, normalizeKeyword } from "
 import { CATALOG_DEFS } from "../src/mcp/defs-catalog.js";
 import { toToolError, type ToolError } from "../src/mcp/index.js";
 import type { ToolOutput } from "../src/mcp/tools-shared.js";
-import { client, lr, sent, tools, useSyncHarness } from "./helpers/sync-harness.js";
+import { client, lr, plugin, sent, tools, useSyncHarness } from "./helpers/sync-harness.js";
 
 useSyncHarness();
 afterEach(() => vi.restoreAllMocks());
@@ -176,6 +176,16 @@ describe("lr_set_keywords with replace (issue #331)", () => {
     expect(sent("replace_keywords")).toEqual([]);
     expect(schema("lr_set_keywords").safeParse({ uuids: ["A"], replace: true, remove: ["x"], confirm: true }).success).toBe(false);
     expect(schema("lr_set_keywords").safeParse({ uuids: ["A"], replace: true, confirm: true }).success).toBe(true);
+  });
+
+  it("does not call a photo done that holds a keyword added meanwhile", async () => {
+    const real = plugin.handlers.get("replace_keywords")!;
+    plugin.handlers.set("replace_keywords", async (p, id) => {
+      const r = (await real(p, id)) as { ok: true; payload: { after: string[] } };
+      return { ...r, payload: { ...r.payload, after: [...r.payload.after, "typed meanwhile"] } };
+    });
+    const out = await tools.setKeywords({ uuids: ["SIM-LIB-2"], add: ["heron"], replace: true, confirm: true });
+    expect(out.json["failed"]).toMatchObject([{ uuid: "SIM-LIB-2", code: "KEYWORDS_NOT_TAKEN", message: expect.stringContaining("typed meanwhile") }]);
   });
 
   it("lists a photo Lightroom did not clear in failed, with its before", async () => {

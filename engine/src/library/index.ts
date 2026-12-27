@@ -24,6 +24,7 @@ export {
 export type { ColorLabel, FlagName, IptcText, TextField } from "./metadata.js";
 export { KEYWORD_SEPARATOR, keywordKey, keywordLevels, keywordsNotTaken, normalizeKeyword } from "./keywords.js";
 export { MAX_TEMPLATES, exportPresetRoots, listExportPresets } from "./export-presets.js";
+export { contentOf, metadataPresetRoots, metadataPresetText, readMetadataPresets, type PresetFields } from "./metadata-presets.js";
 export { MAX_FILE_NAMES, matchNames, nameCriteria, nameKey, readEvery, stripPhotoExtension } from "./by-name.js";
 export { AUDIT_CHECKS, CatalogAudit, OPT_IN_CHECKS, folderCounts, readPublished } from "./audit.js";
 export type { AuditCheck, AuditFinding } from "./audit.js";

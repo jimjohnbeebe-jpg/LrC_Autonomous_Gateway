@@ -8,7 +8,7 @@ import type { Dirent } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { clip, exportPresetArgs, type Verdict } from "./export-preset-args.js";
-import { TemplateError, parseTemplate } from "./lrtemplate.js";
+import { TemplateError, parseTemplate, type LuaTable } from "./lrtemplate.js";
 
 /** Lightroom's own files are about 2-3 KB [inference: the figures below, far above that]. */
 export const MAX_TEMPLATE_BYTES = 256 * 1024;
@@ -22,19 +22,20 @@ export type ExportPreset = { name: string; folder: string; scope: Scope; file: s
 export type ExportPresets = { presets: ExportPreset[]; folders: string[]; notes: string[] };
 type Found = PresetRoot & { folder: string; file: string };
 
-/** Lightroom's folder and, with the open catalog's path, the one beside that catalog. */
-export function exportPresetRoots(catalog: string | undefined, env: NodeJS.ProcessEnv = process.env): PresetRoot[] {
+/** Lightroom's folder of one kind of preset and, with the open catalog's path, the one beside that catalog. */
+export function presetRoots(kind: "Export Presets" | "Metadata Presets", catalog: string | undefined, env: NodeJS.ProcessEnv = process.env): PresetRoot[] {
   const appData = env["APPDATA"];
   return [
-    ...(appData ? [{ scope: "user" as const, dir: path.join(appData, "Adobe", "Lightroom", "Export Presets") }] : []),
-    ...(catalog ? [{ scope: "catalog" as const, dir: path.join(path.dirname(catalog), "Lightroom Settings", "Export Presets") }] : []),
+    ...(appData ? [{ scope: "user" as const, dir: path.join(appData, "Adobe", "Lightroom", kind) }] : []),
+    ...(catalog ? [{ scope: "catalog" as const, dir: path.join(path.dirname(catalog), "Lightroom Settings", kind) }] : []),
   ];
 }
+export const exportPresetRoots = (catalog: string | undefined, env?: NodeJS.ProcessEnv): PresetRoot[] => presetRoots("Export Presets", catalog, env);
 
 const byName = (a: Dirent, b: Dirent): number => (a.name < b.name ? -1 : 1);
 
 /** The preset files under one root, a folder's own before its subfolders'; what was not looked at goes to `notes`. */
-async function walk(root: PresetRoot, notes: string[]): Promise<Found[]> {
+export async function presetFiles(root: PresetRoot, notes: string[]): Promise<Found[]> {
   const found: Found[] = [];
   const queue: Array<{ folder: string; depth: number }> = [{ folder: "", depth: 0 }];
   for (let i = 0; i < queue.length; i++) {
@@ -76,24 +77,30 @@ async function readBounded(file: string): Promise<Buffer> {
   }
 }
 
-async function load(f: Found): Promise<ExportPreset> {
-  const row = { name: clip(path.basename(f.file, path.extname(f.file))), folder: f.folder, scope: f.scope, file: f.file };
+/** A preset file parsed, or why it could not be. */
+export async function readTemplate(file: string): Promise<{ template: LuaTable } | { reason: string }> {
   try {
-    const preset = parseTemplate(await readBounded(path.join(f.dir, f.folder, f.file)));
-    const title = preset.get("title");
-    const name = typeof title === "string" ? clip(title) : "";
-    return { ...row, ...(name !== "" ? { name } : {}), ...exportPresetArgs(preset) };
+    return { template: parseTemplate(await readBounded(file)) };
   } catch (err) {
     const why = err instanceof TemplateError ? err.message : `it could not be opened (${(err as NodeJS.ErrnoException).code ?? "error"})`;
-    return { ...row, usable: false, reason: `The file could not be read as a preset: ${why}.` };
+    return { reason: `The file could not be read as a preset: ${why}.` };
   }
+}
+
+async function load(f: Found): Promise<ExportPreset> {
+  const row = { name: clip(path.basename(f.file, path.extname(f.file))), folder: f.folder, scope: f.scope, file: f.file };
+  const t = await readTemplate(path.join(f.dir, f.folder, f.file));
+  if ("reason" in t) return { ...row, usable: false, reason: t.reason };
+  const title = t.template.get("title");
+  const name = typeof title === "string" ? clip(title) : "";
+  return { ...row, ...(name !== "" ? { name } : {}), ...exportPresetArgs(t.template) };
 }
 
 /** Every export preset under `roots`, or those of one folder (its name, case aside). */
 export async function listExportPresets(roots: readonly PresetRoot[], only?: string): Promise<ExportPresets> {
   const notes: string[] = [];
   const all: Found[] = [];
-  for (const root of roots) all.push(...(await walk(root, notes)));
+  for (const root of roots) all.push(...(await presetFiles(root, notes)));
   const key = (folder: string): string => folder.replaceAll("/", "\\").toLowerCase();
   const files = only === undefined ? all : all.filter((f) => key(f.folder) === key(only));
   if (files.length > MAX_TEMPLATES) notes.push(`Only the first ${MAX_TEMPLATES} of ${files.length} preset files were read: give a folder.`);

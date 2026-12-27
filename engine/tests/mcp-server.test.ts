@@ -146,6 +146,7 @@ describe("mcp server", () => {
       "lr_undo_last_step",
       "lr_remove_photos",
       // Issue #309.
+      "lr_create_metadata_preset",
       "lr_apply_metadata_preset",
       "lr_set_keyword_synonyms",
       // Issues #111, #112.

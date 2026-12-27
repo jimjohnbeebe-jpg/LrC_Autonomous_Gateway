@@ -132,6 +132,8 @@ export type CommandPayloads = {
   set_iptc: { photo_uuid: string } & { [key: string]: string };
   /** Issue #309 (MetadataPresets.lua). */
   list_metadata_presets: Record<string, never>;
+  /** Issue #330: a new file `file` in `dir`, which must be called "Metadata Presets"; never over another file or a listed name. */
+  create_metadata_preset: { dir: string; file: string; name: string; text: string };
   /** preset_id: only one the listing holds. */
   apply_metadata_preset: { photo_uuid: string; preset_id: string };
   /** Plugin 0.22.0: one photo's title, caption, headline, flag, keywords, gps and stack. expect_catalog (issue #309): refused with wrong_catalog when another catalog is open. */

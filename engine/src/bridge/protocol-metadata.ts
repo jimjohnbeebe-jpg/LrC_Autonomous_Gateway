@@ -38,6 +38,8 @@ export const METADATA_RESULTS = {
   set_flag: written(z.number()),
   set_iptc: written(iptcText),
   list_metadata_presets: z.object({ presets: z.array(z.object({ name: z.string(), id: z.string() })) }),
+  // Issue #330: the file written, and the listing read again after it.
+  create_metadata_preset: z.object({ path: z.string(), presets: z.array(z.object({ name: z.string(), id: z.string() })) }),
   // Only what differs, by SDK key ("keywords": the paths); with after_error, every value held before. `partial`:
   // only the text fields and keywords could be read.
   apply_metadata_preset: z.object({

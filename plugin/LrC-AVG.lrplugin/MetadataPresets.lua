@@ -13,8 +13,15 @@
 --   does not hold as "". If the all-fields read raises or gives no table, lr_set_iptc's fields are read instead and
 --   `partial` is true. Which keys the all-fields table holds, and whether Lightroom raises or ignores a preset it
 --   does not take, is [unverified]: Lightroom was not run.
+-- create_metadata_preset { dir, file, name, text } (issue #330): the SDK makes no metadata preset [handle: LrApplication.html
+--   names only metadataPresets], so the engine composes the file (engine\src\library\metadata-presets.ts) and it is written
+--   here, by Lightroom's own process. Only a new .lrtemplate file directly in a folder called "Metadata Presets", and never
+--   under a name the listing has. Answers its path and the listing read again; Lightroom 16.1
+--   lists it only after a restart [handle: docs\reports\phase11\BRACKETS-PRESETS.md "Observed"].
 
 local LrApplication = import 'LrApplication'
+local LrFileUtils = import 'LrFileUtils'
+local LrPathUtils = import 'LrPathUtils'
 local LrTasks = import 'LrTasks'
 
 local Gate = require 'Gate'
@@ -132,6 +139,29 @@ function MetadataPresets.apply(payload)
     -- With no read-back, `changes` carries every value held before (after = ""), so none is lost.
     return { uuid = d.uuid, filename = d.filename, changes = changes(before, after), partial = partial or nil,
         write_error = (not ok) and tostring(writeErr) or nil, after_error = (not after) and tostring(afterErr) or nil }
+end
+
+function MetadataPresets.create(payload)
+    local dir, file, name, text = payload.dir, payload.file, payload.name, payload.text
+    if type(dir) ~= "string" or type(file) ~= "string" or type(name) ~= "string" or type(text) ~= "string"
+        or LrPathUtils.leafName(dir) ~= "Metadata Presets" or not file:match("^[^/\\:]+%.lrtemplate$") then
+        return fail("bad_payload", "not a metadata preset file")
+    end
+    for _, preset in ipairs(MetadataPresets.list().presets) do
+        if preset.name:lower() == name:lower() then return fail("preset_exists", "a metadata preset is already called " .. preset.name) end
+    end
+    local path = LrPathUtils.child(dir, file)
+    if LrFileUtils.exists(path) then return fail("preset_exists", "a preset file is already there: " .. path) end
+    LrFileUtils.createAllDirectories(dir)
+    local fh, err = io.open(path, "wb")
+    if not fh then return fail("write_failed", "the preset file could not be opened: " .. tostring(err)) end
+    local wrote, writeErr = fh:write(text)
+    local closed, closeErr = fh:close()
+    if not (wrote and closed) then
+        LrFileUtils.delete(path) -- the file this call has just made
+        return fail("write_failed", "the preset file could not be written: " .. tostring(writeErr or closeErr))
+    end
+    return { path = path, presets = MetadataPresets.list().presets }
 end
 
 return MetadataPresets

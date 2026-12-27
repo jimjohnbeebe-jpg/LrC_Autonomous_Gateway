@@ -5,9 +5,10 @@
 import { z } from "zod";
 import { COLOR_LABELS, FLAGS, MAX_TEXT, NO_STACK_WRITE, TEXT_FIELDS, type FlagName, type TextField } from "../library/index.js";
 import { WRITE_RULES, uuids } from "./defs-catalog.js";
+import { MAX_NAME_LENGTH } from "../presets/index.js";
 import type { ToolDef } from "./defs-shared.js";
 import { setColorLabel } from "./tools-metadata.js";
-import { applyMetadataPreset } from "./tools-metadata-presets.js";
+import { applyMetadataPreset, createMetadataPreset } from "./tools-metadata-presets.js";
 
 const flagArgs = z.object({
   uuids,
@@ -50,18 +51,46 @@ const presetArgs = z
     uuids,
     preset_id: z.string().min(1).optional().describe('the preset\'s id from lr_list_presets with kind "metadata" (preferred)'),
     preset_name: z.string().min(1).optional().describe("or its name; refused with the candidates when it is ambiguous"),
-    confirm: z.boolean().describe("must be true: the user agreed to apply this preset to these photos"),
+    dry_run: z.boolean().optional().describe("true: write nothing, return each photo's current and new values"),
+    confirm: z.boolean().optional().describe("must be true to write: the user agreed to apply this preset to these photos"),
   })
   .refine((a) => (a.preset_id === undefined) !== (a.preset_name === undefined), "give preset_id or preset_name, one of them");
 
+const createPresetArgs = z
+  .object({
+    name: z.string().min(1).max(MAX_NAME_LENGTH).describe('the new preset\'s name; one in use is refused; none of < > : " / \\ | ? *'),
+    fields: z
+      .strictObject(Object.fromEntries(TEXT_FIELDS.map((f) => [f, z.string().min(1).optional()])) as Record<TextField, z.ZodOptional<z.ZodString>>)
+      .refine((f) => Object.values(f).some((v) => v !== undefined), "fields must name at least one field")
+      .optional()
+      .describe("the preset's fields and their text, by lr_set_iptc's names; or from_photo with copy_fields"),
+    from_photo: z.string().min(1).optional().describe("a photo's uuid to copy the text from"),
+    copy_fields: z.array(z.enum(TEXT_FIELDS as [TextField, ...TextField[]])).min(1).optional().describe("with from_photo: which of its fields to copy; an empty one is left out"),
+    confirm: z.boolean().optional().describe("true: write it; the user has seen the name and the fields and agreed"),
+  })
+  .refine((a) => (a.fields === undefined) !== (a.from_photo === undefined), "give fields or from_photo, one of them")
+  .refine((a) => (a.from_photo === undefined) === (a.copy_fields === undefined), "from_photo and copy_fields go together");
+
 export const METADATA_DEFS: ToolDef[] = [
+  {
+    name: "lr_create_metadata_preset",
+    title: "Create a metadata preset",
+    description:
+      "Make a new Lightroom metadata preset with exactly the text fields given (`fields`), or with fields copied from a photo (`from_photo`, `copy_fields`). It holds no other field, so applying it " +
+      "leaves the rest of a photo's metadata alone. Call it first without confirm: it writes nothing and returns the name and every field to show the user; after their yes call it again with " +
+      "confirm: true. A name in use is refused (PRESET_EXISTS); no existing preset is ever changed. `restart_needed`: true when Lightroom lists the preset only after a restart, as 16.1 does. No photo is changed.",
+    schema: createPresetArgs,
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    run: (tools, args) => tools.call(createMetadataPreset, args as z.infer<typeof createPresetArgs>),
+  },
   {
     name: "lr_apply_metadata_preset",
     title: "Apply a metadata preset to photos",
     description:
       'Apply one Lightroom metadata preset (lr_list_presets with kind "metadata") to photos named by uuid. It can overwrite any metadata ' +
       "field. Each photo's `before` and `after` list only the fields that changed; a photo where nothing readable changed is in `failed` " +
-      "(NOTHING_CHANGED). Needs confirm: true: ask the user first. No History step or snapshot covers this: only lr_set_iptc's " +
+      "(NOTHING_CHANGED). With dry_run: true it writes nothing and returns, for each photo, the current and the new value of every field the preset would change (a new value of \"\" empties the field); show the user " +
+      "that, then call with confirm: true. A preset whose file cannot be read is refused there (PRESET_UNREADABLE), never guessed. No History step or snapshot covers this: only lr_set_iptc's " +
       "fields, keywords, rating, colour label and GPS can be put back with a tool, anything else with Edit > Undo in Lightroom. A photo that " +
       "fails is listed in `failed` and the others are still written; if Lightroom stops answering, the call stops and names the photo that may " +
       "still have been written (`maybe_written`). Not while a session is open.",

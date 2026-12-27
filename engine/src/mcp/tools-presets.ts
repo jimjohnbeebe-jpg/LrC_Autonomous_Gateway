@@ -27,7 +27,7 @@ import {
 import { ToolError } from "./errors.js";
 import { leftOpenOn, leftOpenReason } from "./tools-develop.js";
 import { eachInBudget, type Budget } from "./tools-files.js";
-import { listMetadataPresets } from "./tools-metadata-presets.js";
+import { listMetadataPresets, withContents } from "./tools-metadata-presets.js";
 import { run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
 /** How many photos one lr_apply_preset call takes; the budget may stop it sooner (`not_yet`). */
@@ -46,14 +46,15 @@ async function chosen(ctx: ToolContext, sel: PresetSelector): Promise<LrPreset> 
   return choosePreset(await listPresets(ctx.deps.client), sel);
 }
 
-/** kind "metadata" (issue #309): Lightroom's metadata presets as { name, id }; they have no folder or scope. */
+/** kind "metadata" (issue #309): Lightroom's metadata presets as { name, id } with what each sets (#330); they have no folder or scope. */
 async function metadataPage(ctx: ToolContext, args: ListPresetsArgs): Promise<ToolOutput> {
   const all = await listMetadataPresets(ctx);
   const q = args.query?.toLowerCase();
   const hits = all.filter((p) => !q || p.name.toLowerCase().includes(q));
   const [offset, limit] = [args.offset ?? 0, args.limit ?? LIST_LIMIT.default];
   const page = hits.slice(offset, offset + limit);
-  const json = { kind: "metadata", total: hits.length, offset, count: page.length, presets: page, ...(offset + limit < hits.length ? { next_offset: offset + limit } : {}) };
+  const { presets, notes } = await withContents(ctx, page);
+  const json = { kind: "metadata", total: hits.length, offset, count: page.length, presets, ...(notes.length > 0 ? { notes } : {}), ...(offset + limit < hits.length ? { next_offset: offset + limit } : {}) };
   return { json, log: { listed: all.length, matched: hits.length, returned: page.length } };
 }
 

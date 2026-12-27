@@ -39,7 +39,7 @@ describe("metadata presets", () => {
   it("lr_list_presets kind metadata filters and pages; folder and scope are refused", async () => {
     presets(["Basic", "A"], ["My rights", "B"], ["Rights 2", "C"]);
     const out = await tools.listPresets({ kind: "metadata", query: "rights", limit: 1 });
-    expect(out.json).toMatchObject({ kind: "metadata", total: 2, presets: [{ name: "My rights", id: "B" }], next_offset: 1 });
+    expect(out.json).toMatchObject({ kind: "metadata", total: 2, presets: [{ name: "My rights", id: "B", unreadable: expect.any(String) }], next_offset: 1 });
     expect(schema("lr_list_presets").safeParse({ kind: "metadata", folder: "x" }).success).toBe(false);
     expect(schema("lr_list_presets").safeParse({ kind: "metadata", scope: "plugin" }).success).toBe(false);
   });

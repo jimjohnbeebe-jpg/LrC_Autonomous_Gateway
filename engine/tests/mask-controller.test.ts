@@ -9,7 +9,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HelloResult } from "../src/bridge/index.js";
 import { MAIN, RED, curvesHold, swatchHeld } from "../src/devtools/masks-verify-controller.js";
-import { CONTROLLER_PARAMS, MASK_TABLE_KEY, curveWrites, curvesOf, precheck, swatchRequest, swatchesOf, type Correction } from "../src/params/index.js";
+import { CONTROLLER_PARAMS, GRADE_PARAMS, MASK_TABLE_KEY, curveWrites, curvesOf, precheck, swatchRequest, swatchesOf, type Correction } from "../src/params/index.js";
 import type { FakeHandler } from "./helpers/fake-plugin.js";
 import { avgPlugin, codeOnly } from "./helpers/lua-code.js";
 import { ID, clean, client, fails, lr, newManager, plugin, useSessionHarness } from "./helpers/session-harness.js";
@@ -27,7 +27,7 @@ describe("params: the controller's names and values", () => {
       { param: "local_Bluecurve", points: [0, 10, 255, 245] },
     ]);
     expect(curvesOf({ local_Maincurve: [0, 0, 128, 150, 255, 255], local_Redcurve: "odd" })).toEqual({ main: LIFT });
-    expect(CONTROLLER_PARAMS).toEqual(["local_Maincurve", "local_Redcurve", "local_Greencurve", "local_Bluecurve", "local_PointColors"]);
+    expect(CONTROLLER_PARAMS).toEqual(["local_Maincurve", "local_Redcurve", "local_Greencurve", "local_Bluecurve", "local_PointColors", ...GRADE_PARAMS]);
   });
 
   it("refuses a curve Lightroom would not take", () => {

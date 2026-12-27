@@ -116,8 +116,9 @@ export async function write(ctx: SessionContext, s: Session, t: Target, values: 
  * tableSettings. Returns the read-back.
  * Automaat's #343 (a slider moved through LrDevelopController.setValue is saved about 2 s later and overwrites a
  * mask table written meanwhile, after its read-back passed [upstream claim: `git show 9085a71`, LrC 15.6]) does not
- * reach this path through the engine: local sliders go into the table itself, never through setValue
- * (plugin\LrC-AVG.lrplugin has no setValue call) [inference]. A slider the user drags in Lightroom just before a
+ * reach this path through an engine slider: local sliders go into the table itself. Mask curves and color grading do
+ * go through setValue (MaskControl.lua, which waits for the settings to change before it answers), and a later table
+ * write may follow (lr_create_mask's grade take-out); whether that wait is enough is [unverified]. A slider the user drags in Lightroom just before a
  * pass could still be saved over it; `npm run masks:verify` does not test that [unverified].
  */
 export async function writeTable(ctx: SessionContext, s: Session, t: Target, entries: readonly Correction[], historyName: string, emptyOk: boolean): Promise<SdkSettings> {

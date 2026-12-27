@@ -14,6 +14,7 @@
 // Automaat/lightroom-mcp 581ad7c (#328), MaskCurves.lua at 1040453; the reference documents setValue's value only as a
 // number]. The tools give pairs ([[0, 0], [128, 150], [255, 255]]) and get pairs back.
 
+import { GRADE_PARAMS } from "./mask-grading.js";
 import { MaskError } from "./mask-table.js";
 import { MAX_SWATCHES, precheckPointColors, type PointColorsOp, type SwatchPatch } from "./mask-point-colors.js";
 
@@ -28,7 +29,7 @@ export const POINT_COLORS_PARAM = "local_PointColors";
 /** 2-32 pairs, each number 0-255 [upstream claim: MaskCurves.lua MIN_PAIRS, MAX_PAIRS, CURVE_MAX]. */
 export const CURVE_LIMITS = { pairs: [2, 32], top: 255 } as const;
 /** Every parameter mask_controller reads for a mask's live state. */
-export const CONTROLLER_PARAMS: readonly string[] = [...CURVE_CHANNELS.map((k) => CURVE_PARAMS[k]), POINT_COLORS_PARAM];
+export const CONTROLLER_PARAMS: readonly string[] = [...CURVE_CHANNELS.map((k) => CURVE_PARAMS[k]), POINT_COLORS_PARAM, ...GRADE_PARAMS];
 
 const SCALARS = { src_hue: "SrcHue", src_sat: "SrcSat", src_lum: "SrcLum", hue_shift: "HueShift", sat_scale: "SatScale", lum_scale: "LumScale", range_amount: "RangeAmount" } as const;
 const RANGES = { hue_range: "HueRange", sat_range: "SatRange", lum_range: "LumRange" } as const;

@@ -15,8 +15,8 @@
 //     goes over a limit the photo was within, or a preserved region drifts. No correction moves the
 //     global sliders for a mask. The undo is written only while the table is still what the pass
 //     left; otherwise the breach is reported `unmet`.
-// lr_edit_mask curves and point_colors are the same kind of pass but written through LrDevelopController, not the
-// table (mask-controller.ts, issue #217).
+// lr_edit_mask curves, point_colors and grading are the same kind of pass but written through LrDevelopController,
+// not the table (mask-controller.ts, issues #217 and #349); lr_create_mask writes its grading that way after the table.
 // Geometry and points are given and shown in the preview's frame, mapped through the photo's crop as read in
 // the same call (crop.ts, params\crop-frame.ts; issue #179); a mask mostly outside the crop warns.
 // Variants mode: masks only on the pick (MASKS_AFTER_PICK before it). [handle: tests\session-masks.test.ts,
@@ -56,7 +56,7 @@ import {
 } from "../params/index.js";
 import { makeAiMask, type AiResult } from "./ai-masks.js";
 import { checkAiPartPlugin, makeAiPart } from "./mask-parts.js";
-import { applyController, checkControllerPlugin, readLive } from "./mask-controller.js";
+import { applyController, checkControllerOp, checkGradeReady, checkControllerPlugin, gradeNewMask, readLive } from "./mask-controller.js";
 import { awaitApproval } from "./approval.js";
 import { frameFor, frameOf } from "./crop.js";
 import { clipBreach, regionDrift, type Breach } from "./guardrail.js";
@@ -95,9 +95,9 @@ export async function listMasks(ctx: SessionContext, s: Session, args: ListMasks
 }
 
 export const createMask = (ctx: SessionContext, s: Session, a: CreateMaskArgs): Promise<SessionOutput> =>
-  maskPass(ctx, s, a, { op: "create", kind: a.kind, name: a.name, geometry: a.geometry, point: a.point, sliders: a.sliders, copy_sample_from: a.copy_sample_from });
+  maskPass(ctx, s, a, { op: "create", kind: a.kind, name: a.name, geometry: a.geometry, point: a.point, sliders: a.sliders, copy_sample_from: a.copy_sample_from, grading: a.grading });
 export const editMask = (ctx: SessionContext, s: Session, a: EditMaskArgs): Promise<SessionOutput> =>
-  renameOnly(a) ? renameMask(ctx, s, a) : maskPass(ctx, s, a, { op: "edit", mask_id: a.mask_id, name: a.name, active: a.active, inverted: a.inverted, geometry: a.geometry, sliders: a.sliders, combine: a.combine, part: a.part, remove_part: a.remove_part, copy: a.copy, point_colors: a.point_colors, curves: a.curves });
+  renameOnly(a) ? renameMask(ctx, s, a) : maskPass(ctx, s, a, { op: "edit", mask_id: a.mask_id, name: a.name, active: a.active, inverted: a.inverted, geometry: a.geometry, sliders: a.sliders, combine: a.combine, part: a.part, remove_part: a.remove_part, copy: a.copy, point_colors: a.point_colors, curves: a.curves, grading: a.grading });
 export const deleteMask = (ctx: SessionContext, s: Session, a: DeleteMaskArgs): Promise<SessionOutput> => maskPass(ctx, s, a, { op: "delete", mask_id: a.mask_id });
 
 /** The photo a mask pass works on, once the plugin, the pick and the pass cap (unless `cap` is false: a rename) allow it. */
@@ -130,7 +130,7 @@ const TOOL = { create: "lr_create_mask", edit: "lr_edit_mask", delete: "lr_delet
  */
 function refuseUncaptured(s: Session, entries: readonly Correction[], op: MaskOp): void {
   if (op.op !== "edit") return;
-  const partVisibility = op.part !== undefined && op.active !== undefined && [op.name, op.sliders, op.copy, op.point_colors, op.curves].every((f) => f === undefined);
+  const partVisibility = op.part !== undefined && op.active !== undefined && [op.name, op.sliders, op.copy, op.point_colors, op.curves, op.grading].every((f) => f === undefined);
   const odd = uncaptured(entries.filter((e) => summarize(e).id === op.mask_id), !partVisibility);
   if (!odd) return;
   throw new ToolError(
@@ -149,7 +149,7 @@ const sameTable = (a: readonly Correction[], b: readonly Correction[]): boolean 
 
 /** An lr_edit_mask that gives a new name and no other change (target, rationale and return_image aside). */
 const renameOnly = (a: EditMaskArgs): a is EditMaskArgs & { name: string } =>
-  a.name !== undefined && [a.active, a.inverted, a.geometry, a.sliders, a.combine, a.part, a.remove_part, a.copy, a.point_colors, a.curves].every((f) => f === undefined);
+  a.name !== undefined && [a.active, a.inverted, a.geometry, a.sliders, a.combine, a.part, a.remove_part, a.copy, a.point_colors, a.curves, a.grading].every((f) => f === undefined);
 
 /**
  * A rename alone is not a pass (engine 0.35.0) [stated: Jim, 2026-10-16, handover "name-only lr_edit_mask does not consume a
@@ -192,7 +192,7 @@ async function maskPass(ctx: SessionContext, s: Session, args: PassArgs, op: Mas
   const started = performance.now();
   const t = maskTarget(ctx, s, args.target);
   precheck(op); // MaskError: nothing written, before any wait
-  if (controllerEdit(op)) checkControllerPlugin(ctx); // issue #217: curves and Point Color, not on the table
+  checkControllerOp(ctx, op); // issues #217, #349: curves, Point Color and grading, not on the table
   const n = t.passes + 1;
   const approval = await awaitApproval(ctx, s, t, TOOL[op.op]);
   const passStarted = ctx.now().toISOString();
@@ -205,6 +205,7 @@ async function maskPass(ctx: SessionContext, s: Session, args: PassArgs, op: Mas
   if (op.op === "create" && op.copy_sample_from) op = await copySample(ctx, s, t, op, { entries: before, frame });
   const plan = applyOp(before, op, frame); // MaskError: nothing written
   if (plan.ai) checkAiPartPlugin(ctx); // issue #131: before the write
+  if (op.op === "create" && op.grading) await checkGradeReady(ctx); // issue #349: likewise
   if (!controllerEdit(op) && sameTable(before, plan.entries)) throw new ToolError("NO_CHANGE", "Nothing was written: the mask already is as asked. The pass is not used.", false, { session_id: s.id });
   let baseline: Rendered;
   try {
@@ -277,6 +278,11 @@ async function applyPlan(ctx: SessionContext, s: Session, t: Target, n: number, 
     ai = await makeAiPart(ctx, s, { t, n, kind: plan.ai, before, id, name: plan.after?.name ?? "", stored: {}, historyNames, attempts: new Set(), point: null, part: true }); // issue #131
     ({ sdk } = ai);
   }
+  let controller: Done["controller"];
+  if (op.op === "create" && op.grading) {
+    controller = await gradeNewMask(ctx, s, t, id, op.grading, historyName(s, t, n, "mask grade revert"));
+    ({ sdk } = await readSdk(ctx, s, t));
+  }
   let view = ctx.deps.map.fromSdk(sdk);
   let rendered = await render(ctx, s, t, view);
   const drift = regionDrift(s, t, rendered.metrics);
@@ -304,6 +310,6 @@ async function applyPlan(ctx: SessionContext, s: Session, t: Target, n: number, 
     }
   }
   const undone = actions.some((a) => a.kind === "reverted") ? breach : null;
-  return { sdk, view, rendered, actions, historyNames, id, ai, undone };
+  return { sdk, view, rendered, actions, historyNames, id, ai, undone, ...(controller && !undone ? { controller } : {}) }; // an undone create's mask is gone, its grade with it
 }
 

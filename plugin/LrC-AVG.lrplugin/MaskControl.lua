@@ -1,4 +1,4 @@
--- Bridge command mask_controller (GitHub issue #217 row 3 and Point Color): one mask's local curves and Point Color
+-- Bridge command mask_controller (GitHub issue #217 row 3 and Point Color): one mask's local curves, color grading and Point Color
 -- swatches through LrDevelopController, on the photo open in Develop. Jim's masks:parity run showed neither goes
 -- through the mask table: a Point Color swatch written there read back as written but Lightroom did not show it, and
 -- a curve dragged by hand changed no curve field in the table [handle: %TEMP%\LrC-AVG\masks-verify\
@@ -8,9 +8,13 @@
 -- parameter names, the swatch fields, the curve points and the limits come from the engine (engine\src\params\
 -- mask-controller.ts, rule 03); this file compares whatever it is sent.
 --
--- mask_controller { target_uuid, mask_id, curves?, swatches?, read? }:
+-- mask_controller { target_uuid, mask_id, curves?, values?, swatches?, read? }:
 --   curves   = { { param, points }, ... }: setValue(param, points) for each curve that differs, confirmed by getValue
 --              (twice tried), every curve written put back when one fails;
+--   values   = { [param] = number, ... } (issue #349, color grading): written and put back as curves are, each
+--              confirmed within VALUE_TOLERANCE; one whose value before does not read as a number is refused first
+--              (feature_unavailable: the parameters are new in Lightroom Classic 16 [handle: docs\reports\phase11\
+--              SDK16-BASELINE.md]; what an older one answers is [unverified]); `written` names each one written;
 --   swatches = { param, action = "add" | "update" | "delete" | "clear" | "set", index?, swatch?, list?, max? }: one
 --              change through the *PointColorSwatch calls with isForMasking true, confirmed by getValue(param); "set"
 --              (the engine's undo) clears the swatches and adds `list` back;
@@ -31,7 +35,7 @@
 -- below LrSdkMinimumVersion 13.0 (Needs.lua). The reference documents setValue's value as a number; a curve as a flat
 -- table of input/output pairs is [upstream claim: MaskCurves.lua], and the local_* names are on the same page
 -- ("Localized Adjustments", Version 5 and 6). Selecting a mask and opening Masking are as upstream does them
--- [upstream claim: MaskSelection.lua]; the selected mask and tool are put back after.
+-- (MaskSelect.lua); the selected mask and tool are put back after.
 
 local LrApplicationView = import 'LrApplicationView'
 local LrDate = import 'LrDate'
@@ -43,26 +47,29 @@ local Develop = require 'Develop'
 local DevelopSession = require 'DevelopSession'
 local DevelopTools = require 'DevelopTools'
 local Log = require 'Log'
+local MaskSelect = require 'MaskSelect'
 local MaskSwatches = require 'MaskSwatches'
 local Needs = require 'Needs'
 
 local copy, holds = MaskSwatches.copy, MaskSwatches.holds
+local guardOf, withMask = MaskSelect.guardOf, MaskSelect.withMask
 
 local MaskControl = {}
 
--- Upstream's waits and tolerances [upstream claim: MaskSelection.lua, HandlerMaskCurves.lua, MaskCurves.lua,
--- MaskSettle.lua]; SETTLE_SECONDS is [inference] (upstream: 8).
-local LIST_SECONDS, SELECT_SECONDS, RESELECT_SECONDS, SELECTED_SETTLE = 5, 8, 1, 0.3
+-- Upstream's waits and tolerances [upstream claim: HandlerMaskCurves.lua, MaskCurves.lua, MaskSettle.lua];
+-- SETTLE_SECONDS is [inference] (upstream: 8), and VALUE_TOLERANCE, under half a whole step, is [inference] too.
 local CONFIRM_SECONDS, ATTEMPTS, PERSIST_SECONDS, SETTLE_SECONDS = 3, 2, 0.5, 5
-local CURVE_TOLERANCE = 1
+local CURVE_TOLERANCE, VALUE_TOLERANCE = 1, 0.5
 local REFUSED = MaskSwatches.REFUSED
 
 local function fail(code, message, recoverable)
     return nil, { code = code, message = message, recoverable = recoverable == true }
 end
 
-local function sameCurve(actual, wanted)
-    return type(actual) == "table" and #actual == #wanted and holds(actual, wanted, CURVE_TOLERANCE)
+-- A curve (a list) or a plain value read back as wanted.
+local function same(actual, wanted)
+    if type(wanted) == "table" then return type(actual) == "table" and #actual == #wanted and holds(actual, wanted, CURVE_TOLERANCE) end
+    return type(actual) == "number" and math.abs(actual - wanted) <= VALUE_TOLERANCE
 end
 
 local function getValue(param)
@@ -71,78 +78,12 @@ local function getValue(param)
     return nil
 end
 
-local function selectedMask()
-    local ok, id = LrTasks.pcall(LrDevelopController.getSelectedMask)
-    if ok and type(id) == "string" and id ~= "" then return id end
-    return nil
-end
-
--- true when getAllMasks lists `id` (each entry's ID is the table's CorrectionID [handle: MaskProbe.lua header]).
-local function listed(id)
-    local ok, masks = LrTasks.pcall(LrDevelopController.getAllMasks)
-    if not ok or type(masks) ~= "table" then return false end
-    for _, m in ipairs(masks) do
-        if type(m) == "table" and m.ID == id then return true end
-    end
-    return false
-end
-
--- Selects mask `id` (again each RESELECT_SECONDS until it reads selected); whether it did.
-local function selectMask(id)
-    local last = -math.huge
-    return DevelopSession.waitFor(function()
-        if selectedMask() == id then return true end
-        if LrDate.currentTime() - last >= RESELECT_SECONDS then
-            LrTasks.pcall(LrDevelopController.selectMask, id)
-            last = LrDate.currentTime()
-        end
-        return false
-    end, SELECT_SECONDS)
-end
-
--- Catalog.exclusive holds off this plugin's other commands, not a click in Lightroom, which can change the photo or the
--- selected mask at any time, and setValue and the swatch calls act on the selected mask [inference: they take no mask
--- argument, LrDevelopController.html] (Greptile on PR #248). Run before each write and each read that confirms one:
--- raises when another photo is selected, selects mask `id` again when another mask is.
-local function guardOf(uuid, id)
-    return function()
-        local _, _, _, err = Develop.target({ target_uuid = uuid })
-        if err then error("the photo selected in Lightroom changed while writing: " .. tostring(err.message), 0) end
-        if selectedMask() == id then return end
-        if not selectMask(id) then error("another mask became selected while writing, and Lightroom did not select mask " .. id .. " again", 0) end
-        LrTasks.sleep(SELECTED_SETTLE)
-    end
-end
-
--- Opens Masking, selects mask `id` (again each RESELECT_SECONDS until it reads selected), runs body, then puts back
--- the mask and the tool that were selected. Returns body's results.
-local function withMask(id, body)
-    if not DevelopSession.waitFor(function() return listed(id) end, LIST_SECONDS) then
-        return fail("mask_not_found", "Lightroom's Develop module lists no mask with id " .. id .. " on this photo; call lr_list_masks for the current ids")
-    end
-    local okTool, tool = LrTasks.pcall(LrDevelopController.getSelectedTool)
-    if not (okTool and tool == "masking") then LrTasks.pcall(LrDevelopController.goToMasking) end
-    local previous = selectedMask()
-    local selected = selectMask(id)
-    local ok, result, err
-    if selected then
-        LrTasks.sleep(SELECTED_SETTLE)
-        ok, result, err = LrTasks.pcall(body)
-    else
-        ok, result, err = true, fail("write_not_taken", "Lightroom did not select mask " .. id .. " in Develop; nothing was written")
-    end
-    if previous and previous ~= id then LrTasks.pcall(LrDevelopController.selectMask, previous) end
-    if okTool and type(tool) == "string" and tool ~= "masking" then LrTasks.pcall(LrDevelopController.selectTool, tool) end
-    if not ok then error(result, 0) end
-    return result, err
-end
-
-local function writeCurve(param, points, guard)
+local function writeValue(param, value, guard)
     for _ = 1, ATTEMPTS do
         guard()
-        local ok, err = LrTasks.pcall(LrDevelopController.setValue, param, copy(points))
+        local ok, err = LrTasks.pcall(LrDevelopController.setValue, param, copy(value))
         if not ok then error("Lightroom refused " .. param .. ": " .. tostring(err), 0) end
-        if DevelopSession.waitFor(function() return sameCurve(getValue(param), points) end, CONFIRM_SECONDS) then return true end
+        if DevelopSession.waitFor(function() return same(getValue(param), value) end, CONFIRM_SECONDS) then return true end
     end
     return false
 end
@@ -159,6 +100,14 @@ local function paramsOf(payload)
         local why = add(c.param)
         if why then return nil, why end
     end
+    if payload.values ~= nil then
+        if type(payload.values) ~= "table" then return nil, "values must be an object" end
+        for p, v in pairs(payload.values) do
+            if type(v) ~= "number" or v ~= v or math.abs(v) == math.huge then return nil, "every value must be a finite number" end
+            local why = add(p)
+            if why then return nil, why end
+        end
+    end
     if payload.swatches ~= nil then
         if type(payload.swatches) ~= "table" then return nil, "swatches must be an object" end
         local why = add(payload.swatches.param)
@@ -168,13 +117,26 @@ local function paramsOf(payload)
         local why = add(p)
         if why then return nil, why end
     end
-    if #out == 0 then return nil, "name at least one curve, swatches or read" end
+    if #out == 0 then return nil, "name at least one curve, value, swatches or read" end
     return out
 end
 
 local function valuesOf(params)
     local out = {}
     for _, p in ipairs(params) do out[p] = getValue(p) end
+    return out
+end
+
+-- The curves and values to write, in one list: curves first, then the values by name.
+local function writesOf(payload)
+    local out, names = {}, {}
+    for _, c in ipairs(type(payload.curves) == "table" and payload.curves or {}) do
+        out[#out + 1] = { param = c.param, value = c.points, what = c.param .. " curve" }
+    end
+    local values = type(payload.values) == "table" and payload.values or {}
+    for p in pairs(values) do names[#names + 1] = p end
+    table.sort(names)
+    for _, p in ipairs(names) do out[#out + 1] = { param = p, value = values[p], what = p } end
     return out
 end
 
@@ -189,11 +151,17 @@ local function apply(payload, params, catalog, photo, uuid)
     local settingsBefore = Develop.readSettings(catalog, photo)
     local curves = type(payload.curves) == "table" and payload.curves or {}
     local written, swatched, index, swatchesBack = {}, false, nil, false
+    local writes = writesOf(payload)
     -- A curve whose value before does not read could not be put back: refused before anything is written, as upstream
     -- does [upstream claim: HandlerMaskCurves.lua applyToSelectedMask, "cannot be read ... nothing was written"].
     for _, c in ipairs(curves) do
         if type(before[c.param]) ~= "table" then
             return fail("feature_unavailable", "Lightroom gives no " .. c.param .. " for mask " .. mask .. ", so it could not be put back; nothing was written", true)
+        end
+    end
+    for p in pairs(type(payload.values) == "table" and payload.values or {}) do
+        if type(before[p]) ~= "number" then
+            return fail("feature_unavailable", "Lightroom gives no " .. p .. " for mask " .. mask .. " (color grading in a mask needs Lightroom Classic 16 or later); nothing was written")
         end
     end
     for p, v in pairs(type(payload.expect) == "table" and payload.expect or {}) do
@@ -202,10 +170,10 @@ local function apply(payload, params, catalog, photo, uuid)
         end
     end
     local ok, why = LrTasks.pcall(function()
-        for _, c in ipairs(curves) do
-            if not sameCurve(before[c.param], c.points) then
-                written[#written + 1] = c.param -- first, so a half-taken write is put back too
-                if not writeCurve(c.param, c.points, guard) then error("Lightroom did not keep the " .. c.param .. " curve", 0) end
+        for _, w in ipairs(writes) do
+            if not same(before[w.param], w.value) then
+                written[#written + 1] = w.param -- first, so a half-taken write is put back too
+                if not writeValue(w.param, w.value, guard) then error("Lightroom did not keep the " .. w.what, 0) end
             end
         end
         local op = payload.swatches
@@ -219,8 +187,8 @@ local function apply(payload, params, catalog, photo, uuid)
         DevelopSession.flush(true)
         LrTasks.sleep(PERSIST_SECONDS)
         guard()
-        for _, c in ipairs(curves) do
-            if not sameCurve(getValue(c.param), c.points) then error("Lightroom did not keep the " .. c.param .. " curve", 0) end
+        for _, w in ipairs(writes) do
+            if not same(getValue(w.param), w.value) then error("Lightroom did not keep the " .. w.what, 0) end
         end
     end)
     if not ok then
@@ -229,7 +197,7 @@ local function apply(payload, params, catalog, photo, uuid)
         local onMask = LrTasks.pcall(guard)
         for i = onMask and #written or 0, 1, -1 do
             local p = written[i]
-            if type(before[p]) == "table" and (not payload.swatches or p ~= payload.swatches.param) then
+            if before[p] ~= nil and (not payload.swatches or p ~= payload.swatches.param) then
                 LrTasks.pcall(function() guard(); LrDevelopController.setValue(p, copy(before[p])) end)
             end
         end

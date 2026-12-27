@@ -51,7 +51,7 @@ import { SESSION_DEFS } from "./defs-session.js";
 import type { ToolDef } from "./defs-shared.js";
 import { ToolError, toToolError } from "./errors.js";
 import { getPrompt, listPrompts } from "./prompts.js";
-import { PROFILE_ENV, profileDefs, toolProfile } from "./profiles.js";
+import { PROFILE_ENV, READ_ONLY_ENV, isReadOnly, profileDefs, readOnlyMode, toolProfile } from "./profiles.js";
 import { capImage } from "./image-cap.js";
 import type { Tools } from "./tools.js";
 import type { ToolOutput } from "./tools-shared.js";
@@ -118,7 +118,8 @@ export function createServer(tools: Tools, options: { progressMs?: number; deadl
   // https://github.com/anomalyco/opencode/issues/39574]; how Claude Desktop and Claude Code use them is [unverified].
   const server = new Server({ name: "lrc-avg", version: ENGINE_VERSION }, { capabilities: { tools: {}, prompts: {} }, instructions: INSTRUCTIONS });
   const profile = toolProfile().name;
-  const defs = profileDefs(TOOL_DEFS, profile);
+  const readOnly = readOnlyMode();
+  const defs = profileDefs(TOOL_DEFS, profile, readOnly);
   const byName = new Map(defs.map((d) => [d.name, d]));
   const deadline = createDeadline({ ...(options.deadlineMs !== undefined ? { ms: options.deadlineMs } : {}), readOnly: (t) => byName.get(t)?.annotations?.readOnlyHint === true, log: (t, a, p) => tools.recordPending(t, a, p) });
 
@@ -145,7 +146,13 @@ export function createServer(tools: Tools, options: { progressMs?: number; deadl
     return withCallContext(context, async () => {
       const def = byName.get(name);
       if (!def) {
-        const hidden = TOOL_DEFS.some((d) => d.name === name) ? ` ${name} is in the full profile, not in "${profile}": ${PROFILE_ENV}=full in this server's config turns it on.` : "";
+        const known = TOOL_DEFS.find((d) => d.name === name);
+        if (known && readOnly && !isReadOnly(known)) {
+          const error = new ToolError("READ_ONLY_MODE", `${name} is refused: LrC-AVG runs in read-only mode, so it changes, exports and saves nothing. Nothing was sent to Lightroom. The user turns it off by removing ${READ_ONLY_ENV} from this server's config and restarting the app.`, false);
+          tools.recordRejected(name, args, error);
+          return errorResult(error);
+        }
+        const hidden = known ? ` ${name} is in the full profile, not in "${profile}": ${PROFILE_ENV}=full in this server's config turns it on.` : "";
         const error = new ToolError("UNKNOWN_TOOL", `There is no tool named "${name}" (tools: ${[...byName.keys()].join(", ")}).${hidden}`, false);
         tools.recordRejected(name, args, error);
         return errorResult(error);

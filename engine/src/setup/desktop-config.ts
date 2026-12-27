@@ -61,20 +61,25 @@ export type ConfigPlan = {
  */
 export const TOOLS_ENV = "LRC_AVG_TOOLS";
 export const TOOL_PROFILES = ["full", "edit"] as const;
+/** profiles.ts READ_ONLY_ENV (issue #285), repeated and compared the same way. */
+export const READ_ONLY_SWITCH = "LRC_AVG_READ_ONLY";
 
-/** `entry`, keeping the existing entry's tool profile when `entry` sets none: running the setup again keeps the user's choice. */
-function keepProfile(existing: unknown, entry: ServerEntry): ServerEntry {
-  if (entry.env?.[TOOLS_ENV] !== undefined) return entry;
+/** `entry`, keeping the existing entry's tool profile and read-only switch when `entry` sets none: running the setup again keeps the user's choice. */
+function keepChoices(existing: unknown, entry: ServerEntry): ServerEntry {
   const env = typeof existing === "object" && existing !== null ? (existing as { env?: unknown }).env : undefined;
-  const old = typeof env === "object" && env !== null ? (env as Record<string, unknown>)[TOOLS_ENV] : undefined;
-  return typeof old === "string" ? { ...entry, env: { ...entry.env, [TOOLS_ENV]: old } } : entry;
+  if (typeof env !== "object" || env === null) return entry;
+  const kept = [TOOLS_ENV, READ_ONLY_SWITCH].flatMap((k) => {
+    const old = (env as Record<string, unknown>)[k];
+    return entry.env?.[k] === undefined && typeof old === "string" ? [[k, old] as const] : [];
+  });
+  return kept.length > 0 ? { ...entry, env: { ...entry.env, ...Object.fromEntries(kept) } } : entry;
 }
 
 /** What the config becomes: the engine entry set (or, with `wanted` null, removed; an existing tool profile kept), the retired servers gone, the rest untouched. */
 export function planConfig(config: DesktopConfig, wanted: ServerEntry | null, exact = false): ConfigPlan {
   const servers: Record<string, unknown> = { ...(config.mcpServers ?? {}) };
   const existing = servers[SERVER_NAME];
-  const entry = wanted === null ? null : exact ? wanted : keepProfile(existing, wanted);
+  const entry = wanted === null ? null : exact ? wanted : keepChoices(existing, wanted);
   const same = entry !== null && JSON.stringify(existing) === JSON.stringify(entry);
   const names: string[] = entry === null ? [SERVER_NAME, ...RETIRED_SERVERS] : [...RETIRED_SERVERS];
   const removed = names.filter((name) => name in servers);

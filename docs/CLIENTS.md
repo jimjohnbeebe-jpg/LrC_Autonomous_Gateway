@@ -48,6 +48,8 @@ Start the client again after you change its configuration [inference: the client
 
 **A smaller tool list.** For a model that struggles with LrC-AVG's 88 tools, set the environment variable `LRC_AVG_TOOLS` to `edit` in the entry (in JSON: `"env": { "LRC_AVG_TOOLS": "edit" }`; with `claude mcp add`: `-e LRC_AVG_TOOLS=edit`). The engine then lists only the 16 tools of an edit ([README "Tool profiles"](../README.md#tool-profiles)) [handle: `engine/src/mcp/profiles.ts`; `engine/tests/tool-profiles.test.ts`]. That each client below passes the variable on is [unverified]; `lr_help` names the profile in force (`tool_profile`).
 
+**Look, change nothing.** `LRC_AVG_READ_ONLY` set to `true` in the same `env` lists only the tools that change nothing and refuses the others ([README "Tool profiles"](../README.md#tool-profiles)). That a client passes it on is [unverified]: before relying on it, ask the AI to call `lr_help` and check that `read_only` says `on: true`.
+
 ## Claude Code
 
 For every project of this Windows account, in PowerShell:

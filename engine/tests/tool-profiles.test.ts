@@ -56,7 +56,7 @@ describe("the server under a profile", () => {
     const client = await connect();
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toEqual(TOOL_DEFS.map((d) => d.name));
-    expect((await call(client, "lr_help")).json["tool_profile"]).toMatchObject({ name: "full", tools: "every tool" });
+    expect((await call(client, "lr_help")).json["tool_profile"]).toMatchObject({ name: "full", tools: expect.stringMatching(/^every tool, except/) });
     await client.close();
   });
 

@@ -29,7 +29,7 @@
 // vendor\automaat\server\src\index.ts:194-206].
 
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
-import { RetryingBridgeClient } from "../bridge/index.js";
+import { RetryingBridgeClient, readStatusLrcVersion } from "../bridge/index.js";
 import { IntentLibrary } from "../intents/index.js";
 import { purgeExports } from "../library/files.js";
 import { ToolLog, WriteJournal, defaultLogDir } from "../log/index.js";
@@ -112,6 +112,7 @@ const tools = new Tools({
   presetDir: defaultPresetDir() ?? undefined,
   engineVersion: ENGINE_VERSION,
   ensureBridge: (waitMs) => gate.ready(waitMs),
+  lastLightroom: () => readStatusLrcVersion(),
   log: toolLog,
   journal,
   onCallStart: () => gate.beginUse(),

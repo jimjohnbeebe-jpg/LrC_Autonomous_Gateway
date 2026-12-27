@@ -53,6 +53,7 @@ import { ToolError, toToolError } from "./errors.js";
 import { getPrompt, listPrompts } from "./prompts.js";
 import { PROFILE_ENV, READ_ONLY_ENV, isReadOnly, profileDefs, readOnlyMode, toolProfile } from "./profiles.js";
 import { capImage } from "./image-cap.js";
+import { hiddenTools } from "./lightroom-support.js";
 import type { Tools } from "./tools.js";
 import type { ToolOutput } from "./tools-shared.js";
 import { ENGINE_VERSION } from "./version.js";
@@ -113,25 +114,42 @@ async function withProgress<T>(token: string | number | undefined, notify: Notif
   }
 }
 
+/**
+ * tools/list: `defs` without the whole tools this Lightroom is too old for (issue #394), from the last known version until
+ * the bridge connects. When connecting changes the answer, a client that has asked is told (list_changed) and may ask again.
+ * A tool left out can still be called: its answer then names the version it needs (tools-shared.ts run()).
+ */
+function serveToolList(server: Server, tools: Tools, defs: ToolDef[]): void {
+  // `?.`: some tests pass stub Tools.
+  const current = (): ToolDef[] => {
+    const hidden = hiddenTools(tools.lightroomVersion?.());
+    return defs.filter((d) => !hidden.has(d.name));
+  };
+  let told: number | null = null;
+  server.setRequestHandler("tools/list", () => {
+    const list = current();
+    told = list.length;
+    return { tools: list.map((d) => ({ name: d.name, title: d.title, description: d.description, inputSchema: inputSchema(d.schema), annotations: d.annotations })) };
+  });
+  tools.onConnected?.(() => {
+    const now = current().length; // a newer Lightroom only ever adds tools, so an equal count is an equal list
+    if (told === null || now === told) return;
+    told = now;
+    server.sendToolListChanged().catch(() => undefined);
+  });
+}
+
 export function createServer(tools: Tools, options: { progressMs?: number; deadlineMs?: number } = {}): Server {
   // `instructions` go out in the initialize result: OpenCode appends them to its prompt [handle:
   // https://github.com/anomalyco/opencode/issues/39574]; how Claude Desktop and Claude Code use them is [unverified].
-  const server = new Server({ name: "lrc-avg", version: ENGINE_VERSION }, { capabilities: { tools: {}, prompts: {} }, instructions: INSTRUCTIONS });
+  const server = new Server({ name: "lrc-avg", version: ENGINE_VERSION }, { capabilities: { tools: { listChanged: true }, prompts: {} }, instructions: INSTRUCTIONS });
   const profile = toolProfile().name;
   const readOnly = readOnlyMode();
   const defs = profileDefs(TOOL_DEFS, profile, readOnly);
   const byName = new Map(defs.map((d) => [d.name, d]));
   const deadline = createDeadline({ ...(options.deadlineMs !== undefined ? { ms: options.deadlineMs } : {}), readOnly: (t) => byName.get(t)?.annotations?.readOnlyHint === true, log: (t, a, p) => tools.recordPending(t, a, p) });
 
-  server.setRequestHandler("tools/list", () => ({
-    tools: defs.map((d) => ({
-      name: d.name,
-      title: d.title,
-      description: d.description,
-      inputSchema: inputSchema(d.schema),
-      annotations: d.annotations,
-    })),
-  }));
+  serveToolList(server, tools, defs);
 
   // One prompt per intent, read from the library on each call (prompts.ts). `looks` is absent on the stub Tools some tests pass.
   const looks = () => tools.looks?.() ?? [];

@@ -109,6 +109,15 @@ export class Tools {
     return this.ctx.deps.intents?.list().intents ?? [];
   }
 
+  /** The connected Lightroom's version, else the last one's; undefined when neither is known (tools/list, server.ts). */
+  lightroomVersion(): string | undefined {
+    return this.ctx.deps.client.hello()?.lrc_version ?? this.ctx.deps.lastLightroom?.();
+  }
+
+  onConnected(listener: () => void): void {
+    this.ctx.deps.client.onStateChange((state) => state === "connected" && listener());
+  }
+
   /** Log a call refused before it reached a tool (unknown tool, invalid arguments; server.ts). */
   recordRejected(tool: string, args: unknown, error: ToolError): void {
     this.ctx.deps.log?.append({ ts: this.ctx.now().toISOString(), tool, ok: false, duration_ms: 0, args, ...callLogFields(), error: error.body() });

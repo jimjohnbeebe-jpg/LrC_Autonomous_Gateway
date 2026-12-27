@@ -29,7 +29,7 @@ export const SHOWS_MEAN = 3;
 /** How far a copy may be from the photo beyond two renders of the photo itself [inference: under what is seen side by side]. */
 export const LIMIT = { mean: 0.3, p999: 4 };
 /** Two renders of one photo that differ more than this say nothing about a copy [inference]. */
-const NOISE_MEAN = 0.3;
+export const NOISE_MEAN = 0.3;
 
 export async function imageDiff(a: Buffer, b: Buffer): Promise<Diff> {
   const [x, y] = await Promise.all([a, b].map((i) => sharp(i).removeAlpha().raw().toBuffer({ resolveWithObject: true })));

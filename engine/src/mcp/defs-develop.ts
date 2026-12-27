@@ -264,7 +264,7 @@ export const DEVELOP_DEFS: ToolDef[] = [
     title: "Get slider ranges from Lightroom",
     description:
       "Read Lightroom's own minimum, maximum and value of a photo's Develop sliders (selected photo, or `uuid`), beside this engine's ranges: " +
-      "`ours` and `differ` mark where they are not the same, `unknown` names sliders Lightroom gave no value for (such as B&W sliders on a colour photo). " +
+      "`ours` and `differ` mark where they are not the same, `unknown` names sliders Lightroom gave no value for, `not_on_this_photo` those that do nothing on it (B&W sliders on a color photo; HSL, vibrance and saturation on a black and white one). " +
       "Changes nothing; Lightroom shows the photo in Develop meanwhile, then its module and selection are put back. Not while a session is open.",
     schema: rangeArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },

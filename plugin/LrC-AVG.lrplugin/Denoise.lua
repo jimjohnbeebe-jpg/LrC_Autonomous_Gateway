@@ -70,7 +70,11 @@ local function denoiseSelected(catalog, photo, amount, snapshotName, uuid)
     local has = before ~= nil and panel.denoiseState == true
     if has and panel.denoiseAmount == amount then return { status = "unchanged" } end
     local snap, snapErr = Develop.createSnapshot({ photo_uuid = uuid, name = snapshotName })
-    if not snap then return { status = "failed", reason = "the snapshot before Denoise failed: " .. tostring(snapErr and snapErr.message) } end
+    if not snap then
+        -- A locked photo (issue #350): nothing was written, so it is the command's error, not a failed Denoise.
+        if snapErr and snapErr.code == "photo_locked" then return { refused = snapErr } end
+        return { status = "failed", reason = "the snapshot before Denoise failed: " .. tostring(snapErr and snapErr.message) }
+    end
     local snapshot = { id = snap.snapshot_id, name = snapshotName }
     if catalog:getTargetPhoto() ~= photo then return { status = "failed", reason = "another photo became active before Denoise was applied", snapshot = snapshot } end
     local ok, err = LrTasks.pcall(function()
@@ -108,6 +112,7 @@ function Denoise.apply(payload)
         return denoiseSelected(catalog, photo, amount, name, found.uuid)
     end)
     if not result then return nil, busy end
+    if result.refused then return nil, result.refused end
     result.uuid, result.ms = found.uuid, math.floor((LrDate.currentTime() - t0) * 1000)
     Log.info(string.format("denoise: %s %s at %d (%s)", found.uuid, result.status, amount, tostring(result.reason or "")))
     return result

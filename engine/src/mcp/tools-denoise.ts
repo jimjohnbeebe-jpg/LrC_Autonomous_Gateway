@@ -8,6 +8,7 @@
 import { randomUUID } from "node:crypto";
 import { WRITE_TIMEOUT_MS } from "../sync/target.js";
 import { withHeldView } from "./held-view.js";
+import { splitLocked } from "./errors.js";
 import { eachInBudget, type Budget } from "./tools-files.js";
 import { CALL_BUDGET_MS } from "../library/index.js";
 import { needPlugin, run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
@@ -30,7 +31,7 @@ export async function applyDenoise(ctx: ToolContext, args: ApplyDenoiseArgs, bud
       // Lightroom can stop answering for 11 s or more just after a Denoise, more than the 6 s heartbeat
       // allowed outside a session [handle: issue #226, bridge.log "stall 10962 ms" after a Z8 NEF]: ride
       // it out, during the command and for a while after it.
-      const { failed, left } = await eachInBudget(args.uuids, budget, () => photos, async (uuid) => {
+      const { failed: refused, left } = await eachInBudget(args.uuids, budget, () => photos, async (uuid) => {
         ctx.deps.allowQuiet?.();
         try {
           photos.push(await ctx.deps.client.request("apply_denoise", { photo_uuid: uuid, amount: args.amount, snapshot_name: snapshotName }, { timeoutMs: WRITE_TIMEOUT_MS }));
@@ -38,12 +39,14 @@ export async function applyDenoise(ctx: ToolContext, args: ApplyDenoiseArgs, bud
           ctx.deps.allowQuiet?.();
         }
       });
+      const { failed, locked, json: lockedList } = splitLocked(refused);
       const count = (s: string): number => photos.filter((p) => p.status === s).length;
       const json = {
         amount: args.amount,
         photos,
-        counts: { applied: count("applied"), amount_changed: count("amount_changed"), unchanged: count("unchanged"), skipped: count("skipped"), failed: count("failed") + failed.length },
+        counts: { applied: count("applied"), amount_changed: count("amount_changed"), unchanged: count("unchanged"), skipped: count("skipped"), failed: count("failed") + failed.length, ...(locked > 0 ? { locked } : {}) },
         failed: failed.map((f) => ({ uuid: f.item, code: f.code, message: f.message })),
+        ...lockedList,
         undo: `Each changed photo has the snapshot "${snapshotName}" (Develop, Snapshots panel) from just before Denoise.`,
         note: "Lightroom computes Denoise in the background (its Activity Center shows it); a render right after may not show it yet.",
         ...(left.length > 0 ? { not_yet: left, next: `Time is up for this call: call again with uuids = not_yet (${left.length} photos) and the same amount.` } : {}),

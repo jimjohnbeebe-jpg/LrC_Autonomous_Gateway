@@ -57,10 +57,14 @@ end
 -- MaskClean.lua deleteEmptyMasks (issue #217) compares its before and after the same way.
 DevelopTools.same = same
 
--- The snapshot before a change, or nil plus the failed answer.
+-- The snapshot before a change, or nil plus the failed answer. A lock that began after run()'s own check (issue #350)
+-- is `refused`: run() answers it as the command's error, so the engine lists the photo as locked.
 local function snapshot(uuid, name)
     local snap, err = Develop.createSnapshot({ photo_uuid = uuid, name = name })
-    if not snap then return nil, { status = "failed", reason = "the snapshot before the change failed: " .. tostring(err and err.message) } end
+    if not snap then
+        return nil, { status = "failed", reason = "the snapshot before the change failed: " .. tostring(err and err.message),
+            refused = err and err.code == "photo_locked" and err or nil }
+    end
     return { id = snap.snapshot_id, name = name }
 end
 
@@ -86,6 +90,7 @@ local function run(name, payload, body)
         return body(catalog, photo, uuid, snapshotName)
     end)
     if not result then return nil, busy end
+    if result.refused then return nil, result.refused end
     result.uuid, result.read_back = uuid, Develop.readSettings(catalog, photo)
     result.ms = math.floor((LrDate.currentTime() - t0) * 1000)
     Log.info(string.format("%s: %s %s (%s)", name, uuid, tostring(result.status), tostring(result.reason or "")))

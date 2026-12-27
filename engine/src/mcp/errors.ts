@@ -2,7 +2,8 @@
 // Codes follow MCP_TOOLS where it names one (BRIDGE_DISCONNECTED, NO_ACTIVE_PHOTO, TARGET_CHANGED,
 // UNKNOWN_PARAMETER, OUT_OF_RANGE, LEGACY_PROCESS_VERSION, INTENT_NOT_FOUND); the others are the
 // engine's own (Phase 2 and 3; NEWER_PROCESS_VERSION and FEATURE_UNAVAILABLE, Phase 6; PIPELINE_UNKNOWN
-// and WRONG_PIPELINE, Phase 8; ORIGINAL_MISSING, fix/offline-original).
+// and WRONG_PIPELINE, Phase 8; ORIGINAL_MISSING, fix/offline-original; PHOTO_LOCKED, issue #350, and
+// AI_COMPUTE_PENDING are the plugin's own codes, passed through with its message by fromBridge).
 // `recoverable` means the same call may work later without changing it (e.g. once Lightroom is back).
 
 import { BridgeError } from "../bridge/index.js";
@@ -102,6 +103,20 @@ export function originalMissing(photo: { available?: boolean | undefined; filena
     true,
     { filename, path, smart_preview: photo.smart_preview ?? null },
   );
+}
+
+/**
+ * Issue #350: of a batch's failures, the photos Lightroom had locked (PHOTO_LOCKED, the plugin's Pending.lua), which
+ * refused before anything was written to them, so they are listed apart as not started. `json` goes into the answer.
+ */
+export function splitLocked<F extends { item: string; code: string }>(all: readonly F[]): { failed: F[]; locked: number; json: { locked?: string[]; locked_note?: string } } {
+  const locked = all.filter((f) => f.code === "PHOTO_LOCKED").map((f) => f.item);
+  return { failed: all.filter((f) => f.code !== "PHOTO_LOCKED"), locked: locked.length, json: lockedJson(locked) };
+}
+
+export function lockedJson(uuids: string[]): { locked?: string[]; locked_note?: string } {
+  if (uuids.length === 0) return {};
+  return { locked: uuids, locked_note: "Lightroom had these photos locked for a background operation, so nothing was written to their settings: call again for them once it has finished." };
 }
 
 function fromBridge(err: BridgeError, lightroom: LightroomVersions): ToolError {

@@ -24,7 +24,7 @@ import {
   type LrPreset,
   type PresetSelector,
 } from "../presets/index.js";
-import { ToolError } from "./errors.js";
+import { ToolError, splitLocked } from "./errors.js";
 import { leftOpenOn, leftOpenReason } from "./tools-develop.js";
 import { eachInBudget, type Budget } from "./tools-files.js";
 import { listMetadataPresets, withContents } from "./tools-metadata-presets.js";
@@ -130,21 +130,23 @@ export function applyPresetTool(ctx: ToolContext, args: ApplyPresetArgs, budget:
       const names = { snapshot: `AVG pre-preset ${id}`, history: `AVG preset ${id}: ${p.name}` };
       const applied: ApplyOutcome[] = [];
       const deps = { client: ctx.deps.client, map: ctx.deps.map };
-      const { failed, left } = await eachInBudget(args.uuids, budget, () => applied, async (uuid) => {
+      const { failed: refused, left } = await eachInBudget(args.uuids, budget, () => applied, async (uuid) => {
         // As the develop tools: ending a left-open session with revert would wipe the preset.
         const open = leftOpenOn(ctx, uuid);
         if (open) throw new ToolError("SESSION_LEFT_OPEN", leftOpenReason(open.session_id), false);
         applied.push(await applyPresetToPhoto(deps, p, ai, uuid, names));
       });
+      const { failed, locked, json: lockedList } = splitLocked(refused);
       const json = {
         preset: brief(p),
         applied,
+        ...lockedList,
         failed: failed.map((f) => ({ uuid: f.item, code: f.code, message: f.message })),
         undo: `Each photo in \`applied\` has the snapshot "${names.snapshot}" (Develop, Snapshots panel) from just before the preset; applying it puts the photo back. The preset is the History step "${names.history}".`,
         ...(ai ? { ai_note: "The preset carries AI masks: Lightroom recomputes them for each photo in the background (`ai_update`); a render right after may not show them yet." } : {}),
         ...(left.length > 0 ? { not_yet: left, next: `Time is up for this call: call again with uuids = not_yet (${left.length} photos) and the same preset.` } : {}),
       };
-      return { json, log: { preset: p.uuid, snapshot_name: names.snapshot, applied: applied.length, failed: failed.length, not_yet: left.length } };
+      return { json, log: { preset: p.uuid, snapshot_name: names.snapshot, applied: applied.length, failed: failed.length, locked, not_yet: left.length } };
     });
   });
 }

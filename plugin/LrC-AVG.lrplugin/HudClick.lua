@@ -134,7 +134,7 @@ local function putBackTo(pb, sid)
     if notDevelop then return nil, PB_REASON.not_in_develop, notDevelop.message end
     if not sameEdit(sid) then return nil, PB_REASON.newer, "a newer edit began" end
     local refused = Pending.refusal(catalog, photo, pb.photo_uuid)
-    if refused then return nil, PB_REASON.computing, refused.message end
+    if refused then return nil, refused == Pending.LOCKED and PB_REASON.locked or PB_REASON.computing, refused.message end
     local stale = false
     local gated, busy = Gate.write(catalog, "AVG put back", function()
         if not sameEdit(sid) then stale = true; return end
@@ -193,7 +193,9 @@ local function putBack(refresh)
             Log.info("hud: put back done in " .. ms .. " ms")
         else
             -- While the mask computes, the snapshot is not to be clicked by hand either (D16).
-            attempt.state, attempt.line = "failed", reason == PB_REASON.computing and PB.computing or string.format(PB.failed, reason, pb.snapshot_name)
+            -- A locked photo (issue #350) takes no snapshot by hand either [inference]; the button stays for a retry.
+            local waiting = (reason == PB_REASON.computing and PB.computing) or (reason == PB_REASON.locked and PB.locked)
+            attempt.state, attempt.line = "failed", waiting or string.format(PB.failed, reason, pb.snapshot_name)
             Log.warn("hud: put back not possible after " .. ms .. " ms: " .. reason .. " (" .. tostring(detail) .. ")")
         end
         refresh()

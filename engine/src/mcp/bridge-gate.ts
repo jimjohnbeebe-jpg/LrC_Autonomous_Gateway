@@ -121,6 +121,7 @@ export class BridgeGate {
       .then((result) => {
         if (!result.ok) {
           this.lastBusy = { port: result.port, pid: result.pid };
+          this.linkedAt = performance.now();
           return false;
         }
         this.lock = result.lock;
@@ -176,8 +177,8 @@ export class BridgeGate {
   /**
    * `refused` rejects when Lightroom is closed or still starting (REFUSED_MS). Only a try that failed
    * during this call counts, and it is judged right after it failed, so none is under way then: an older
-   * last_connect_error says nothing. A link up within the last waitMs keeps the whole wait, idle release
-   * included: the plugin then closes its port and binds it again, about 10 s of socket work in Phase 9
+   * last_connect_error says nothing. A link up within the waitMs before the call, ours or that of the engine
+   * that answered ENGINE_BUSY, keeps the whole wait, idle release included: the plugin then closes its port and binds it again, about 10 s of socket work in Phase 9
    * [handle: docs\reports\phase9\stall-174.md "tend 10498 ms"; that the port refuses meanwhile is [inference]].
    */
   private watchRefusal(): { refused: Promise<never>; stop: () => void } {
@@ -193,7 +194,7 @@ export class BridgeGate {
         const why = stats.last_connect_error ?? "";
         if (!why.startsWith("no bridge token") && !why.endsWith(`:${stats.ports?.command}: ECONNREFUSED`)) {
           this.linkedAt = now; // e.g. only the event port refused: the plugin is there
-        } else if (now - began >= this.refusedMs && now - this.linkedAt >= this.waitMs) {
+        } else if (now - began >= this.refusedMs && began - this.linkedAt >= this.waitMs) {
           reject(new BridgeError("not_connected", `Lightroom is closed or still starting; starting can take a minute or more, so try again then; last error: ${why}`, true));
         }
       }, REFUSED_POLL_MS);

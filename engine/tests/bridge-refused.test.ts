@@ -102,10 +102,23 @@ describe("bridge gate: Lightroom open", () => {
     await gate.ready();
     await p.close();
     await waitUntil(() => client.stats.connect_failures >= 1);
-    expect((await answer(gate.ready())).took).toBeGreaterThan(WAIT - 200);
+    expect((await answer(gate.ready())).took).toBeGreaterThanOrEqual(WAIT - 1);
     // Longer ago than the wait: Lightroom is closed, and the old drop is not given as the reason.
     const { took, message } = await answer(gate.ready());
     expect(took).toBeLessThan(WAIT - 200);
     expect(message).toMatch(/still starting.*ECONNREFUSED/);
+  });
+
+  it("measures how long ago the link was lost at the call: a plugin back late in the wait still connects", async () => {
+    const p = await FakePlugin.start();
+    const ports = { command: p.commandPort, event: p.eventPort };
+    const { gate } = gateOn(ports);
+    await gate.ready();
+    await p.close();
+    await new Promise((r) => setTimeout(r, WAIT * 0.7));
+    const waiting = answer(gate.ready());
+    await new Promise((r) => setTimeout(r, WAIT * 0.5)); // 1.2 waits after the drop, 0.5 into the call
+    await plugin(ports);
+    expect((await waiting).message).toBeNull();
   });
 });

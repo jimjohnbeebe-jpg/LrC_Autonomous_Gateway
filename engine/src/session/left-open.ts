@@ -19,7 +19,7 @@
 //     is finished with `ended_by` "recovery".
 // [handle: tests\session-left-open.test.ts, against the Lightroom sim; in Lightroom [unverified] until Jim's check.]
 
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { RECIPE_SCHEMA_ID, sessionLogSchema, writeJson, type SessionLogData } from "../log/index.js";
 import { ToolError, toToolError } from "../mcp/errors.js";
@@ -51,11 +51,20 @@ export function findLeftOpen(dir: string, openId: string | null): LeftOpen[] {
   return found.sort((a, b) => a.log.started.localeCompare(b.log.started));
 }
 
-/** `open`: only a log still open is parsed (writeJson's `"ended": null`), as the scan runs on every context call. */
+/** The logs the scan found ended, by file: their mtime and size then, so a rewritten one is read again (issue #394). */
+const ended = new Map<string, string>();
+
+/** `open`: only a log still open is parsed (writeJson's `"ended": null`) and an ended one read once, as the scan runs on every context call. */
 function readLog(file: string, open = false): SessionLogData | null {
   try {
+    const { mtimeMs, size } = statSync(file); // before the read: a write in between makes the next scan read again
+    const version = `${mtimeMs} ${size}`;
+    if (open && ended.get(file) === version) return null;
     const text = readFileSync(file, "utf8");
-    if (open && !text.includes('"ended": null')) return null;
+    if (open && !text.includes('"ended": null')) {
+      ended.set(file, version);
+      return null;
+    }
     const parsed = sessionLogSchema.safeParse(JSON.parse(text));
     return parsed.success ? parsed.data : null;
   } catch {

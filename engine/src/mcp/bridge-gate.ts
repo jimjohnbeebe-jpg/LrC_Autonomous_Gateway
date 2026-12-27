@@ -15,14 +15,21 @@ import { ToolError } from "./errors.js";
 import type { InstanceLock, LockResult } from "./instance-lock.js";
 
 /**
- * How long a tool call waits for the bridge. Connecting took 521 ms in Phase 1 run 3
- * [handle: docs\reports\phase1\PHASE1.md "Numbers", connect_ms], but the plugin listens only ~10 s
- * after Lightroom starts [handle: docs\reports\phase2\PHASE2.md "Consequences", LR_SDK_NOTES
- * "Recorded in Phase 2": bridge log 16:54:50 -> 16:55:00, 17:44:57 -> 17:45:07, 18:50:58 -> 18:51:07],
- * and a call at 18:50:45 failed after the old 5 s wait. 15 s covers that (PHASES.md Phase 2, "Inputs
- * for Phase 3"). A call when Lightroom is closed waits the full 15 s before BRIDGE_DISCONNECTED.
+ * How long a tool call waits for a plugin that is silent or lost its link. Connecting took 521 ms in
+ * Phase 1 run 3 [handle: docs\reports\phase1\PHASE1.md "Numbers", connect_ms]. It does not cover a
+ * Lightroom start: "starting generation" to "listening" took 18.5 s (p50) and at most 102 s, over 15 s
+ * in 37 of 53 starts [handle: %TEMP%\LrC-AVG\bridge.log, 2026-12-06 to 2026-12-27; issue #394]. So a
+ * port that refuses is answered sooner (REFUSED_MS).
  */
 const DEFAULT_WAIT_MS = 15000;
+
+/**
+ * Lightroom is closed or still starting: the plugin's port refuses, or there is no token file. The
+ * first try to fail so this long after the call began ends the wait; the client tries every 2 s, so
+ * that is 3-5 s into the call, after at least two tries (issue #394 [stated: Jim, 2026-12-27, "Go with it"]).
+ */
+const REFUSED_MS = 3000;
+const REFUSED_POLL_MS = 50;
 
 /**
  * While a session is open, how long the plugin may be silent before the bridge drops (the bridge
@@ -38,6 +45,9 @@ export class BridgeGate {
   private readonly client: BridgeClient;
   private readonly acquire: () => Promise<LockResult>;
   private readonly waitMs: number;
+  private readonly refusedMs: number;
+  /** When the plugin was last there: a link up, or a try that got further than its port. */
+  private linkedAt = -Infinity;
   private readonly onAcquire: () => void;
   private readonly idleReleaseMs: number | null;
   private readonly onIdleRelease: () => void;
@@ -51,11 +61,17 @@ export class BridgeGate {
   constructor(
     client: BridgeClient,
     acquire: () => Promise<LockResult>,
-    options: { waitMs?: number; onAcquire?: () => void; idleReleaseMs?: number; onIdleRelease?: () => void; keepWhile?: () => boolean } = {},
+    options: { waitMs?: number; refusedMs?: number; onAcquire?: () => void; idleReleaseMs?: number; onIdleRelease?: () => void; keepWhile?: () => boolean } = {},
   ) {
     this.client = client;
     this.acquire = acquire;
     this.waitMs = options.waitMs ?? DEFAULT_WAIT_MS;
+    this.refusedMs = options.refusedMs ?? REFUSED_MS;
+    let up = false;
+    client.onStateChange((state) => {
+      if (up) this.linkedAt = performance.now();
+      up = state === "handshaking" || state === "connected";
+    });
     this.onAcquire = options.onAcquire ?? (() => {});
     this.idleReleaseMs = options.idleReleaseMs ?? null;
     this.onIdleRelease = options.onIdleRelease ?? (() => {});
@@ -105,6 +121,7 @@ export class BridgeGate {
       .then((result) => {
         if (!result.ok) {
           this.lastBusy = { port: result.port, pid: result.pid };
+          this.linkedAt = performance.now();
           return false;
         }
         this.lock = result.lock;
@@ -125,9 +142,10 @@ export class BridgeGate {
 
   /**
    * Resolves when the bridge is connected; throws ENGINE_BUSY or the bridge's own error. `waitMs`
-   * replaces the usual wait (the intent tools wait less, mcp\tools-intents.ts PAGE_WAIT_MS).
+   * replaces the usual wait (the intent tools wait less, mcp\tools-shared.ts PAGE_WAIT_MS; the checks wait
+   * minutes for a Lightroom that is starting) and is never cut short.
    */
-  async ready(waitMs: number = this.waitMs): Promise<void> {
+  async ready(waitMs?: number): Promise<void> {
     if (!(await this.start())) {
       const busy = this.lastBusy;
       // A Claude Desktop chat and a Cowork task run separate engines; the second got this answer
@@ -145,14 +163,43 @@ export class BridgeGate {
       );
     }
     if (this.client.getState() === "connected") return;
-    try {
-      await this.client.waitConnected(waitMs);
-    } catch (err) {
-      // Say why: e.g. no token file (plugin not running) or the connection refused.
+    // Say why: e.g. no token file (plugin not running) or the connection refused.
+    const connected = this.client.waitConnected(waitMs ?? this.waitMs).catch((err: unknown) => {
       const why = this.client.stats.last_drop_reason ?? this.client.stats.last_connect_error;
       if (err instanceof BridgeError && why) throw new BridgeError(err.code, `${err.message}; last error: ${why}`, err.recoverable);
       throw err;
-    }
+    });
+    if (waitMs !== undefined) return void (await connected);
+    const refusal = this.watchRefusal();
+    await Promise.race([connected, refusal.refused]).finally(refusal.stop);
+  }
+
+  /**
+   * `refused` rejects when Lightroom is closed or still starting (REFUSED_MS). Only a try that failed
+   * during this call counts, and it is judged right after it failed, so none is under way then: an older
+   * last_connect_error says nothing. A link up within the waitMs before the call, ours or that of the engine
+   * that answered ENGINE_BUSY, keeps the whole wait, idle release included: the plugin then closes its port and binds it again, about 10 s of socket work in Phase 9
+   * [handle: docs\reports\phase9\stall-174.md "tend 10498 ms"; that the port refuses meanwhile is [inference]].
+   */
+  private watchRefusal(): { refused: Promise<never>; stop: () => void } {
+    const { stats } = this.client;
+    const began = performance.now();
+    let seen = stats.connect_failures;
+    let timer: NodeJS.Timeout | undefined;
+    const refused = new Promise<never>((_, reject) => {
+      timer = setInterval(() => {
+        if (stats.connect_failures === seen) return;
+        seen = stats.connect_failures;
+        const now = performance.now();
+        const why = stats.last_connect_error ?? "";
+        if (!why.startsWith("no bridge token") && !why.endsWith(`:${stats.ports?.command}: ECONNREFUSED`)) {
+          this.linkedAt = now; // e.g. only the event port refused: the plugin is there
+        } else if (now - began >= this.refusedMs && began - this.linkedAt >= this.waitMs) {
+          reject(new BridgeError("not_connected", `Lightroom is closed or still starting; starting can take a minute or more, so try again then; last error: ${why}`, true));
+        }
+      }, REFUSED_POLL_MS);
+    });
+    return { refused, stop: () => clearInterval(timer) };
   }
 
   /** Stop the bridge and give the lock back; resolves once the lock port is free. */

@@ -60,7 +60,7 @@ export type ActionHost = {
 
 /**
  * How long an Abort or Accept waits for the bridge when it is not connected: as long as a tool call
- * waits for it (mcp\bridge-gate.ts DEFAULT_WAIT_MS) [inference].
+ * waits for a plugin whose link dropped (mcp\bridge-gate.ts DEFAULT_WAIT_MS) [inference].
  */
 const RECONNECT_WAIT_MS = 15000;
 

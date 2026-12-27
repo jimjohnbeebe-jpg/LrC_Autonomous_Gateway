@@ -2,7 +2,7 @@
 // engine lists them, refuses a new session on their photo, and ends them with revert, accept or abandon; against the
 // Lightroom sim. "The engine stopped" is a new manager on the same bridge and log folder, the old one dropped.
 
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { IntentLibrary } from "../src/intents/index.js";
@@ -34,6 +34,23 @@ describe("a session an engine that stopped left open", () => {
     expect(left.map((l) => l.log.session_id)).toEqual([ID]);
     expect(leftOpenJson(left)[0]).toMatchObject({ session_id: ID, passes: 2, snapshot: expect.stringMatching(/^AVG pre-session /), last_failure: null, log_path: logFile() });
     expect(readLog().start?.masks).toEqual(expect.any(String)); // engine 0.29.0 logs the masks before the session
+  });
+
+  it("an ended log is read once, and again when it is rewritten with another size or time (issue #394)", async () => {
+    const m = await leftBehind();
+    const open = readFileSync(logFile(), "utf8");
+    const shut = open.replace('"ended": null', '"ended": "20"'); // the same size
+    const at = (text: string, seconds: number): number => {
+      writeFileSync(logFile(), text);
+      utimesSync(logFile(), seconds, seconds);
+      return m.leftOpen().length;
+    };
+    expect(at(shut, 1000)).toBe(0);
+    expect(at(open, 1000)).toBe(0); // same size and time: not read, so the open text is not seen
+    expect(at(open, 2000)).toBe(1);
+    expect(at(open, 2000)).toBe(1); // an open log is never remembered
+    expect(at(shut, 1000)).toBe(0);
+    expect(at(`${open} `, 1000)).toBe(1);
   });
 
   it("refuses a new session on its photo, nothing written, until it is ended", async () => {

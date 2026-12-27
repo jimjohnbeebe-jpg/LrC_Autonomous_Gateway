@@ -1,7 +1,7 @@
 ---
 report: MASK-GRADE-349
 phase: "11"
-status: run four times, runs 3 and 4 WORKED; verdict waits for Jim
+status: run four times, runs 3 and 4 WORKED; Jim's look at the panel passed
 authored_by: "Claude Code (Sonnet 5.6), 2026-12-27: purpose, harness, pre-run findings. Claude Code (Opus 5.6), 2026-12-27: runs, Observed, Numbers."
 date: 2026-12-27
 ---
@@ -66,7 +66,7 @@ Lightroom Classic 16.1, throwaway catalog, 2026-12-27; started and read by Claud
 
 ## Verdict
 
-Jim's. By the go rule: **go** (proposed).
+Jim's. By the go rule: **go** (proposed). On run 4's photo, Lightroom's panel shows mask `AVG grade B` with global hue 40, saturation 10 and luminance 20 [stated: Jim, 2026-12-27, "All passed"].
 
 ## Consequences / open questions
 

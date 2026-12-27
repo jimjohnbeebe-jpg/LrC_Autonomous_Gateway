@@ -159,6 +159,7 @@ local RAW_KEYS = {
     iso = "isoSpeedRating", shutter = "shutterSpeed", aperture = "aperture", focal_length = "focalLength",
     width = "width", height = "height", cropped_dimensions = "croppedDimensions",
     rating = "rating", pick = "pickStatus", label = "colorNameForLabel", gps = "gps",
+    capture_seconds = "dateTimeOriginal", -- Metadata.lua says how it counts; nil for a photo without one
 }
 local FORMATTED_KEYS = { filename = "fileName", copy_name = "copyName", lens = "lens", camera = "cameraModel" }
 

@@ -9,6 +9,7 @@ import {
   LABEL_VALUES,
   MAX_FILE_NAMES,
   MAX_KEYWORDS,
+  MAX_KEYWORDS_WRITTEN,
   MAX_KEYWORD_LENGTH,
   MAX_KEYWORD_PATH_LENGTH,
   MAX_PAGE,
@@ -47,7 +48,7 @@ export const keyword = z
   .refine((k) => (keywordLevels(k) ?? []).every((level) => level.length <= MAX_KEYWORD_LENGTH), `a keyword level has at most ${MAX_KEYWORD_LENGTH} characters`);
 const keywords = z
   .array(keyword)
-  .max(MAX_KEYWORDS)
+  .max(MAX_KEYWORDS_WRITTEN)
   .refine((list) => distinct(keys(list)), "keywords must differ, case aside")
   .optional();
 
@@ -120,15 +121,18 @@ const keywordArgs = z
   .object({
     uuids,
     add: keywords.describe(
-      `keywords to add, at most ${MAX_KEYWORDS} (${MAX_KEYWORD_LENGTH} characters a level, ${MAX_KEYWORD_PATH_LENGTH} a path): a plain name is ` +
+      `keywords to add, at most ${MAX_KEYWORDS_WRITTEN} (${MAX_KEYWORD_LENGTH} characters a level, ${MAX_KEYWORD_PATH_LENGTH} a path): a plain name is ` +
         "the top-level keyword of that name, created there if missing; a path is the keyword at that place, its missing levels created",
     ),
     remove: keywords.describe(
-      `keywords to take off the photos, at most ${MAX_KEYWORDS}: a plain name takes off the top-level keyword of that name only; a path ` +
+      `keywords to take off the photos, at most ${MAX_KEYWORDS_WRITTEN}: a plain name takes off the top-level keyword of that name only; a path ` +
         "the keyword at that place. The keywords stay in the catalog",
     ),
+    replace: z.boolean().optional().describe("true: each photo ends up with exactly the keywords in add; without add, with none. Needs confirm; not with remove"),
+    confirm: z.boolean().optional().describe("replace: must be true, the user agreed to lose the photos' other keywords"),
   })
-  .refine((a) => (a.add?.length ?? 0) + (a.remove?.length ?? 0) > 0, "name at least one keyword to add or remove")
+  .refine((a) => a.replace === true || (a.add?.length ?? 0) + (a.remove?.length ?? 0) > 0, "name at least one keyword to add or remove")
+  .refine((a) => a.replace !== true || (a.remove?.length ?? 0) === 0, "replace takes no remove: it takes off every keyword not in add")
   .refine((a) => !keys(a.add).some((k) => keys(a.remove).includes(k)), "a keyword cannot be both added and removed, case aside");
 const gpsArgs = z.object({
   uuids,
@@ -194,7 +198,9 @@ export const CATALOG_DEFS: ToolDef[] = [
       "paths that contain it, case aside. Paged like lr_search_photos: `count` is how many matched, and when more follow, `has_more` is " +
       "true and `truncated` says how to get the rest. The plugin keeps the tree it read for 2 minutes, so paging through it is quick, and " +
       "reads it again after every keyword change the tools make (`cached`: whether this answer used the kept copy); keywords changed by hand " +
-      "in Lightroom show after at most 2 minutes, or at once with refresh: true. Changes nothing.",
+      "in Lightroom show after at most 2 minutes, or at once with refresh: true: pass it only then. " +
+      // [handle: GitHub issue #325: 24.8 s for a refreshed listing, 10-18 s before, 16-17 thousand keywords]
+      "The first call, and one with refresh, can take 10-25 s on a catalog with many thousands of keywords. Changes nothing.",
     schema: keywordListArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (tools, args) => tools.listKeywords(args as z.infer<typeof keywordListArgs>),
@@ -214,9 +220,11 @@ export const CATALOG_DEFS: ToolDef[] = [
       `Add keywords to and/or remove keywords from photos named by uuid. ${PATHS} A plain name always means the top-level keyword of ` +
       "that name, to add (created there if missing) and to remove alike, never a deeper keyword of the same name: to reach a nested " +
       "keyword, give its path (lr_list_keywords lists them). `before` and `after` give each photo's keywords as paths. A removed keyword, " +
-      `and every level created, stays in the catalog's Keyword List: this tool deletes no keyword. ${WRITE_RULES}`,
+      "and every level created, stays in the catalog's Keyword List: this tool deletes no keyword. To clear photos or swap all their keywords, do not list them: use replace: true, one write a photo. Read what the photos " +
+      "hold first (lr_get_metadata), name to the user the keywords that look typed by hand or are people, and set confirm: true only once they agree. To undo, call it per photo with replace and add set to its `before`. " +
+      `To take one whole branch of the keyword tree off every photo, lr_remove_keyword_subtree. ${WRITE_RULES}`,
     schema: keywordArgs,
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     run: (tools, args) => tools.setKeywords(args as z.infer<typeof keywordArgs>),
   },
   {

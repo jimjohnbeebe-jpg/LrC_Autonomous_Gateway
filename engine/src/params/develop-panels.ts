@@ -58,10 +58,11 @@ const BLUR_SLIDERS = {
   highlights_boost: { param: "LensBlurHighlightsBoost", field: "HighlightsBoost" },
 } as const;
 const SLIDER_NAMES = Object.keys(BLUR_SLIDERS) as Array<keyof typeof BLUR_SLIDERS>;
-/** What a bokeh style stores [upstream claim: HandlerLensBlur.lua]; which numbers belong to which style is not known here. */
+/** The fields a bokeh style stores [upstream claim: HandlerLensBlur.lua], and what each style stores in them [handle: docs\reports\phase11\DEVELOP-309.md "What each bokeh shape stores", run 3]. */
 const BOKEH_FIELDS = ["BokehShape", "BokehShapeDetail", "BokehAspect", "BokehRotation", "SphericalAberration"];
+const BOKEH_STORES: Record<(typeof BOKEH)[number], number[]> = { Circle: [0, 0, 0, 0, 0], SoapBubble: [0, 0, 0, 0, 80], Blade: [0, 1, 0, 50, 0], Ring: [1, 3, 0, 0, 25], Anamorphic: [0, 0, -100, 0, 0] };
 
-export type LensBlur = { active: boolean; amount: number | null; cat_eye: number | null; highlights_boost: number | null; focal_range: FocalRange | null; bokeh_shape: number | null };
+export type LensBlur = { active: boolean; amount: number | null; cat_eye: number | null; highlights_boost: number | null; focal_range: FocalRange | null; bokeh: (typeof BOKEH)[number] | null; bokeh_shape: number | null };
 
 /** The middle two of FocalRange's four numbers: the near and far edge of what stays sharp [upstream claim: HandlerLensBlur.lua focalRange]. */
 function focalRange(v: unknown): FocalRange | null {
@@ -80,6 +81,7 @@ export function lensBlurOf(sdk: SdkSettings): LensBlur | null {
     cat_eye: num(BLUR_SLIDERS.cat_eye.field),
     highlights_boost: num(BLUR_SLIDERS.highlights_boost.field),
     focal_range: focalRange(t[FOCAL.field]),
+    bokeh: BOKEH.find((b) => BOKEH_FIELDS.every((f, i) => close(num(f), BOKEH_STORES[b][i], 0.001))) ?? null, // no style: not guessed
     bokeh_shape: num("BokehShape"),
   };
 }

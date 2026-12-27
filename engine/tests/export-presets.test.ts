@@ -108,15 +108,30 @@ describe("a preset as lr_export_photos arguments", () => {
       outputSharpeningLevel = 3, export_colorSpace = "ProPhotoRGB", size_doConstrain = true, size_resizeType = "megapixels", size_megapixels = 2, size_doNotEnlarge = true, size_resolution = 300,
       removeLocationMetadata = true, embeddedMetadataOption = "copyrightOnly", tiff_compressionMethod = "compressionMethod_ZIP", tiff_preserveTransparency = true, export_postProcessing = "revealInFinder",
       collisionHandling = "ask", extensionCase = "uppercase", jpeg_useLimitSize = true, DNG_embedRAW = true, brandNewSetting = 1, brandNewSwitch = false, includeVideoFiles = true, reimportExportedPhoto = true`);
-    expect(v.export_args).toEqual({ format: "tiff" });
+    expect(v.export_args).toEqual({ format: "tiff", remove_location: true });
+    expect(v.important_losses).toEqual(["resize to 2 megapixels (without long_edge or width and height the export is full size)", "colour space ProPhotoRGB (lr_export_photos writes sRGB)", "watermark"]);
+    expect(v.privacy_losses).toEqual(["metadata limited to copyrightOnly (lr_export_photos writes all of it)"]);
     expect(v.not_carried).toEqual([
-      "resize to 2 megapixels (without long_edge or width and height the export is full size)", "do not enlarge smaller photos", "resolution 300 per inch",
-      "colour space ProPhotoRGB (lr_export_photos writes sRGB)", "output sharpening (matte, level 3)", "watermark", "32 bits per channel (8 without bit_depth)", "TIFF compression compressionMethod_ZIP",
-      'file naming template "{{image_name}}-{{x}}"', "uppercase file extension", "metadata: include copyrightOnly, remove the location", "include video files", "add the exported files to the catalog",
+      "do not enlarge smaller photos", "resolution 300 per inch", "output sharpening (matte, level 3)", "32 bits per channel (8 without bit_depth)", "TIFF compression compressionMethod_ZIP",
+      'file naming template "{{image_name}}-{{x}}"', "uppercase file extension", "include video files", "add the exported files to the catalog",
       "after the export: revealInFinder", "ask what to do with a file already there (without on_existing the new file is renamed)", "other settings: tiff_preserveTransparency, brandNewSetting",
     ]);
     expect(usable('format = "JPEG", jpeg_useLimitSize = true, jpeg_limitSize = 500').not_carried).toEqual(["file size limit of 500 KB"]);
     expect(usable('format = "ORIGINAL", export_colorSpace = "ProPhotoRGB", useWatermark = true').not_carried).toEqual([]);
+  });
+
+  it("names a lost watermark, megapixel resize or privacy setting apart, and carries location removal (issue #327)", () => {
+    const base = `${FULL}, `;
+    expect(usable(`${base}useWatermark = true, watermarking_id = "x"`)).toMatchObject({ important_losses: ["watermark"], not_carried: [] });
+    const mp = usable('format = "PNG", size_doConstrain = true, size_resizeType = "megapixels", size_megapixels = 1');
+    expect(mp.important_losses).toEqual([expect.stringContaining("resize to 1 megapixels")]);
+    expect(mp).not.toHaveProperty("privacy_losses");
+    const place = usable(`${base}removeLocationMetadata = true, removeFaceMetadata = true`);
+    expect(place).toMatchObject({ export_args: { remove_location: true }, privacy_losses: ["remove person info"], not_carried: [] });
+    expect(place).not.toHaveProperty("important_losses");
+    const original = usable('format = "ORIGINAL", removeLocationMetadata = true');
+    expect(original.export_args).toEqual({ format: "original" });
+    expect(original.privacy_losses).toEqual(["remove the location (the original file keeps it)"]);
   });
 
   it("carries a resize only when it is exact", () => {
@@ -125,7 +140,7 @@ describe("a preset as lr_export_photos arguments", () => {
       'size_resizeType = "shortEdge", size_maxWidth = 100, size_maxHeight = 100', 'size_resizeType = "wh", size_maxWidth = 0, size_maxHeight = 99999', 'size_resizeType = "percentage", size_percentage = 50', ""]) {
       const v = size(rest);
       expect(v.export_args).toEqual({ format: "jpeg" });
-      expect(v.not_carried[0]).toMatch(/^resize to /);
+      expect(v.important_losses?.[0]).toMatch(/^resize to /);
     }
   });
 

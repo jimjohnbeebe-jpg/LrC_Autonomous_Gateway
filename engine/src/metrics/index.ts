@@ -2,6 +2,7 @@
 
 export { computeMetrics, measureImage, summarize } from "./compute.js";
 export { deltaMetrics } from "./delta.js";
+export { evenedSharpness } from "./evened.js";
 export { CHROMATIC_MIN, CLIP_HIGH, CLIP_LOW, HUE_BIN_DEGREES, HUE_BINS } from "./types.js";
 export type { Cast, Metrics, MetricsDelta, MetricsSummary, PerChannel, Perceptual, PerceptualDelta, Percentiles, RegionStats, Stats, StatsDelta } from "./types.js";
 export { GAP_MEASURES, aggregate, lookChecks, referenceGap } from "./reference-gap.js";

@@ -22,7 +22,7 @@ beforeEach(() => {
     const dir = path.join(tmp, "previews", `thumb-${++thumbs}`);
     mkdirSync(dir);
     const file = path.join(dir, "thumbnail.jpg");
-    await sharp({ create: { width: 2048, height: 1365, channels: 3, background: { r: 120, g: 110, b: 100 } } }).jpeg().toFile(file);
+    await sharp({ create: { width: 1848, height: 1365, channels: 3, background: { r: 120, g: 110, b: 100 } } }).extend({ left: 200, background: "#000" }).jpeg().toFile(file);
     return { ok: true, payload: { uuid: String(p["photo_uuid"] ?? "SIM-UUID"), path: file, export_ms: 12 } };
   });
   tools = new Tools({
@@ -46,7 +46,7 @@ describe('lr_get_preview quality "fast"', () => {
     expect(out.json).toMatchObject({ ok: true, source: "thumbnail", preview_source: "thumbnail", stale_possible: true, width: 1200, uuid: "SIM-UUID" });
     expect(String(out.json["stale_note"])).toContain("lr_get_preview without quality");
     expect(out.image).toBeInstanceOf(Buffer);
-    expect((out.json["metrics"] as { sharpness: unknown }).sharpness).toBe(0); // a flat colour
+    expect((out.json["metrics"] as { sharpness: unknown }).sharpness).toBeGreaterThan(0);
     expect(tools.lastRender()).toBeNull();
   });
 
@@ -56,6 +56,19 @@ describe('lr_get_preview quality "fast"', () => {
     expect(sent("export_preview")).toHaveLength(1);
     expect(out.json).toMatchObject({ source: "export", stale_possible: false });
     expect(String(out.json["fast_fallback"])).toContain("error loading thumb");
+  });
+
+  it("renders the exact export instead of a blank white thumbnail (Lightroom sends one shortly after an import and an edit)", async () => {
+    plugin.handlers.set("thumbnail_preview", async (p) => {
+      const dir = path.join(tmp, "previews", "blank");
+      mkdirSync(dir);
+      const file = path.join(dir, "thumbnail.jpg");
+      await sharp({ create: { width: 1024, height: 683, channels: 3, background: "#fff" } }).jpeg().toFile(file);
+      return { ok: true, payload: { uuid: String(p["photo_uuid"] ?? "SIM-UUID"), path: file, export_ms: 12 } };
+    });
+    const out = await tools.getPreview({ quality: "fast" });
+    expect(sent("export_preview")).toHaveLength(1);
+    expect(out.json).toMatchObject({ source: "export", stale_possible: false, fast_fallback: expect.stringContaining("thumbnail_blank") });
   });
 
   it("is refused with a session, a target or a region, and the default stays the export", async () => {

@@ -46,6 +46,35 @@ describe("rangeParams", () => {
 });
 
 describe("lr_get_develop_range", () => {
+  /** Lightroom 16.1's answer for any slider, B&W ones on a color photo included [handle: GitHub issue #333, 2026-12-25]. */
+  const answersAll = () => plugin.handlers.set("get_develop_range", (p) => ({
+    ok: true,
+    payload: { uuid: String(p["photo_uuid"]), ranges: (p["params"] as Array<{ name: string }>).map(({ name }) => ({ name, parameter: name, min: -100, max: 100, value: 0 })) },
+  }));
+  const range = async (params?: string[]) => (await tools.call((ctx, a: { params?: string[] }) => getDevelopRange(ctx, a), params ? { params } : {})).json as { ranges: Record<string, unknown>; not_on_this_photo?: { sliders: string[]; reason: string } };
+
+  it("lists the sliders of the other treatment apart, by the profile, whatever the switch says (issues #333, #332)", async () => {
+    answersAll();
+    for (const gray of [false, true]) {
+      lr.settings["ConvertToGrayscale"] = gray; // under a color profile the photo stays in color
+      const color = await range();
+      expect(Object.keys(color.ranges).filter((n) => n.startsWith("bw."))).toEqual([]);
+      expect(color.ranges).toHaveProperty("vibrance");
+      expect(color.not_on_this_photo).toMatchObject({ sliders: expect.arrayContaining(["bw.red", "bw.magenta"]), reason: expect.stringContaining("in color") });
+    }
+    Object.assign(lr.settings, map.cameraProfiles().toSdk("Adobe Monochrome"));
+    const bw = await range();
+    expect(bw.ranges).toHaveProperty("bw.red");
+    expect(bw.not_on_this_photo?.sliders).toEqual(expect.arrayContaining(["saturation", "vibrance", "hsl.orange.sat"]));
+    expect(Object.keys(bw.ranges).filter((n) => n.startsWith("hsl."))).toEqual([]);
+  });
+
+  it("asks Lightroom nothing when no slider asked for is on the photo", async () => {
+    answersAll();
+    expect(await range(["bw.red"])).toMatchObject({ ranges: {}, not_on_this_photo: { sliders: ["bw.red"] } });
+    expect(sent("get_develop_range")).toEqual([]);
+  });
+
   it("reports Lightroom's range and value, flags a range that differs, and names an unknown slider", async () => {
     plugin.handlers.set("get_develop_range", (p) => ({
       ok: true,
@@ -54,14 +83,14 @@ describe("lr_get_develop_range", () => {
         ranges: [
           { name: "exposure", parameter: "Exposure", min: -5, max: 5, value: 0.5 },
           { name: "contrast", parameter: "Contrast", min: -50, max: 50, value: 0 },
-          { name: "bw.red", error: "Lightroom has no value for GrayMixerRed on this photo" },
+          { name: "clarity", error: "Lightroom has no value for Clarity on this photo" },
         ],
       },
     }));
-    const out = await tools.call((ctx, a: { params: string[] }) => getDevelopRange(ctx, a), { params: ["exposure", "contrast", "bw.red"] });
+    const out = await tools.call((ctx, a: { params: string[] }) => getDevelopRange(ctx, a), { params: ["exposure", "contrast", "clarity"] });
     expect(out.json["ranges"]).toEqual({ exposure: { min: -5, max: 5, value: 0.5 }, contrast: { min: -50, max: 50, value: 0, ours: [-100, 100] } });
     expect(out.json["differ"]).toEqual(["contrast"]);
-    expect(Object.keys(out.json["unknown"] as object)).toEqual(["bw.red"]);
+    expect(Object.keys(out.json["unknown"] as object)).toEqual(["clarity"]);
     expect(sent("get_develop_range")[0]).toMatchObject({ photo_uuid: lr.uuid });
   });
 

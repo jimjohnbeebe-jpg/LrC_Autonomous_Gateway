@@ -11,22 +11,24 @@ import { run, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
 export const MAX_SUMMARY = 200;
 export const DEFAULT_MIN_RATING = 4;
-export type SummarizeArgs = { uuids?: string[] | undefined; min_rating?: number | undefined; max_photos?: number | undefined };
+export type SummarizeArgs = { uuids?: string[] | undefined; min_rating?: number | undefined; rating?: number | undefined; virtual_copies?: boolean | undefined; max_photos?: number | undefined };
 
 /** The photos named, or those rated at least min_rating (findPhotos "rating" ">=" [upstream claim: HandlerStyleSummary.lua]); `matched`: how many there are in all. */
 async function photosFor(ctx: ToolContext, args: SummarizeArgs): Promise<{ uuids: string[]; matched: number }> {
   const limit = args.max_photos ?? MAX_SUMMARY;
   if (args.uuids) return { uuids: args.uuids.slice(0, limit), matched: args.uuids.length };
-  const criteria = [{ criteria: "rating", operation: ">=", value: args.min_rating ?? DEFAULT_MIN_RATING }];
+  const criteria = [args.rating !== undefined ? { criteria: "rating", operation: "==", value: args.rating } : { criteria: "rating", operation: ">=", value: args.min_rating ?? DEFAULT_MIN_RATING }];
   const r = await ctx.deps.client.request("search_photos", { criteria, offset: 0, limit }, { timeoutMs: CATALOG_READ_TIMEOUT_MS });
   return { uuids: r.photos.map((p) => p.uuid).filter((u): u is string => u !== undefined), matched: r.count };
 }
 
-async function readOne(ctx: ToolContext, uuid: string): Promise<SettingsRecord> {
+/** One photo's record, or null for a virtual copy when those are left out. */
+async function readOne(ctx: ToolContext, uuid: string, copies: boolean): Promise<SettingsRecord | null> {
   const photo = await ctx.deps.client.request("get_context", { photo_uuid: uuid });
+  if (!copies && photo["is_virtual_copy"] === true) return null;
   const read = ctx.deps.map.fromSdk((await ctx.deps.client.request("get_settings", { photo_uuid: uuid })).settings);
-  const { camera, iso } = photo as Record<string, unknown>;
-  return { camera: typeof camera === "string" && camera !== "" ? camera : null, iso: typeof iso === "number" ? iso : null, pipeline: read.pipeline, settings: read.settings };
+  const { camera, iso, capture_seconds: at } = photo as Record<string, unknown>;
+  return { camera: typeof camera === "string" && camera !== "" ? camera : null, iso: typeof iso === "number" ? iso : null, day: typeof at === "number" ? Math.floor(at / 86_400) : null, pipeline: read.pipeline, settings: read.settings };
 }
 
 export function summarizeDevelop(ctx: ToolContext, args: SummarizeArgs, budget: Budget = { now: () => performance.now(), ms: CALL_BUDGET_MS }): Promise<ToolOutput> {
@@ -34,8 +36,13 @@ export function summarizeDevelop(ctx: ToolContext, args: SummarizeArgs, budget: 
     await ctx.deps.ensureBridge();
     const { uuids, matched } = await photosFor(ctx, args);
     const records: SettingsRecord[] = [];
-    const { failed, left } = await eachInBudget(uuids, budget, () => records.length, async (uuid) => void records.push(await readOne(ctx, uuid)));
-    const truncated = records.length < matched;
+    let copies = 0;
+    const { failed, left } = await eachInBudget(uuids, budget, () => records.length, async (uuid) => {
+      const record = await readOne(ctx, uuid, args.virtual_copies !== false);
+      if (record) records.push(record);
+      else copies++;
+    });
+    const truncated = records.length + copies < matched;
     const why = [
       ...(left.length > 0 ? [`time was up with ${left.length} photos left`] : []),
       ...(failed.length > 0 ? [`${failed.length} could not be read (\`failed\`)`] : []),
@@ -44,6 +51,7 @@ export function summarizeDevelop(ctx: ToolContext, args: SummarizeArgs, budget: 
     const json = {
       matched,
       read: records.length,
+      ...(copies > 0 ? { virtual_copies_left_out: copies } : {}),
       truncated,
       ...(truncated ? { note: `These numbers cover ${records.length} of ${matched} photos, not all of them: ${why.join("; ")}.` } : {}),
       groups: summarizeSettings(records),

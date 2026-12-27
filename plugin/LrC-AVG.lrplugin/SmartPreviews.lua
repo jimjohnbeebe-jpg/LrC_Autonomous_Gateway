@@ -80,7 +80,7 @@ function SmartPreviews.run(payload)
     local photo, d = Photos.find(catalog, payload.photo_uuid)
     if not photo then return nil, d end
     local before, path = stateOf(catalog, photo)
-    local out = { uuid = d.uuid, filename = d.filename, before = before, original = originalOf(catalog, photo) }
+    local out = { uuid = d.uuid, filename = d.filename, copy_name = d.copy_name, path = path, before = before, original = originalOf(catalog, photo) }
     if action == "status" then return out end
     local wanted = action == "build" and "present" or "absent"
     if before == wanted then

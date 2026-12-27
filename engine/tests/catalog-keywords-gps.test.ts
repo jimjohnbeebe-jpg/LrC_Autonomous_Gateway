@@ -8,7 +8,7 @@ import { gpsNotTaken, keywordLevels, keywordsNotTaken, normalizeKeyword } from "
 import { CATALOG_DEFS } from "../src/mcp/defs-catalog.js";
 import { toToolError, type ToolError } from "../src/mcp/index.js";
 import type { ToolOutput } from "../src/mcp/tools-shared.js";
-import { client, lr, sent, tools, useSyncHarness } from "./helpers/sync-harness.js";
+import { client, lr, plugin, sent, tools, useSyncHarness } from "./helpers/sync-harness.js";
 
 useSyncHarness();
 afterEach(() => vi.restoreAllMocks());
@@ -144,6 +144,57 @@ describe("lr_set_keywords with paths", () => {
         after: ["bird", "Animals|bird"],
       },
     ]);
+  });
+});
+
+describe("lr_set_keywords with replace (issue #331)", () => {
+  const generated = Array.from({ length: 60 }, (_, i) => `Any Vision|label ${i}`);
+
+  it("leaves photos with different keywords holding exactly the ones given, in one write a photo", async () => {
+    photo("SIM-LIB-2").keywords = ["bird", ...generated];
+    photo("SIM-LIB-3").keywords = ["Heron"];
+    const out = await tools.setKeywords({ uuids: ["SIM-LIB-2", "SIM-LIB-3"], add: ["heron", "Places | Asia"], replace: true, confirm: true });
+    expect(sent("replace_keywords")).toEqual(["SIM-LIB-2", "SIM-LIB-3"].map((photo_uuid) => ({ photo_uuid, keywords: ["heron", "Places|Asia"], confirm: true })));
+    expect(sent("set_keywords")).toEqual([]);
+    expect(out.json["failed"]).toEqual([]);
+    expect(photos(out)).toMatchObject([{ before: ["bird", ...generated], after: ["heron", "Places|Asia"] }, { before: ["Heron"], after: ["Heron", "Places|Asia"] }]);
+  });
+
+  it("clears more than 50 keywords, leaves them in the Keyword List, and puts them back in one call", async () => {
+    photo("SIM-LIB-2").keywords = [...generated];
+    lr.library.keywordTree.push(...generated);
+    const cleared = await tools.setKeywords({ uuids: ["SIM-LIB-2"], replace: true, confirm: true });
+    expect(photos(cleared)[0]).toMatchObject({ before: generated, after: [] });
+    expect(lr.library.keywordTree).toEqual(expect.arrayContaining(generated));
+    const back = { uuids: ["SIM-LIB-2"], add: photos(cleared)[0]!.before as string[], replace: true, confirm: true };
+    expect(schema("lr_set_keywords").safeParse(back).success).toBe(true);
+    expect(photos(await tools.setKeywords(back))[0]!.after).toEqual(generated);
+  });
+
+  it("writes nothing without confirm, and refuses replace with remove", async () => {
+    expect((await fails(tools.setKeywords({ uuids: ["SIM-LIB-2"], replace: true }))).code).toBe("CONFIRM_REQUIRED");
+    expect(sent("replace_keywords")).toEqual([]);
+    expect(schema("lr_set_keywords").safeParse({ uuids: ["A"], replace: true, remove: ["x"], confirm: true }).success).toBe(false);
+    expect(schema("lr_set_keywords").safeParse({ uuids: ["A"], replace: true, confirm: true }).success).toBe(true);
+  });
+
+  it("does not call a photo done that holds a keyword added meanwhile", async () => {
+    const real = plugin.handlers.get("replace_keywords")!;
+    plugin.handlers.set("replace_keywords", async (p, id) => {
+      const r = (await real(p, id)) as { ok: true; payload: { after: string[] } };
+      return { ...r, payload: { ...r.payload, after: [...r.payload.after, "typed meanwhile"] } };
+    });
+    const out = await tools.setKeywords({ uuids: ["SIM-LIB-2"], add: ["heron"], replace: true, confirm: true });
+    expect(out.json["failed"]).toMatchObject([{ uuid: "SIM-LIB-2", code: "KEYWORDS_NOT_TAKEN", message: expect.stringContaining("typed meanwhile") }]);
+  });
+
+  it("lists a photo Lightroom did not clear in failed, with its before", async () => {
+    photo("SIM-LIB-2").keywords = ["bird", "x"];
+    photo("SIM-LIB-3").keywords = ["heron"];
+    lr.library.stuckKeywords = ["bird"];
+    const out = await tools.setKeywords({ uuids: ["SIM-LIB-2", "SIM-LIB-3"], replace: true, confirm: true });
+    expect(out.json["failed"]).toMatchObject([{ uuid: "SIM-LIB-2", code: "KEYWORDS_NOT_TAKEN", before: ["bird", "x"], after: ["bird"] }]);
+    expect(photos(out)).toHaveLength(1);
   });
 });
 

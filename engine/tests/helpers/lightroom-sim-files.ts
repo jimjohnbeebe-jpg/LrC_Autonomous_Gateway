@@ -28,6 +28,8 @@ export class SimFiles {
   dropCollection = false;
   /** collection_photos cannot read the collection back: after_error with this text, no after_in. */
   readBackError: string | null = null;
+  /** A plugin from before issue #327: it exports with the position and does not say so. */
+  oldPlugin = false;
   private exportCount = 0;
   private nextId = 900;
 
@@ -84,7 +86,7 @@ export class SimFiles {
     mkdirSync(dir, { recursive: true });
     const file = path.join(dir, photo.filename.replace(/\.[^.]+$/, "") + (EXT[String(p["format"])] ?? ".bin"));
     writeFileSync(file, `export of ${photo.uuid}`);
-    return ok({ uuid: photo.uuid, filename: photo.filename, dir, files: [file], export_ms: 5 });
+    return ok({ uuid: photo.uuid, filename: photo.filename, dir, files: [file], ...(p["remove_location"] === true && !this.oldPlugin ? { remove_location: true } : {}), export_ms: 5 });
   }
 
   private import(p: Record<string, unknown>): FakeReply {

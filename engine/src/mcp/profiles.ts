@@ -8,6 +8,8 @@ import type { ToolDef } from "./defs-shared.js";
 
 export const PROFILE_ENV = "LRC_AVG_TOOLS";
 export const PROFILES = ["full", "edit"] as const;
+/** Read-only mode (issue #285; upstream's LIGHTROOM_MCP_READ_ONLY [upstream claim: Automaat/lightroom-mcp@da96d97 server/src/read-only.ts]). */
+export const READ_ONLY_ENV = "LRC_AVG_READ_ONLY";
 export type ProfileName = (typeof PROFILES)[number];
 export const DEFAULT_PROFILE: ProfileName = "full";
 
@@ -46,11 +48,31 @@ export function toolProfile(env: NodeJS.ProcessEnv = process.env): { name: Profi
   return known ? { name: known } : { name: DEFAULT_PROFILE, ignored: raw };
 }
 
-/** The tools of a profile, in the registry's order. */
-export function profileDefs(all: ToolDef[], name: ProfileName): ToolDef[] {
-  if (name === "full") return all;
+/** Whether LRC_AVG_READ_ONLY is on. Any value but true, 1, false, 0 or nothing throws: a mistyped guard must not leave the writes open. */
+export function readOnlyMode(env: NodeJS.ProcessEnv = process.env): boolean {
+  const raw = env[READ_ONLY_ENV]?.trim().toLowerCase() ?? "";
+  if (raw === "true" || raw === "1") return true;
+  if (raw === "" || raw === "false" || raw === "0") return false;
+  throw new Error(`${READ_ONLY_ENV}="${raw}" is not a value it takes: true or 1 turns read-only mode on, false, 0 or nothing off. The engine does not start, so that nothing is changed by mistake.`);
+}
+
+/** Whether the tool changes nothing: exports, presets, looks and edit sessions count as changes. */
+export const isReadOnly = (d: ToolDef): boolean => d.annotations?.readOnlyHint === true;
+
+/** The tools of a profile, in the registry's order; in read-only mode those that change nothing. */
+export function profileDefs(all: ToolDef[], name: ProfileName, readOnly = false): ToolDef[] {
   const edit = new Set<string>(EDIT_TOOLS);
-  return all.filter((d) => edit.has(d.name));
+  return all.filter((d) => (name === "full" || edit.has(d.name)) && (!readOnly || isReadOnly(d)));
+}
+
+/** What lr_help reports about read-only mode. */
+export function describeReadOnly(env: NodeJS.ProcessEnv = process.env): Record<string, unknown> {
+  const on = readOnlyMode(env);
+  return {
+    on,
+    ...(on ? { note: "Only the tools that change nothing are listed; every other call is refused. Tell the user when they ask for an edit." } : {}),
+    switch: `${READ_ONLY_ENV}=true or false in this server's env in the AI app's config, then restart the app`,
+  };
 }
 
 /** What lr_help reports about the profile in force. */

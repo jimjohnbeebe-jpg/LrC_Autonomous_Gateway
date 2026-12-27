@@ -9,6 +9,7 @@ import { Tools, toToolError } from "../src/mcp/index.js";
 import { MAX_PROPOSALS, PROPOSAL_MS, setDevelop, type DevelopReviewArgs } from "../src/mcp/tools-develop-review.js";
 import type { Budget } from "../src/mcp/tools-files.js";
 import type { ToolOutput } from "../src/mcp/tools-shared.js";
+import { withProfileFor } from "../src/params/index.js";
 import { PreviewService } from "../src/preview/index.js";
 import type { LeftOpen } from "../src/session/index.js";
 import { CATALOG, REFUSED, addCopy, installCompare, openCatalog } from "./helpers/compare-sim.js";
@@ -95,6 +96,51 @@ describe("dry_run", () => {
     expect(out.json).toMatchObject({ counts: { change: 1, not_yet: 1 }, not_yet: [B], next: expect.stringContaining("dry run of their own") });
     await apply(out.json["proposal_id"]);
     expect(written().map(([u]) => u)).toEqual([A]);
+  });
+});
+
+describe("ConvertToGrayscale (issue #332)", () => {
+  const profile = (name: string) => map.cameraProfiles().toSdk(name);
+  const wear = (u: string, name: string) => Object.assign(lr.settingsOf(u), profile(name));
+  const bw = (on: boolean, u = A) => ({ items: [{ uuid: u, settings: { ConvertToGrayscale: on } }] });
+  const look = (u: string) => (lr.settingsOf(u)["Look"] as { Name: string } | undefined)?.Name;
+
+  it("brings Adobe Monochrome to a raw photo with a color profile, and says so", async () => {
+    for (const name of ["Adobe Landscape", "Adobe Color", "Camera Standard"]) {
+      wear(A, name);
+      const [p] = photos(await call(bw(true)));
+      expect(p, name).toMatchObject({ status: "set", changed: { camera_profile: { before: name, after: "Adobe Monochrome" }, ConvertToGrayscale: { before: false, after: true } } });
+      expect(look(A), name).toBe("Adobe Monochrome");
+    }
+  });
+
+  it("proposes the same in a dry run, and writes it", async () => {
+    wear(A, "Adobe Landscape");
+    const out = await call({ dry_run: true, ...bw(true) });
+    expect(out.json["changes"]).toEqual([{ uuid: A, changes: { ConvertToGrayscale: { before: false, after: true }, Look: { before: "Adobe Landscape", after: "Adobe Monochrome" } } }]);
+    expect(photos(await apply(out.json["proposal_id"]))[0]).toMatchObject({ status: "set" });
+    expect(look(A)).toBe("Adobe Monochrome");
+  });
+
+  it("keeps a monochrome profile the photo has", async () => {
+    wear(A, "Camera Monochrome");
+    await call(bw(true));
+    expect(written()).toEqual([[A, { ConvertToGrayscale: true }]]);
+  });
+
+  it("is refused off under a monochrome profile, and written off under a color one", async () => {
+    wear(A, "Adobe Monochrome");
+    Object.assign(wear(B, "Adobe Color"), { ConvertToGrayscale: true });
+    const out = await call({ items: [...bw(false).items, ...bw(false, B).items] });
+    expect(out.json["failed"]).toEqual([expect.objectContaining({ uuid: A, message: expect.stringContaining("camera_profile") })]);
+    expect(written()).toEqual([[B, { ConvertToGrayscale: false }]]);
+    expect((await call({ dry_run: true, ...bw(false) })).json["refused"]).toEqual([expect.objectContaining({ uuid: A })]);
+  });
+
+  it("writes the switch alone on a rendered photo", () => {
+    const rendered = { ...profile("Color") };
+    const write = { ConvertToGrayscale: true };
+    expect(withProfileFor(map.cameraProfiles(), write, rendered, "rendered")).toEqual(write);
   });
 });
 

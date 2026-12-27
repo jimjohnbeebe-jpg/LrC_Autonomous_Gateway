@@ -75,6 +75,7 @@ function Dispatch.handlers(hello)
         list_keywords = Library.listKeywords,
         set_rating = Library.setRating,
         set_keywords = Library.setKeywords,
+        replace_keywords = Library.replaceKeywords,
         set_gps = Library.setGps,
         set_flag = Metadata.setFlag,
         set_iptc = Metadata.setIptc,

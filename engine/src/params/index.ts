@@ -45,12 +45,14 @@ export { BOKEH, GLOBAL_POINT_COLORS_KEY, LENS_BLUR_KEY, OPACITY_SPOT_TYPE, bokeh
 export type { LensBlurRequest, Spot } from "./develop-panels.js";
 export type { PointColorsOp } from "./mask-point-colors.js";
 export { rangeParams, type RangeParam } from "./develop-range.js";
+export { isBlackAndWhite, withProfileFor } from "./black-and-white.js";
 export { sdkPassthrough, type Passthrough } from "./sdk-passthrough.js";
 export { UPRIGHT_KEYS, UPRIGHT_LIMITS, transformOn, uprightIsNone, uprightNotTaken, uprightWrite, type UprightGuide, type UprightWrite } from "./upright.js";
 export {
   AS_SHOT_WHITE_BALANCE,
   CAMERA_PROFILE_KEY,
   CONVERT_TO_GRAYSCALE_KEY,
+  LOOK_KEY,
   CUSTOM_WHITE_BALANCE,
   PROCESS_VERSION_KEY,
   PROFILE_KEYS,

@@ -52,10 +52,17 @@ describe("lr_audit_catalog", () => {
       offline_original: { found: 1, not_checked: 0 }, missing_smart_preview: { found: 1, not_checked: 0 }, ai_masks: { found: 1, not_checked: 0 },
       duplicate_name: { found: 0, not_checked: 0 }, missing_rights: { found: 1, not_checked: 0 }, unpublished_edits: { found: 0, not_checked: 0 },
     });
-    expect(sent("audit_photos")[0]).toMatchObject({ offset: 0, reads: ["original", "smart_preview", "ai_masks", "rights"], watch: { ids: [] } });
+    expect(sent("audit_photos")[0]).toMatchObject({ offset: 0, reads: ["original", "smart_preview", "ai_masks", "path", "rights"], watch: { ids: [] } });
     const only = await audit({ checks: ["gps", "missing_alt_text"], show: "gps" });
     expect(only).toMatchObject({ checks: { gps: { found: 1 }, missing_alt_text: { found: 1 } }, shown: { check: "gps", count: 1, has_more: false, photos: [{ uuid: "C", filename: "C.NEF" }] } });
     expect(sent("audit_photos")[1]).not.toHaveProperty("watch");
+  });
+
+  it("gives the expected path of each photo listed, and how many are in each folder (issue #329)", async () => {
+    photos = [photo("A", { original: false, path: "E:\\Trip\\1.NEF" }), photo("B", { original: false, path: "E:\\Trip\\2.NEF" }), photo("C", { original: false, path: "F:\\x\\3.NEF" })];
+    expect((await audit({ show: "offline_original", limit: 1 }))["shown"]).toEqual({
+      check: "offline_original", count: 3, folders: [{ folder: "E:\\Trip", photos: 2 }, { folder: "F:\\x", photos: 1 }], offset: 0, has_more: true, photos: [{ uuid: "A", filename: "A.NEF", path: "E:\\Trip\\1.NEF" }],
+    });
   });
 
   it("counts what it could not read as not checked, never as clean", async () => {

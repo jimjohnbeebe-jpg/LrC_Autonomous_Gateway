@@ -48,7 +48,10 @@ const exportArgs = z
     width: pixels.optional().describe("with height: resize to fit inside width x height pixels, keeping the aspect ratio; ignored with long_edge and for original"),
     height: pixels.optional().describe("with width, as above"),
     on_existing: z.enum(["rename", "overwrite", "skip"]).optional().describe('a file of that name already in the folder: rename the new one ("name-2.jpg", default), overwrite it, or skip'),
+    remove_location: z.boolean().optional().describe("the photo's GPS position: true (default) leaves it out of the file, false keeps it; for original it stays, so true is refused there"),
   })
+  // Refused, not ignored: the user would believe the position is gone.
+  .refine((a) => a.remove_location !== true || a.format !== "original", "remove_location is not for format original, which is the photo's own file")
   // Only a lone width or height that would be used is refused. An argument that does not apply is ignored
   // (tools-files.ts exportPayload): a model that fills every optional field could not export while these
   // were refused [handle: docs\reports\phase8.5\clients-probe.json clients[1], OpenCode].
@@ -134,7 +137,7 @@ export const FILE_DEFS: ToolDef[] = [
     title: "Export photos to a folder",
     description:
       "Export photos named by uuid, with their Lightroom edits, to files in a folder: JPEG, PNG, TIFF (sRGB, no output sharpening) or the " +
-      "original file; full size, or resized by long_edge or to fit width x height. Each photo's `files` give the paths written, and whether a " +
+      "original file; full size, or resized by long_edge or to fit width x height. The files keep the photo's metadata, but its GPS position only with remove_location: false (or format original): say so when the user wants it kept. Each photo's `files` give the paths written, and whether a " +
       `name already there was renamed, overwritten or skipped. It takes no Lightroom export preset: lr_list_export_presets gives a preset's settings as these arguments. Writes only into that folder; the catalog and the photos are unchanged. ${TIMED} ${META_WRITE}`,
     schema: exportArgs,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },

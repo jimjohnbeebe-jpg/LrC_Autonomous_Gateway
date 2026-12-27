@@ -255,11 +255,8 @@ end
 
 -- `before` and `after` are the photo's keywords as paths ("Parent|Child"; a top-level one is its name).
 -- A one-level name means the top-level keyword, to add and to remove (KeywordTree.changes).
-function Library.setKeywords(payload)
-    local add, whyAdd = KeywordTree.parseList(payload.add)
-    local remove, whyRemove = KeywordTree.parseList(payload.remove)
-    if not add or not remove then return fail("bad_request", "add and remove: " .. tostring(whyAdd or whyRemove)) end
-    if #add + #remove == 0 then return fail("bad_request", "name at least one keyword to add or remove") end
+-- `remove` nil takes off every keyword the photo holds that is not in `add`.
+local function changeKeywords(payload, add, remove)
     local catalog = LrApplication.activeCatalog()
     local photo, d = Photos.find(catalog, payload.photo_uuid)
     if not photo then return nil, d end
@@ -276,6 +273,24 @@ function Library.setKeywords(payload)
     local after, afterErr = keywordsOf(catalog, photo)
     return { uuid = d.uuid, filename = d.filename, before = before.paths, after = after and after.paths,
         write_error = writeErr, after_error = afterErr }
+end
+
+function Library.setKeywords(payload)
+    local add, whyAdd = KeywordTree.parseList(payload.add)
+    local remove, whyRemove = KeywordTree.parseList(payload.remove)
+    if not add or not remove then return fail("bad_request", "add and remove: " .. tostring(whyAdd or whyRemove)) end
+    if #add + #remove == 0 then return fail("bad_request", "name at least one keyword to add or remove") end
+    return changeKeywords(payload, add, remove)
+end
+
+-- replace_keywords { photo_uuid, keywords, confirm = true } (issue #331): the photo ends up with exactly these
+-- keywords, or with none, in one write. A command of its own: an older plugin refuses it instead of only adding.
+function Library.replaceKeywords(payload)
+    if payload.confirm ~= true then return fail("bad_request", "replace_keywords needs confirm: true") end
+    if type(payload.keywords) ~= "table" then return fail("bad_request", "keywords must be a list") end
+    local add, why = KeywordTree.parseList(payload.keywords)
+    if not add then return fail("bad_request", "keywords: " .. tostring(why)) end
+    return changeKeywords(payload, add, nil)
 end
 
 -- A photo's GPS position: Photos.gpsOf (moved there in plugin 0.21.0, so the listings read it too).

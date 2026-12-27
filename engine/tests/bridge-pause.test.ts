@@ -4,8 +4,9 @@
 // request the plugin leaves unanswered while it still answers pings times out as before.
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { BridgeClient, BridgeError } from "../src/bridge/index.js";
+import { BridgeClient, BridgeError, RetryingBridgeClient } from "../src/bridge/index.js";
 import { FakePlugin, type FakeReply } from "./helpers/fake-plugin.js";
+import { retryableRead } from "../src/mcp/write-record.js";
 
 // Heartbeat 40 ms, 3 missed beats: without the allowance the bridge drops after 120 ms of silence.
 const FAST = { reconnectMs: 30, heartbeatMs: 40, missedBeats: 3, connectGapMs: 5, handshakeTimeoutMs: 500 };
@@ -101,11 +102,31 @@ describe("bridge client: a plugin pause", () => {
     expect(client.stats.drops).toBe(0);
   });
 
-  it("without the allowance, the same pause drops the bridge and fails the request", async () => {
+  it("with no session open, a long read outlasts a silence shorter than its own timeout (issue #325)", async () => {
+    // lr_list_keywords: 60 s for the call, 18.5 s of silence, three beats of 2 s; here 1000, 300 and 40 ms.
+    plugin.handlers.set("list_keywords", async () => {
+      paused = true;
+      await sleep(300);
+      paused = false;
+      return { ok: true, payload: { count: 1, keywords: ["Night"] } };
+    });
+    expect((await client.request("list_keywords", { offset: 0, limit: 1 }, { timeoutMs: 1000 })).keywords).toEqual(["Night"]);
+    expect(client.stats.drops).toBe(0);
+    // Answered: a plugin that is gone now is dropped after three beats again.
     paused = true;
-    const e = await rejection(client.request("ping", { nonce: "late" }, { timeoutMs: 1000 }));
+    const started = Date.now();
+    while (client.stats.drops === 0 && Date.now() - started < 900) await sleep(5);
+    expect(client.stats.drops).toBe(1);
+    expect(Date.now() - started).toBeLessThan(400);
+  });
+
+  it("without a session, a silence longer than the request's timeout drops the bridge and fails it", async () => {
+    paused = true;
+    const started = Date.now();
+    const e = await rejection(client.request("ping", { nonce: "late" }, { timeoutMs: 300 }));
     unpause();
     expect(e.code).toBe("disconnected");
+    expect(Date.now() - started).toBeGreaterThanOrEqual(300);
     expect(client.stats.last_drop_reason).toMatch(/heartbeat/);
   });
 
@@ -127,5 +148,34 @@ describe("bridge client: a plugin pause", () => {
     const e = await rejection(client.request("get_prefs", {}, { timeoutMs: 150 }));
     expect(e.code).toBe("timeout");
     expect(client.stats.drops).toBe(0);
+  });
+});
+
+describe("a read the bridge dropped (issue #325)", () => {
+  /** Sends `name` through a retrying client whose connection the plugin closes on the first `drops` askings. */
+  async function dropped(name: "list_keywords" | "set_rating", drops: number): Promise<{ asked: number; outcome: unknown }> {
+    client.stop();
+    const retrying = new RetryingBridgeClient(retryableRead, { ...FAST, commandPort: plugin.commandPort, eventPort: plugin.eventPort, readToken: () => plugin.token });
+    let asked = 0;
+    plugin.handlers.set(name, () => {
+      if (++asked <= drops) plugin.dropEventClient();
+      return asked <= drops ? "silent" : { ok: true, payload: { count: 0, keywords: [] } };
+    });
+    retrying.start();
+    await retrying.waitConnected(2000);
+    const call = name === "set_rating" ? retrying.request(name, { photo_uuid: "u", rating: 1 }) : retrying.request(name, { offset: 0, limit: 1 });
+    const outcome = await call.then((r) => r, (e: BridgeError) => e.code);
+    retrying.stop();
+    return { asked, outcome };
+  }
+
+  it("is sent once more when the plugin is back, and only once", async () => {
+    expect(await dropped("list_keywords", 1)).toEqual({ asked: 2, outcome: { count: 0, keywords: [] } });
+    expect(await dropped("list_keywords", 9)).toEqual({ asked: 2, outcome: "disconnected" });
+  });
+
+  it("never repeats a write, nor a read that moves Lightroom's view", async () => {
+    expect(await dropped("set_rating", 1)).toEqual({ asked: 1, outcome: "disconnected" });
+    expect([retryableRead("hold_view"), retryableRead("export_preview"), retryableRead("get_metadata")]).toEqual([false, false, true]);
   });
 });

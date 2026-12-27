@@ -65,8 +65,8 @@ async function ask(ctx: ToolContext, ops: readonly JournalOperation[]): Promise<
   }
 }
 
-/** interrupted: the engine that ran it is gone, or, when Lightroom cannot be reached, may be another client's that still runs. */
-const stateOf = (o: JournalOperation, running: boolean): string => (running ? "running" : o.end === null ? "interrupted" : o.end.error !== undefined ? "stopped" : "finished");
+/** partial: ended in order with photos left, time being up (issue #329). interrupted: the engine that ran it is gone, or, when Lightroom cannot be reached, may be another client's that still runs. */
+const stateOf = (o: JournalOperation, running: boolean): string => (running ? "running" : o.end === null ? "interrupted" : o.end.error !== undefined ? "stopped" : o.end.not_started.length > 0 ? "partial" : "finished");
 
 function head(ctx: ToolContext, o: JournalOperation): { id: string; tool: string; started: string; state: string; error?: string } {
   return { id: o.op, tool: o.tool, started: o.at, state: stateOf(o, ctx.deps.journal?.running.has(o.op) === true), ...(o.end?.error !== undefined ? { error: o.end.error } : {}) };

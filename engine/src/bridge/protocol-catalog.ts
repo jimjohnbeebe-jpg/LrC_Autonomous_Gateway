@@ -58,8 +58,8 @@ export type CatalogPayloads = {
   write_status: { ids: string[] };
 };
 
-/** The facts audit_photos can read; rights gives copyright and usage_terms, ai_masks ai_pending and ai_failed. */
-export type AuditRead = "original" | "smart_preview" | "rights" | "alt_text" | "gps" | "ai_masks";
+/** The facts audit_photos can read; path the original's path (original gives it for a missing file), rights gives copyright and usage_terms, ai_masks ai_pending and ai_failed. */
+export type AuditRead = "original" | "path" | "smart_preview" | "rights" | "alt_text" | "gps" | "ai_masks";
 
 const fact = z.boolean().optional();
 /** One photo's facts; one that could not be read is left out. `unreadable`: Lightroom gave not even its uuid. */
@@ -71,6 +71,7 @@ const auditPhoto = z.object({
   video: fact,
   unreadable: fact,
   original: fact,
+  path: z.string().optional(),
   smart_preview: z.enum(["present", "absent"]).optional(),
   copyright: fact,
   usage_terms: fact,
@@ -151,6 +152,8 @@ export const CATALOG_RESULTS = {
   smart_preview: z.object({
     uuid: z.string().min(1),
     filename: z.string().optional(),
+    copy_name: z.string().optional(),
+    path: z.string().optional(),
     before: smartPreviewState,
     after: smartPreviewState.optional(),
     original: z.enum(["online", "offline", "unknown"]),

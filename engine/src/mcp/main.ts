@@ -29,7 +29,7 @@
 // vendor\automaat\server\src\index.ts:194-206].
 
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
-import { BridgeClient } from "../bridge/index.js";
+import { RetryingBridgeClient } from "../bridge/index.js";
 import { IntentLibrary } from "../intents/index.js";
 import { purgeExports } from "../library/files.js";
 import { ToolLog, WriteJournal, defaultLogDir } from "../log/index.js";
@@ -42,12 +42,22 @@ import { BridgeGate, SESSION_SILENCE_MS } from "./bridge-gate.js";
 import { clientIdentity } from "./client-info.js";
 import { devOverrides } from "./dev-overrides.js";
 import { acquireInstanceLock } from "./instance-lock.js";
-import { PROFILE_ENV, toolProfile } from "./profiles.js";
+import { PROFILE_ENV, readOnlyMode, toolProfile } from "./profiles.js";
 import { createServer } from "./server.js";
 import { Tools } from "./tools.js";
 import { ENGINE_VERSION } from "./version.js";
+import { retryableRead } from "./write-record.js";
 
 const say = (message: string): void => console.error(`[lrc-avg] ${message}`);
+// First, before the lock and the bridge: a value it does not take ends the start (issue #285).
+const readOnly = ((): boolean => {
+  try {
+    return readOnlyMode();
+  } catch (err) {
+    say((err as Error).message);
+    return process.exit(1);
+  }
+})();
 /**
  * Give the bridge back after a minute without a tool call, so another engine (a second Claude
  * Desktop consumer) can take it. Taking it again costs a reconnect: 521 ms in Phase 1 run 3
@@ -60,7 +70,7 @@ const dev = devOverrides();
 let sessionOpen = (): boolean => false;
 /** Until when a tool outside a session (lr_apply_denoise) asked for the session's allowance (issue #226). */
 let quietUntil = 0;
-const client = new BridgeClient({
+const client = new RetryingBridgeClient(retryableRead, {
   engineVersion: ENGINE_VERSION,
   log: say,
   silenceAllowanceMs: () => (sessionOpen() || Date.now() < quietUntil ? SESSION_SILENCE_MS : 0),
@@ -94,7 +104,8 @@ const tools = new Tools({
   client,
   map,
   previews,
-  intents: new IntentLibrary({ map, userDir: () => settings.folders.intentsDirMigrating() }),
+  // Read-only mode copies no older intents into the folder: that writes files.
+  intents: new IntentLibrary({ map, userDir: () => (readOnly ? settings.folders.intentsDir() : settings.folders.intentsDirMigrating()) }),
   sessionLogDir: () => settings.folders.logDir(),
   settings,
   logFolders: new KnownLogFolders(),
@@ -140,4 +151,4 @@ process.once("SIGTERM", shutdown("SIGTERM"));
 
 const profile = toolProfile();
 if (profile.ignored !== undefined) say(`${PROFILE_ENV}="${profile.ignored}" is not a tool profile; serving "${profile.name}"`);
-say(`engine ${ENGINE_VERSION} ready on stdio (node ${process.version}); tool profile: ${profile.name}; tool log: ${toolLog.file()}; previews: ${previews.directory()}`);
+say(`engine ${ENGINE_VERSION} ready on stdio (node ${process.version}); tool profile: ${profile.name}${readOnly ? "; read-only mode" : ""}; tool log: ${toolLog.file()}; previews: ${previews.directory()}`);

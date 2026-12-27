@@ -10,7 +10,7 @@
 // waits that long, and a request the silent plugin has not answered waits with it instead of timing
 // out: the plugin went silent for 11-34 s while Plug-in Manager or a menu was open [handle: vault
 // PHASE5_PLAN.md rows 3 and 4, the probes of 2026-09-29 and 2026-09-30]; that Lightroom pauses its
-// tasks then, and answers the queued commands after, is [inference].
+// tasks then, and answers the queued commands after, is [inference]. A waiting request allows its own timeout (#325).
 //
 // Derived from Automaat's server/src/plugin-socket.ts and server/src/dispatcher.ts (MIT, see
 // engine/THIRD_PARTY_NOTICES.md): the connect-then-reconnect TCP client and the id-correlated
@@ -47,6 +47,8 @@ type Pending = {
   resolve: (payload: unknown) => void;
   reject: (error: BridgeError) => void;
   timer: NodeJS.Timeout;
+  /** The silence this request allows while it waits: its timeout; 0 for hello and ping. */
+  allowMs: number;
 };
 
 const DEFAULTS = {
@@ -196,7 +198,7 @@ export class BridgeClient {
         this.pending.delete(id);
         reject(new BridgeError("timeout", `${name}: no response within ${timeoutMs} ms`, true, name));
       };
-      const waiter: Pending = { name, resolve, reject, timer: setTimeout(expire, timeoutMs) };
+      const waiter: Pending = { name, resolve, reject, timer: setTimeout(expire, timeoutMs), allowMs: waitOutPause ? timeoutMs : 0 };
       this.pending.set(id, waiter);
       socket.write(line, (err) => {
         if (!err) return;
@@ -276,15 +278,17 @@ export class BridgeClient {
    */
   pluginPaused(): boolean {
     const { heartbeatMs, missedBeats } = this.opts;
-    return this.silenceAllowance() > heartbeatMs * missedBeats && Date.now() - this.lastInbound > heartbeatMs * 1.5;
+    return this.allowedSilence() > heartbeatMs * missedBeats && Date.now() - this.lastInbound > heartbeatMs * 1.5;
   }
+
+  private readonly allowedSilence = (): number => Math.max(this.silenceAllowance(), ...[...this.pending.values()].map((w) => w.allowMs));
 
   private startHeartbeat(attempt: number): void {
     const { heartbeatMs, missedBeats } = this.opts;
     this.heartbeatTimer = setInterval(() => {
       if (attempt !== this.attempt) return;
       const silentMs = Date.now() - this.lastInbound;
-      if (silentMs > Math.max(heartbeatMs * missedBeats, this.silenceAllowance())) {
+      if (silentMs > Math.max(heartbeatMs * missedBeats, this.allowedSilence())) {
         this.drop(`heartbeat: no message from the plugin for ${silentMs} ms`);
         return;
       }

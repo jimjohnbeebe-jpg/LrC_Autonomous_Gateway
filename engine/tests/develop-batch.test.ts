@@ -213,5 +213,18 @@ describe("lr_summarize_develop_settings", () => {
     await summarize({ max_photos: 5 });
     expect(plugin.received.find((r) => r.name === "search_photos")?.payload).toEqual({ criteria: [{ criteria: "rating", operation: ">=", value: 4 }], offset: 0, limit: 5 });
     expect(schema("lr_summarize_develop_settings")?.safeParse({ uuids: ["A"], min_rating: 3 }).success).toBe(false);
+    expect(schema("lr_summarize_develop_settings")?.safeParse({ rating: 4, min_rating: 3 }).success).toBe(false);
+  });
+
+  it("takes an exact rating in one call, and leaves out virtual copies when asked (issue #328)", async () => {
+    await summarize({ rating: 4, max_photos: 5 });
+    expect(plugin.received.find((r) => r.name === "search_photos")?.payload["criteria"]).toEqual([{ criteria: "rating", operation: "==", value: 4 }]);
+    const real = plugin.handlers.get("get_context")!;
+    plugin.handlers.set("get_context", async (p, id) => {
+      const r = (await real(p, id)) as { ok: true; payload: Record<string, unknown> };
+      return { ...r, payload: { ...r.payload, is_virtual_copy: p["photo_uuid"] === B } };
+    });
+    expect((await summarize({ uuids: [lr.uuid, B], virtual_copies: false })).json).toMatchObject({ matched: 2, read: 1, virtual_copies_left_out: 1, truncated: false });
+    expect((await summarize({ uuids: [lr.uuid, B] })).json).toMatchObject({ read: 2 });
   });
 });

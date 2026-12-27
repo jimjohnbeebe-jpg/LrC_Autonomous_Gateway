@@ -10,7 +10,7 @@
 // writeDevelop in tools-develop.ts.
 
 import { randomUUID } from "node:crypto";
-import { differingSettings, type SdkSettings } from "../params/index.js";
+import { LOOK_KEY, differingSettings, type SdkSettings } from "../params/index.js";
 import { ToolError, featureUnavailable, originalMissing } from "./errors.js";
 import { DECISIONS_PLUGIN, leftOpenOn, leftOpenReason, passthrough, realBudget, writeDevelop, type Approval, type SetDevelopSettingsArgs } from "./tools-develop.js";
 import { eachInBudget, type Budget } from "./tools-files.js";
@@ -51,6 +51,9 @@ function take(ctx: ToolContext, id: string): Proposal {
 }
 
 const pick = (settings: SdkSettings, keys: readonly string[]): SdkSettings => Object.fromEntries(keys.filter((k) => k in settings).map((k) => [k, settings[k]]));
+
+/** A setting as a dry run lists it: a profile's table by its name. */
+const shown = (key: string, value: unknown): unknown => (key === LOOK_KEY ? ((value as { Name?: unknown } | undefined)?.Name ?? null) : (value ?? null));
 
 export function setDevelop(ctx: ToolContext, args: DevelopReviewArgs, budget: Budget = realBudget()): Promise<ToolOutput> {
   if (args.proposal_id !== undefined) return applyProposal(ctx, args, args.proposal_id, budget);
@@ -118,7 +121,7 @@ async function propose(ctx: ToolContext, catalog: string, items: DevelopItem[], 
     const keys = differingSettings(before, sdk);
     if (keys.length === 0) return void unchanged.push(uuid);
     proposed.push({ ...item, sdk, before });
-    changes.push({ uuid, changes: Object.fromEntries(keys.map((k) => [k, { before: before[k] ?? null, after: sdk[k] }])), ...(unranged.length > 0 ? { unranged } : {}) });
+    changes.push({ uuid, changes: Object.fromEntries(keys.map((k) => [k, { before: shown(k, before[k]), after: shown(k, sdk[k]) }])), ...(unranged.length > 0 ? { unranged } : {}) });
   });
   const refused = failed.map((f) => ({ uuid: f.item, code: f.code, reason: f.message }));
   const id = proposed.length > 0 ? keep(ctx, { catalog, items: proposed, expires: ctx.now().getTime() + PROPOSAL_MS }) : null;
@@ -147,7 +150,6 @@ async function check(ctx: ToolContext, item: DevelopItem): Promise<{ sdk: SdkSet
   const missing = originalMissing(await client.request("get_context", { photo_uuid: item.uuid }));
   if (missing) throw missing;
   const now = (await client.request("get_settings", { photo_uuid: item.uuid })).settings;
-  const view = map.fromSdk(now);
-  const { sdk, unranged } = passthrough(map, item.settings, { processVersion: view.process_version, pipeline: view.pipeline, hdr: view.hdr });
+  const { sdk, unranged } = passthrough(map, item.settings, now);
   return { sdk, unranged, now };
 }

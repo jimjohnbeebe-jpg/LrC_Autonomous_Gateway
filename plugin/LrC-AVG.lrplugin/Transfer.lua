@@ -241,6 +241,10 @@ local function exportSettings(payload, dir, format)
     }
     if format == "JPEG" then s.LR_jpeg_quality = (payload.quality or 90) / 100 end
     if format == "PNG" or format == "TIFF" then s.LR_export_bitDepth = payload.bit_depth or 8 end
+    -- "When true, Lightroom Classic strips all GPS location metadata from the photo on export" [handle: Lightroom Classic
+    -- SDK Guide.pdf, chapter 3, "Metadata section properties", LR_removeLocationMetadata] (issue #327).
+    -- Always said: left out, Lightroom wrote no position either, false kept it [handle: docs\reports\phase11\FIXES-2026-12.md "Run 3"].
+    if format ~= "ORIGINAL" then s.LR_removeLocationMetadata = payload.remove_location ~= false end
     if payload.long_edge then
         s.LR_size_doConstrain, s.LR_size_resizeType = true, "longEdge"
         s.LR_size_maxWidth, s.LR_size_maxHeight = payload.long_edge, payload.long_edge
@@ -259,6 +263,9 @@ local function badExport(payload)
     if (payload.width == nil) ~= (payload.height == nil) then return "width and height go together" end
     if payload.width ~= nil and not (whole(payload.width, 1, Transfer.MAX_EDGE) and whole(payload.height, 1, Transfer.MAX_EDGE)) then
         return "width and height must be whole numbers of pixels"
+    end
+    if payload.remove_location ~= nil and (type(payload.remove_location) ~= "boolean" or (payload.remove_location and payload.format == "original")) then
+        return "remove_location must be true or false, and not true with format original"
     end
     if payload.width ~= nil and payload.long_edge ~= nil then return "give long_edge or width and height, not both" end
     return nil
@@ -280,8 +287,10 @@ function Transfer.exportPhoto(payload)
     session:doExportOnCurrentTask()
     local files = {}
     for file in LrFileUtils.files(dir) do files[#files + 1] = file end
+    local removed = nil
+    if payload.format ~= "original" then removed = payload.remove_location ~= false end
     if #files == 0 then return fail("export_failed", "Lightroom's export wrote no file for " .. tostring(d.filename), true) end
-    return { uuid = d.uuid, filename = d.filename, dir = dir, files = files, export_ms = (LrDate.currentTime() - t0) * 1000 }
+    return { uuid = d.uuid, filename = d.filename, dir = dir, files = files, remove_location = removed, export_ms = (LrDate.currentTime() - t0) * 1000 }
 end
 
 -- --- Import.

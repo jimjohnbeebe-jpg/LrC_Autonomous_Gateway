@@ -22,9 +22,11 @@ const summaryArgs = z
   .object({
     uuids: uuids(MAX_SUMMARY).optional(),
     min_rating: z.number().int().min(1).max(5).optional().describe(`without uuids: the photos of the whole catalog rated at least this many stars (default ${DEFAULT_MIN_RATING})`),
+    rating: z.number().int().min(1).max(5).optional().describe("without uuids: the photos of the whole catalog with exactly this many stars"),
+    virtual_copies: z.boolean().optional().describe("false leaves out virtual copies, for example those of a comparison (default true)"),
     max_photos: z.number().int().min(1).max(MAX_SUMMARY).optional().describe(`read at most this many (default ${MAX_SUMMARY})`),
   })
-  .refine((a) => a.uuids === undefined || a.min_rating === undefined, "give uuids or min_rating, not both");
+  .refine((a) => [a.uuids, a.min_rating, a.rating].filter((v) => v !== undefined).length < 2, "give one of uuids, min_rating and rating");
 
 /** The AI kinds that need no point on the photo: one person's kinds do (lr_create_mask). */
 const BATCH_KINDS = Object.keys(AI_KINDS).filter((k): k is AiKind => isAiKind(k) && !AI_KINDS[k].point) as [AiKind, ...AiKind[]];
@@ -59,7 +61,7 @@ export const DEVELOP_BATCH_DEFS: ToolDef[] = [
       "\"AVG compare …\", rendered, and the copies are removed from the catalog again before the call answers. Then apply the chosen settings with " +
       "lr_set_develop_settings or a session. If `left_behind` is in the result, tell the user first: it names each copy that could not be removed and what to do. " +
       "Each variant's `status`: compared (`cell`, `changed`, `metrics`; with a reference `reference_gap`, its value against the reference's, a report and no target), not_taken " +
-      "(Lightroom did not take a setting), failed (`reason`) or not_compared (cancelled, or time was up). All settings are checked before the first copy. " +
+      "(Lightroom did not take a setting), failed (`reason`) or not_compared (cancelled, or time was up). All settings are checked before the first copy; they are lr_set_develop_settings', black and white included. " +
       "Lightroom selects photos and shows the Library grid meanwhile, then its view is put back (`selection_restored`). Refused for a photo with an AI mask that has no result yet, below Lightroom " +
       "Classic 14.3, while a session is open, and on a photo a stopped session left open. A call still busy at 50 seconds returns `pending` with `next`.",
     schema: compareArgs,
@@ -71,8 +73,8 @@ export const DEVELOP_BATCH_DEFS: ToolDef[] = [
     title: "Summarize how photos were edited",
     description:
       "How the user's photos were edited: per camera, pipeline (raw or rendered) and ISO range, the median, min, max and count of each numeric Develop " +
-      "setting by canonical name. Names photos by uuid, else takes those rated at least min_rating in the catalog. Use it to learn the user's usual " +
-      "values before proposing a look; it describes past edits and is no target. A setting that is 0 on every photo of a group is left out. " +
+      "setting by canonical name. Names photos by uuid, else takes those rated at least min_rating, or exactly `rating`, in the catalog. Use it to learn the user's usual " +
+      "values before proposing a look; it describes past edits and is no target. `most_common` is the value `same` photos share, `capture_dates` how many days a group's photos are of. When many share one value and the group is `mostly_one_date`, that is probably one look synced over one shoot: say so, and do not call it the user's habit. A setting that is 0 on every photo of a group is left out. " +
       "`truncated` true: the numbers do not cover every photo (`matched`, `read`, and `note` says why): tell the user so. It stops reading after about " +
       "30 seconds. Photos it cannot read (an older process version, for example) are in `failed`. Changes nothing and works at any time.",
     schema: summaryArgs,

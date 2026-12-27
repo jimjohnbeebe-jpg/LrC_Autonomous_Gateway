@@ -1,6 +1,7 @@
 // Entry point of the bridge module (engine <-> Lightroom plugin).
 
 export { BridgeClient, BridgeError } from "./client.js";
+export { RetryingBridgeClient } from "./retrying-client.js";
 export type { BridgeClientOptions, BridgeState, BridgeStats } from "./client.js";
 export type { CommandObserver } from "./types.js";
 export { DEFAULT_COMMAND_PORT, DEFAULT_EVENT_PORT, TOKEN_CHECK_CHARS, defaultPortsPath, defaultTokenPath, readPortsFile } from "./endpoint.js";

@@ -5,8 +5,8 @@ import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildManifest } from "../src/devtools/mcpb-manifest.js";
 import { createServer, ENGINE_VERSION, TOOL_DEFS, type Tools } from "../src/mcp/index.js";
-import { DEFAULT_PROFILE, EDIT_TOOLS, PROFILE_ENV, PROFILES, toolProfile } from "../src/mcp/profiles.js";
-import { engineEntry, planConfig, SERVER_NAME, TOOL_PROFILES, TOOLS_ENV } from "../src/setup/desktop-config.js";
+import { DEFAULT_PROFILE, EDIT_TOOLS, PROFILE_ENV, PROFILES, READ_ONLY_ENV, readOnlyMode, toolProfile } from "../src/mcp/profiles.js";
+import { engineEntry, planConfig, READ_ONLY_SWITCH, SERVER_NAME, TOOL_PROFILES, TOOLS_ENV } from "../src/setup/desktop-config.js";
 import { runSetup } from "../src/setup/setup-run.js";
 
 type Text = Array<{ type: string; text?: string }>;
@@ -46,6 +46,7 @@ describe("the profiles", () => {
 
   it("has the setup's copy of the variable and values equal to the engine's", () => {
     expect(TOOLS_ENV).toBe(PROFILE_ENV);
+    expect(READ_ONLY_SWITCH).toBe(READ_ONLY_ENV);
     expect([...TOOL_PROFILES]).toEqual([...PROFILES]);
   });
 });
@@ -80,8 +81,41 @@ describe("the server under a profile", () => {
   });
 });
 
+describe("read-only mode (issue #285)", () => {
+  it("takes true, 1, false, 0 and nothing, and throws on anything else, which stops the start", async () => {
+    expect(["true", " 1 ", "TRUE"].map((v) => readOnlyMode({ [READ_ONLY_ENV]: v }))).toEqual([true, true, true]);
+    expect([{}, { [READ_ONLY_ENV]: "" }, { [READ_ONLY_ENV]: "false" }, { [READ_ONLY_ENV]: "0" }].map((e) => readOnlyMode(e))).toEqual([false, false, false, false]);
+    vi.stubEnv(READ_ONLY_ENV, "yes");
+    expect(() => readOnlyMode()).toThrow(/LRC_AVG_READ_ONLY="yes"/);
+    await expect(connect()).rejects.toThrow(/does not start/);
+  });
+
+  it.each([...PROFILES])("lists only the tools that change nothing under %s, and refuses the others before the bridge", async (profile) => {
+    vi.stubEnv(PROFILE_ENV, profile);
+    vi.stubEnv(READ_ONLY_ENV, "true");
+    const client = await connect();
+    const { tools } = await client.listTools();
+    expect(tools.length).toBeGreaterThan(0);
+    expect(tools.filter((t) => t.annotations?.readOnlyHint !== true)).toEqual([]);
+    for (const name of ["lr_export_photos", "lr_begin_session", "lr_step", "lr_create_preset_from_active", "lr_set_rating", "lr_save_intent", "lr_smart_previews", "lr_compare_edits"]) {
+      const refused = await call(client, name);
+      expect(refused.isError).toBe(true);
+      expect(JSON.stringify(refused.json)).toMatch(/READ_ONLY_MODE.*LRC_AVG_READ_ONLY/);
+    }
+    expect((await call(client, "lr_help")).json).toMatchObject({ tool_profile: { name: profile }, read_only: { on: true } });
+    await client.close();
+  });
+});
+
 describe("what writes the profile", () => {
   const entry = engineEntry("C:\\x\\main.js", "C:\\node.exe");
+
+  it("keeps an existing entry's read-only switch when the setup runs again, with --tools too", () => {
+    const locked = { mcpServers: { [SERVER_NAME]: { ...entry, env: { [READ_ONLY_SWITCH]: "true" } } } };
+    expect(planConfig(locked, entry)).toMatchObject({ unchanged: true });
+    const edit = engineEntry("C:\\x\\main.js", "C:\\node.exe", { [TOOLS_ENV]: "edit" });
+    expect(planConfig(locked, edit).updated.mcpServers?.[SERVER_NAME]).toMatchObject({ env: { [TOOLS_ENV]: "edit", [READ_ONLY_SWITCH]: "true" } });
+  });
 
   it("keeps an existing entry's profile when the setup runs again without --tools, and sets it with --tools", () => {
     const chosen = { ...entry, env: { [TOOLS_ENV]: "edit" } };

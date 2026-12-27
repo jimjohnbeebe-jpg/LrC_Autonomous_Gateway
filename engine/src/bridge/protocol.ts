@@ -122,6 +122,8 @@ export type CommandPayloads = {
   set_rating: { photo_uuid: string; rating: number };
   /** Keyword names or paths (library\keywords.ts); at least one between add and remove. */
   set_keywords: { photo_uuid: string; add: string[]; remove: string[] };
+  /** Issue #331 (Library.lua replaceKeywords): the photo ends up with exactly these; an empty list clears it. */
+  replace_keywords: { photo_uuid: string; keywords: string[]; confirm: true };
   /** A position in decimal degrees, or clear: true to remove the photo's position. */
   set_gps: { photo_uuid: string; latitude: number; longitude: number } | { photo_uuid: string; clear: true };
   /** Plugin 0.22.0 (Metadata.lua): the pick flag, 1 picked, 0 none, -1 rejected. */
@@ -147,6 +149,8 @@ export type CommandPayloads = {
     long_edge?: number;
     width?: number;
     height?: number;
+    /** Issue #327: the file is written without its GPS position; answered with the same field, which an older plugin lacks. */
+    remove_location?: boolean;
   };
   /** An absolute file path; added in place. stack_with (plugin 1.9.0, issue #139): a photo's uuid; the file joins its stack, below it. */
   import_photo: { path: string; stack_with?: string };

@@ -17,6 +17,8 @@ useSessionHarness();
 
 const census = (file: string) => JSON.parse(readFileSync(path.join(import.meta.dirname, "../../docs/reports/phase8/S10/census", file), "utf8")).settings as Record<string, unknown>;
 const BLUR = (census("s10__DSC0028.NEF__268D3EFD.json")["Look"] as { Parameters: { LensBlur: Record<string, unknown> } }).Parameters.LensBlur;
+/** What Ring stores [handle: docs\reports\phase11\DEVELOP-309.md "What each bokeh shape stores", run 3]. */
+const RING = { BokehShape: 1, BokehShapeDetail: 3, BokehAspect: 0, BokehRotation: 0, SphericalAberration: 25 };
 const SWATCHES = census("s10_20260906-_OZ80005-Rendered.dng__DDABB6F1.json")["PointColors"] as Array<Record<string, unknown>>;
 const SPOT = (census("s10__DSC0103.NEF__C3006593.json")["RetouchAreas"] as Array<Record<string, unknown>>)[0]!;
 const SPOT_ID = "F36FB270-884F-43E2-A8E7-727705931EA3";
@@ -54,7 +56,7 @@ describe("lr_get_metadata raw: true", () => {
   it("decodes Lens Blur, the photo's Point Color and the spots as Lightroom stored them", async () => {
     Object.assign(lr.settings, { LensBlur: BLUR, PointColors: SWATCHES, RetouchAreas: [SPOT] });
     const d = await develop();
-    expect(d["lens_blur"]).toEqual({ active: false, amount: 50, cat_eye: 0, highlights_boost: 50, focal_range: { near: 0, far: 100 }, bokeh_shape: 0 });
+    expect(d["lens_blur"]).toEqual({ active: false, amount: 50, cat_eye: 0, highlights_boost: 50, focal_range: { near: 0, far: 100 }, bokeh: "Circle", bokeh_shape: 0 });
     expect(d["point_colors"]).toHaveLength(SWATCHES.length);
     expect((d["point_colors"] as Array<Record<string, unknown>>)[0]).toMatchObject({ src_hue: SWATCHES[0]!["SrcHue"], hue_range: expect.any(Array) });
     expect(d["spots"]).toEqual([{ index: 1, id: SPOT_ID, type: "heal_patchmatch", opacity: 1, fill: "firefly", at: [0.172984, 0.355131] }]);
@@ -109,8 +111,21 @@ describe("lr_set_lens_blur", () => {
     expect(lensBlurStored({ amount: 30, focal_range: { near: 10, far: 40 }, active: false })).toEqual({ key: "LensBlur", fields: { BlurAmount: 30, Active: false }, focal: { field: "FocalRange", near: 10, far: 40 } });
   });
 
+  it("names the bokeh by the five numbers each style stores, and does not guess another", () => {
+    const stored = (n: number[]) => lensBlurOf({ LensBlur: Object.fromEntries(["BokehShape", "BokehShapeDetail", "BokehAspect", "BokehRotation", "SphericalAberration"].map((k, i) => [k, n[i]])) })?.bokeh;
+    // docs\reports\phase11\DEVELOP-309.md "What each bokeh shape stores", run 3
+    expect([[0, 0, 0, 0, 0], [0, 0, 0, 0, 80], [0, 1, 0, 50, 0], [1, 3, 0, 0, 25], [0, 0, -100, 0, 0]].map(stored)).toEqual(["Circle", "SoapBubble", "Blade", "Ring", "Anamorphic"]);
+    expect(stored([1, 3, 0, 0, 24])).toBeNull();
+  });
+
+  it("does not ask Lightroom for a bokeh the photo has", async () => {
+    lr.settings["LensBlur"] = { ...BLUR, Active: true, ...RING };
+    expect(photo(await set({ bokeh: "Ring" })).status).toBe("unchanged");
+    expect(sent("set_lens_blur")).toEqual([]);
+  });
+
   it("is applied when the stored settings hold what was asked", async () => {
-    stores({ Active: true, BlurAmount: 30, FocalRange: "-70 10 40 120", FocalRangeSource: 1, BokehShape: 2 }, { bokeh_before: "Circle", bokeh: "Ring" });
+    stores({ Active: true, BlurAmount: 30, FocalRange: "-70 10 40 120", FocalRangeSource: 1, ...RING }, { bokeh_before: "Circle", bokeh: "Ring" });
     const p = photo(await set({ amount: 30, focal_range: { near: 10, far: 40 }, bokeh: "Ring" }));
     expect(p).toMatchObject({ status: "applied", lens_blur: { before: null, after: { active: true, amount: 30, focal_range: { near: 10, far: 40 } } }, changed: { lens_blur: { before: null, after: { amount: 30 } } } });
     expect(p).not.toHaveProperty("decoded");

@@ -1,7 +1,7 @@
 ---
 report: SMALL-ITEMS-357
 phase: "11"
-status: template (not run in Lightroom yet)
+status: WORKED 2026-12-27 (run 3; run 2 found a fault, fixed)
 authored_by: "Claude Code (Opus 5.6), 2026-12-27: purpose, harness, pre-run findings"
 date: 2026-12-27
 ---
@@ -34,8 +34,30 @@ Results: `%TEMP%\LrC-AVG\smallitems-check\<time>\smallitems_check.json`. Run twi
 
 ## Observed
 
+By Jim, 2026-12-27, Lightroom Classic 16.1, engine at `70f6d8e`.
+
+**Run 1**, History recording on: **WORKED**, 3 of 3 [handle: `%TEMP%\LrC-AVG\smallitems-check\2026-12-27T19-16-12-269Z\smallitems_check.json`]. **Run 2**, recording off: **FAILED**, 2 of 3 [handle: `%TEMP%\LrC-AVG\smallitems-check\2026-12-27T19-17-40-151Z\smallitems_check.json`].
+
+- **Amount:** the three presets of Lightroom's own list were scaled at 50 and 150, with nil as the 2nd argument. The checkpoint was not scaled at either, and the answer said so.
+- **No amount:** in run 1 the same as 100. In run 2 the three presets came on at 150, the last amount run 1 had used: contrast 15 instead of 10, 90 instead of 60, 21 instead of 14. So Lightroom keeps a preset's last amount [inference; recording off was the other difference between the runs].
+- **History recording:** read as on, then off. With it off the session warned, the step was written, and the revert put every setting back.
+- **Reference look:** all four photos took the look in both runs; white balance, lens, detail, crop and masks stayed; the JPEG named what it could not take.
+
+**Run 3**, by Jim, 2026-12-27, engine at `53bfbce` (PR #395), recording on: **WORKED**, 3 of 3 [handle: `%TEMP%\LrC-AVG\smallitems-check\2026-12-27T19-38-32-904Z\smallitems_check.json`]. Without an amount the three presets came on as saved, contrast 10, 60 and 14, although 150 was the last amount used on each.
+
 ## Numbers
+
+| Preset | No amount, run 1 | 50 | 100 | 150 | No amount, run 2 |
+|---|---|---|---|---|---|
+| AI Dreamy Spring Sunrise, contrast | 10 | 5 | 10 | 15 | 15 |
+| Painted Hills Summer 01, contrast | 60 | 30 | 60 | 90 | 90 |
+| Painted Hills - Crimson Gold and Storm Masterpiece, contrast | 14 | 7 | 14 | 21 | 21 |
 
 ## Verdict
 
+#362 and #368: as expected in both runs. #357: no-go in run 2 for a preset applied without an amount; **go** after the fix (run 3) [stated: Jim, 2026-12-27, "Both worked, merge"].
+
 ## Consequences / open questions
+
+- `lr_apply_preset` now always sends an amount, 100 when none is asked for (`engine\src\presets\apply.ts`).
+- What Lightroom's History panel shows with recording off was not looked at.

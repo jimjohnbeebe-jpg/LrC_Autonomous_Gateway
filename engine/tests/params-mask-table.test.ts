@@ -147,6 +147,15 @@ describe("params: reading the mask table", () => {
     expect(tableInfo({ [MASK_TABLE_KEY]: changed }).fingerprint).not.toBe(tableInfo(dump).fingerprint);
   });
 
+  it("takes a luminance range whose sample point Lightroom moved, not one whose tones changed (sync run 2026-12-27)", () => {
+    const back = structuredClone(table);
+    const range = back.flatMap((e) => e[C.masks] as Record<string, unknown>[]).map((m) => m[RANGE.holder] as Record<string, unknown> | undefined).find((r) => r !== undefined);
+    Object.assign(range as object, { [RANGE.sampleInfo]: "0 0.472721 0.191375" });
+    expect(verifyTable(table, { [MASK_TABLE_KEY]: back })).toEqual([]);
+    Object.assign(range as object, { LumRange: "0.100000 0.200000 1.000000 1.000000" });
+    expect(verifyTable(table, { [MASK_TABLE_KEY]: back })).toHaveLength(1);
+  });
+
   it("takes a Local field written 0 and left out of the read-back, nothing else missing (Automaat PR #345, issue #210)", () => {
     const written = structuredClone(table);
     Object.assign(written[0] as Correction, { LocalGlow: 0 });

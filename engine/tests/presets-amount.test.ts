@@ -38,10 +38,19 @@ describe("lr_apply_preset: amount", () => {
     expect(json["amount_note"]).toBeUndefined();
   });
 
-  it("sends nothing new without an amount", async () => {
+  it("applies as saved without an amount, whatever the last one was", async () => {
+    await tools.applyPreset({ preset_uuid: "P-1", uuids: ["SIM-UUID"], amount: 150 });
+    lr.settings["Exposure2012"] = 0;
     const { json } = await tools.applyPreset({ preset_uuid: "P-1", uuids: ["SIM-UUID"] });
-    expect(plugin.received.filter((r) => r.name === "apply_preset").map((r) => "amount" in r.payload)).toEqual([false]);
+    expect(first(json)).toMatchObject({ after: { exposure: 0.4 } });
     expect(first(json)?.["amount"]).toBeUndefined();
+  });
+
+  it("asks an older plugin nothing new without an amount", async () => {
+    simAmount.plugin = "old";
+    const { json } = await tools.applyPreset({ preset_uuid: "P-1", uuids: ["SIM-UUID"] });
+    expect(first(json)).toMatchObject({ after: { exposure: 0.4 } });
+    expect(plugin.received.filter((r) => r.name === "apply_preset")).toHaveLength(1);
   });
 
   it("refuses an older plugin, which would apply at full strength, before the snapshot", async () => {

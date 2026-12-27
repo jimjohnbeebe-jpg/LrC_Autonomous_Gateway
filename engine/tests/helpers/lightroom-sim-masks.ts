@@ -39,7 +39,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { boundsOf, pickInstance } from "../../src/params/mask-person.js";
-import { C, IMAGE, M, MASK_TABLE_KEY, RADIAL, WHAT, aiError, computed } from "../../src/params/mask-table.js";
+import { C, IMAGE, M, MASK_TABLE_KEY, RADIAL, RANGE, WHAT, aiError, computed } from "../../src/params/mask-table.js";
 import type { FakePlugin, FakeReply } from "./fake-plugin.js";
 import { findPhoto, type CatalogSim } from "./lightroom-sim-catalog.js";
 
@@ -276,6 +276,12 @@ export function installMasks(sim: MaskSim, plugin: FakePlugin): void {
     if (typeof res === "string" || !res.ok) return res;
     const uuid = String(p["photo_uuid"]);
     compute(sim, uuid);
+    // Lightroom moved a luminance range's sample point and pin to a place of the photo with those tones, LumRange as
+    // written [handle: docs\reports\phase11\SYNC-MASKS-274.md "Observed", photo B].
+    for (const e of (sim.settingsOf(uuid)[MASK_TABLE_KEY] as Entry[] | undefined) ?? []) {
+      const range = parts(e)[0]?.[RANGE.holder] as Entry | undefined;
+      if (range?.[RANGE.type] === 2) Object.assign(range, { [RANGE.sampleInfo]: "0 0.472721 0.191375" });
+    }
     return { ok: true, payload: { ...(res.payload as Entry), read_back: structuredClone(sim.settingsOf(uuid)) } };
   });
 }

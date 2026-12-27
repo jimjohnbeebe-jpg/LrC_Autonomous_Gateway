@@ -1,7 +1,7 @@
 ---
 report: SYNC-MASKS-274
 phase: "11"
-status: template (not run in Lightroom yet)
+status: WORKED 2026-12-27 (run 2; run 1 found a fault, fixed)
 authored_by: "Claude Code (Opus 5.6), 2026-12-27: purpose, harness, pre-run findings"
 date: 2026-12-27
 ---
@@ -34,8 +34,31 @@ Results: `%TEMP%\LrC-AVG\syncmasks-check\<time>\` (`syncmasks_check.json` and th
 
 ## Observed
 
+Run 1, by Jim, 2026-12-27, Lightroom Classic 16.1, engine at `70f6d8e`: **FAILED**, 1 of 4 steps as expected [handle: `%TEMP%\LrC-AVG\syncmasks-check\2026-12-27T19-14-29-480Z\syncmasks_check.json`].
+
+- **Photo A:** sky, subject, gradient and luminance range made; Vegetation found nothing, and the sync left it out with that reason.
+- **Photo B:** Lightroom took the masks. B's own sky darkened, the AI results were B's own, and the contrast was unchanged. The engine then told the photo as failed, `WRITE_NOT_TAKEN`, "mask AVG luminance reads back different".
+- **What was different:** on B the range's `LuminanceDepthSampleInfo` and the mask's pin had moved from 0.5, 0.5 to 0.472721, 0.191375; `LumRange` was "0.600000 0.700000 1.000000 1.000000" on A and B alike [handle: `lr_get_metadata` `raw` on both photos, read by Claude Code after the run].
+- **The snapshot step** failed only because the failed sync named no target to take it from.
+- **Photo C:** skipped with `HAS_MASKS` and its mask kept; the replace then failed for the same reason as B.
+
+**Run 2**, by Jim, 2026-12-27, engine at `53bfbce` (PR #395): **WORKED**, 4 of 4 [handle: `%TEMP%\LrC-AVG\syncmasks-check\2026-12-27T19-34-12-359Z\syncmasks_check.json`].
+
+- **B:** four masks copied, its own sky darkened and none of the area only A's sky covers; the snapshot took them all off again.
+- **C:** skipped, then replaced. Lightroom found no subject there; that mask was taken out and named, the other three stayed.
+
 ## Numbers
+
+| Step | Time |
+|---|---|
+| Masks onto B, the call | 3.3 s |
+| Replace on C, the call | 2.6 s |
 
 ## Verdict
 
+Run 1: no-go, a photo that had taken its masks was told as failed. **Run 2: go**, on Jim's word to merge [stated: Jim, 2026-12-27, "Both worked, merge"].
+
 ## Consequences / open questions
+
+- `verifyTable` no longer compares the sample point (`engine\src\params\mask-table.ts` `settling`); a changed `LumRange` still fails. The simulator now moves the point as Lightroom did.
+- Not checked: a people mask on another photo; Vegetation on a photo that has some.

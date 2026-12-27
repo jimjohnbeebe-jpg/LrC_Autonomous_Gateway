@@ -72,7 +72,7 @@ The batch write replaced the photo's own masks. `paste` merging kept them, and g
 
 **Question 2:** the catalog call is much faster, see Numbers. All photos read back the value in all eight runs.
 
-**Question 4:** not run. Lightroom may show a dialog that needs someone at the PC.
+**Question 4** (run by Jim, 2026-12-27, `--offline`, WORKED): with one photo's original moved away, the call came back in 0.1 s without an error. The other photo was written, the one without its original was not, and nothing said so. Lightroom kept answering, the longest ping 6 ms in the 30 s after [handle: `%TEMP%\LrC-AVG\batch-probe\2026-12-27T19-18-54-363Z\batch_probe.json`, last step].
 
 **Question 5:** with one of three photos locked, Lightroom refused the whole write: `Cannot apply develop settings: the settings write was refused.` None of the three was written, then or later. The error names no photo; `isAvailableForEditing` had named the locked one just before.
 
@@ -116,6 +116,6 @@ A caller moves to the catalog call (**go**) only when all that apply to it hold;
 | Preset apply | the same | the same |
 | Approved batches | the same | the same |
 
-Proposed by Claude Code from the rule; the verdict is Jim's. Question 3: the History step carries the given name, eight steps on the first photo and four on the copy `AVG batch probe 45` [stated: Jim, 2026-12-27, "All passed"]. Still open: question 4. A caller must ask `isAvailableForEditing` of every photo first and leave the locked ones out, since one refuses all.
+Proposed by Claude Code from the rule; the verdict is Jim's. Question 3: the History step carries the given name, eight steps on the first photo and four on the copy `AVG batch probe 45` [stated: Jim, 2026-12-27, "All passed"]. Question 4: a photo without its original is passed over silently, so a caller must check for it or read back. A caller must ask `isAvailableForEditing` of every photo first and leave the locked ones out, since one refuses all.
 
 **Issue #274 (masks):** the rule is **not met to the letter**, because the Subject part on C's copy has an `ErrorReason`. The Sky mask met it on both targets. Recommended [inference]: build #274 on `catalog:applyDevelopSettings` with AI updates on, never off, and report each photo whose mask came back with an `ErrorReason`. `paste` is not worth it: a minute for two photos.

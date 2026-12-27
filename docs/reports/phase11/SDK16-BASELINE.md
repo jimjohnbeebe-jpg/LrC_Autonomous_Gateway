@@ -32,10 +32,11 @@ Lightroom Classic 16.1, plugin 1.10.0 (main `058e30c`), throwaway catalog, 2026-
 | 1, 07:35Z (`run1.json`) | Every state except the sky mask, which was not made: the plugin's 10 s limit passed. The harness said WORKED all the same; fixed after this run |
 | 2, 07:43Z (`run2\`) | The same, FAILED on the mask: it appeared after the plugin's 12 s wait. The dump `sdk16_raw-mask.json` and the 14 values were read from that photo afterwards, with a read-only script |
 | 3, 07:56Z (`run3\`) | The same states again; FAILED on the mask (10 s limit). The pinned dumps come from here, but for the mask's, which is run 2's |
+| 4, 08:53Z (`run4\`), 16.1 declared, corrected harness | 31 steps, all as asked on the raw and the JPEG, but for the mask step: FAILED, no answer within 40 s |
 
-In all three runs Lightroom stalled for up to 31 s at a time [handle: `%TEMP%\LrC-AVG\bridge.log`, `stall-diag`]. The test suites running beside it explain part of that [inference]; the stalls went on when the processor was at 13 %.
+In runs 1 to 3 Lightroom stalled for up to 31 s at a time [handle: `%TEMP%\LrC-AVG\bridge.log`, `stall-diag`]. The test suites running beside it explain part of that [inference]; the stalls went on when the processor was at 13 %.
 
-**New keys, on the raw and on the JPEG alike** (type number, defaults and ranges seen on both). On the raw all eight were written and read back exactly; on the JPEG only `Glow` was in these runs.
+**New keys, on the raw and on the JPEG alike** (type number, defaults and ranges seen on both). On the raw all eight were written and read back exactly; on the JPEG `Glow` alone in runs 1 to 3, all eight in run 4.
 
 | Key | Default | Range (`getRange`) |
 |---|---|---|
@@ -50,15 +51,12 @@ In all three runs Lightroom stalled for up to 31 s at a time [handle: `%TEMP%\Lr
 
 - Writing `Glow` alone changed no other setting.
 - **Gone since 15.x: none.** The pinned keys these dumps lack belong to states the photos were not in (black and white, a lens profile file, crop and grain; on the JPEG also HDR and a mask) [inference], and stay pinned.
+- Two raw writes list `Look` as moved: only the order of its fields changed.
 - **HDR (#360).** Turning HDR on adds the four `ExtendedToneCurvePV2012…` keys, straight curves; turning it off removes them. No other key moved, and both writes read back.
 - **`ReshapeAmount` (#383)** takes 30 and keeps it. What it does to a picture was not looked at.
 - **Color grading in masks (#349).** A new sky mask's table holds no color grading field at all. The controller reads all 14 `local_Colorgrade…` names on that mask: all 0, `local_ColorgradeBlending` 50 [handle: `SDK16-BASELINE\run2\mask-controller.json`]. The fields' names in the mask table can only appear after a grade is written, which #349 has to add.
 
-**Declared version.** With 15.2 declared: 186 or 187 keys on three raws, 180 on three JPEGs [handle: `SDK16-BASELINE\sdkver\`]. With 16.1 declared: see "sdkver" below.
-
-### sdkver
-
-Not run yet with 16.1 declared: it needs the plugin of this branch loaded.
+**Declared version.** With 15.2 declared: 186 or 187 keys on three raws, 180 on three JPEGs [handle: `SDK16-BASELINE\sdkver\`]. With 16.1 declared, on the same six photos: no key added, lost or of another type, and no value different. Lightroom had loaded that plugin at 00:51:40, after its files changed at 00:51:04 [handle: `%TEMP%\LrC-AVG\bridge.log`, "starting generation 1"].
 
 ## Numbers
 

@@ -84,8 +84,8 @@ function picture(s: LuaTable, format: string, m: Mapped): void {
   }
   const space = s.get("export_colorSpace");
   if (space !== undefined && space !== "sRGB") {
-    // The guide lists these three; Lightroom's own files also hold "DisplayP3", which it does not list.
-    if (oneOf(space, ["AdobeRGB", "ProPhotoRGB"])) m.carried.push({ text: `colour space ${space}`, set: { LR_export_colorSpace: space } });
+    // The guide lists sRGB, AdobeRGB and ProPhotoRGB; "DisplayP3" is Lightroom's own preset files' name (EXPORT-PRESETS-351.md).
+    if (oneOf(space, ["AdobeRGB", "ProPhotoRGB", "DisplayP3"])) m.carried.push({ text: `colour space ${space}`, set: { LR_export_colorSpace: space } });
     else m.important.push(`colour space ${shown(s, "export_colorSpace")} (lr_export_photos writes sRGB)`);
   }
   if (s.get("outputSharpeningOn") === true) {

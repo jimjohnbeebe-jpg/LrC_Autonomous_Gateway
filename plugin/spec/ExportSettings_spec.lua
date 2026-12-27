@@ -43,7 +43,7 @@ describe("Transfer.exportPhoto settings", function()
     it("refuses a key or a value outside the list, and exports nothing", function()
         for _, bad in ipairs({
             { LR_export_destinationPathPrefix = "C:\\" }, { LR_collisionHandling = "overwrite" }, { LR_removeLocationMetadata = false },
-            { LR_export_postProcessing = "revealInFinder" }, { LR_export_colorSpace = "DisplayP3" }, { LR_tokens = "..\\x" },
+            { LR_export_postProcessing = "revealInFinder" }, { LR_export_colorSpace = "Rec2020" }, { LR_tokens = "..\\x" },
             { LR_tokenCustomString = "a/b" }, { LR_outputSharpeningLevel = 4 }, { LR_size_maxHeight = 1.5 },
         }) do
             local r, err = export(bad)

@@ -247,7 +247,7 @@ end
 local SETTINGS = {
     LR_renamingTokensOn = boolean, LR_tokens = nameText, LR_tokenCustomString = nameText, LR_initialSequenceNumber = count,
     LR_extensionCase = oneOf("lowercase", "uppercase"),
-    LR_export_colorSpace = oneOf("sRGB", "AdobeRGB", "ProPhotoRGB"), LR_export_bitDepth = oneOf(8, 16),
+    LR_export_colorSpace = oneOf("sRGB", "AdobeRGB", "ProPhotoRGB", "DisplayP3"), LR_export_bitDepth = oneOf(8, 16),
     LR_outputSharpeningOn = boolean, LR_outputSharpeningMedia = oneOf("screen", "matte", "glossy"), LR_outputSharpeningLevel = oneOf(1, 2, 3),
     LR_embeddedMetadataOption = oneOf("copyrightOnly", "copyrightAndContactOnly", "allExceptCameraInfo", "all"),
     LR_minimizeEmbeddedMetadata = boolean, LR_removeFaceMetadata = boolean,

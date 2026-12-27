@@ -191,7 +191,7 @@ Upstream has more mask operations (curve, Point Color, intersect, copy sample, m
 | 8 | Auto tone/WB tool as a baseline for #194 (4.5); snapshot list/restore tool (4.4); fast thumbnail previews (4.2) | Editing quality and culling speed | Jim: priorities |
 | 9 | #166 prompts / #172 `.mcpb` using upstream shapes (4.7) | Already on your deferred list | Jim: un-defer |
 | 10 | Decision on removal of unpicked Variants copies (5.8) and PV upgrade tool (5.9) | Destructive; Jim's call | Jim |
-| 11 | Refresh `docs/WHATS_NEW_VS_AUTOMAAT.md` | It says upstream has 18 tools and that tone-curve writing is "not included"; both are stale | none |
+| 11 | Refresh `docs/history/WHATS_NEW_VS_AUTOMAAT.md` | It says upstream has 18 tools and that tone-curve writing is "not included"; both are stale | none |
 
 Items 1 and 2 are corrections to what we ship, not features; they should come before any port.
 

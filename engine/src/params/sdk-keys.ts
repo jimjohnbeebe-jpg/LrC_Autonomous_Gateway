@@ -18,18 +18,19 @@ export type SdkValueType = (typeof SDK_VALUE_TYPES)[number];
  * the "fixtures" collection, so the rendered pipeline's keys are pinned by the same conversion. Spike S14
  * (devtools\s14-keys.ts) writes it with spike "S14" for its Monochrome dumps (the GrayMixer* keys).
  * The curve probe (devtools\curve-probe.ts, issue #187) writes it with check "curve-probe" and no
- * spike, for an HDR-mode photo's dump (the ExtendedToneCurvePV2012* keys); it is taken as written.
+ * spike, for an HDR-mode photo's dump (the ExtendedToneCurvePV2012* keys); it is taken as written. So does the
+ * 16.1 dump (devtools\sdk16-dump.ts, issue #345).
  */
 const s5DumpSchema = z.object({
   meta: z
     .looseObject({
       spike: z.enum(["S5", "S10", "S14"]).optional(),
-      check: z.literal("curve-probe").optional(),
+      check: z.enum(["curve-probe", "sdk16-dump"]).optional(),
       filename: z.string().min(1),
       lr_version: z.string().optional(),
       captured_at: z.string().optional(),
     })
-    .refine((m) => m.spike !== undefined || m.check !== undefined, { message: 'meta needs spike "S5", "S10" or "S14", or check "curve-probe"' }),
+    .refine((m) => m.spike !== undefined || m.check !== undefined, { message: 'meta needs spike "S5", "S10" or "S14", or check "curve-probe" or "sdk16-dump"' }),
   settings: z.record(z.string().min(1), z.unknown()),
 });
 export type S5Dump = z.infer<typeof s5DumpSchema>;

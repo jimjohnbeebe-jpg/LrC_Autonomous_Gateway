@@ -15,10 +15,9 @@
 --   LrSelection.removeFromCatalog    14.3  Remove.photos [handle: API Reference\modules\LrSelection.html:641-643]
 --   setLensBlurBokeh                 13.3  LensBlur.set; the swatch calls 13.2 PointColors.edit; the spot calls 14.1
 --                                    Spots.lua [handle: API Reference\modules\LrDevelopController.html, each "First supported"]
---   setEnhance                       none documented: not in the 15.2 reference at all [handle: grep -ri setEnhance
---                                    "API Reference" finds nothing]; it worked on LrC 15.6 [handle: LR_SDK_NOTES
---                                    "Recorded in Phase 9"], so its first release is [unverified] and the 14.5 above
---                                    is that of the two documented calls beside it.
+--   setEnhance                       15.3 documented [handle: API Reference\modules\LrDevelopController.html:2181, SDK
+--                                    16.1]; absent from the 15.2 reference. The gate stays at 14.5, that of the two
+--                                    calls beside it: whether 14.5 to 15.2 already have setEnhance is [unverified].
 -- The mask calls (getAllMasks, createNewMask, ...) are from 11.0 [handle: LrDevelopController.html, "First supported
 -- in version 11.0"], below LrSdkMinimumVersion 13.0, so they have no gate of their own; MaskProbe.lua still probes
 -- them, to name a build that lacks one.

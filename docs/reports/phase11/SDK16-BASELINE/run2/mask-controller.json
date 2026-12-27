@@ -1,0 +1,39 @@
+{
+  "uuid": "237860CD-C399-4079-B160-6750B94F3CF4",
+  "mask_id": "9E6D25FB-7846-48C4-A9BA-A9C9E10FE04F",
+  "before": {
+    "local_ColorgradeHighlightLum": 0,
+    "local_ColorgradeBlending": 50,
+    "local_ColorgradeBalance": 0,
+    "local_ColorgradeGlobalLum": 0,
+    "local_ColorgradeHighlightSat": 0,
+    "local_ColorgradeShadowSat": 0,
+    "local_ColorgradeShadowLum": 0,
+    "local_ColorgradeHighlightHue": 0,
+    "local_ColorgradeGlobalSat": 0,
+    "local_ColorgradeGlobalHue": 0,
+    "local_ColorgradeMidtoneHue": 0,
+    "local_ColorgradeShadowHue": 0,
+    "local_ColorgradeMidtoneSat": 0,
+    "local_ColorgradeMidtoneLum": 0
+  },
+  "after": {
+    "local_ColorgradeHighlightLum": 0,
+    "local_ColorgradeBlending": 50,
+    "local_ColorgradeBalance": 0,
+    "local_ColorgradeGlobalLum": 0,
+    "local_ColorgradeHighlightSat": 0,
+    "local_ColorgradeShadowSat": 0,
+    "local_ColorgradeShadowLum": 0,
+    "local_ColorgradeHighlightHue": 0,
+    "local_ColorgradeGlobalSat": 0,
+    "local_ColorgradeGlobalHue": 0,
+    "local_ColorgradeMidtoneHue": 0,
+    "local_ColorgradeShadowHue": 0,
+    "local_ColorgradeMidtoneSat": 0,
+    "local_ColorgradeMidtoneLum": 0
+  },
+  "written": [],
+  "settled": false,
+  "ms": 7
+}

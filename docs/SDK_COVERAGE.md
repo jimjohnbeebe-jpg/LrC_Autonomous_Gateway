@@ -22,7 +22,7 @@ Parity means the current Lightroom Classic SDK, 16.1 [stated: Jim, 2026-12-26]. 
 
 | ID | Feature | SDK calls | Tool | Status | Issue | Priority | Version | Added |
 |---|---|---|---|---|---|---|---|---|
-| F01 | SDK 16.1 baseline: new Develop keys, declared version | `LrDevelopController` | none | planned #345 | [#345](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/345) | P1 | - | - |
+| F01 | SDK 16.1 baseline: eight new Develop keys by name, declared version 16.1 | `LrDevelopController` | `lr_set_develop_settings` | have | [#345](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/345) | P1 | unreleased | 2026-12-27 |
 
 ### Library and catalog
 

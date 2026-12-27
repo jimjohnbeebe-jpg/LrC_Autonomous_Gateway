@@ -1,8 +1,8 @@
 ---
 report: DEVELOP-WRITE-394
 phase: "11"
-status: template
-authored_by: "Claude Code (Opus 5.6): purpose, harness, steps, expected, 2026-12-27. Observed: Jim's run, not made yet. The verdict is Jim's."
+status: SAME 2026-12-27 (one run); verdict open
+authored_by: "Claude Code (Opus 5.6): purpose, harness, steps, expected, 2026-12-27. Observed: from the file Jim's run saved. The verdict is Jim's."
 date: 2026-12-27
 ---
 
@@ -85,15 +85,25 @@ The probe removes its photos and their files, and keeps the renders beside `deve
 
 ## Observed (Jim)
 
+Jim ran it on 2026-12-27, 12:55 to 12:57 local, on LrC 16.1 with plugin and engine 1.10.0. **Headline SAME, put back YES** [handle: `%TEMP%\LrC-AVG\develop-write-probe\run-2026-12-27T20-55-25-522Z\develop_write_probe.json`].
+
+- All five comparisons were the same for the raw and for the JPEG. No setting outside the ones written differed between the routes.
+- All four photos were removed from the catalog.
+- During each call of today's route Lightroom stalled three times: 5.2, 8.5 and 4.3 s on the raw, 4.7, 8.2 and 4.2 s on the JPEG [handle: `%TEMP%\LrC-AVG\bridge.log`, `stall-diag`, 12:55:44 to 12:56:20].
+
 ## Numbers
 
 | Photo | Today's route | By uuid | Largest difference of the picture (mean; 99.9% within) |
 |---|---|---|---|
-| Raw | | | |
-| JPEG | | | |
+| Raw | 14.1 s | 0.20 s | 0; 0 (largest 0) |
+| JPEG | 13.3 s | 0.21 s | 0; 0 (largest 0) |
+
+Times are the whole call. Today's route was faster here than the 20 to 54 s expected; the time by uuid does not include a render.
 
 ## Verdict
 
-Jim's.
+Jim's. By the proposed rule: SAME and much faster, so go.
 
 ## Consequences / open questions
+
+- A PR can move `lr_set_develop_settings` to the uuid route for photos that are not open in Develop. The cases under "Not covered" are still open, and one run on two photos is the whole evidence.

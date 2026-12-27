@@ -1,8 +1,8 @@
 ---
 report: VERSION-394
 phase: "11"
-status: template
-authored_by: "Claude Code (Opus 5.6): purpose, harness, steps, expected, 2026-12-27. Observed: Jim's run, not made yet. The verdict is Jim's."
+status: WORKED 2026-12-27; verdict open
+authored_by: "Claude Code (Opus 5.6): purpose, harness, steps, expected, 2026-12-27. Observed: from the file Jim's run saved. The verdict is Jim's."
 date: 2026-12-27
 ---
 
@@ -36,14 +36,23 @@ One checklist for both checks of issue #394: [DEVELOP-WRITE-394.md](DEVELOP-WRIT
 
 ## Observed (Jim)
 
+Jim ran it on 2026-12-27, 12:58 to 12:59 local, on LrC 16.1 with plugin and engine 1.10.0. **WORKED: all four lines OK** [handle: `%TEMP%\LrC-AVG\version-check\2026-12-27T20-58-16-916Z\version_check.json`].
+
+| Line | Saw |
+|---|---|
+| Lightroom answers | Lightroom Classic 16.1, first call 0.5 s |
+| Every feature of 16.1 is available | none missing |
+| No tool is left out of the list | 89 of 89; the engine was ready in 0.6 s |
+| Closed Lightroom is told soon | 4.1 s, "Lightroom is closed or still starting" |
+
 ## Numbers
 
 | What | Before | After |
 |---|---|---|
-| A call with Lightroom closed | 15,034 ms [handle: `logs\engine-20261227.jsonl`, `lr_get_catalog_info`, 04:26:42Z] | |
+| A call with Lightroom closed | 15,034 ms [handle: `logs\engine-20261227.jsonl`, `lr_get_catalog_info`, 04:26:42Z] | 4,081 ms [handle: `version_check.json` above, `closed.call_ms`] |
 
 ## Verdict
 
-Jim's.
+Jim's. By the proposed rule: go.
 
 ## Consequences / open questions

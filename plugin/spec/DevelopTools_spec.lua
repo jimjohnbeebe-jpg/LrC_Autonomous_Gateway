@@ -25,7 +25,7 @@ describe("DevelopTools", function()
             createSnapshot = function() lr.snapshots = lr.snapshots + 1; return { snapshot_id = "S1" } end,
         }
         helper.load('DevelopSession', { Log = helper.log(), Develop = Develop, Catalog = {}, Folders = {} })
-        package.loaded.DevelopSession.withPhoto = function(_, _, _, fn) return fn() end
+        package.loaded.DevelopSession.withPhoto = function(_, _, _, fn) lr.opened = (lr.opened or 0) + 1; return fn() end
         import("LrApplication").activeCatalog = function() return { getPath = function() return "D:\\Main.lrcat" end } end
         lr.photo.getDevelopSettings = function() return lr.settings end
         lr.photo.applyDevelopSettings = function(_, settings) for k, v in pairs(settings) do lr.settings[k] = v end end
@@ -106,6 +106,20 @@ describe("DevelopTools", function()
         assert.is_nil((approved(nil)))
         assert.are.same({ Exposure2012 = 1 }, lr.settings)
         assert.are.equal(0, lr.snapshots)
+    end)
+
+    it("a direct write leaves Lightroom's view alone, whichever photo is active, and keeps the snapshot and the approval check (issue #394)", function()
+        lr.active = {}
+        local set = { photo_uuid = "U1", snapshot_name = "AVG pre-set 1", history_name = "AVG set 1", settings = { Exposure2012 = 0.5 }, direct = true }
+        local r = DevelopTools.setSettings(set)
+        assert.are.same({ "set", true, { id = "S1", name = "AVG pre-set 1" }, { Exposure2012 = 0.5 } }, { r.status, r.direct, r.snapshot, r.read_back })
+        set.expect, set.expect_catalog = { Exposure2012 = 1 }, "D:\\Main.lrcat"
+        assert.are.equal("changed_since", DevelopTools.setApproved(set).status)
+        assert.is_nil(lr.opened)
+        assert.are.equal(2, lr.snapshots)
+        set.direct = nil
+        assert.are.equal("failed", DevelopTools.setSettings(set).status) -- through Develop, where the other photo is active
+        assert.are.equal(1, lr.opened)
     end)
 
     local function version(v) return DevelopTools.setProcessVersion({ photo_uuid = "U1", snapshot_name = "AVG pre-v 1", confirm = true, version = v }) end

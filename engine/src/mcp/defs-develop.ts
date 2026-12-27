@@ -97,11 +97,12 @@ const guidesArgs = z.object({
     .refine((all) => all.every((g, i) => !all.slice(0, i).some((h) => sameLine(g, h))), "two guides are the same line: give each a different edge")
     .describe(`${UPRIGHT_LIMITS.min}-${UPRIGHT_LIMITS.max} lines, each from (x1, y1) to (x2, y2) in ${FRAME}, along an edge that should be exactly vertical or horizontal; long lines, far apart, work best`),
 });
-export const PER_PHOTO =
-  "Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after the last one, and `selection_restored` false means they were not: tell the user. " +
+const VIEW_BACK = "Lightroom's module, folder or collection and selection are put back after the last one, and `selection_restored` false means they were not: tell the user. ";
+const PHOTO_RESULT =
   "Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is " +
   "older than this engine reads), with the `snapshot` taken just before, which puts it back; `undo` says how. Not while a session is open, and a " +
   "photo a stopped session left open is refused.";
+export const PER_PHOTO = `Each photo is made the active one in Develop in turn; ${VIEW_BACK}${PHOTO_RESULT}`;
 export const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } as const;
 export const DESTRUCTIVE = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false } as const;
 
@@ -218,11 +219,11 @@ export const DEVELOP_DEFS: ToolDef[] = [
       "changed_since), and in another catalog nothing is written (WRONG_CATALOG). " +
       "Only keys Lightroom reports for the photo's kind (raw or rendered) are taken, case-sensitive. A key the canonical names cover is checked as lr_step " +
       "checks it (type and range; Temperature/Tint also set white balance Custom; a point curve on an HDR photo goes to its HDR key). Other number and " +
-      "true/false keys are written as given and listed in `unranged`: no range is known, so Lightroom decides. ConvertToGrayscale true makes a photo black and white: a raw photo with a color profile " +
+      "true/false keys are written as given and listed in `unranged`: no range is known, so the photo is opened in Develop, where Lightroom decides (slow, often 10 s or more a photo); without such a key it is written without being opened (`direct`). ConvertToGrayscale true makes a photo black and white: a raw photo with a color profile " +
       "gets the profile Adobe Monochrome with it (in `changed`); false is refused under a monochrome profile, since the color profile it had is not known. Text and table keys (profile, " +
       "ProcessVersion, masks) are refused, named with the tool that sets them. Prefer lr_step in a session: this has no per-pass limits or clipping " +
       "guard. Each photo is written as one History step \"AVG set develop settings …\" and read back; `status` set, or not_taken when Lightroom did " +
-      `not take a key as written (\`not_taken\`), and the photo was then put back from the snapshot. ${PER_PHOTO} ${TIMED}`,
+      `not take a key as written (\`not_taken\`), and the photo was then put back from the snapshot. When a photo was opened, ${VIEW_BACK}${PHOTO_RESULT} ${TIMED}`,
     schema: sdkSettingsArgs,
     annotations: WRITE,
     run: (tools, args) => tools.call((ctx, a: z.infer<typeof sdkSettingsArgs>) => setDevelop(ctx, a), args as z.infer<typeof sdkSettingsArgs>),

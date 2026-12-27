@@ -75,7 +75,8 @@ local function moved(catalog, photo)
 end
 
 -- The checks, then `body(catalog, photo, uuid, snapshotName)` on the photo active in Develop; the answer with read_back.
-local function run(name, payload, body)
+-- `direct`: the photo is written where it is, and Lightroom's view is not touched (setSettings, setApproved).
+local function run(name, payload, body, direct)
     if type(payload.photo_uuid) ~= "string" then return fail("bad_request", "photo_uuid must name the photo") end
     local snapshotName = payload.snapshot_name
     if type(snapshotName) ~= "string" or snapshotName:sub(1, 4) ~= "AVG " then return fail("bad_request", "snapshot_name must start with 'AVG '") end
@@ -84,11 +85,17 @@ local function run(name, payload, body)
     local missing = Photos.missing(catalog, photo)
     if missing then return nil, missing end
     local t0 = LrDate.currentTime()
-    local result, busy = DevelopSession.withPhoto(name, catalog, photo, function()
-        LrTasks.sleep(SETTLE_SECONDS)
-        if catalog:getTargetPhoto() ~= photo then return { status = "failed", reason = "another photo became active in Develop" } end
-        return body(catalog, photo, uuid, snapshotName)
-    end)
+    local result, busy
+    if direct then
+        result = body(catalog, photo, uuid, snapshotName)
+        result.direct = true
+    else
+        result, busy = DevelopSession.withPhoto(name, catalog, photo, function()
+            LrTasks.sleep(SETTLE_SECONDS)
+            if catalog:getTargetPhoto() ~= photo then return { status = "failed", reason = "another photo became active in Develop" } end
+            return body(catalog, photo, uuid, snapshotName)
+        end)
+    end
     if not result then return nil, busy end
     if result.refused then return nil, result.refused end
     result.uuid, result.read_back = uuid, Develop.readSettings(catalog, photo)
@@ -231,6 +238,9 @@ end
 -- engine validated against the pinned dump (engine\src\params\sdk-passthrough.ts), written with applyDevelopSettings
 -- as one History step on the photo active in Develop, since Lightroom checks a write only there [handle: LR_SDK_NOTES
 -- "Recorded in Phase 8 — 2026-10-09"]. The engine compares read_back and puts the photo back when a key was not taken.
+-- With `direct` true (issue #394) the photo is not opened in Develop: the engine sends it when it checked every value
+-- against a known range itself. 0.2 s a photo instead of 13 to 14 s, with the same picture [handle:
+-- docs\reports\phase11\DEVELOP-WRITE-394.md "Numbers"].
 function DevelopTools.setSettings(payload)
     if type(payload.settings) ~= "table" or next(payload.settings) == nil then return fail("bad_request", "settings must be a non-empty object") end
     local historyName = payload.history_name
@@ -238,11 +248,11 @@ function DevelopTools.setSettings(payload)
     return run("set_develop_settings", payload, function(catalog, photo, uuid, snapshotName)
         local snap, failed = snapshot(uuid, snapshotName)
         if not snap then return failed end
-        if moved(catalog, photo) then return { status = "failed", reason = "another photo became active in Develop before the write; nothing was changed", snapshot = snap } end
+        if payload.direct ~= true and moved(catalog, photo) then return { status = "failed", reason = "another photo became active in Develop before the write; nothing was changed", snapshot = snap } end
         local gated, busy = Gate.write(catalog, historyName, function() photo:applyDevelopSettings(payload.settings, historyName) end)
         if not gated then return { status = "failed", reason = tostring(busy and busy.message), snapshot = snap } end
         return { status = "set", snapshot = snap }
-    end)
+    end, payload.direct == true)
 end
 
 -- As engine\src\params\map.ts canonicalValuesEqual: numbers within 1e-6, tables all the way down.
@@ -273,7 +283,7 @@ function DevelopTools.setApproved(payload)
     return run("set_approved_settings", payload, function(catalog, photo, uuid, snapshotName)
         local snap, failed = snapshot(uuid, snapshotName)
         if not snap then return failed end
-        if moved(catalog, photo) then return { status = "failed", reason = "another photo became active in Develop before the write; nothing was changed", snapshot = snap } end
+        if payload.direct ~= true and moved(catalog, photo) then return { status = "failed", reason = "another photo became active in Develop before the write; nothing was changed", snapshot = snap } end
         local changed = {}
         local gated, busy = Gate.write(catalog, historyName, function()
             local now = photo:getDevelopSettings()
@@ -286,7 +296,7 @@ function DevelopTools.setApproved(payload)
         table.sort(changed)
         if #changed > 0 then return { status = "changed_since", changed_since = changed, snapshot = snap } end
         return { status = "set", snapshot = snap }
-    end)
+    end, payload.direct == true)
 end
 
 -- undo_last_step { confirm = true } (decision D2, issue #214; upstream's undo_last_step [upstream claim:

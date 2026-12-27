@@ -39,7 +39,7 @@ export function installCompare(plugin: FakePlugin, lr: LightroomSim): void {
     const s = lr.settingsOf(u);
     const snap = (await snapshot({ photo_uuid: u, name: p["snapshot_name"] }, id)) as { ok: true; payload: { snapshot_id: string } };
     for (const [k, v] of Object.entries(p["settings"] as Record<string, unknown>)) if (v !== REFUSED) s[k] = v;
-    return ok({ uuid: u, status: "set", snapshot: { id: snap.payload.snapshot_id, name: p["snapshot_name"] }, read_back: luaize(s), ms: 5 });
+    return ok({ uuid: u, status: "set", snapshot: { id: snap.payload.snapshot_id, name: p["snapshot_name"] }, read_back: luaize(s), ms: 5, ...(p["direct"] === true ? { direct: true } : {}) });
   });
   // DevelopTools.lua setApproved: another catalog refused; a value no longer the expected one answers changed_since, unwritten.
   plugin.handlers.set("set_approved_settings", async (p, id) => {

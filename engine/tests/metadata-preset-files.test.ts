@@ -88,12 +88,19 @@ describe("lr_list_presets kind metadata", () => {
 describe("lr_apply_metadata_preset with dry_run", () => {
   it("shows each photo's current and new values and writes nothing", async () => {
     const out = await tools.call(applyMetadataPreset, { uuids: ["SIM-UUID", "SIM-LIB-2"], preset_name: "AVG check", dry_run: true });
-    expect(out.json).toMatchObject({ dry_run: true, would_change: 1, other_fields: { "com.adobe.copyrightState": "" }, failed: [] });
+    expect(out.json).toMatchObject({ dry_run: true, would_change: null, other_fields: { "com.adobe.copyrightState": "" }, failed: [] });
     expect(out.json["photos"]).toEqual([
       { uuid: "SIM-UUID", filename: "a.NEF", changes: { copyright: { current: "old", new: "AVG check" }, rights_usage_terms: { current: "ask", new: "" } }, unchanged: ["copyright_info_url"] },
       { uuid: "SIM-LIB-2", filename: "a.NEF", changes: {}, unchanged: ["copyright", "rights_usage_terms", "copyright_info_url"] },
     ]);
     expect(sent("apply_metadata_preset")).toEqual([]);
+  });
+
+  it("counts the photos when every field was compared, or every photo is known to change", async () => {
+    const count = async (uuids: string[]) => (await tools.call(applyMetadataPreset, { uuids, preset_id: ID, dry_run: true })).json["would_change"];
+    expect(await count(["SIM-UUID"])).toBe(1);
+    put("AVG check.lrtemplate", AVG_CHECK.replace(/.*copyrightState.*\n/, ""));
+    expect(await count(["SIM-UUID", "SIM-LIB-2"])).toBe(1);
   });
 
   it("refuses a preset it cannot read", async () => {
@@ -127,6 +134,17 @@ describe("lr_create_metadata_preset", () => {
     const { files } = await readMetadataPresets([{ scope: "user", dir }]);
     expect(files.find((f) => f.names.includes("From photo"))?.content).toEqual({ fields: { creator: "Ann", city: "Oslo" } });
     expect((await fails(create({ name: "None", from_photo: "SIM-UUID", copy_fields: ["title"] }))).code).toBe("EMPTY_PRESET");
+  });
+
+  it("does not call a field empty that Lightroom did not give", async () => {
+    const err = await fails(create({ name: "Unread", from_photo: "SIM-UUID", copy_fields: ["creator", "headline"], confirm: true }));
+    expect(err).toMatchObject({ code: "FIELD_NOT_READ", details: { fields: ["headline"] } });
+    expect(sent("create_metadata_preset")).toEqual([]);
+  });
+
+  it("refuses a preset larger than it could read back, before the user is asked", async () => {
+    expect((await fails(create({ name: "Long", fields: { caption: "é".repeat(140_000) } }))).code).toBe("PRESET_TOO_LARGE");
+    expect((await create({ name: "Fits", fields: { caption: "x".repeat(200_000) } })).json).toMatchObject({ written: false });
   });
 
   it("refuses a name in use, listed or only on disk, and changes no file", async () => {

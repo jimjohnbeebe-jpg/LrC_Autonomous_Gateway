@@ -107,6 +107,15 @@ describe("findBrackets", () => {
     expect(found([three(0)[0]!, merge("n-HDR.dng", 9000)])).toMatchObject({ brackets: [], rest: "n n-HDR.dng" });
   });
 
+  it("gives a merge to the source beside it when two folders use one file name, and to none when it cannot tell", () => {
+    const inFolder = (dir: string, s: Sample, filename = s.shown.filename!): Sample => ({ ...s, file: `${dir}\\${filename}`, shown: { ...s.shown, uuid: `${dir}/${s.shown.uuid}`, filename } });
+    const [a, b] = [inFolder("A", three(0)[0]!), inFolder("B", sample("n", 60, "other", at(0, 0.77)))];
+    expect(found([a, b, inFolder("B", merge("n-HDR.dng", 60))]).brackets).toEqual(["B/n B/n-HDR.dng"]);
+    expect(found([a, b, inFolder("C", merge("n-HDR.dng", 60))])).toMatchObject({ brackets: [], rest: "A/n B/n C/n-HDR.dng" });
+    // A raw and its JPEG are one shot, not two places.
+    expect(found([a, inFolder("A", three(0)[0]!, "n.JPG"), inFolder("A", merge("n-HDR.dng", 0))]).brackets).toHaveLength(1);
+  });
+
   it("knows Lightroom's names for a merge", () => {
     expect(["a_1-HDR.dng", "a_1-HDR-2.dng", "A_1-HDR-Edit.tif", "a-HDR-Pano.dng", "HDR.dng", "a_1.NEF", null].map(mergeSource)).toEqual(["a_1", "a_1", "a_1", null, null, null, null]);
   });

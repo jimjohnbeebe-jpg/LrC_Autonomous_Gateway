@@ -7,7 +7,7 @@
 
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { TEXT_FIELDS, TEXT_KEYS, contentOf, metadataPresetRoots, metadataPresetText, readMetadataPresets, writeEach, type IptcText, type PresetFields, type TextField } from "../library/index.js";
+import { MAX_TEMPLATE_BYTES, TEXT_FIELDS, TEXT_KEYS, contentOf, metadataPresetRoots, metadataPresetText, readMetadataPresets, writeEach, type IptcText, type PresetFields, type TextField } from "../library/index.js";
 import { checkPresetName } from "../presets/index.js";
 import { WRITE_TIMEOUT_MS } from "../sync/target.js";
 import { ToolError } from "./errors.js";
@@ -61,13 +61,15 @@ async function dryRun(ctx: ToolContext, args: ApplyMetadataPresetArgs): Promise<
     };
   });
   const changed = rows.filter((r) => Object.keys(r.changes).length > 0).length;
+  // A field that was not compared could change any of the others (Greptile, PR #344).
+  const would_change = content.other_fields && changed < rows.length ? null : changed;
   return {
     json: {
-      dry_run: true, preset, would_change: changed, photos: rows, failed,
-      ...(content.other_fields ? { other_fields: content.other_fields, other_fields_note: "Lightroom's own names: the preset holds these too, for every photo; what the photos have now was not read." } : {}),
+      dry_run: true, preset, would_change, photos: rows, failed,
+      ...(content.other_fields ? { other_fields: content.other_fields, other_fields_note: "Lightroom's own names: the preset holds these too, for every photo; what the photos have now was not read, so a photo without `changes` may still change, and would_change is null unless every photo is known to." } : {}),
       next: "Nothing was written. Show the user this, and after their yes call again with confirm: true and without dry_run.",
     },
-    log: { dry_run: true, would_change: changed, failed: failed.length },
+    log: { dry_run: true, would_change, failed: failed.length },
   };
 }
 
@@ -115,6 +117,8 @@ async function wantedFields(ctx: ToolContext, args: CreateMetadataPresetArgs): P
     from = photos[0];
   }
   const asked = TEXT_FIELDS.filter((f) => (args.from_photo !== undefined ? args.copy_fields?.includes(f) : args.fields?.[f] !== undefined));
+  const unread = args.from_photo !== undefined ? asked.filter((f) => typeof from[f] !== "string") : [];
+  if (unread.length > 0) throw new ToolError("FIELD_NOT_READ", `Lightroom did not give the photo's ${unread.join(", ")}, so whether it is empty is not known. Nothing was written: leave it out of copy_fields, or try again.`, true, { fields: unread });
   const fields: Partial<IptcText> = {};
   for (const f of asked) if (typeof from[f] === "string" && from[f].trim() !== "") fields[f] = from[f];
   if (Object.keys(fields).length === 0) throw new ToolError("EMPTY_PRESET", "None of the fields asked for holds any text, so there is nothing to put in a preset.", false);
@@ -142,8 +146,9 @@ export async function createMetadataPreset(ctx: ToolContext, args: CreateMetadat
     if (taken !== undefined) throw new ToolError("PRESET_EXISTS", `A metadata preset is already called "${taken}". Nothing was written: choose another name.`, false);
     const { fields, left_out } = await wantedFields(ctx, args);
     const told = { name, fields, ...(left_out.length > 0 ? { left_out, left_out_note: "Empty, so not in the preset: it leaves these fields alone." } : {}) };
-    if (args.confirm !== true) return { json: { ...told, written: false, next: "Nothing was written. Show the user the name and every field, and after their yes call again with the same arguments and confirm: true." }, log: { written: false } };
     const { text, id } = metadataPresetText(name, fields);
+    if (Buffer.byteLength(text) > MAX_TEMPLATE_BYTES) throw new ToolError("PRESET_TOO_LARGE", `The preset would be larger than ${MAX_TEMPLATE_BYTES / 1024} KB, more than LrC-AVG reads back. Nothing was written: shorten its text.`, false);
+    if (args.confirm !== true) return { json: { ...told, written: false, next: "Nothing was written. Show the user the name and every field, and after their yes call again with the same arguments and confirm: true." }, log: { written: false } };
     // Lua's io.open is not known to take other than ASCII here [unverified], and Lightroom takes the name from inside the file.
     const file = `${/^[\x20-\x7e]+$/.test(name) ? name : id}.lrtemplate`;
     const r = await ctx.deps.client.request("create_metadata_preset", { dir: presetDir(ctx, files, listed), file, name, text });

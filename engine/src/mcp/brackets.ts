@@ -7,6 +7,7 @@
 // before the run"]. Other makes are [unverified]; the shutter rule is
 // for them and for brackets set by hand, and leaves out what auto ISO does: 1.7 EV within 2 s in one burst [handle: the same].
 
+import path from "node:path";
 import { toneAgreement } from "../metrics/index.js";
 
 /** As Lightroom gives them: seconds, f-number, ISO, EV; a part it has not got is left out. */
@@ -73,6 +74,21 @@ export function mergeSource(filename: string | null): string | null {
 }
 const stem = (filename: string | null): string | null => filename?.replace(/\.[^.]+$/, "").toLowerCase() ?? null;
 
+const folder = (s: { file: string }): string => path.win32.dirname(s.file).toLowerCase();
+
+/** The bracket or single frame a merge was made of; none when frames in more than one place could be it. */
+function homeOf(m: Sample, open: readonly Bracket[]): Bracket | undefined {
+  const isSource = (f: Frame): boolean => Math.abs(f.seconds - m.seconds) <= MERGE_SECONDS && f.samples.some((s) => stem(s.shown.filename) === mergeSource(m.shown.filename));
+  const named = open.flatMap((b) => b.frames.filter(isSource).map((f) => ({ b, folder: folder(f) })));
+  const beside = named.filter((n) => n.folder === folder(m));
+  const fit = beside.length > 0 ? beside : named;
+  // Two in one folder are one shot, a raw and its JPEG; a name in two folders is two shots (Greptile, PR #344).
+  if (fit.length > 0) return new Set(fit.map((n) => n.folder)).size === 1 ? fit[0]!.b : undefined;
+  // The frame it is named after may not be among the photos: then the one bracket with a frame of its very capture time.
+  const timed = open.filter((b) => b.frames.length > 1 && b.frames.some((f) => Math.abs(f.seconds - m.seconds) < 1));
+  return timed.length === 1 ? timed[0] : undefined;
+}
+
 /**
  * The brackets among the samples and the samples left. In capture order, each file joins the latest bracket in which it is
  * related to EVERY frame and follows the last one within the gap; an exposure that comes again thus starts the next bracket.
@@ -103,13 +119,7 @@ export function findBrackets(samples: readonly Sample[], window: number): { brac
     }
     if (!joined) open.push({ frames: [f], merges: [], unmarked: false, unclear: false });
   }
-  for (const m of merges) {
-    const near = (f: Frame): boolean => Math.abs(f.seconds - m.seconds) <= MERGE_SECONDS;
-    const named = (f: Frame): boolean => near(f) && f.samples.some((s) => stem(s.shown.filename) === mergeSource(m.shown.filename));
-    // The frame it is named after may not be among the photos: then the bracket with a frame of its very capture time.
-    const home = open.find((b) => b.frames.some(named)) ?? open.find((b) => b.frames.length > 1 && b.frames.some((f) => Math.abs(f.seconds - m.seconds) < 1));
-    home?.merges.push(m);
-  }
+  for (const m of merges) homeOf(m, open)?.merges.push(m);
   const brackets = open.filter((b) => b.frames.length > 1 || b.merges.length > 0);
   const used = new Set(brackets.flatMap((b) => [...b.frames.flatMap((f) => f.samples), ...b.merges]));
   return { brackets, rest: samples.filter((s) => !used.has(s)) };

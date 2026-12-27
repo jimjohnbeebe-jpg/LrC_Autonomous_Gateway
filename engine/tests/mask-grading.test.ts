@@ -148,15 +148,17 @@ describe("session: grading", () => {
     expect(out.json["controller"]).toBeUndefined();
   });
 
-  it("puts back the curve an old plugin wrote when it ignores the grade", async () => {
+  it("refuses a graded edit for a plugin that ignores the grade, with its curve not written either", async () => {
     const state: State = {};
     installController(false, state);
     const m = await started();
     const made = await m.createMask({ ...pass, kind: "linear", geometry: LINEAR });
     const id = String((made.json["mask"] as { id: string }).id);
     installController(true, state);
+    const before = sent().length;
     const curves = { main: [[0, 0], [128, 150], [255, 255]] as Array<[number, number]> };
-    expect(await fails(m.editMask({ ...pass, mask_id: id, curves, grading: GRADE }))).toMatchObject({ code: "PLUGIN_TOO_OLD", message: expect.stringMatching(/put back/) });
-    expect(state[id]?.["local_Maincurve"]).toEqual([0, 0, 255, 255]);
+    expect(await fails(m.editMask({ ...pass, mask_id: id, curves, grading: GRADE }))).toMatchObject({ code: "PLUGIN_TOO_OLD", message: expect.stringMatching(/Nothing was written/) });
+    expect(sent()).toHaveLength(before);
+    expect(state[id]).toBeUndefined(); // the controller never reached the mask
   });
 });

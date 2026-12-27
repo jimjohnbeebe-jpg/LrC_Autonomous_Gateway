@@ -36,10 +36,6 @@ export const liveState = (values: Values) => {
   return { curves: curvesOf(values), point_colors: swatchesOf(values), ...(grading ? { grading } : {}) };
 };
 
-/** A plugin that ignores `values` does not name them in `written`: those asked for that the mask did not already hold. */
-const ignored = (r: Reply, values: Record<string, number>): boolean =>
-  Object.entries(values).some(([p, v]) => !r.written.includes(p) && !(typeof r.before[p] === "number" && Math.abs((r.before[p] as number) - v) <= 0.5));
-
 /** Refuses, before anything is sent, a controller write this plugin or this Lightroom cannot make. */
 export function checkControllerOp(ctx: SessionContext, op: MaskOp): void {
   const grading = op.op !== "delete" && op.grading !== undefined;
@@ -75,7 +71,7 @@ export async function pluginTakesValues(client: BridgeClient): Promise<boolean> 
 }
 
 /**
- * Before lr_create_mask writes a mask it is to grade: refuses when the plugin cannot grade or Lightroom is not in
+ * Before a pass that grades a mask writes anything: refuses when the plugin cannot grade or Lightroom is not in
  * Develop. The second probe names no real photo, so the plugin answers not_in_develop or refuses the target, and
  * selects and writes nothing (MaskControl.lua run). [handle: tests\mask-grading.test.ts; in Lightroom [unverified]]
  */
@@ -108,29 +104,13 @@ function undoOf(maskId: string, r: Reply, swatched: boolean): Payload {
   return { mask_id: maskId, curves, ...(Object.keys(values).length > 0 ? { values } : {}), ...(swatches ? { swatches } : {}), expect };
 }
 
-/** One write. A plugin without `values` is answered as outdated, after what it did write is taken back. */
-async function write(ctx: SessionContext, s: Session, t: Target, payload: Payload): Promise<Reply> {
-  const r = await send(ctx, s, t, payload);
-  if (!payload.values || !ignored(r, payload.values)) return r;
-  let left = "Nothing was written";
-  if (r.written.length > 0) {
-    try {
-      await send(ctx, s, t, undoOf(payload.mask_id, r, payload.swatches !== undefined));
-      left = "What it did write was put back";
-    } catch (err) {
-      left = `What it did write (${r.written.join(", ")}) could not be put back (${toToolError(err).message})`;
-    }
-  }
-  throw new ToolError("PLUGIN_TOO_OLD", `Color grading in a mask needs a newer LrC-AVG plugin than Lightroom runs: it ignored the grading. ${left}, and the pass is not used. Restart Lightroom so it loads the current plugin.`, false);
-}
-
 /**
  * lr_create_mask grading, on the mask just made. On a failure that mask alone is taken out, from a fresh read of the
  * table (a mask made or changed in Lightroom meanwhile stays), as History step `undoName`; then the error goes on.
  */
 export async function gradeNewMask(ctx: SessionContext, s: Session, t: Target, maskId: string, grading: Grading, undoName: string) {
   try {
-    const r = await write(ctx, s, t, { mask_id: maskId, values: gradeValues(grading) });
+    const r = await send(ctx, s, t, { mask_id: maskId, values: gradeValues(grading) });
     return { ...liveState(r.after), settled: r.settled };
   } catch (err) {
     const e = toToolError(err);
@@ -155,7 +135,7 @@ export async function readLive(ctx: SessionContext, s: Session, t: Target, maskI
 
 /** Write `op`'s curves, grading and swatch change, render, and undo them when the render breaches a limit. */
 export async function applyController(ctx: SessionContext, s: Session, t: Target, op: EditOp, baseline: Rendered): Promise<Done> {
-  const r = await write(ctx, s, t, { mask_id: op.mask_id, ...(op.curves ? { curves: curveWrites(op.curves) } : {}), ...(op.grading ? { values: gradeValues(op.grading) } : {}), ...(op.point_colors ? { swatches: swatchRequest(op.point_colors) } : {}) });
+  const r = await send(ctx, s, t, { mask_id: op.mask_id, ...(op.curves ? { curves: curveWrites(op.curves) } : {}), ...(op.grading ? { values: gradeValues(op.grading) } : {}), ...(op.point_colors ? { swatches: swatchRequest(op.point_colors) } : {}) });
   if (r.written.length === 0 || isDeepStrictEqual(r.before, r.after)) {
     throw new ToolError("NO_CHANGE", "Nothing was written: the mask's curves, Point Color and color grading already are as asked. The pass is not used.", false, { session_id: s.id });
   }

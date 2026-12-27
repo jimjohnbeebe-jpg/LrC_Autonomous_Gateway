@@ -205,7 +205,7 @@ async function maskPass(ctx: SessionContext, s: Session, args: PassArgs, op: Mas
   if (op.op === "create" && op.copy_sample_from) op = await copySample(ctx, s, t, op, { entries: before, frame });
   const plan = applyOp(before, op, frame); // MaskError: nothing written
   if (plan.ai) checkAiPartPlugin(ctx); // issue #131: before the write
-  if (op.op === "create" && op.grading) await checkGradeReady(ctx); // issue #349: likewise
+  if (op.op !== "delete" && op.grading) await checkGradeReady(ctx); // issue #349: likewise
   if (!controllerEdit(op) && sameTable(before, plan.entries)) throw new ToolError("NO_CHANGE", "Nothing was written: the mask already is as asked. The pass is not used.", false, { session_id: s.id });
   let baseline: Rendered;
   try {

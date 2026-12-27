@@ -243,7 +243,7 @@ local function exportSettings(payload, dir, format)
     if format == "PNG" or format == "TIFF" then s.LR_export_bitDepth = payload.bit_depth or 8 end
     -- "When true, Lightroom Classic strips all GPS location metadata from the photo on export" [handle: Lightroom Classic
     -- SDK Guide.pdf, chapter 3, "Metadata section properties", LR_removeLocationMetadata] (issue #327).
-    if payload.remove_location then s.LR_removeLocationMetadata = true end
+    if payload.remove_location ~= nil then s.LR_removeLocationMetadata = payload.remove_location end
     if payload.long_edge then
         s.LR_size_doConstrain, s.LR_size_resizeType = true, "longEdge"
         s.LR_size_maxWidth, s.LR_size_maxHeight = payload.long_edge, payload.long_edge
@@ -263,8 +263,8 @@ local function badExport(payload)
     if payload.width ~= nil and not (whole(payload.width, 1, Transfer.MAX_EDGE) and whole(payload.height, 1, Transfer.MAX_EDGE)) then
         return "width and height must be whole numbers of pixels"
     end
-    if payload.remove_location ~= nil and (payload.remove_location ~= true or payload.format == "original") then
-        return "remove_location must be true, and not with format original"
+    if payload.remove_location ~= nil and (type(payload.remove_location) ~= "boolean" or (payload.remove_location and payload.format == "original")) then
+        return "remove_location must be true or false, and not true with format original"
     end
     if payload.width ~= nil and payload.long_edge ~= nil then return "give long_edge or width and height, not both" end
     return nil

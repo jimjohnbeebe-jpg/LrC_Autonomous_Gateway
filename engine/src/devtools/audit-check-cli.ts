@@ -4,7 +4,8 @@
 //   with nothing more: a catalog that `npm run catalog:throwaway` marked (or --i-know); it imports one raw and three JPEGs
 //   it draws from a folder of its own under %TEMP%\LrC-AVG\audit-check\, runs the steps, then removes every photo and
 //   virtual copy of this run from the catalog and deletes the folder.
-//   --fixes: the same photos, but the steps of fix-steps.ts (issues #327 to #335) in place of the audit's.
+//   --fixes: the same photos, but the steps of fix-steps.ts (issues #327 to #335) in place of the audit's;
+//   --fixes-rest: those without the black and white and bokeh steps, which take most of its time.
 //   --read-only: any catalog, the audit and five keyword listings (issue #325) only. It sends only commands that read, and keeps counts and times, no photo's name.
 
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -83,10 +84,17 @@ async function putBack(tools: Tools, uuids: string[]): Promise<{ ok: boolean; an
   return { ok: !existsSync(PHOTOS_DIR), answer };
 }
 
+/** Refuses a plugin that was loaded before this build's files were there: its version number is the same (run 1, FIXES-2026-12.md). */
+async function needPlugin(client: BridgeClient): Promise<void> {
+  const code = await client.request("replace_keywords", { photo_uuid: "none", keywords: [], confirm: true }).then(() => "", (err: unknown) => String((err as { code?: unknown }).code));
+  if (code === "unknown_command") throw new Error("Lightroom still runs the older plugin. Quit Lightroom, start it again, then run this again. Nothing was written.");
+}
+
 async function main(say: (l: string) => void): Promise<number> {
   const argv = process.argv.slice(2);
   const reads = argv.includes("--read-only");
-  const fixes = argv.includes("--fixes");
+  const rest = argv.includes("--fixes-rest");
+  const fixes = rest || argv.includes("--fixes");
   const build = requireBuild(argv);
   say(`${fixes ? "Fixes check" : "Audit check"}${reads ? ", reading only" : ""}, build ${build.slice(0, 7)}`);
   const dev = devOverrides();
@@ -112,16 +120,17 @@ async function main(say: (l: string) => void): Promise<number> {
       requireThrowaway(client);
       // Asked before anything is written: an older plugin does not know the command.
       await client.request("audit_photos", { offset: 0, limit: 1, seconds: 1, reads: [] });
+      if (fixes) await needPlugin(client);
       writes = true;
       say("Importing four photos: do not click in Lightroom until this window says WORKED or FAILED.");
       const photos = await makePhotos(tools, uuids);
       if (fixes) {
-        const render = async (photoUuid: string, label: string): Promise<Buffer> => {
-          const { jpeg } = await previews.render({ photoUuid, longEdge: 1024, quality: 90 });
+        const render = async (photoUuid: string, label: string, fast = false): Promise<Buffer> => {
+          const { jpeg } = await previews.render({ photoUuid, longEdge: 1024, quality: 90, fast });
           writeFileSync(path.join(OUT_DIR, `${label}.jpg`), jpeg);
           return jpeg;
         };
-        await runFixSteps({ ...c, photos, outDir: OUT_DIR, folder: path.join(PHOTOS_DIR, "a"), run, render });
+        await runFixSteps({ ...c, photos, outDir: OUT_DIR, folder: path.join(PHOTOS_DIR, "a"), run, render }, rest);
       } else {
         await runSteps({ ...c, photos, hide: () => rmSync(LOST) });
         await runStatusSteps({ ...c, photos, cut: cutter(client) });

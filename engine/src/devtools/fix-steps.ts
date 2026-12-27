@@ -5,10 +5,11 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
+import { dHash, hashDistance } from "../metrics/index.js";
 import { call, step, type Json, type StepLog } from "./library-check.js";
 import type { Photos } from "./audit-check.js";
 
-export type FixCheck = StepLog & { photos: Photos; /** Where the exports go. */ outDir: string; /** The folder `one` is in. */ folder: string; run: string; render: (uuid: string, label: string) => Promise<Buffer> };
+export type FixCheck = StepLog & { photos: Photos; /** Where the exports go. */ outDir: string; /** The folder `one` is in. */ folder: string; run: string; /** `cached`: Lightroom's own cached preview, not the exact export. */ render: (uuid: string, label: string, cached?: boolean) => Promise<Buffer>; /** How long the cached previews get to catch up. */ settleMs?: number };
 
 const list = (v: unknown): Json[] => (Array.isArray(v) ? (v as Json[]) : []);
 const obj = (v: unknown): Json => (typeof v === "object" && v !== null ? (v as Json) : {});
@@ -75,16 +76,17 @@ async function blackAndWhite(c: FixCheck): Promise<void> {
 
 async function files(c: FixCheck): Promise<void> {
   const { one } = c.photos;
-  await step(c, "#327: an export keeps the position, and leaves it out with remove_location", async () => {
+  await step(c, "#327: an export keeps the position with remove_location false, and leaves it out with true", async () => {
     const gps = await call(c.tools, "lr_set_gps", { uuids: [one], position: { latitude: 47.6, longitude: -122.3 } });
     const make = async (sub: string, more: Json) => {
       const j = await call(c.tools, "lr_export_photos", { uuids: [one], folder: path.join(c.outDir, sub), format: "jpeg", long_edge: 400, ...more });
       const file = String(list(list(j["exported"])[0]?.["files"])[0]?.["file"] ?? "");
       return { j, found: existsSync(file), position: existsSync(file) ? await hasPosition(file) : null };
     };
-    const kept = await make("with-position", {});
+    const unset = await make("not-said", {}); // run 1: no position in it; recorded, not judged
+    const kept = await make("with-position", { remove_location: false });
     const removed = await make("without-position", { remove_location: true });
-    return { checks: { "both files written": kept.found && removed.found, "the plain export has it": kept.position === true, "the other has not": removed.position === false }, detail: { gps, kept, removed } };
+    return { checks: { "both files written": kept.found && removed.found, "false keeps it": kept.position === true, "true leaves it out": removed.position === false }, detail: { gps, unset, kept, removed } };
   });
   await step(c, "#329: the audit and the Smart Preview list name each photo's folder", async () => {
     let j = await call(c.tools, "lr_audit_catalog", { checks: ["gps", "duplicate_name"] });
@@ -121,7 +123,7 @@ async function keywords(c: FixCheck): Promise<void> {
   });
 }
 
-async function readers(c: FixCheck): Promise<void> {
+async function bokeh(c: FixCheck): Promise<void> {
   const { one } = c.photos;
   await step(c, "#334: the bokeh shape read back is the one asked for", async () => {
     const seen: Json = {};
@@ -136,9 +138,23 @@ async function readers(c: FixCheck): Promise<void> {
     const end = await call(c.tools, "lr_set_lens_blur", { uuids: [one], active: false });
     return { checks, detail: { seen, end } };
   });
+}
+
+async function sameCapture(c: FixCheck): Promise<void> {
+  const { one } = c.photos;
   await step(c, "#335, #328: a darker virtual copy is the same capture, and the summary can leave it out", async () => {
     const copy = String(list((await call(c.tools, "lr_create_virtual_copies", { uuids: [one], copy_name: "AVG fixes check" }))["photos"])[0]?.["copy_uuid"] ?? "");
     const dark = await call(c.tools, "lr_set_develop_settings", { uuids: [copy], settings: { Exposure2012: -1 } });
+    const distance = async (label: string, cached: boolean) => hashDistance(await dHash(await c.render(one, `one-${label}`, cached)), await dHash(await c.render(copy, `copy-${label}`, cached)));
+    // The tool looks at Lightroom's cached previews, which lag after an edit: in run 1 the pair was not grouped [handle:
+    // docs\reports\phase11\FIXES-2026-12.md "Run 1"]. So: how far apart they are now, and when they have caught up.
+    const cached: Array<{ ms: number; distance: number }> = [];
+    const began = performance.now();
+    do {
+      if (cached.length > 0) await new Promise((resolve) => setTimeout(resolve, 3000));
+      cached.push({ ms: Math.round(performance.now() - began), distance: await distance(`cached-${cached.length}`, true) });
+    } while (cached.at(-1)!.distance > 10 && performance.now() - began < (c.settleMs ?? 40_000));
+    const exact = await distance("exact", false);
     const pair = await call(c.tools, "lr_find_duplicates", { uuids: [one, copy] });
     const g = list(pair["groups"])[0] ?? {};
     const gap = (key: string) => Math.abs(Math.log(Number(list(g["photos"])[0]?.[key]) / Number(list(g["photos"])[1]?.[key])));
@@ -151,16 +167,18 @@ async function readers(c: FixCheck): Promise<void> {
         "both read, then the photo alone": both["read"] === 2 && alone["read"] === 1 && alone["virtual_copies_left_out"] === 1,
         "capture dates counted": obj(list(both["groups"])[0]?.["capture_dates"])["dates"] === 1,
       },
-      detail: { dark, pair, both, alone },
+      detail: { dark, cached, exact, pair, both, alone },
     };
   });
 }
 
-export async function runFixSteps(c: FixCheck): Promise<void> {
-  await blackAndWhite(c);
+/** `rest`: without the black and white and bokeh steps, which take most of the time. */
+export async function runFixSteps(c: FixCheck, rest = false): Promise<void> {
+  if (!rest) await blackAndWhite(c);
   await files(c);
   await keywords(c);
-  await readers(c);
+  if (!rest) await bokeh(c);
+  await sameCapture(c);
 }
 
 /** Issue #325: the whole keyword tree read again five times running, counted and timed; no keyword is kept. For any catalog. */

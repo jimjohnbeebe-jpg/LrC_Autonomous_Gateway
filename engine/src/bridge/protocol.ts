@@ -150,7 +150,7 @@ export type CommandPayloads = {
     width?: number;
     height?: number;
     /** Issue #327: the file is written without its GPS position; answered with the same field, which an older plugin lacks. */
-    remove_location?: true;
+    remove_location?: boolean;
   };
   /** An absolute file path; added in place. stack_with (plugin 1.9.0, issue #139): a photo's uuid; the file joins its stack, below it. */
   import_photo: { path: string; stack_with?: string };

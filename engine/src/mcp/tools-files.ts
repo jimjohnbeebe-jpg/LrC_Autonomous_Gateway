@@ -112,7 +112,7 @@ export function exportPayload(a: ExportPhotosArgs): Omit<CommandPayloads["export
     ...(a.format === "jpeg" && a.quality !== undefined ? { quality: a.quality } : {}),
     ...((a.format === "png" || a.format === "tiff") && a.bit_depth !== undefined ? { bit_depth: a.bit_depth } : {}),
     ...(a.format === "original" ? {} : resize),
-    ...(a.remove_location === true ? { remove_location: true as const } : {}),
+    ...(a.remove_location !== undefined ? { remove_location: a.remove_location } : {}),
   };
 }
 

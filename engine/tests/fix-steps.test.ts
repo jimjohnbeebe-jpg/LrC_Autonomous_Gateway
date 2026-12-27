@@ -28,7 +28,7 @@ it("finds a GPS position in EXIF and in XMP, and none in a file with other EXIF"
 it("passes no step when every tool fails", async () => {
   const steps: Step[] = [];
   const log = { tools: {} as Tools, say: () => undefined, steps };
-  await runFixSteps({ ...log, photos: { one: "A", sameA: "B", sameB: "C", lost: "D" }, outDir: "Z:\\none", folder: "Z:\\a", run: "x", render: () => plain("#a05030").toBuffer() });
+  await runFixSteps({ ...log, photos: { one: "A", sameA: "B", sameB: "C", lost: "D" }, outDir: "Z:\\none", folder: "Z:\\a", run: "x", settleMs: 0, render: () => plain("#a05030").toBuffer() });
   await keywordReads(log);
   expect(steps).toHaveLength(8);
   expect(steps.filter((s) => s.ok)).toEqual([]);

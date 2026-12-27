@@ -119,7 +119,7 @@ describe("a preset as lr_export_photos arguments", () => {
       "32 bits per channel (8 without bit_depth)", "include video files", "add the exported files to the catalog",
       "after the export: revealInFinder", "ask what to do with a file already there (without on_existing the new file is renamed)", "other settings: tiff_preserveTransparency, brandNewSetting",
     ]);
-    expect(usable('format = "JPEG", jpeg_useLimitSize = true, jpeg_limitSize = 500').preset_only).toEqual(["file size limit of 500 KB"]);
+    expect(usable('format = "JPEG", jpeg_useLimitSize = true, jpeg_limitSize = 500').preset_only).toEqual([expect.stringContaining("file size limit of 500 KB (a target")]);
     expect(usable('format = "ORIGINAL", export_colorSpace = "ProPhotoRGB", useWatermark = true').not_carried).toEqual([]);
   });
 

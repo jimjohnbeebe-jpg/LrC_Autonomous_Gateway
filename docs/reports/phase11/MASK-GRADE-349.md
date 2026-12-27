@@ -1,7 +1,7 @@
 ---
 report: MASK-GRADE-349
 phase: "11"
-status: run three times, run 3 WORKED; verdict waits for Jim
+status: run four times, runs 3 and 4 WORKED; verdict waits for Jim
 authored_by: "Claude Code (Sonnet 5.6), 2026-12-27: purpose, harness, pre-run findings. Claude Code (Opus 5.6), 2026-12-27: runs, Observed, Numbers."
 date: 2026-12-27
 ---
@@ -47,6 +47,7 @@ Lightroom Classic 16.1, throwaway catalog, 2026-12-27; started and read by Claud
 
 - **Runs 1 and 2: FAILED, by the check's own set-up** [handle: `MASK-GRADE-349\run1_maskgrade_check.json`, `run2_maskgrade_check.json`]. The raw starts with 0.99 % clipped blacks against a limit of 1 %. Grading mask B took it to 3.23 % and then 1.08 %, so the engine's clipping limit undid the pass, mask and grade, as it should. Every later "B" test then had no mask B. Run 1 also named a slider wrongly.
 - **Run 3: WORKED, 6 of 6**, with the clipping limits lifted for the check's sessions, as `review:check` does [handle: `MASK-GRADE-349\run3_maskgrade_check.json`].
+- **Run 4: WORKED, 6 of 6**, on this branch alone, after the fix from Greptile's review (a graded edit asks the plugin first) [handle: `MASK-GRADE-349\run4_maskgrade_check.json`]. The findings below are from run 3.
 - All 14 values were written on mask A, read back, and shown by `lr_list_masks`. Mask B kept its values and its table entry.
 - The render changed inside mask A and not outside it.
 - Lightroom stores the grade in the mask table as 14 fields, `LocalColorGradeShadowHue` and so on. They are absent until a grade is set.

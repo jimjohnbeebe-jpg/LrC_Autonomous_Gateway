@@ -100,7 +100,7 @@ function Denoise.apply(payload)
     local name = payload.snapshot_name
     if type(name) ~= "string" or name:sub(1, 4) ~= "AVG " then return fail("bad_request", "snapshot_name must start with 'AVG '") end
     -- 14.5: getEnhancePanelState and changeDenoiseAmount are "First supported in version 14.5" [handle: API Reference\modules\
-    -- LrDevelopController.html:1131, 730, SDK 15.2]. setEnhance is not in that reference, so its release is [unverified]; this
+    -- LrDevelopController.html:1131, 730, SDK 15.2]. setEnhance is documented from 15.3 on (Needs.lua says more); this
     -- replaces "needs Lightroom Classic 15", an [upstream claim: Automaat PR #288] the reference does not bear out for the other two.
     local present, unavailable = Needs.check("AI Denoise", "14.5", "LrDevelopController.", LrDevelopController, { "getEnhancePanelState", "setEnhance", "changeDenoiseAmount" })
     if not present then return nil, unavailable end

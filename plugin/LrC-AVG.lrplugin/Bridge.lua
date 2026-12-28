@@ -107,6 +107,7 @@ function Bridge.helloPayload(receivePort, sendPort)
         sdk_declared = Bridge.SDK_DECLARED,
         ports = { receive = receivePort, send = sendPort },
         process_started_at = _G.LrCAVG_ProcessStartedAt,
+        catalog_guard = true, -- this plugin knows the command (CatalogGuard.lua, issue #354)
     }
 end
 

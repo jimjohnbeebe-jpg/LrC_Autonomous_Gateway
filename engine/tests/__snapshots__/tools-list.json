@@ -2,7 +2,7 @@
   {
     "name": "lr_help",
     "title": "How LrC-AVG works",
-    "description": "Explain how LrC-AVG works: sessions and session_id, what uses a pass, previews and region previews, the metrics, Variants mode, clipping guardrails, mask names, logs and errors, the tool profile in force (`tool_profile`) and whether read-only mode is on (`read_only`). Static text; touches nothing.",
+    "description": "Explain how LrC-AVG works: sessions and session_id, what uses a pass, previews and region previews, the metrics, Variants mode, clipping guardrails, mask names, logs and errors, the tool profile in force (`tool_profile`) and whether read-only mode is on (`read_only`), and the catalogs the user lets LrC-AVG change (`approved_catalogs`). Touches nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {}
@@ -3733,7 +3733,7 @@
   {
     "name": "lr_export_photos",
     "title": "Export photos to a folder",
-    "description": "Export photos named by uuid, with their Lightroom edits, to files in a folder: JPEG, PNG, TIFF (sRGB, no output sharpening) or the original file; full size, or resized by long_edge or to fit width x height. `preset` uses a saved Lightroom export preset: its naming, colour space, output sharpening, metadata options, sizing and watermark as far as the SDK has a setting for them (arguments given win, and the sRGB and no-sharpening above are what applies without one). The result lists `applied`, `overridden` (arguments that beat the preset) and `not_applied`: tell the user what was not applied. The GPS position is left out even if the preset keeps it, and a preset never overwrites a file. Passing a preset's settings on has not yet been tried in Lightroom, a watermark included. The files keep the photo's metadata, but its GPS position only with remove_location: false (or format original): say so when the user wants it kept. Each photo's `files` give the paths written, and whether a name already there was renamed, overwritten or skipped. lr_list_export_presets says what a preset carries: check its privacy_losses first. Writes only into that folder; the catalog and the photos are unchanged. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`. Tell the user what will change before calling. Runs only between editing sessions. If Lightroom stops answering, the call stops and the error lists what was done.",
+    "description": "Export photos named by uuid, with their Lightroom edits, to files in a folder: JPEG, PNG, TIFF (sRGB, no output sharpening) or the original file; full size, or resized by long_edge or to fit width x height. `preset` uses a saved Lightroom export preset: its naming, colour space, output sharpening, metadata options, sizing and watermark as far as the SDK has a setting for them (arguments given win, and the sRGB and no-sharpening above are what applies without one). The result lists `applied`, `overridden` (arguments that beat the preset) and `not_applied`: tell the user what was not applied. The GPS position is left out even if the preset keeps it, and a preset never overwrites a file. Passing a preset's settings on has not yet been tried in Lightroom, a watermark included. The files keep the photo's metadata, but its GPS position only with remove_location: false (or format original): say so when the user wants it kept. Each photo's `files` give the paths written, and whether a name already there was renamed, overwritten or skipped; `old_sidecars` names an older .acr or .xmp found beside a raw it overwrote, with `renamed_to` or why it was `left`: tell the user. Ask for `record` when the files go to a client; its path is in `record` (a run continued with done_before writes one file a call). lr_list_export_presets says what a preset carries: check its privacy_losses first. Writes only into that folder; the catalog and the photos are unchanged. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`. Tell the user what will change before calling. Runs only between editing sessions. If Lightroom stops answering, the call stops and the error lists what was done.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3817,7 +3817,7 @@
           "maximum": 65000
         },
         "on_existing": {
-          "description": "a file of that name already in the folder: rename the new one (\"name-2.jpg\", default), overwrite it, or skip. Photos of one export that get the same name are all kept, the later ones renamed. A raw and its .xmp and .acr sidecars are one: when any of their names is taken, all are renamed, overwritten or skipped",
+          "description": "a file of that name already in the folder: rename the new one (\"name-2.jpg\", default), overwrite it, or skip. Photos of one export that get the same name are all kept, the later ones renamed. A raw and its .xmp and .acr sidecars are one: when any of their names is taken, all are renamed, overwritten or skipped. With overwrite and format original, an older .acr beside the new raw that this export has no file for is renamed to .acr.old",
           "type": "string",
           "enum": [
             "rename",
@@ -3827,6 +3827,10 @@
         },
         "remove_location": {
           "description": "the photo's GPS position: true (default) leaves it out of the file, false keeps it; for original it stays, so true is refused there",
+          "type": "boolean"
+        },
+        "record": {
+          "description": "true: also write a record of which file came from which photo (JSON, in LrC-AVG's own folder in Documents, never beside the exports), to find a photo again from the file name a client sends back; default false",
           "type": "boolean"
         }
       },
@@ -5520,7 +5524,7 @@
   {
     "name": "lr_get_catalog_info",
     "title": "The open catalog and this Lightroom",
-    "description": "Which catalog is open (path, name), the platform, the Lightroom Classic, plugin and engine versions with any `notices`, `develop_history_recording` (whether this catalog records Develop History; null when this Lightroom cannot say, before 16.1), and `features`: those that need a newer Lightroom Classic, each with the tools it is for, available or not, and the reason when not. `active_sources`: what the user has open in Lightroom now, each with its `kind` (collection, smart_collection, collection_set, published_collection, published_collection_set, folder, all_photographs, quick_collection, previous_import, …), name, `set` and id (a collection's or smart collection's id is lr_search_photos' collection_id) or a folder's `path`; `selected_count`: how many photos are selected. For \"the current collection\" read this first, anew for each request, and tell the user its name. Needs no photo selected and works at any time. Changes nothing.",
+    "description": "Which catalog is open (path, name), the platform, the Lightroom Classic, plugin and engine versions with any `notices`, `develop_history_recording` (whether this catalog records Develop History; null when this Lightroom cannot say, before 16.1), `approved_catalogs` (whether the user limits which catalogs LrC-AVG may change, and whether this one is approved), and `features`: those that need a newer Lightroom Classic, each with the tools it is for, available or not, and the reason when not. `active_sources`: what the user has open in Lightroom now, each with its `kind` (collection, smart_collection, collection_set, published_collection, published_collection_set, folder, all_photographs, quick_collection, previous_import, …), name, `set` and id (a collection's or smart collection's id is lr_search_photos' collection_id) or a folder's `path`; `selected_count`: how many photos are selected. For \"the current collection\" read this first, anew for each request, and tell the user its name. Needs no photo selected and works at any time. Changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {}

@@ -3,7 +3,8 @@
 -- get_catalog_info [upstream claim: Automaat/lightroom-mcp@c1cda03 plugin\LightroomMCP.lrplugin\HandlerCatalog.lua],
 -- rewritten. The versions are in hello (Bridge.lua), so the engine adds them.
 --   record_history (issue #362): whether the catalog records Develop History, absent when this Lightroom cannot say.
---   { path, platform = "windows" | "macos" | "unknown", record_history, features = { { feature, tools, available, reason } } }
+--   guard (issue #354): CatalogGuard.state(), whether this catalog may be changed.
+--   { path, platform = "windows" | "macos" | "unknown", record_history, guard, features = { { feature, tools, available, reason } } }
 -- Each Needs call below is the one the feature's own command makes, so the answer is that command's; the vitest
 -- engine\tests\photos-lookup.test.ts keeps them equal to the table in sdk-version-gate.test.ts. One differs:
 -- photo:updateAISettings can only be looked up on a photo, so its release is checked instead.
@@ -13,6 +14,7 @@ local LrDevelopController = import 'LrDevelopController'
 local LrSelection = import 'LrSelection'
 local LrTasks = import 'LrTasks'
 
+local CatalogGuard = require 'CatalogGuard'
 local Needs = require 'Needs'
 local Photos = require 'Photos'
 
@@ -60,7 +62,8 @@ function CatalogInfo.get()
     if not ok or type(path) ~= "string" or path == "" then
         return nil, { code = "read_failed", recoverable = true, message = "Lightroom gave no path for the open catalog" .. (ok and "" or ": " .. tostring(path)) }
     end
-    return { path = path, platform = platform(), features = features(catalog), record_history = Photos.recordsHistory(catalog) }
+    return { path = path, platform = platform(), features = features(catalog), record_history = Photos.recordsHistory(catalog),
+        guard = CatalogGuard.state() }
 end
 
 return CatalogInfo

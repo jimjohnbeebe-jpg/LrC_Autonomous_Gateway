@@ -24,6 +24,7 @@ local Develop = require 'Develop'
 local DevelopSession = require 'DevelopSession'
 local DevelopTools = require 'DevelopTools'
 local Gate = require 'Gate'
+local Locks = require 'Locks'
 
 local Upright = {}
 
@@ -62,10 +63,10 @@ function Upright.setGuides(payload)
         local function write()
             local why = moved()
             if why then return why end
-            local gated, busy = Gate.write(catalog, historyName, function()
+            local gated, busy = Locks.write(catalog, photo, historyName, function()
                 answer.wrote = true
                 photo:applyDevelopSettings(settings, historyName)
-            end, math.min(left(), Gate.WAIT_SECONDS))
+            end, false, math.min(left(), Gate.WAIT_SECONDS))
             if not gated then return tostring(busy and busy.message) end
             local value = Develop.readSettings(catalog, photo)[transform]
             cleared = value == nil or value == ""
@@ -82,6 +83,8 @@ function Upright.setGuides(payload)
                 if try.rewrite and not why then why = write() end
                 why = why or moved()
                 if why then return why end
+                local late = Locks.late(catalog, { photo })
+                if late then return late.message end
                 LrDevelopController.setValue(mode.param, mode.value)
                 answer.attempts = i
                 local done = DevelopSession.waitFor(function() return moved() ~= nil or computed() end, math.min(try.seconds, left()))

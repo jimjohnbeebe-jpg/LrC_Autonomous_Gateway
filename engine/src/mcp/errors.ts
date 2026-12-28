@@ -118,9 +118,25 @@ export function originalMissing(photo: { available?: boolean | undefined; filena
  * Issue #350: of a batch's failures, the photos Lightroom had locked (PHOTO_LOCKED, the plugin's Pending.lua), which
  * refused before anything was written to them, so they are listed apart as not started. `json` goes into the answer.
  */
-export function splitLocked<F extends { item: string; code: string }>(all: readonly F[]): { failed: F[]; locked: number; json: { locked?: string[]; locked_note?: string } } {
+export function splitLocked<F extends { item: string; code: string }>(all: readonly F[]): { failed: F[]; locked: number; json: { locked?: string[]; locked_note?: string }; edit_protected: number } {
   const locked = all.filter((f) => f.code === "PHOTO_LOCKED").map((f) => f.item);
-  return { failed: all.filter((f) => f.code !== "PHOTO_LOCKED"), locked: locked.length, json: lockedJson(locked) };
+  return { failed: all.filter((f) => f.code !== "PHOTO_LOCKED"), locked: locked.length, json: lockedJson(locked), edit_protected: all.filter((f) => f.code === "EDIT_PROTECTED").length };
+}
+
+/** The one text of how a user unlocks a photo (issue #403): Locks.lua STEPS, held to it by tests\photo-locks.test.ts. */
+export const UNLOCK_STEPS =
+  "To unlock: in Lightroom's Library, select the photo. In the Metadata panel, choose LrC-AVG in the menu at the top left, then set AI edits to Allowed.";
+
+/** Issue #403: the refusal of a photo the user or the AI locked, for the engine's own check; the plugin's says the same (Locks.lua refusal). */
+export function editProtected(photo: { edit_protected?: boolean | undefined; filename?: unknown; copy_name?: unknown }): ToolError | null {
+  if (photo.edit_protected !== true) return null;
+  const copy = typeof photo.copy_name === "string" && photo.copy_name !== "" ? ` (${photo.copy_name})` : "";
+  return new ToolError(
+    "EDIT_PROTECTED",
+    `${typeof photo.filename === "string" ? photo.filename : "This photo"}${copy} is locked against AI edits, so nothing was changed. The AI cannot unlock a photo: only the user can. ${UNLOCK_STEPS} ` +
+      "To try another edit and keep this one as it is, edit a new virtual copy (lr_create_virtual_copies).",
+    false,
+  );
 }
 
 export function lockedJson(uuids: string[]): { locked?: string[]; locked_note?: string } {

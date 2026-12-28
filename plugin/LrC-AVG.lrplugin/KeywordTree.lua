@@ -153,7 +153,7 @@ end
 -- Every keyword under `parent` (nil: the whole tree) appended to `out` as its path, depth first, a
 -- parent before its children, siblings in folded-name order, so that pages follow on stably. `w` is the
 -- walk's record (KeywordTree.paths): `at`, when it last yielded, and for the log `gap`, the longest time
--- between two yields, and `siblings`, the longest list of children.
+-- between two yields, and `siblings`, the longest list of children; `objects`: the keywords, in the order of `out`.
 local function pause(w)
     local now = LrDate.currentTime()
     if now - w.at < YIELD_SECONDS then return end
@@ -177,6 +177,7 @@ function KeywordTree.walk(catalog, parent, prefix, out, w)
     for _, kid in ipairs(kids) do
         local path = prefix .. kid.name
         out[#out + 1] = path
+        w.objects[#out] = kid.keyword
         pause(w)
         KeywordTree.walk(catalog, kid.keyword, path .. KeywordTree.SEPARATOR, out, w)
     end
@@ -189,19 +190,20 @@ end
 -- vault LR_SDK_NOTES "Recorded in Phase 6", keywords: 17555 ms], so lr_list_keywords pages through one walk.
 -- Every keyword write this plugin makes drops it (KeywordTree.forget: Library.lua set_keywords, KeywordEdit.lua
 -- rename, Import.lua import); a keyword changed by hand in Lightroom shows once the walk is older than CACHE_SECONDS [inference:
--- nothing here hears of that change]. A call that comes while a walk runs waits for it and takes its paths,
--- unless a keyword was written since it began (issue #325). Returns the paths and whether they came from the cache.
+-- nothing here hears of that change]. The keyword objects are kept with the paths, so that a page's flags and synonyms
+-- are read without finding each keyword again (issue #376). A call that comes while a walk runs waits for it and takes its paths,
+-- unless a keyword was written since it began (issue #325). Returns the paths, whether they came from the cache, and the keywords.
 KeywordTree.CACHE_SECONDS = 120 -- [stated: Jim, 2026-10-28, "Go with recommendation": 120 s]
 function KeywordTree.paths(catalog, refresh)
     local kept, now = _G.LrCAVG_KeywordPaths, LrDate.currentTime()
-    if not refresh and kept and now - kept.at < KeywordTree.CACHE_SECONDS then return kept.paths, true end
+    if not refresh and kept and kept.objects and now - kept.at < KeywordTree.CACHE_SECONDS then return kept.paths, true, kept.objects end
     local running = _G.LrCAVG_KeywordWalk
     if running and running.writes == _G.LrCAVG_KeywordWrites then
         while not running.done and LrDate.currentTime() - running.at < DEAD_SECONDS do LrTasks.sleep(0.05) end
-        if running.paths and running.writes == _G.LrCAVG_KeywordWrites then return running.paths, false end
+        if running.paths and running.writes == _G.LrCAVG_KeywordWrites then return running.paths, false, running.objects end
         now = LrDate.currentTime()
     end
-    local w = { at = now, gap = 0, siblings = 0, writes = _G.LrCAVG_KeywordWrites }
+    local w = { at = now, gap = 0, siblings = 0, objects = {}, writes = _G.LrCAVG_KeywordWrites }
     _G.LrCAVG_KeywordWalk = w
     local ok, paths = LrTasks.pcall(KeywordTree.walk, catalog, nil, "", {}, w) -- yields: a write may run meanwhile
     local ended = LrDate.currentTime()
@@ -210,8 +212,8 @@ function KeywordTree.paths(catalog, refresh)
     Log.info(string.format("keywords: walk %s after %d ms, %d keywords, longest list %d, longest time without a yield %d ms",
         ok and "done" or "failed", (ended - now) * 1000, ok and #paths or 0, w.siblings, w.gap * 1000))
     if not ok then error(paths, 0) end
-    if w.writes == _G.LrCAVG_KeywordWrites then _G.LrCAVG_KeywordPaths = { paths = paths, at = now } end
-    return paths, false
+    if w.writes == _G.LrCAVG_KeywordWrites then _G.LrCAVG_KeywordPaths = { paths = paths, objects = w.objects, at = now } end
+    return paths, false, w.objects
 end
 
 function KeywordTree.forget()

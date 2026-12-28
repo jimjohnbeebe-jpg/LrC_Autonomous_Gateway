@@ -5,13 +5,16 @@ import type { BridgeClient, HudStage } from "../bridge/index.js";
 import type { IntentLibrary, LoadedIntent, ToneMode } from "../intents/index.js";
 import type { AiTrace, ClientIdentity, SessionLogData, SessionLogFiles } from "../log/index.js";
 import type { Lab, Metrics, Region, RegionBox } from "../metrics/index.js";
-import type { CanonicalSettings, CopySample, CropRequest, EditOp, Geometry, ParamMap, Pipeline } from "../params/index.js";
+import type { CanonicalSettings, CanonicalValue, CopySample, CropRequest, EditOp, Geometry, ParamMap, Pipeline } from "../params/index.js";
 import type { RenderedPreview } from "../preview/index.js";
 import type { KnownLogFolders, PageRead } from "../settings/index.js";
 import type { AiJob } from "./ai-masks.js";
 import type { AiTimings } from "./ai-update.js";
+import type { MixPart } from "./mix.js";
 import type { Limits, Slope } from "./plan.js";
 import type { ReferenceSet, ReferenceSize, ReferenceSpec } from "./reference-types.js";
+import type { RenderStore } from "./renders.js";
+import type { UserMove } from "./user-moves.js";
 
 export type SessionOutput = { json: Record<string, unknown>; image?: Buffer; log?: Record<string, unknown> };
 /** `measureEdge`: the session's measure_long_edge (preview\service.ts PreviewRequest), null when off. */
@@ -60,14 +63,18 @@ export type BeginArgs = {
 export type StepArgs = {
   session_id: string;
   target?: TargetId | undefined;
-  settings: Record<string, unknown>;
+  /** Exactly one of `settings` and `from_passes` (mix.ts, issue #407). */
+  settings?: Record<string, unknown> | undefined;
+  from_passes?: MixPart[] | undefined;
+  /** Sliders the user moved and now lets the AI change again (user-moves.ts). */
+  release?: string[] | undefined;
   rationale: string;
   return_image?: ReturnImage | undefined;
 };
 export type ProbeArgs = { session_id: string; target?: TargetId | undefined; sliders: string[]; magnitude?: number | undefined };
 export type RegionArgs = {
   session_id: string;
-  regions: Array<{ kind: RegionKind; label: string; box: RegionBox; preserve?: boolean | undefined }>;
+  regions: Array<{ kind: RegionKind; label: string; box: RegionBox; preserve?: boolean | undefined; max_delta_e?: number | undefined }>;
 };
 export type SelectArgs = { session_id: string; variant: VariantId };
 /** lr_end_session; "abandon" (engine 0.26.0, issue #124) ends the session without a Lightroom call (abandon.ts). */
@@ -89,6 +96,7 @@ export type CreateMaskArgs = MaskPassArgs & {
   /** People kinds: a point on the person (0-1). */
   point?: { x: number; y: number } | undefined;
   sliders?: Record<string, number> | undefined;
+  amount?: number | undefined;
   grading?: EditOp["grading"];
   /** color_range: take the sample of a colour range already on this photo or on `target` (issue #210, Automaat PR #341). */
   copy_sample_from?: CopySample | undefined;
@@ -96,6 +104,8 @@ export type CreateMaskArgs = MaskPassArgs & {
 /** lr_edit_mask: the edit as params\mask-ops.ts takes it (issue #131: `combine` adds a part, `part` edits one). */
 export type EditMaskArgs = MaskPassArgs & Omit<EditOp, "op">;
 export type DeleteMaskArgs = MaskPassArgs & { mask_id: string };
+/** lr_balance_mask (mask-balance.ts, issue #426): no pass. */
+export type BalanceMaskArgs = { session_id: string; target?: TargetId | undefined; mask_id: string; amounts?: number[] | undefined };
 /** lr_crop (crop.ts, issue #115): one pass, the crop in 0-1 of the photo upright and uncropped. */
 export type CropArgs = Omit<MaskPassArgs, "return_image"> & CropRequest & { return_image?: ReturnImage | undefined };
 
@@ -111,6 +121,8 @@ export type SessionDeps = {
   /** The log folders session logs were written to (settings\log-folders.ts): begin records its folder, lr_get_session_log searches them. */
   logFolders?: KnownLogFolders;
   engineVersion: string;
+  /** The memory an edit's renders may take (renders.ts RENDERS_LIMIT_BYTES when absent). */
+  rendersLimitBytes?: number;
   now?: () => Date;
   newId?: () => string;
   /** How long create_virtual_copies may take (tests shorten it); COPIES_TIMEOUT_MS by default. */
@@ -176,9 +188,10 @@ export const MAX_REGIONS = 8;
 export type RegionBaseline = { hue_mean: number | null; saturation_mean: number };
 /**
  * `baselines` by photo: each photo is guarded against its own values (the copies look different); empty unless `preserve`.
- * `lab_baselines`: every region's median colour when it was set, by photo, for `delta_e_00.baseline`: reported, never guarded (issue #396).
+ * `lab_baselines`: every region's colour when it was set, by photo, for `delta_e_00.baseline` (issue #396) and the `max_delta_e` guard (issue #421).
+ * `patches`: where in the box that colour is measured, by photo (patches.ts, issue #420); null: the box is too small for a patch, so all of it.
  */
-export type RegionState = { kind: RegionKind; label: string; box: RegionBox; preserve: boolean; baselines: Partial<Record<TargetId, RegionBaseline>>; lab_baselines: Partial<Record<TargetId, Lab>> };
+export type RegionState = { kind: RegionKind; label: string; box: RegionBox; preserve: boolean; baselines: Partial<Record<TargetId, RegionBaseline>>; lab_baselines: Partial<Record<TargetId, Lab>>; patches: Partial<Record<TargetId, RegionBox | null>>; max_delta_e?: number };
 /** A render of a session photo, with the settings it shows (to tell when the photo changed outside the session). */
 export type Rendered = {
   metrics: Metrics;
@@ -213,6 +226,11 @@ export type Target = {
   passes: number;
   endReason: "converged" | "cap_reached" | null;
   last: Rendered | null;
+  /** The lens settings the regions' patches were chosen under (patches.ts); null before lr_set_regions measured this photo. */
+  patchGeometry: string | null;
+  /** The settings after the engine's last write, and the sliders the user moved since pass 0 (user-moves.ts, issue #379). */
+  known: CanonicalSettings | "unread" | null;
+  held: Map<string, CanonicalValue>;
   slopes: Map<string, Slope>;
 };
 
@@ -265,6 +283,10 @@ export type Session = {
   /** Why the engine itself ended the session (ai-revert.ts autoRevert: a dialog, or a Lightroom restart); the manager then closes it. */
   endedByEngine: string | null;
   regions: RegionState[];
+  /** Each pass's render, in memory (renders.ts, issue #407). */
+  renders: RenderStore;
+  /** The user's slider moves the AI has not been told of yet (user-moves.ts). */
+  moves: UserMove[];
   /** Phase 10 row 8: the reference photos measured at begin (references.ts), or null. */
   references: ReferenceSet | null;
   files: SessionLogFiles;
@@ -318,6 +340,6 @@ export function folderOf(dir: string | (() => string)): string {
 }
 
 /** A new target record, with nothing rendered or stepped yet. */
-export function newTarget(fields: Omit<Target, "passes" | "endReason" | "last" | "slopes">): Target {
-  return { ...fields, passes: 0, endReason: null, last: null, slopes: new Map() };
+export function newTarget(fields: Omit<Target, "passes" | "endReason" | "last" | "patchGeometry" | "known" | "held" | "slopes">): Target {
+  return { ...fields, passes: 0, endReason: null, last: null, patchGeometry: null, known: null, held: new Map(), slopes: new Map() };
 }

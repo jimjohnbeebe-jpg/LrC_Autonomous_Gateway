@@ -17,6 +17,7 @@
 local LrApplication = import 'LrApplication'
 local LrTasks = import 'LrTasks'
 
+local Locks = require 'Locks'
 local Pending = require 'Pending'
 local Photos = require 'Photos'
 
@@ -64,6 +65,8 @@ function Rotate.photo(payload)
     local expected = turns[before]
     if not expected then return fail("unknown_orientation", "the photo's orientation reads " .. before .. ", which this tool does not know. It was not turned") end
 
+    local late = Locks.late(catalog, { photo })
+    if late then return nil, late end
     local ok, raised = LrTasks.pcall(function()
         if direction == "left" then photo:rotateLeft() else photo:rotateRight() end
     end)

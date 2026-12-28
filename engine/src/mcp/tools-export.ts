@@ -181,7 +181,8 @@ export async function exportPhotos(ctx: ToolContext, args: ExportPhotosArgs, bud
       const written = earlier?.written ?? new Set<string>();
       const recorded = recordRun(earlier, args.record);
       const partly = new Map<string, Placed[]>();
-      const record = async (o: Outcome) => (recorded ? recordExport(ctx, { run: recorded, folder, format: payload.format, preset: preset?.row.name ?? null }, args.uuids, { ...o, partly }) : {});
+      const catalog = ctx.deps.client.hello()?.catalog_path ?? null;
+      const record = async (o: Outcome) => (recorded ? recordExport(ctx, { run: recorded, catalog, folder, format: payload.format, preset: preset?.row.name ?? null }, args.uuids, { ...o, partly }) : {});
       const exported: Exported[] = [];
       let refused: ToolError | null = null;
       const { failed, left } = await eachInBudget(args.uuids, budget, () => exported, async (uuid, i) => {

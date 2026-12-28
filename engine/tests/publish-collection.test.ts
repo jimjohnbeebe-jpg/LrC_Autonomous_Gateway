@@ -27,7 +27,7 @@ beforeEach(() => {
     { uuid: "B", filename: "b.NEF", status: "edited", publish_count: 1 },
     { uuid: "C", filename: "c.NEF", status: "unchanged", publish_count: 1 },
   ];
-  info = { allowed: true, service: "Client site", collection: "Wedding", plugin_id: "com.example" };
+  info = { allowed: true, service: "Client site", collection: "Wedding", plugin_id: "com.example", with_location: 0, location_unread: 0 };
   publishes = () => {
     photos = photos.map((p) => ({ ...p, status: "unchanged" }));
     info["run"] = { state: "finished", seconds: 1 };
@@ -58,15 +58,27 @@ describe("the first call", () => {
     expect(String((await call(IDS))["location_note"])).toContain("leave it in the files");
     delete info["location_removed"];
     expect(String((await call(IDS))["location_note"])).toContain("is not known");
+    Object.assign(info, { with_location: 0, location_unread: 1 });
+    expect(String((await call(IDS))["location_note"])).toContain("did not say whether 1 of");
+    delete info["with_location"];
+    expect(String((await call(IDS))["location_note"])).toContain("did not say whether any of");
     info["location_removed"] = true;
     expect(await call(IDS)).not.toHaveProperty("location_note");
   });
 
-  it("offers nothing to confirm when no photo waits, and counts what could not be read", async () => {
+  it("offers nothing to confirm when no photo waits, or when the status of one could not be read", async () => {
     photos = [{ uuid: "C", status: "unchanged" }, { status: "unavailable" }];
     const json = await call(IDS);
     expect(json).toMatchObject({ waiting: 0, unavailable: 1 });
     expect(json).not.toHaveProperty("proposal_id");
+    photos = [{ uuid: "A", status: "edited" }, { status: "unavailable" }];
+    expect(await call(IDS)).not.toHaveProperty("proposal_id");
+    photos = [{ uuid: "A", status: "edited" }, { status: "edited" }];
+    const nameless = await call(IDS);
+    expect(nameless).toMatchObject({ waiting: 1, unavailable: 1 });
+    expect(nameless).not.toHaveProperty("proposal_id");
+    photos = [{ uuid: "C", status: "unchanged" }];
+    expect(await call(IDS)).not.toHaveProperty("proposal_id");
   });
 
   it("is refused while publishing is off, or while the collection is being published", async () => {
@@ -110,6 +122,10 @@ describe("the second call", () => {
     const first = await proposed();
     photos[2]!.status = "edited";
     expect(await refused({ proposal_id: first, confirm: true })).toBe("COLLECTION_CHANGED");
+    const unread = await proposed();
+    photos.push({ status: "unavailable" });
+    expect(await refused({ proposal_id: unread, confirm: true })).toBe("READ_FAILED");
+    photos.pop();
     const second = await proposed();
     const hello = client.hello();
     client.hello = () => ({ ...hello!, catalog_path: "D:\\Other.lrcat" });

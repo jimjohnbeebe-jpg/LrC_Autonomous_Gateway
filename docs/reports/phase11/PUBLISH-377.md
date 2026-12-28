@@ -16,7 +16,7 @@ date: 2026-12-28
 
 ## Harness
 
-`npm run parity:session`, part `publish-377` (`engine/src/devtools/parity/session/publish-377.ts`), in the checks catalog, with a Hard Drive publish service. Nothing leaves the PC. Two photos are put into two published folders, then:
+`npm run parity:session`, part `publish-377` (`engine/src/devtools/parity/session/publish-377.ts`), in the checks catalog, with a Hard Drive publish service. Nothing leaves the PC. Two photos are put into two published folders. Exactly one service may have both folders, and Jim says that it is the Hard Drive one; otherwise the part is skipped and nothing is published. Then:
 
 1. With Publishing off, the tool is refused and both folders still wait.
 2. With Publishing on, "AVG one" is shown, confirmed and published. "AVG two" must still wait, and the same yes must not work twice.
@@ -31,6 +31,7 @@ Not run yet.
 - [unverified] until the run: whether `publishNow` returns before the photos are sent, whether its callback comes, whether a service opens a dialog, and under which names `getPublishSettings` gives the export settings. The code works either way [inference].
 - The callback says when Lightroom is done, not what failed [handle: issue #377, "SDK reference"], so the engine reads the publish status again and names what still waits.
 - The switch is checked in the plugin, and no bridge command writes a setting [handle: `plugin/LrC-AVG.lrplugin/PublishNow.lua`, `Dispatch.lua`].
+- `publishNow` sends the whole collection, so no yes is asked for while the status of one of its photos cannot be read. A GPS position that could not be read is told of, never taken for none [handle: `engine/src/mcp/tools-publish.ts`, `propose` and `locationNote`].
 - Only a Hard Drive service is checked. A website's service may ask for a sign-in or behave in other ways.
 
 ## Verdict

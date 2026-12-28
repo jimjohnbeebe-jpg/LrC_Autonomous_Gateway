@@ -47,7 +47,9 @@ async function readStatus(ctx: ToolContext, ids: Ids): Promise<Seen> {
     rows.push(...got);
   }
   const waiting = rows.filter(isWaiting).map(({ uuid, filename, status }) => ({ uuid, ...(filename !== undefined ? { filename } : {}), status }));
-  return { waiting, unchanged: rows.filter((r) => r.status === "unchanged").length, unavailable: rows.filter((r) => r.status === "unavailable").length };
+  const unchanged = rows.filter((r) => r.status === "unchanged").length;
+  // The rest could not be read: no status, or a photo that waits without saying which it is.
+  return { waiting, unchanged, unavailable: rows.length - waiting.length - unchanged };
 }
 
 const info = (ctx: ToolContext, ids: Ids, location = false) => ctx.deps.client.request("publish_info", { ...ids, ...(location ? { location } : {}) }, { timeoutMs: CATALOG_READ_TIMEOUT_MS });
@@ -57,8 +59,14 @@ const listed = (photos: readonly Waiting[]) => ({ photos: photos.slice(0, MAX_LI
 
 /** What the user should know of the photos' GPS positions before they leave the PC. */
 function locationNote(i: Info): Record<string, unknown> {
-  const n = i.with_location ?? 0;
-  if (n === 0 || i.location_removed === true) return {};
+  if (i.location_removed === true) return {};
+  const n = i.with_location;
+  const unread = i.location_unread ?? 0;
+  if (n === undefined || unread > 0) {
+    const which = n === undefined ? "any of the waiting photos has" : `${unread} of the waiting photos have`;
+    return { ...(n !== undefined ? { with_location: n, location_unread: unread } : {}), location_note: `Lightroom did not say whether ${which} a GPS position${n ? `, and ${n} others have one` : ""}; it may be published with them. Tell the user before they agree.` };
+  }
+  if (n === 0) return {};
   const sure = i.location_removed === false ? "the service's settings leave it in the files" : "whether the service's settings take it out is not known";
   return { with_location: n, location_note: `${n} of the waiting photos have a GPS position, and ${sure}. Tell the user before they agree.` };
 }
@@ -87,6 +95,10 @@ async function propose(ctx: ToolContext, ids: Ids): Promise<ToolOutput> {
     ...listed(seen.waiting),
   };
   const log = { ...ids, waiting: seen.waiting.length };
+  if (seen.unavailable > 0) {
+    // Publishing sends the whole collection, so a photo whose status is not known could go along unseen (Greptile, PR #461).
+    return { json: { ...json, next: `Lightroom could not read the status of ${seen.unavailable} photos of this collection, so what would be published is not known, and it cannot be published from here. Nothing was published. Try again, or ask the user to publish it in Lightroom.` }, log };
+  }
   if (seen.waiting.length === 0) return { json: { ...json, next: "No photo in this collection waits to be published. Nothing was published." }, log };
   const all = kept(ctx);
   // One proposal for a collection: a new one takes the place of the last.
@@ -113,8 +125,10 @@ async function publish(ctx: ToolContext, id: string, timing: typeof PUBLISH_TIMI
   const sessions = sessionTools(ctx);
   await ctx.deps.ensureBridge();
   await sessions.whenIdle(TOOL, async () => {
-    const now = keys((await readStatus(ctx, ids)).waiting);
+    const seen = await readStatus(ctx, ids);
+    const now = keys(seen.waiting);
     if (catalogOf(ctx) !== p.catalog) throw new ToolError("WRONG_CATALOG", "Another catalog is open than when the photos were shown. Nothing was published.", false);
+    if (seen.unavailable > 0) throw new ToolError("READ_FAILED", `Lightroom could no longer read the status of ${seen.unavailable} photos of this collection. Nothing was published. Call again with service_id and collection_id, and ask the user again.`, true);
     if (now.join() !== p.waiting.join()) throw new ToolError("COLLECTION_CHANGED", `The photos waiting in this collection are not those the user agreed to: ${p.waiting.length} then, ${now.length} now, or others. Nothing was published. Call again with service_id and collection_id, and ask the user again.`, false);
     await answered(ctx.deps.client.request("publish_now", ids, { timeoutMs: WRITE_TIMEOUT_MS }), "Lightroom may have started publishing all the same: look with lr_get_publish_status before you try again.");
   });

@@ -69,6 +69,7 @@ describe("PublishNow", function()
     it("does not wait for ever for a publish that never said it was done", function()
         PublishNow.start(ids)
         now = now + PublishNow.STALE_SECONDS
+        assert.is_nil(PublishNow.info(ids).run)
         assert.are.same({ status = "started" }, PublishNow.start(ids))
     end)
 
@@ -82,7 +83,19 @@ describe("PublishNow", function()
     it("counts the waiting photos with a position, only when asked, and gives no other setting", function()
         assert.is_nil(PublishNow.info(ids).with_location)
         local i = PublishNow.info({ service_id = 7, collection_id = 21, location = true })
-        assert.are.same({ allowed = true, service = "Client site", collection = "Wedding", plugin_id = "com.example", location_removed = false, with_location = 1 }, i)
+        assert.are.same({ allowed = true, service = "Client site", collection = "Wedding", plugin_id = "com.example", location_removed = false, with_location = 1, location_unread = 0 }, i)
+    end)
+
+    it("counts a position it could not read apart, and gives no count when the photos could not be read", function()
+        local function waiting(read) return { status = "waits", getPhoto = function() return { getRawMetadata = read } end } end
+        collection.getPublishedPhotos = function() return { waiting(function() error("no") end), waiting(function() return nil end) } end
+        local i = PublishNow.info({ service_id = 7, collection_id = 21, location = true })
+        assert.are.equal(0, i.with_location)
+        assert.are.equal(1, i.location_unread)
+        collection.getPublishedPhotos = function() error("no") end
+        i = PublishNow.info({ service_id = 7, collection_id = 21, location = true })
+        assert.is_nil(i.with_location)
+        assert.is_nil(i.location_unread)
     end)
 
     it("knows that a position is removed only from a setting that says so", function()

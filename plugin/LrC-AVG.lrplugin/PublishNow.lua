@@ -4,7 +4,7 @@
 -- D:\Developer\Lightroom Classic Dev Kit 16.1\API Reference\modules\LrPublishedCollection.html:691]. No command turns it on.
 --   publish_info { service_id, collection_id, location }: { allowed, service, collection, plugin_id, run }; with `location`,
 --     also location_removed (what the service's settings say, absent when not known) and with_location, how many of the
---     photos waiting have a GPS position
+--     photos waiting have a GPS position, and location_unread, of how many it could not be read; neither when no photo could be
 --   publish_now { service_id, collection_id }: { status = "started" }, or publishing_off, publish_running, unknown_collection
 -- `run` is this Lightroom's last publish of that collection: { state = "running", "finished" or "failed", seconds }.
 -- "finished" is publishNow's doneCallback, which does not say what failed: the engine reads the status again.
@@ -30,16 +30,21 @@ local PublishNow = {}
 _G.LrCAVG_PublishRuns = _G.LrCAVG_PublishRuns or {}
 local runs = _G.LrCAVG_PublishRuns
 
--- A publish whose doneCallback never came stops blocking the next one after this long [inference: the figure].
+-- A publish whose doneCallback never came stops blocking the next one, and is no longer told of, after this long
+-- [inference: the figure].
 PublishNow.STALE_SECONDS = 3600
 
 local function allowed()
     return Prefs.read(LrPrefs.prefsForPlugin()).publishing == "ask"
 end
 
+local function stale(r)
+    return r.state == "running" and LrDate.currentTime() - r.started >= PublishNow.STALE_SECONDS
+end
+
 local function runOf(collectionId)
     local r = runs[collectionId]
-    if not r then return nil end
+    if not r or stale(r) then return nil end
     return { state = r.state, seconds = math.floor((r.ended or LrDate.currentTime()) - r.started) }
 end
 
@@ -59,18 +64,23 @@ local function locationRemoved(service)
     return nil
 end
 
+-- How many of the waiting photos have a position, and how many did not say; nil when the photos could not be read.
 local function withLocation(collection)
     local members = Publish.read("table", function() return collection:getPublishedPhotos() end)
     if not members then return nil end
-    local n = 0
+    local n, unread = 0, 0
     for i, member in ipairs(members) do
         if i > 1 then LrTasks.yield() end -- PRD NFR-1
         if Publish.waits(member) then
-            local gps = Publish.read("table", function() return member:getPhoto():getRawMetadata("gps") end)
-            if gps and Photos.position(gps) then n = n + 1 end
+            local ok, gps = LrTasks.pcall(function() return member:getPhoto():getRawMetadata("gps") end)
+            if ok and gps ~= nil and Photos.position(gps) then
+                n = n + 1
+            elseif not ok or gps ~= nil then
+                unread = unread + 1 -- an error, or a value that is no position: never taken for "none"
+            end
         end
     end
-    return n
+    return n, unread
 end
 
 local function find(payload)
@@ -88,7 +98,7 @@ function PublishNow.info(payload)
     }
     if payload.location == true then
         out.location_removed = locationRemoved(service)
-        out.with_location = withLocation(collection)
+        out.with_location, out.location_unread = withLocation(collection)
     end
     return out
 end
@@ -101,7 +111,7 @@ function PublishNow.start(payload)
     if not collection then return nil, err end
     local id = payload.collection_id
     local last = runs[id]
-    if last and last.state == "running" and LrDate.currentTime() - last.started < PublishNow.STALE_SECONDS then
+    if last and last.state == "running" and not stale(last) then
         return nil, { code = "publish_running", recoverable = true, message = "Lightroom is still publishing this collection, started from here. Nothing was started again" }
     end
     local run = { state = "running", started = LrDate.currentTime() }

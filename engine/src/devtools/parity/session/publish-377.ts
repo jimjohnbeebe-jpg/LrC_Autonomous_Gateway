@@ -19,14 +19,18 @@ export const check: ParityCheck = {
     await kit.ask(`Right-click Hard Drive, Create Published Folder, twice: "${NAMES[0]}" and "${NAMES[1]}". Are both there?`);
     await kit.ask("Drag the two imported photos onto each of the two. Does each show 2?");
 
-    let ids: Json[] = [];
+    const matches: { service: Json; ids: Json[] }[] = [];
     for (const s of rows(await status({}), "services")) {
       const there = rows(await status({ service_id: s["service_id"] }), "collections");
       const found = NAMES.map((n) => there.find((c) => c["path"] === n)).map((c) => ({ service_id: s["service_id"], collection_id: c?.["collection_id"] }));
-      if (found.every((f) => f.collection_id !== undefined)) ids = found;
+      if (found.every((f) => f.collection_id !== undefined)) matches.push({ service: s, ids: found });
     }
-    const [one, two] = ids;
-    if (!one || !two) throw new Skip(`no publish service has both "${NAMES[0]}" and "${NAMES[1]}"`);
+    // Never a website: exactly one service may have both, and Jim says that it is the Hard Drive one (Greptile, PR #461).
+    const [match, second] = matches;
+    if (!match || second) throw new Skip(`${second ? "more than one publish service has" : "no publish service has"} both "${NAMES[0]}" and "${NAMES[1]}"`);
+    const [one, two] = match.ids as [Json, Json];
+    const yes = await kit.ask(`The check will publish "${NAMES[0]}" of the service named "${String(match.service["name"])}". Is that the Hard Drive one?`);
+    if (yes !== "y") throw new Skip("the service is not the Hard Drive one");
     const waiting = async (id: Json): Promise<number> => rows(await status(id), "photos").filter((p) => p["status"] !== "unchanged").length;
 
     await kit.step("nothing goes while publishing is off", async () => {

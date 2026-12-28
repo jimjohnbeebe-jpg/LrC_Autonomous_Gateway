@@ -209,6 +209,7 @@ export const CATALOG_RESULTS = {
     run: z.object({ state: z.enum(["running", "finished", "failed"]), seconds: z.number() }).optional(),
     location_removed: z.boolean().optional(),
     with_location: z.number().optional(),
+    location_unread: z.number().optional(),
   }),
   publish_now: z.object({ status: z.literal("started") }),
   /** Only the commands the plugin still remembers: it forgets them when Lightroom restarts. */

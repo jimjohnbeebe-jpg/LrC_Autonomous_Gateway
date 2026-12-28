@@ -1,7 +1,7 @@
 // lr_sync_scenes (issue #401) on a drawn shoot: one edited photo copied to its scene, two blended over a sunset, in Lightroom.
 
 import path from "node:path";
-import type { CanonicalValue } from "../../../params/index.js";
+import type { CanonicalSettings, CanonicalValue } from "../../../params/index.js";
 import type { Json } from "../../library-check.js";
 import { DAY, drawShoot } from "../../drawn-shoot.js";
 import type { ParityCheck } from "../check.js";
@@ -57,7 +57,7 @@ export const check: ParityCheck = {
       return { checks: { complete: end["complete"] === true, "none failed": end["failed"] === undefined, "all written": end["done"] === 2 * (EACH - 2), "a snapshot from before": JSON.stringify(snapshots).includes("AVG pre-sync") }, detail: { end, snapshots } };
     });
     await kit.step("Lightroom holds the copied look and a blend that goes one way", async () => {
-      const course = [];
+      const course: CanonicalSettings[] = [];
       for (let i = 0; i < EACH; i++) course.push((await read(uuid(3, i))).settings);
       const goesUp = (name: string): boolean => course.every((s, i) => i === 0 || Number(s[name]) >= Number(course[i - 1]![name]));
       const copied = (await read(uuid(0, 5))).settings;

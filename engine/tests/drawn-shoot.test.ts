@@ -16,8 +16,8 @@ const dir = mkdtempSync(path.join(os.tmpdir(), "avg-shoot-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe("drawShoot", () => {
-  // 100: parity check scenes-401; 12: sync-scenes-401.
-  it.each([100, 12])("is cut into its five parts of %i, and only the sunset drifts", async (each) => {
+  // 30: parity check scenes-401; 12: sync-scenes-401.
+  it.each([30, 12])("is cut into its five parts of %i, and only the sunset drifts", async (each) => {
     const files = await drawShoot(dir, 2);
     expect(files).toHaveLength(10);
     expect((await sharp(files[0] as string).metadata()).exif).toBeDefined();

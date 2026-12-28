@@ -90,9 +90,9 @@ describe("new mask kinds in a session", () => {
     await create({ kind: "linear", geometry: { zero: { x: 0, y: 0 }, full: { x: 1, y: 1 } } });
     const before = structuredClone(masks());
     const err = await fails(create(NEAR));
-    expect(err).toMatchObject({ code: "DEPTH_MAP_MISSING", message: expect.stringMatching(/not even over every distance.*background or subject/) });
+    expect(err).toMatchObject({ code: "DEPTH_MAP_MISSING", message: expect.stringMatching(/neither darker nor brighter over every distance.*background or subject/) });
     expect(masks()).toEqual(before);
-    expect(lr.history.slice(-3)).toEqual(["create", "depth test", "depth revert"].map((n) => `AVG ${SHORT} pass 2/4 mask ${n}`));
+    expect(lr.history.slice(-4)).toEqual(["create", "depth test", "depth test", "depth revert"].map((n) => `AVG ${SHORT} pass 2/4 mask ${n}`));
     expect((await create({ kind: "radial", geometry: { left: 0.1, top: 0.1, right: 0.4, bottom: 0.4 } })).json["pass"]).toBe("2/4");
   });
 
@@ -124,6 +124,55 @@ describe("new mask kinds in a session", () => {
       return real(p, id);
     });
     expect((await fails(create(NEAR))).code).toBe("MASKS_CHANGED");
+    expect(masks()[0]!["CorrectionName"]).toBe("mine");
+  });
+
+  it("keeps a depth range on a photo so dark that only the brighter try shows (Greptile, PR #444)", async () => {
+    await fillsDepthSample("16.1");
+    depthAt(0.2);
+    lr.settings["Exposure2012"] = -5;
+    const real = plugin.handlers.get("export_preview")!;
+    // Black stays black: what a darker mask shows is what the photo shows without it.
+    plugin.handlers.set("export_preview", async (p, id) => {
+      const mask = masks()[0];
+      const saved = mask?.["LocalExposure2012"];
+      if (mask && Number(saved) < 0) mask["LocalExposure2012"] = 0;
+      try {
+        return await real(p, id);
+      } finally {
+        if (mask) mask["LocalExposure2012"] = saved;
+      }
+    });
+    await manager.begin({ max_passes: 4, intent_id: "test_plain", return_image: "none", guardrails: { clip_high_pct: 100, clip_low_pct: 100 } });
+    const far = await create({ ...NEAR, geometry: { depth_range: [0.6, 0.7, 0.9, 1] } });
+    expect(far.json["history_names"]).toEqual(["create", "depth test", "depth test", "create"].map((n) => `AVG ${SHORT} pass 1/4 mask ${n}`));
+    expect(masks()).toHaveLength(1);
+  });
+
+  it("leaves masks the user changed during the test write alone, and takes the test mask out when the last write is refused (Greptile, PR #444)", async () => {
+    await fillsDepthSample("16.1");
+    depthAt(0.2);
+    clean();
+    await manager.begin({ max_passes: 4, intent_id: "test_plain", return_image: "none", guardrails: { clip_high_pct: 100, clip_low_pct: 100 } });
+    const FAR = { ...NEAR, geometry: { depth_range: [0.6, 0.7, 0.9, 1] } };
+    const real = plugin.handlers.get("apply_settings")!;
+    let writes = 0;
+    plugin.handlers.set("apply_settings", (p, id) => (++writes >= 3 && p["put_back"] !== true ? { ok: false, error: { code: "apply_failed", message: "the original is offline", recoverable: true } } : real(p, id)));
+    expect((await fails(create(FAR))).message).toMatch(/offline/);
+    expect(masks()).toEqual([]);
+    expect(writes).toBe(4);
+    writes = 0;
+    plugin.handlers.set("apply_settings", (p, id) => (++writes >= 3 ? { ok: false, error: { code: "apply_failed", message: "the original is offline", recoverable: true } } : real(p, id)));
+    expect((await fails(create(FAR))).message).toMatch(/could not be taken out again.*History/);
+    lr.settings[MASK_TABLE_KEY] = [];
+    writes = 0;
+    plugin.handlers.set("apply_settings", async (p, id) => {
+      const res = await real(p, id);
+      if (++writes !== 2) return res;
+      masks()[0]!["CorrectionName"] = "mine";
+      return res === "silent" || !res.ok ? res : { ok: true, payload: { ...(res.payload as object), read_back: structuredClone(lr.settings) } };
+    });
+    expect((await fails(create(FAR))).code).toBe("MASKS_CHANGED");
     expect(masks()[0]!["CorrectionName"]).toBe("mine");
   });
 

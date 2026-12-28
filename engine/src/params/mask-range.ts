@@ -76,13 +76,13 @@ export function depthMapMissing(entries: readonly Correction[], id: string): boo
   return !range || typeof range[RANGE.sampleInfo] !== "string" || range[RANGE.sampleInfo] === "";
 }
 
-/** The table with depth range `id` over every distance at full amount and -4 EV: it shows on any photo that has a depth map (session\depth-mask.ts). 0.99, as Lightroom's default 0 0 1 1 stands for no choice (depthFields). */
-export function everyDistance(entries: readonly Correction[], id: string): Correction[] {
+/** The table with depth range `id` over every distance at full amount and -4 EV, or 4: it shows on any photo that has a depth map (session\depth-mask.ts). 0.99, as Lightroom's default 0 0 1 1 stands for no choice (depthFields). */
+export function everyDistance(entries: readonly Correction[], id: string, way: "darker" | "brighter"): Correction[] {
   const exposure = LOCAL_PARAMS.get("local.exposure")!;
   return (structuredClone(entries) as Correction[]).map((e) => {
     if (e[C.id] !== id) return e;
     const masks = components(e).map((m): Component => ({ ...m, [RANGE.holder]: { ...(m[RANGE.holder] as object), [RANGE.depthRange]: trapezoid([0, 0, 0.99, 1], "depth_range") } }));
-    return { ...e, [C.amount]: 1, [exposure.field]: exposure.min / exposure.scale, [C.masks]: masks as Correction[typeof C.masks] };
+    return { ...e, [C.amount]: 1, [exposure.field]: (way === "darker" ? exposure.min : exposure.max) / exposure.scale, [C.masks]: masks as Correction[typeof C.masks] };
   });
 }
 

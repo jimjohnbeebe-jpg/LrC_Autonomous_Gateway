@@ -68,6 +68,19 @@ async function importCopies(tools: Tools, spec: CheckSpec, from: string, catalog
   return { folder, uuids: uuids as string[] };
 }
 
+/**
+ * The settings page as read, but with Mode "autonomous": under "Approve each pass" every pass after the first would
+ * wait for an approval nobody is there to give (Greptile, PR #429). Only this check's engine sees it; the page in
+ * Lightroom is not changed.
+ */
+function withoutApprovals(client: BridgeClient): void {
+  const request = client.request.bind(client);
+  client.request = (async (...args: Parameters<typeof request>) => {
+    const answer = await request(...args);
+    return args[0] === "get_prefs" ? { ...answer, mode: "autonomous" } : answer;
+  }) as typeof client.request;
+}
+
 async function main(spec: CheckSpec, say: (l: string) => void): Promise<number> {
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const out = path.join(os.tmpdir(), "LrC-AVG", spec.name.replace(":", "-"), stamp);
@@ -76,6 +89,7 @@ async function main(spec: CheckSpec, say: (l: string) => void): Promise<number> 
   const dev = devOverrides();
   const map = loadDefaultParamMap();
   const client = new BridgeClient({ engineVersion: ENGINE_VERSION, log: (m) => console.error(`  (${m})`), silenceAllowanceMs: () => SESSION_SILENCE_MS, ...dev.bridge });
+  withoutApprovals(client);
   const gate = new BridgeGate(client, () => acquireInstanceLock(dev.lockPort));
   const tools = new Tools({ client, map, previews: new PreviewService(client), intents: new IntentLibrary({ map }), sessionLogDir: mkdtempSync(path.join(os.tmpdir(), "lrc-avg-check-")), engineVersion: ENGINE_VERSION, ensureBridge: (ms) => gate.ready(ms), hud: false });
   mkdirSync(out, { recursive: true });

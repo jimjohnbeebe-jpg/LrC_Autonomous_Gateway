@@ -29,6 +29,9 @@ const deltaShape = {
   // Issue #216 (metrics\sharpness.ts, the engine after 1.4.0); logs written before it have none.
   sharpness: z.number().nullable().optional(),
 };
+/** A region's median colour and its CIEDE2000 differences (issue #396, metrics\delta-e.ts, the engine after 1.10.0): optional wherever used, since logs written before have none. */
+export const labSchema = z.strictObject({ L: z.number(), a: z.number(), b: z.number() });
+const deltaE = z.strictObject({ total: z.number(), color: z.number() });
 const statsShape = { ...deltaShape, hue_histogram: z.array(z.number()).length(12) };
 
 const cast = z.strictObject({ a: z.number(), b: z.number(), C: z.number(), h: z.number().nullable(), wheel: z.number().nullable() }).nullable();
@@ -45,12 +48,12 @@ export const perceptualSchema = z.strictObject({
 
 export const metricsSummarySchema = z.strictObject({
   ...statsShape,
-  regions: z.array(z.strictObject({ label: z.string(), box, rect, pixels: z.number(), ...statsShape })),
+  regions: z.array(z.strictObject({ label: z.string(), box, rect, pixels: z.number(), lab: labSchema.optional(), ...statsShape })),
   perceptual: perceptualSchema.optional(),
 });
 export const metricsDeltaSchema = z.strictObject({
   ...deltaShape,
-  regions: z.array(z.strictObject({ label: z.string(), ...deltaShape })),
+  regions: z.array(z.strictObject({ label: z.string(), delta_e_00: z.strictObject({ pass: deltaE, baseline: deltaE.optional() }).optional(), ...deltaShape })),
   perceptual: perceptualSchema.optional(),
 });
 

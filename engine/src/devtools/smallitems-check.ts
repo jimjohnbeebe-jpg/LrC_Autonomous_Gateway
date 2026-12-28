@@ -15,6 +15,7 @@ export const LOOK_GROUPS = ["basic_tone", "tone_curve", "hsl", "grading", "effec
 const AMOUNTS = [50, 100, 150];
 /** Presets of Lightroom's own tried besides the checkpoint, each from another folder. */
 const OWN_PRESETS = 3;
+export const PLAIN_SLIDER = /^(contrast|highlights|shadows|clarity|vibrance|saturation|dehaze)$/;
 const KEPT = /^(temperature|tint|lens\.|sharpening\.|noise\.)/;
 
 type Applied = { snapshot: { id: string }; before: Json; after: Json; amount?: { effect: string } };
@@ -35,13 +36,13 @@ async function lookOf(tools: Tools, uuid: string): Promise<Json> {
 const pick = (o: Json, want: (k: string) => boolean): string => JSON.stringify(Object.entries(o).filter(([k]) => want(k)).sort());
 
 /** Lightroom presets that move at least two plain sliders and carry no mask, one a folder. */
-async function choosePresets(tools: Tools): Promise<Array<{ uuid: string; name: string }>> {
+export async function choosePresets(tools: Tools): Promise<Array<{ uuid: string; name: string }>> {
   const folders = ((await call(tools, "lr_list_presets", { scope: "lightroom", limit: 500 }))["folders"] as Array<{ presets: Array<{ uuid: string; name: string }> }> | undefined) ?? [];
   const out: Array<{ uuid: string; name: string }> = [];
   for (const p of folders.flatMap((f) => f.presets.slice(0, 1))) { // the first of each folder
     if (out.length === OWN_PRESETS) break;
     const got = await call(tools, "lr_get_preset", { preset_uuid: p.uuid });
-    const moves = Object.entries((got["settings"] as Json | undefined) ?? {}).filter(([k, v]) => /^(contrast|highlights|shadows|clarity|vibrance|saturation|dehaze)$/.test(k) && typeof v === "number" && Math.abs(v) >= 5);
+    const moves = Object.entries((got["settings"] as Json | undefined) ?? {}).filter(([k, v]) => PLAIN_SLIDER.test(k) && typeof v === "number" && Math.abs(v) >= 5);
     if (moves.length < 2 || ((got["masks"] as number | undefined) ?? 0) > 0) continue;
     out.push({ uuid: p.uuid, name: p.name });
   }

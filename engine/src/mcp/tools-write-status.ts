@@ -21,13 +21,15 @@ const MAX_ARGS_CHARS = 20_000;
 
 export type WriteStatusArgs = { operation_id?: string | undefined; limit?: number | undefined };
 type Known = { state: "running" | "done" | "failed"; code?: string | undefined };
-export type PhotoStates = { done: string[]; failed: Failure[]; check: Array<{ uuid: string; why: string }>; not_started: string[]; no_write: string[] };
+export type PhotoStates = { done: string[]; failed: Failure[]; check: Array<{ uuid: string; why: string }>; not_started: string[]; passed_over: string[]; no_write: string[] };
+/** problemOf's word for a photo that kept its own mark (issue #404, Marks.lua): not written, and no failure. */
+const PASSED_OVER = "ALREADY_MARKED";
 
 const open = (c: JournalCommand): boolean => c.state === "sent" || c.state === "unanswered";
 
 /** Where each photo of a call stands. `known`: what the plugin said of the commands without an answer. */
 export function photoStates(o: JournalOperation, running: boolean, known: ReadonlyMap<string, Known>): PhotoStates {
-  const out: PhotoStates = { done: [], failed: [], check: [], not_started: [], no_write: [] };
+  const out: PhotoStates = { done: [], failed: [], check: [], not_started: [], passed_over: [], no_write: [] };
   const told = new Map(o.end?.failed.map((f) => [f.uuid, f.code]));
   const finished = o.end !== null && o.end.error === undefined;
   const left = new Set(o.end?.not_started);
@@ -38,6 +40,7 @@ export function photoStates(o: JournalOperation, running: boolean, known: Readon
     const bad = mine.find((c) => c.state === "failed");
     const code = told.get(uuid) ?? bad?.code ?? (bad ? "FAILED" : undefined);
     if (at) out.check.push({ uuid, why: at.state === "running" || running ? `Lightroom is still working on ${at.name}.` : `No answer to ${at.name} is known: Lightroom may or may not have done it.` });
+    else if (code === PASSED_OVER) out.passed_over.push(uuid);
     else if (code !== undefined) out.failed.push({ uuid, code });
     else if (mine.length === 0) out[finished && !left.has(uuid) ? "no_write" : "not_started"].push(uuid);
     else if (!finished && last.has(uuid)) out.check.push({ uuid, why: running ? "The call is at this photo now." : `Lightroom did ${mine.at(-1)?.name}, but the call stopped at this photo and may have had more to do for it.` });

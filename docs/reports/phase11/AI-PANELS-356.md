@@ -2,7 +2,7 @@
 report: AI-PANELS-356
 phase: "11"
 status: observed
-authored_by: "Claude Code (Opus 5.6), 2026-12-27: purpose, harness, steps, expected; run 1 carried in from the saved results of Jim's run; run 2 not run yet. The verdict is Jim's."
+authored_by: "Claude Code (Opus 5.6), 2026-12-27: purpose, harness, steps, expected; runs 1 and 2 carried in from the saved results of Jim's runs. The verdict is Jim's."
 date: 2026-12-27
 ---
 
@@ -192,15 +192,36 @@ If the panel still cannot be read when it is open, the tool cannot be built this
 
 ## Observed (Jim)
 
-_Not run yet._
+Jim ran it on 2026-12-27, 18:13 to 18:18 local, on Lightroom Classic 16.1 with plugin and engine 1.10.0, on the combined test build `b542797` (from the main folder's git reflog; the result file records no commit). **Headline WORKED: every case ran to its end, all predictions held. Put back YES** [handle: `%TEMP%\LrC-AVG\ai-panels-probe\run-2026-12-28T02-13-06-717Z\ai_panels_probe.json`].
+
+**Through the panel**
+
+- **Closed, it cannot be read:** "this operation can be executed only when Remove-tool is opened in Develop module". Open, it read supported and off.
+- On at 100, amount 40, quality standard, quality best and off: the panel and the stored settings held each one, and each picture differed from the one before. A second picture 10 s later was the same each time. After "off" it was the picture from before.
+- The amount now works. The only stored setting that changed was `FilterList`.
+
+**The tool**
+
+| Call | Status | Time |
+|---|---|---|
+| Raw A: on, 60, standard | applied | 23.8 s |
+| Raw A: the same again | unchanged | 4.6 s |
+| Raw A: amount 30 | applied | 11.8 s |
+| Raw A: 50, preview | applied | 22.2 s |
+| Raw B: off, right after A | unchanged, read as off | 4.6 s |
+| Raw A: off | applied | 11.1 s |
+| Raw A: off again | unchanged | 4.5 s |
+| JPEG: on (not predicted) | applied, 100, preview | 16.3 s |
+
+Each applied call made a snapshot first. No photo was skipped or put back, so what the tool does with a photo Lightroom does not support is tested without Lightroom only [handle: `engine\tests\reflection.test.ts`]. The first call also listed the temperature and tint that Lightroom fills in when it first opens a photo in Develop, as in run 1.
 
 ## Verdict
 
-_Jim's._ Suggested from run 1, by the go rule: #356 no-go until run 2; #355 a tool can be planned as Denoise's was, since crop keys, masks and preview did not change.
+_Jim's._ Suggested by the go rule: #356 go, from run 2; #355, from run 1, a tool can be planned as Denoise's was, since crop keys, masks and preview did not change.
 
 ## Consequences / open questions
 
-- `lr_set_reflection_removal` is [unverified] in Lightroom until run 2.
+- `lr_set_reflection_removal` works on Lightroom 16.1 on a raw and a JPEG (run 2).
 - A tool for #355 must name the choice between Super Resolution and Denoise, and must not take the photo's size from the catalog's width and height while Super Resolution is on.
 - Not looked at yet: a photo taken through a window, a negative amount, Lightroom 14.5 to 15.2, a virtual copy.
-- #355 and #356 stay open.
+- #355 has a probe and no tool yet.

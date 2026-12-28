@@ -33,7 +33,12 @@ export type Stats = {
   sharpness: number | null;
 };
 
-export type RegionStats = { label: string; box: RegionBox; rect: PixelRect; pixels: number } & Stats;
+/** A CIE 1976 L*a*b* colour, D65. */
+export type Lab = { L: number; a: number; b: number };
+/** CIEDE2000 (delta-e.ts): the whole difference, and the same without its lightness term. */
+export type DeltaE = { total: number; color: number };
+/** `lab`: the region's median colour, the median of each 8-bit channel in L*a*b* (issue #396). */
+export type RegionStats = { label: string; box: RegionBox; rect: PixelRect; pixels: number; lab: Lab } & Stats;
 
 export type Metrics = {
   width: number;
@@ -51,7 +56,9 @@ export type MetricsSummary = Omit<Metrics, "width" | "height" | "pixels" | "hist
 
 /** after - before for every scalar of Stats; null where either side is null. */
 export type StatsDelta = Omit<Stats, "hue_histogram">;
-export type MetricsDelta = StatsDelta & { regions: Array<{ label: string } & StatsDelta>; perceptual: PerceptualDelta };
+/** A region's colour difference (issue #396): `pass` from the photo before this pass, `baseline` from when lr_set_regions set it. */
+export type RegionDeltaE = { pass: DeltaE; baseline?: DeltaE };
+export type MetricsDelta = StatsDelta & { regions: Array<{ label: string; delta_e_00: RegionDeltaE } & StatsDelta>; perceptual: PerceptualDelta };
 
 /** perceptual.ts's tone ranges: shadows, midtones, highlights. */
 export type ToneRange = "sh" | "mid" | "hi";

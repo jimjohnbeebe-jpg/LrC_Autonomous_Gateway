@@ -15,8 +15,8 @@
 -- Reflection Removal part is opened for the reads and the change, then the tool from before put back; and what the panel
 -- says counts only when the stored settings agree: a filter "Reflections" in FilterList, its amount a fraction in
 -- BlendParams [upstream claim: fadedDexofan/lightroom-agent 4c0906b (MIT), spots\HandlerRemovePanel.lua and CLAUDE.md, on
--- 16.0.1; the filter's name and form also seen here: same report]. goToRemove is older, 14.1 (Spots.lua). That this makes the tool work is [unverified] until
--- `npm run ai-panels:probe -- --reflection`.
+-- 16.0.1; the filter's name and form also seen here: same report]. goToRemove is older, 14.1 (Spots.lua). With the panel open the
+-- tool set on, amount, quality and off as asked on 16.1 [handle: the same report, run 2].
 
 local LrDate = import 'LrDate'
 local LrDevelopController = import 'LrDevelopController'

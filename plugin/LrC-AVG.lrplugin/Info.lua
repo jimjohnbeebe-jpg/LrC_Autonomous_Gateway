@@ -6,8 +6,8 @@
 -- them. The settings page in Plug-in Manager is PluginInfoProvider.lua (PHASE5_PLAN row 3); the HUD,
 -- its events (Events.lua) and the menu items below are row 4. Masks.lua (plugin 0.11.0 to 0.14.0) holds the
 -- AI-mask commands of the mask tools (GitHub issue #59); Pending.lua (0.16.0) guards every write to a photo
--- while Lightroom still computes an AI mask on it. Transfer.lua (0.17.0, GitHub issue #55) holds collections,
--- exports and imports. From 0.18.0 (Phase 7 row 5, hud_deck) the menu items leave the classic HUD closed
+-- while Lightroom still computes an AI mask on it. Transfer.lua (0.17.0, GitHub issue #55) holds collections
+-- and exports, Import.lua imports. From 0.18.0 (Phase 7 row 5, hud_deck) the menu items leave the classic HUD closed
 -- while the engine says a Deck is connected (HudClick.menuEvent, Hud.showFromMenu). From 0.20.0 (GitHub
 -- issue #124) clear_pending_ai drops Pending.lua's guard on a photo when the engine abandons its session.
 -- From 0.21.0 (GitHub issues #131, #139) Pending.lua waits on every AI part of a mask, listings and the

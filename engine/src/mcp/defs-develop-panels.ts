@@ -65,7 +65,7 @@ export const PANEL_DEFS: ToolDef[] = [
     annotations: WRITE,
     run: (tools, args) => tools.call(setLensBlur, args as SetLensBlurArgs),
   },
-  // Negative amounts are Adobe's range; what they show, and how long Lightroom computes, is [unverified] until npm run ai-panels:probe.
+  // Negative amounts are Adobe's range; what they show is [unverified]. A change took 11 to 24 s [handle: docs\reports\phase11\AI-PANELS-356.md, run 2].
   {
     name: "lr_set_reflection_removal",
     title: "Set Reflection Removal",

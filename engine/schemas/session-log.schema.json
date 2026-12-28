@@ -404,6 +404,38 @@
               ],
               "additionalProperties": false
             }
+          },
+          "lab_baselines": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "master",
+                "A",
+                "B",
+                "C"
+              ]
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "L": {
+                  "type": "number"
+                },
+                "a": {
+                  "type": "number"
+                },
+                "b": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "L",
+                "a",
+                "b"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -866,6 +898,26 @@
                         },
                         "pixels": {
                           "type": "number"
+                        },
+                        "lab": {
+                          "type": "object",
+                          "properties": {
+                            "L": {
+                              "type": "number"
+                            },
+                            "a": {
+                              "type": "number"
+                            },
+                            "b": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "L",
+                            "a",
+                            "b"
+                          ],
+                          "additionalProperties": false
                         },
                         "luma_mean": {
                           "type": "number"
@@ -1492,6 +1544,26 @@
                     "pixels": {
                       "type": "number"
                     },
+                    "lab": {
+                      "type": "object",
+                      "properties": {
+                        "L": {
+                          "type": "number"
+                        },
+                        "a": {
+                          "type": "number"
+                        },
+                        "b": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "L",
+                        "a",
+                        "b"
+                      ],
+                      "additionalProperties": false
+                    },
                     "luma_mean": {
                       "type": "number"
                     },
@@ -2054,6 +2126,47 @@
                       "properties": {
                         "label": {
                           "type": "string"
+                        },
+                        "delta_e_00": {
+                          "type": "object",
+                          "properties": {
+                            "pass": {
+                              "type": "object",
+                              "properties": {
+                                "total": {
+                                  "type": "number"
+                                },
+                                "color": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "total",
+                                "color"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "baseline": {
+                              "type": "object",
+                              "properties": {
+                                "total": {
+                                  "type": "number"
+                                },
+                                "color": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "total",
+                                "color"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "pass"
+                          ],
+                          "additionalProperties": false
                         },
                         "luma_mean": {
                           "type": "number"
@@ -2716,6 +2829,26 @@
                               },
                               "pixels": {
                                 "type": "number"
+                              },
+                              "lab": {
+                                "type": "object",
+                                "properties": {
+                                  "L": {
+                                    "type": "number"
+                                  },
+                                  "a": {
+                                    "type": "number"
+                                  },
+                                  "b": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "L",
+                                  "a",
+                                  "b"
+                                ],
+                                "additionalProperties": false
                               },
                               "luma_mean": {
                                 "type": "number"
@@ -3853,6 +3986,47 @@
                         "properties": {
                           "label": {
                             "type": "string"
+                          },
+                          "delta_e_00": {
+                            "type": "object",
+                            "properties": {
+                              "pass": {
+                                "type": "object",
+                                "properties": {
+                                  "total": {
+                                    "type": "number"
+                                  },
+                                  "color": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "total",
+                                  "color"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "baseline": {
+                                "type": "object",
+                                "properties": {
+                                  "total": {
+                                    "type": "number"
+                                  },
+                                  "color": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "total",
+                                  "color"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "pass"
+                            ],
+                            "additionalProperties": false
                           },
                           "luma_mean": {
                             "type": "number"

@@ -51,7 +51,7 @@ const exportArgs = z
     long_edge: pixels.optional().describe("resize so the long edge is at most this many pixels; wins over width and height; ignored for original"),
     width: pixels.optional().describe("with height: resize to fit inside width x height pixels, keeping the aspect ratio; ignored with long_edge and for original"),
     height: pixels.optional().describe("with width, as above"),
-    on_existing: z.enum(["rename", "overwrite", "skip"]).optional().describe('a file of that name already in the folder: rename the new one ("name-2.jpg", default), overwrite it, or skip. Photos of one export that get the same name are all kept, the later ones renamed'),
+    on_existing: z.enum(["rename", "overwrite", "skip"]).optional().describe('a file of that name already in the folder: rename the new one ("name-2.jpg", default), overwrite it, or skip. Photos of one export that get the same name are all kept, the later ones renamed. A raw and its .xmp and .acr sidecars are one: when any of their names is taken, all are renamed, overwritten or skipped'),
     remove_location: z.boolean().optional().describe("the photo's GPS position: true (default) leaves it out of the file, false keeps it; for original it stays, so true is refused there"),
   })
   // Without a preset both are needed, refused in the words a required field has.
@@ -85,13 +85,13 @@ const importArgs = z
     source: folder.describe("a photo file, or a folder of them (an absolute path; ~ is the user's home folder)"),
     copy_to: folder
       .optional()
-      .describe("copy the files here first, keeping their folders below the source, and import the copies (never overwrites; a same-size file already there counts as the copy). Omit to import the files where they are"),
+      .describe("copy the files here first, keeping their folders below the source, each raw with its .xmp and .acr sidecars, and import the copies (never overwrites; a same-size file already there counts as the copy). Omit to import the files where they are"),
     folder_template: template(true)
       .optional()
       .describe("with copy_to: the folder below copy_to for each file, from its capture date instead of its folder below the source, e.g. \"{yyyy}-{mm}-{dd}\" or \"{yyyy}/{yyyy}-{mm}-{dd}\" (a level per / or \\). Tokens {yyyy} {mm} {dd} {name} (the source file's name without extension)"),
     name_template: template(false)
       .optional()
-      .describe("with copy_to: the copy's name without extension (the extension and the XMP sidecar follow it), e.g. \"{yyyy}{mm}{dd}-{name}\"; must hold {name}; no \\ or /"),
+      .describe("with copy_to: the copy's name without extension (the extension and the sidecars follow it), e.g. \"{yyyy}{mm}{dd}-{name}\"; must hold {name}; no \\ or /"),
     recursive: z.boolean().optional().describe("look in the source's subfolders too (default true)"),
     resume_after: z
       .string()
@@ -99,13 +99,15 @@ const importArgs = z
       .min(1)
       .optional()
       .describe("to go on after a call that ran out of time: that call's `resume_after` (a source file's path); the call starts with the file after it. Omit to start from the first file"),
-    dry_run: z.boolean().optional().describe("true: return `planned` (each file's source, the path it would have and its capture_date) and copy, import and change nothing; it goes on with resume_after as an import does; default false"),
+    dry_run: z.boolean().optional().describe("true: return `planned` (each file's source, the path it would have, its capture_date and, with copy_to, the `sidecars` copied with it) and copy, import and change nothing; it goes on with resume_after as an import does; default false"),
     stack_gap_seconds: z
       .number()
       .min(0.5)
       .max(60)
       .optional()
       .describe("stack brackets and bursts as they are imported: files next to each other (in path order) whose capture dates lie within this many seconds of the one before form one stack, the first on top; 0.5-60; with dry_run, `groups` lists them. Omit to stack nothing"),
+    metadata_preset: z.string().trim().min(1).optional().describe("a metadata preset to apply to each photo as it is imported (copyright, contact, ...): its id or name, from lr_list_presets with kind \"metadata\""),
+    develop_preset: z.string().trim().min(1).optional().describe("a Develop preset of Lightroom's to apply to each photo as it is imported: its uuid or name, from lr_list_presets"),
     separate_jpegs: z.boolean().optional().describe("true: import a JPEG beside a raw of the same name as a photo of its own too; default false: it stays the raw's sidecar"),
   })
   .refine((a) => a.copy_to !== undefined || (a.folder_template === undefined && a.name_template === undefined), "folder_template and name_template need copy_to");
@@ -164,7 +166,7 @@ export const FILE_DEFS: ToolDef[] = [
       "date, which the engine reads from NEF, DNG and the other TIFF-based raws, TIFF and JPEG; a file it cannot read (CR3, RAF, HEIC, PNG, PSD) fails " +
       "alone with NO_CAPTURE_DATE. stack_gap_seconds stacks each group of frames shot close together (a file with no " +
       "date it can read joins none); a photo the catalog held already is not stacked (`not_stacked`): stacking photos already in the catalog, and " +
-      "unstacking, have no plugin call (Photo > Stacking in Lightroom). dry_run: true shows where each file would go and changes nothing. No develop or metadata preset is passed to the import; lr_remove_photos removes photos from " +
+      "unstacking, have no plugin call (Photo > Stacking in Lightroom). dry_run: true shows where each file would go and changes nothing. metadata_preset and develop_preset are applied to the photos in `imported` only, never to those in `already_in_catalog`; the answer names them, a dry run's too, and an unknown or ambiguous one is refused before anything is copied. A Develop preset came on as saved in a check on Lightroom 16.1. The import does not compute a preset's AI masks: in that check the first export did, so until then a mask may not show and Lightroom asks for an AI update. Not known yet: whether a strength the preset was last used at carries over, so look at an imported photo before saying so. LrC-AVG's own checkpoints cannot be used here. lr_remove_photos removes photos from " +
       `the catalog again. ${TIMED} Here \`resume_after\` comes with \`not_yet\`: pass it back to go on ` +
       `from the next file. ${META_WRITE}`,
     schema: importArgs,

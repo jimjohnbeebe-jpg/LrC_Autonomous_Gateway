@@ -69,7 +69,7 @@ describe("lr_import_photos templates (issue #139)", () => {
     const copyTo = path.join(tmp, "Photos");
     const out = await tools.importPhotos({ source, copy_to: copyTo, ...JIM, dry_run: true });
     expect(out.json["planned"]).toEqual([
-      { source: path.join(source, "100NCZ_8", "_OZ80005.NEF"), path: path.join(copyTo, "2026-09-06", "20260906-_OZ80005.NEF"), capture_date: "2026-09-06 11:12:07" },
+      { source: path.join(source, "100NCZ_8", "_OZ80005.NEF"), path: path.join(copyTo, "2026-09-06", "20260906-_OZ80005.NEF"), capture_date: "2026-09-06 11:12:07", sidecars: [path.join(copyTo, "2026-09-06", "20260906-_OZ80005.xmp")] },
       { source: path.join(source, "100NCZ_8", "_OZ80006.NEF"), path: path.join(copyTo, "2026-09-07", "20260907-_OZ80006.NEF"), capture_date: "2026-09-07 08:00:00" },
     ]);
     expect(out.json["failed"]).toEqual([expect.objectContaining({ code: "NO_CAPTURE_DATE" })]);

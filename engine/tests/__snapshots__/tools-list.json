@@ -459,7 +459,7 @@
   {
     "name": "lr_set_regions",
     "title": "Set measured regions",
-    "description": "Name parts of the photo (skin, fur, sky or custom) as boxes in 0-1 of the preview you see (the photo as cropped in Lightroom, upright), from its top-left corner, as mask geometry is; their metrics appear in every later `metrics.regions[]`, starting with the last preview (returned now). `preserve: true` guards a region: a pass that moves its mean hue more than 6 degrees or its mean saturation more than 8 points from now is undone. A mask pass's converged_by_metrics: every region's change is under the convergence thresholds (mean luma < 1/255, clipping < 0.1 point); false without regions or when the pass was undone; a signal only, the session goes on. The list replaces any earlier one. Does not touch Lightroom.",
+    "description": "Name parts of the photo (skin, fur, sky or custom) as boxes in 0-1 of the preview you see (the photo as cropped in Lightroom, upright), from its top-left corner, as mask geometry is; their metrics appear in every later `metrics.regions[]`, starting with the last preview (returned now), with `lab`, the box's median color as CIE L*a*b* (D65). A pass's `delta_metrics.regions[].delta_e_00` is how far that color moved (CIEDE2000), for every region: `pass` from before the pass, `baseline` from now; each as `total` and `color` (lightness left out). Reported only: it undoes nothing. `preserve: true` guards a region: a pass that moves its mean hue more than 6 degrees or its mean saturation more than 8 points from now is undone. A mask pass's converged_by_metrics: every region's change is under the convergence thresholds (mean luma < 1/255, clipping < 0.1 point); false without regions or when the pass was undone; a signal only, the session goes on. The list replaces any earlier one. Does not touch Lightroom.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3063,6 +3063,14 @@
           "minimum": 0,
           "maximum": 5,
           "description": "stars, 0-5; 0 removes the rating"
+        },
+        "protection_mode": {
+          "description": "overwrite (default) replaces what the photo has. fill_empty_fields writes only on photos that have no mark of this kind, also when the user sets one while the call runs; the photos that keep another one are in `passed_over` with their `current` value (a label \"white\" is a custom one). Use it when the user has marked some photos already. To put values back, call without it.",
+          "type": "string",
+          "enum": [
+            "overwrite",
+            "fill_empty_fields"
+          ]
         }
       },
       "required": [
@@ -3391,6 +3399,14 @@
             "reject"
           ],
           "description": "\"pick\" (flagged), \"reject\" or \"none\" (unflagged)"
+        },
+        "protection_mode": {
+          "description": "overwrite (default) replaces what the photo has. fill_empty_fields writes only on photos that have no mark of this kind, also when the user sets one while the call runs; the photos that keep another one are in `passed_over` with their `current` value (a label \"white\" is a custom one). Use it when the user has marked some photos already. To put values back, call without it.",
+          "type": "string",
+          "enum": [
+            "overwrite",
+            "fill_empty_fields"
+          ]
         }
       },
       "required": [
@@ -3433,6 +3449,14 @@
             "none"
           ],
           "description": "the colour label; \"none\" removes it"
+        },
+        "protection_mode": {
+          "description": "overwrite (default) replaces what the photo has. fill_empty_fields writes only on photos that have no mark of this kind, also when the user sets one while the call runs; the photos that keep another one are in `passed_over` with their `current` value (a label \"white\" is a custom one). Use it when the user has marked some photos already. To put values back, call without it.",
+          "type": "string",
+          "enum": [
+            "overwrite",
+            "fill_empty_fields"
+          ]
         }
       },
       "required": [
@@ -3744,7 +3768,7 @@
           "maximum": 65000
         },
         "on_existing": {
-          "description": "a file of that name already in the folder: rename the new one (\"name-2.jpg\", default), overwrite it, or skip. Photos of one export that get the same name are all kept, the later ones renamed",
+          "description": "a file of that name already in the folder: rename the new one (\"name-2.jpg\", default), overwrite it, or skip. Photos of one export that get the same name are all kept, the later ones renamed. A raw and its .xmp and .acr sidecars are one: when any of their names is taken, all are renamed, overwritten or skipped",
           "type": "string",
           "enum": [
             "rename",
@@ -3771,7 +3795,7 @@
   {
     "name": "lr_import_photos",
     "title": "Import photos into the catalog",
-    "description": "Import a photo file, or the photo files in a folder (raw, DNG, JPEG, TIFF, PNG, HEIC, PSD), into the Lightroom catalog: where they are, or copied first into copy_to (do that for a memory card). A file the catalog already holds at that path is not imported again (`already_in_catalog`, with its uuid); a photo imported earlier from another path is not recognised. A JPEG beside a raw (not DNG) of exactly the same name is left out: counted in `skipped_sidecar_jpegs`, copied with the raw by copy_to (`sidecar_jpegs_differ`: another JPEG is there, kept), listed with a raw that fails (`sidecar_jpegs`), and refused as `source` (PAIRED_JPEG); separate_jpegs: true imports it. Returns the uuids, each with its source file, its path in the catalog and capture_time, for lr_add_to_collection, lr_set_keywords and the other tools. With copy_to, folder_template and name_template sort and rename the copies by capture date, which the engine reads from NEF, DNG and the other TIFF-based raws, TIFF and JPEG; a file it cannot read (CR3, RAF, HEIC, PNG, PSD) fails alone with NO_CAPTURE_DATE. stack_gap_seconds stacks each group of frames shot close together (a file with no date it can read joins none); a photo the catalog held already is not stacked (`not_stacked`): stacking photos already in the catalog, and unstacking, have no plugin call (Photo > Stacking in Lightroom). dry_run: true shows where each file would go and changes nothing. No develop or metadata preset is passed to the import; lr_remove_photos removes photos from the catalog again. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`. Here `resume_after` comes with `not_yet`: pass it back to go on from the next file. Tell the user what will change before calling. Runs only between editing sessions. If Lightroom stops answering, the call stops and the error lists what was done.",
+    "description": "Import a photo file, or the photo files in a folder (raw, DNG, JPEG, TIFF, PNG, HEIC, PSD), into the Lightroom catalog: where they are, or copied first into copy_to (do that for a memory card). A file the catalog already holds at that path is not imported again (`already_in_catalog`, with its uuid); a photo imported earlier from another path is not recognised. A JPEG beside a raw (not DNG) of exactly the same name is left out: counted in `skipped_sidecar_jpegs`, copied with the raw by copy_to (`sidecar_jpegs_differ`: another JPEG is there, kept), listed with a raw that fails (`sidecar_jpegs`), and refused as `source` (PAIRED_JPEG); separate_jpegs: true imports it. Returns the uuids, each with its source file, its path in the catalog and capture_time, for lr_add_to_collection, lr_set_keywords and the other tools. With copy_to, folder_template and name_template sort and rename the copies by capture date, which the engine reads from NEF, DNG and the other TIFF-based raws, TIFF and JPEG; a file it cannot read (CR3, RAF, HEIC, PNG, PSD) fails alone with NO_CAPTURE_DATE. stack_gap_seconds stacks each group of frames shot close together (a file with no date it can read joins none); a photo the catalog held already is not stacked (`not_stacked`): stacking photos already in the catalog, and unstacking, have no plugin call (Photo > Stacking in Lightroom). dry_run: true shows where each file would go and changes nothing. metadata_preset and develop_preset are applied to the photos in `imported` only, never to those in `already_in_catalog`; the answer names them, a dry run's too, and an unknown or ambiguous one is refused before anything is copied. A Develop preset came on as saved in a check on Lightroom 16.1. The import does not compute a preset's AI masks: in that check the first export did, so until then a mask may not show and Lightroom asks for an AI update. Not known yet: whether a strength the preset was last used at carries over, so look at an imported photo before saying so. LrC-AVG's own checkpoints cannot be used here. lr_remove_photos removes photos from the catalog again. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`. Here `resume_after` comes with `not_yet`: pass it back to go on from the next file. Tell the user what will change before calling. Runs only between editing sessions. If Lightroom stops answering, the call stops and the error lists what was done.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3781,7 +3805,7 @@
           "description": "a photo file, or a folder of them (an absolute path; ~ is the user's home folder)"
         },
         "copy_to": {
-          "description": "copy the files here first, keeping their folders below the source, and import the copies (never overwrites; a same-size file already there counts as the copy). Omit to import the files where they are",
+          "description": "copy the files here first, keeping their folders below the source, each raw with its .xmp and .acr sidecars, and import the copies (never overwrites; a same-size file already there counts as the copy). Omit to import the files where they are",
           "type": "string",
           "minLength": 1
         },
@@ -3792,7 +3816,7 @@
           "maxLength": 200
         },
         "name_template": {
-          "description": "with copy_to: the copy's name without extension (the extension and the XMP sidecar follow it), e.g. \"{yyyy}{mm}{dd}-{name}\"; must hold {name}; no \\ or /",
+          "description": "with copy_to: the copy's name without extension (the extension and the sidecars follow it), e.g. \"{yyyy}{mm}{dd}-{name}\"; must hold {name}; no \\ or /",
           "type": "string",
           "minLength": 1,
           "maxLength": 200
@@ -3807,7 +3831,7 @@
           "minLength": 1
         },
         "dry_run": {
-          "description": "true: return `planned` (each file's source, the path it would have and its capture_date) and copy, import and change nothing; it goes on with resume_after as an import does; default false",
+          "description": "true: return `planned` (each file's source, the path it would have, its capture_date and, with copy_to, the `sidecars` copied with it) and copy, import and change nothing; it goes on with resume_after as an import does; default false",
           "type": "boolean"
         },
         "stack_gap_seconds": {
@@ -3815,6 +3839,16 @@
           "type": "number",
           "minimum": 0.5,
           "maximum": 60
+        },
+        "metadata_preset": {
+          "description": "a metadata preset to apply to each photo as it is imported (copyright, contact, ...): its id or name, from lr_list_presets with kind \"metadata\"",
+          "type": "string",
+          "minLength": 1
+        },
+        "develop_preset": {
+          "description": "a Develop preset of Lightroom's to apply to each photo as it is imported: its uuid or name, from lr_list_presets",
+          "type": "string",
+          "minLength": 1
         },
         "separate_jpegs": {
           "description": "true: import a JPEG beside a raw of the same name as a photo of its own too; default false: it stays the raw's sidecar",
@@ -5827,7 +5861,7 @@
   {
     "name": "lr_get_write_status",
     "title": "What an interrupted batch got done",
-    "description": "How the latest calls that wrote to photos named by uuid went, also after a timeout, a lost connection or a restarted client. Without arguments the latest calls, newest first, each with `tool`, `state` (running, finished, partial: it ended in order with photos `not_started`, so the batch is not complete, stopped by an `error`, or interrupted: it was cut off) and `counts`. With operation_id its photos: `done` (nothing Lightroom or the tool answered speaks against it), `failed` with the code, `check` with `why` (in doubt), `not_started`, and `no_write` (the call had nothing to write for it). To go on with a partial, stopped or interrupted call: look at each photo under `check` first (lr_get_metadata, lr_list_snapshots, lr_get_preview), then, once the user agrees, call the same `tool` with the same `args` but only the `not_started` photos, and those of `check` that turn out unwritten. Never repeat the whole call: turning, copies and exports would be done twice. Edit sessions (lr_step), imports and keyword or collection changes without uuids are not listed. The last calls are kept on this computer. Works while another call runs. Changes nothing.",
+    "description": "How the latest calls that wrote to photos named by uuid went, also after a timeout, a lost connection or a restarted client. Without arguments the latest calls, newest first, each with `tool`, `state` (running, finished, partial: it ended in order with photos `not_started`, so the batch is not complete, stopped by an `error`, or interrupted: it was cut off) and `counts`. With operation_id its photos: `done` (nothing Lightroom or the tool answered speaks against it), `failed` with the code, `check` with `why` (in doubt), `not_started`, `passed_over` (it kept the mark it had: protection_mode fill_empty_fields), and `no_write` (the call had nothing to write for it). To go on with a partial, stopped or interrupted call: look at each photo under `check` first (lr_get_metadata, lr_list_snapshots, lr_get_preview), then, once the user agrees, call the same `tool` with the same `args` but only the `not_started` photos, and those of `check` that turn out unwritten. Never repeat the whole call: turning, copies and exports would be done twice. Edit sessions (lr_step), imports and keyword or collection changes without uuids are not listed. The last calls are kept on this computer. Works while another call runs. Changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {

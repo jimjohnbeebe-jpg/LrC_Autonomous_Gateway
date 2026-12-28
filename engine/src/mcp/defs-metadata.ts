@@ -7,12 +7,14 @@ import { COLOR_LABELS, FLAGS, MAX_TEXT, NO_STACK_WRITE, TEXT_FIELDS, type FlagNa
 import { WRITE_RULES, uuids } from "./defs-catalog.js";
 import { MAX_NAME_LENGTH } from "../presets/index.js";
 import type { ToolDef } from "./defs-shared.js";
+import { protectionMode } from "./fill-mark.js";
 import { setColorLabel } from "./tools-metadata.js";
 import { applyMetadataPreset, createMetadataPreset } from "./tools-metadata-presets.js";
 
 const flagArgs = z.object({
   uuids,
   flag: z.enum(Object.keys(FLAGS) as [FlagName, ...FlagName[]]).describe('"pick" (flagged), "reject" or "none" (unflagged)'),
+  protection_mode: protectionMode,
 });
 const text = (what: string) => z.string().max(MAX_TEXT).optional().describe(`the photos' ${what}, at most ${MAX_TEXT} characters; "" empties it; left out, it stays as it is`);
 /** What each lr_set_iptc field is, in Lightroom's Metadata panel words [inference: the panel's labels]. */
@@ -44,7 +46,7 @@ const metadataArgs = z.object({
     .describe("true: also each photo's Develop settings, `develop`: by setting name (`settings`, as lr_step takes them) and as Lightroom reports them (`sdk`, its own key names); default false"),
   expect_catalog: z.string().min(1).optional().describe("the `catalog.path` of an earlier answer: refused with WRONG_CATALOG when another catalog is open (uuids saved from one catalog may not be this one's)"),
 });
-const labelArgs = z.object({ uuids, label: z.enum(COLOR_LABELS).describe('the colour label; "none" removes it') });
+const labelArgs = z.object({ uuids, label: z.enum(COLOR_LABELS).describe('the colour label; "none" removes it'), protection_mode: protectionMode });
 
 const presetArgs = z
   .object({

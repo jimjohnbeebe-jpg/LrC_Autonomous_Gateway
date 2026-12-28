@@ -15,7 +15,7 @@ export type CutCheck = StepLog & {
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 const uuids = (v: unknown): string[] => (Array.isArray(v) ? (v as Json[]).map((x) => String(x["uuid"])) : []);
-const newest = async (c: StepLog): Promise<Json> => {
+export const newest = async (c: StepLog): Promise<Json> => {
   const list = await call(c.tools, "lr_get_write_status", { limit: 1 });
   return call(c.tools, "lr_get_write_status", { operation_id: String((list["operations"] as Json[] | undefined)?.[0]?.["operation_id"] ?? "none") });
 };

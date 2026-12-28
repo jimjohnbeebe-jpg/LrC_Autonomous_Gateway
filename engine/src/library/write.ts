@@ -56,6 +56,8 @@ export type PhotoWrite<T> = {
   after?: T | undefined;
   write_error?: string | undefined;
   after_error?: string | undefined;
+  /** The photo keeps `before`, and nothing was written (issue #404, Marks.lua). */
+  status?: "already_marked" | undefined;
 };
 type ReadBack<T> = PhotoWrite<T> & { after: T };
 
@@ -73,6 +75,8 @@ export type Failed = { uuid: string; code: string; message: string; before?: unk
 export type WriteResult<T> = {
   photos: Array<{ uuid: string; filename: string | null; before: T; after: T; changed: boolean }>;
   failed: Failed[];
+  /** Photos that keep the value they had (issue #404); absent when there are none. */
+  passed_over?: Array<{ uuid: string; filename: string | null; current: T }>;
   /** Photos not started because `stop` said the time is up. */
   not_yet?: string[];
 };
@@ -105,6 +109,10 @@ export async function writeEach<T>(
       out.failed.push({ uuid, code: error.code, message: error.message + unknown });
       continue;
     }
+    if (r.status === "already_marked") {
+      (out.passed_over ??= []).push({ uuid, filename: r.filename ?? null, current: r.before });
+      continue;
+    }
     const doubt = unsure(r, what);
     if (doubt) {
       const code = r.write_error !== undefined ? "WRITE_FAILED" : "READ_BACK_FAILED";
@@ -126,6 +134,7 @@ function stopped<T>(err: unknown, error: ToolError, uuid: string, rest: string[]
     ...(maybe ? { maybe_written: uuid } : {}),
     written: out.photos,
     failed: out.failed,
+    ...(out.passed_over ? { passed_over: out.passed_over } : {}),
     not_sent: maybe ? rest : [uuid, ...rest],
   });
 }

@@ -47,6 +47,7 @@ export const PHOTO_DEFS: ToolDef[] = [
   },
   {
     name: "lr_rotate_photos",
+    groups: ["library"],
     title: "Turn photos a quarter",
     description:
       "Turn photos named by uuid a quarter to the left or right. The turn is relative: each call turns them once more, so never repeat a call to make sure; " +
@@ -62,6 +63,7 @@ export const PHOTO_DEFS: ToolDef[] = [
   },
   {
     name: "lr_smart_previews",
+    groups: ["library"],
     title: "Smart Previews: status, build, remove",
     description:
       "Smart Previews are small copies Lightroom can edit while the original file is offline. For photos named by uuid, each returned with its `path` and `copy_name`: status gives smart_preview " +
@@ -75,6 +77,7 @@ export const PHOTO_DEFS: ToolDef[] = [
   },
   {
     name: "lr_get_catalog_info",
+    groups: ["core"],
     title: "The open catalog and this Lightroom",
     description:
       "Which catalog is open (path, name), the platform, the Lightroom Classic, plugin and engine versions with any `notices`, `develop_history_recording` (whether this catalog records Develop History; null when this Lightroom cannot say, before 16.1), and `features`: those that need a " +

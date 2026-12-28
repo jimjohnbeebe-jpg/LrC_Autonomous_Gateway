@@ -7,7 +7,7 @@
 
 import type { SpotAct } from "../bridge/index.js";
 import {
-  OPACITY_SPOT_TYPE, SPOT_TYPES, isGenerated, othersKept, reached, spotAt, spotOpacity, spotPrint, spotSource, spotsOf, spotsTook, storedSpots, toPhoto, toView, unitsTo, unstamped,
+  OPACITY_SPOT_TYPE, SPOT_TYPES, isGenerated, othersKept, reached, spotAt, spotDistance, spotOpacity, spotPrint, spotSource, spotsOf, spotsTook, storedSpots, toPhoto, toView, unitsTo, unstamped,
   type CropFrame, type SdkSettings, type SpotResponse, type SpotType, type SpotUnits,
 } from "../params/index.js";
 import { frameFor } from "../session/crop.js";
@@ -118,25 +118,23 @@ const MAX_MOVES = 4;
 const TRIAL_UNITS = [1, 20] as const;
 const place = (p: Point): Point => ({ x: Math.round(p.x * 1e4) / 1e4, y: Math.round(p.y * 1e4) / 1e4 });
 
+type Moving = { ctx: ToolContext; f: Found; name: string; spot: SdkSettings; last: Stepped | null };
+/** What a move is of: the spot, or the place it copies from. */
+type Part = { source: boolean; read: (spot: SdkSettings) => Point | null; called: string };
+
 /**
- * A spot to `to`, a point of the preview. Nothing says how far one unit goes, so it is moved a unit each way first and the
- * rest follows from where it then is (params\spot-moves.ts).
+ * Brings one part to `goal`, in 0-1 of the photo. Nothing says how far one unit goes, so it is moved a unit each way first and
+ * the rest follows from where it then is (params\spot-moves.ts). Null when it is there, else what was not done.
  */
-async function move(ctx: ToolContext, f: Found, name: string, to: Point, source: boolean): Promise<Answer> {
-  const frame: CropFrame = await frameFor(f.before, () => ctx.deps.client.request("get_context", { photo_uuid: f.uuid }));
-  const start = spotAt(f.spot);
-  if (!start) throw refused(`Lightroom does not say where spot ${f.index} is, so it cannot be moved to a place.`);
-  const goal = toPhoto(frame, to);
-  const from = toView(frame, start);
-  if (goal.x < 0 || goal.x > 1 || goal.y < 0 || goal.y > 1) throw refused("That place lies outside the photo.");
-  let [at, spot, last]: [Point, SdkSettings, Stepped | null] = [start, f.spot, null];
+async function bring(m: Moving, part: Part, goal: Point): Promise<string | null> {
+  let at = part.read(m.spot)!;
   const go = async (u: SpotUnits): Promise<boolean> => {
-    const call: SpotAct = { call: "move", side: u.right < 0 ? "left" : "right", up_down: u.down < 0 ? "up" : "down", x: Math.abs(u.right), y: Math.abs(u.down), source };
-    const r = (last = await step(ctx, f, spot, name, call, last));
-    const now = r.spots?.[f.index - 1];
-    const where = now && spotAt(now);
+    const call: SpotAct = { call: "move", side: u.right < 0 ? "left" : "right", up_down: u.down < 0 ? "up" : "down", x: Math.abs(u.right), y: Math.abs(u.down), source: part.source };
+    const r = (m.last = await step(m.ctx, m.f, m.spot, m.name, call, m.last));
+    const now = r.spots?.[m.f.index - 1];
+    const where = now && part.read(now);
     if (r.status === "failed" || r.status === "skipped" || !now || !where) return false;
-    [spot, at] = [now, where];
+    [m.spot, at] = [now, where];
     return true;
   };
   /** What one unit does, tried towards the middle of the photo, or null when it does nothing; undefined when a call failed. */
@@ -152,6 +150,7 @@ async function move(ctx: ToolContext, f: Found, name: string, to: Point, source:
   };
   const right = await trial("right");
   const down = right ? await trial("down") : right;
+  if (right === null || down === null) return `a move of ${part.called}: it stays where it was`;
   let near = false;
   if (right && down) {
     const response: SpotResponse = { right, down };
@@ -162,15 +161,45 @@ async function move(ctx: ToolContext, f: Found, name: string, to: Point, source:
       near = reached(at, goal, response);
     }
   }
-  const r = last as Stepped | null;
+  return near ? null : `${part.called} at that place`;
+}
+
+/** How far the source may be from where it was brought, once the spot has moved too, as a share of the photo [inference]. */
+const STAYED = 0.005;
+const inPhoto = (p: Point): boolean => p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1;
+
+/**
+ * A spot to `to`, a point of the preview, and with `along` its source as far. moveSelectedSpot does not take both at once: with
+ * its last argument true the spot stayed where it was on Lightroom 16.1 [reported by the parity lead thread, run-2026-12-28T16-32-29-588Z];
+ * that it moves the source alone then is an inference. So the source goes first, by calls of its own, and the spot after it:
+ * that comes out right also where true moves both.
+ */
+async function move(ctx: ToolContext, f: Found, name: string, to: Point, along: boolean): Promise<Answer> {
+  const frame: CropFrame = await frameFor(f.before, () => ctx.deps.client.request("get_context", { photo_uuid: f.uuid }));
+  const [start, from] = [spotAt(f.spot), spotSource(f.spot)];
+  if (!start) throw refused(`Lightroom does not say where spot ${f.index} is, so it cannot be moved to a place.`);
+  if (along && !from) throw refused(`Spot ${f.index} stores no place it copies from; move it without move_source.`);
+  const goal = toPhoto(frame, to);
+  if (!inPhoto(goal)) throw refused("That place lies outside the photo.");
+  const sourceGoal = along && from ? { x: from.x + goal.x - start.x, y: from.y + goal.y - start.y } : null;
+  if (sourceGoal && !inPhoto(sourceGoal)) throw refused("The place it copies from would then lie outside the photo; move it without move_source, or less far.");
+  const m: Moving = { ctx, f, name, spot: f.spot, last: null };
+  const source: Part = { source: true, read: spotSource, called: `the source of spot ${f.index}` };
+  const missedSource = sourceGoal && (await bring(m, source, sourceGoal));
+  const brought = spotSource(m.spot);
+  const missed = missedSource ?? (await bring(m, { source: false, read: spotAt, called: `spot ${f.index}` }, goal));
+  const r = m.last;
   if (!r) throw new ToolError("INTERNAL_ERROR", "No move was made.", false);
   if (r.stays) return leftAsIs(r);
+  const [at, now] = [spotAt(m.spot)!, spotSource(m.spot)];
+  const strayed = sourceGoal && (!now || !brought || spotDistance(now, brought) > STAYED) ? `the source of spot ${f.index} at its new place` : null;
   const alone = r.spots !== undefined && othersKept(f.listed, r.spots, f.index);
-  const missing = right === null || down === null ? `a move of spot ${f.index}: it stays where it was` : !near ? `spot ${f.index} at that place` : !alone ? `the move of spot ${f.index} alone` : null;
-  const out = await judged(ctx, f.before, { ...r, status: r.status === "unchanged" ? "applied" : r.status }, missing);
-  if (out.status !== "applied") return out;
-  const [was, is] = [spotSource(f.spot), spotSource(spot)];
-  return { ...out, moved: { from: place(from), to: place(toView(frame, at)) }, ...(was && is ? { source: { from: place(toView(frame, was)), to: place(toView(frame, is)) } } : {}) };
+  const out = await judged(ctx, f.before, { ...r, status: r.status === "unchanged" ? "applied" : r.status }, missed ?? strayed ?? (alone ? null : `the move of spot ${f.index} alone`));
+  // Said for a move that did not work too: where both went tells what Lightroom does with them.
+  const went = { from: place(toView(frame, start)), to: place(toView(frame, at)) };
+  const sourceWent = from && now ? { from: place(toView(frame, from)), to: place(toView(frame, now)) } : null;
+  if (out.status !== "applied") return { ...out, tried: { spot: went, source: sourceWent } };
+  return { ...out, moved: went, ...(sourceWent ? { source: sourceWent } : {}) };
 }
 
 async function setType(ctx: ToolContext, f: Found, name: string, type: SpotType, generate: boolean): Promise<Answer> {

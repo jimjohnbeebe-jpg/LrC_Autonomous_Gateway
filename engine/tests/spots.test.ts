@@ -27,6 +27,8 @@ const GENERATED = (docs("phase8/S10/census/s10__DSC0103.NEF__C3006593.json") as 
 let tools: Tools;
 /** One unit right and one unit down, as this Lightroom moves a spot. */
 let unit = { right: { x: 0.0007, y: 0 }, down: { x: 0, y: 0.0011 } };
+/** What the last argument true does: false as Lightroom 16.1 seems to, the source alone; true: both. */
+let sourceTakesBoth = false;
 let variations: string[] = [];
 const areas = () => lr.settings["RetouchAreas"] as Spot[];
 
@@ -35,7 +37,7 @@ function acts(s: Spot, a: SpotAct): void {
     const [h, v] = [a.x * (a.side === "left" ? -1 : 1), a.y * (a.up_down === "up" ? -1 : 1)];
     const by = { x: h * unit.right.x + v * unit.down.x, y: h * unit.right.y + v * unit.down.y };
     const m = s.Masks[0]!;
-    [m["X"], m["Y"]] = [Number(m["X"]) + by.x, Number(m["Y"]) + by.y];
+    if (!a.source || sourceTakesBoth) [m["X"], m["Y"]] = [Number(m["X"]) + by.x, Number(m["Y"]) + by.y];
     if (a.source) [s["SourceX"], s["OffsetY"]] = [Number(s["SourceX"]) + by.x, Number(s["OffsetY"]) + by.y];
   } else if (a.call === "type") {
     s["SpotType"] = a.type;
@@ -46,6 +48,7 @@ function acts(s: Spot, a: SpotAct): void {
 
 beforeEach(() => {
   unit = { right: { x: 0.0007, y: 0 }, down: { x: 0, y: 0.0011 } };
+  sourceTakesBoth = false;
   variations = [String(GENERATED["pm_patch"]), "V2", "V3"];
   tools = new Tools({
     client, map, previews: new PreviewService(client, { previewDir: path.join(tmp, "previews") }), intents: new IntentLibrary({ map, userDir }),
@@ -104,6 +107,25 @@ describe("lr_spots move", () => {
     expect(spotSource(areas()[1])).not.toEqual(spotSource(HEALS[1]));
     expect(spotAt(areas()[1])!.x).toBeCloseTo(0.25, 2);
     delete lr.settings["orientation"];
+  });
+
+  it.each([false, true])("brings spot and source as far, whether Lightroom's own call moves the source alone or both (%s)", async (both) => {
+    sourceTakesBoth = both;
+    const [spot, source] = [spotAt(areas()[0])!, spotSource(areas()[0])!];
+    expect(photo(await change(1, { action: "move", to: { x: 0.6, y: 0.4 }, move_source: true }))).toMatchObject({ status: "applied" });
+    const [now, from] = [spotAt(areas()[0])!, spotSource(areas()[0])!];
+    expect(now.x).toBeCloseTo(0.6, 2);
+    expect(from.x - source.x).toBeCloseTo(now.x - spot.x, 2);
+    expect(from.y - source.y).toBeCloseTo(now.y - spot.y, 2);
+    expect(new Set(sent("act_on_spot").map((c) => c["snapshot_id"])).size).toBe(2);
+  });
+
+  it("refuses to take a source along out of the photo, or one that is not stored", async () => {
+    areas()[0]!["SourceX"] = 0.9;
+    expect(failure(await change(1, { action: "move", to: { x: 0.6, y: 0.4 }, move_source: true }))).toMatch(/outside the photo/);
+    delete areas()[0]!["SourceX"];
+    expect(failure(await change(1, { action: "move", to: { x: 0.6, y: 0.4 }, move_source: true }))).toMatch(/stores no place/);
+    expect(sent("act_on_spot")).toEqual([]);
   });
 
   it("puts the photo back when Lightroom does not move the spot, or moves another as well", async () => {

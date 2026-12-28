@@ -3,6 +3,8 @@
 import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { SYNC_SCENE_DEFS } from "../src/mcp/defs-sync-scenes.js";
+import { withCallContext } from "../src/mcp/call-context.js";
+import { PlanFile } from "../src/mcp/scene-plan-file.js";
 import { TOOL_DEFS, Tools, toToolError } from "../src/mcp/index.js";
 import { segmentScenes } from "../src/mcp/tools-scenes.js";
 import { syncScenes, type SyncScenesArgs } from "../src/mcp/tools-sync-scenes.js";
@@ -126,8 +128,95 @@ describe("lr_sync_scenes, the writing", () => {
     plugin.handlers.set("create_snapshot", (p, id) => (p["photo_uuid"] === photo(3).uuid ? { ok: false as const, error: { code: "edit_protected", message: "locked", recoverable: false } } : make(p, id)));
     expect(await call({ plan_id })).toMatchObject({ complete: true, written: 4, failed: { count: 1, photos: [{ uuid: photo(3).uuid, code: "EDIT_PROTECTED" }] } });
     expect(await call({ plan_id })).toMatchObject({ written: 0, failed: { count: 1 } });
+    plugin.handlers.set("list_snapshots", (p) => ({ ok: true as const, payload: { uuid: p["photo_uuid"], snapshots: [] } }));
     plugin.handlers.set("create_snapshot", make);
     expect(await call({ plan_id, retry_failed: true })).toMatchObject({ written: 1, done: 5 });
+  });
+});
+
+describe("lr_sync_scenes, between two calls", () => {
+  const shots1 = (): number[] => [2, 3, 4, 5, 6];
+  const snapshots = new Map<string, Array<{ id: string; name: string }>>();
+  /** Each snapshot as Lightroom keeps it: one of the same name takes the place of the one before. */
+  const taken: string[] = [];
+  let plan_id: string;
+  beforeEach(async () => {
+    snapshots.clear();
+    taken.length = 0;
+    const make = plugin.handlers.get("create_snapshot")!;
+    plugin.handlers.set("create_snapshot", async (p, id) => {
+      const uuid = String(p["photo_uuid"]);
+      snapshots.set(uuid, [{ id: "S", name: String(p["name"]) }]);
+      taken.push(`${uuid} ${String(copy(uuid)["Contrast2012"])}`);
+      return make(p, id);
+    });
+    plugin.handlers.set("list_snapshots", (p) => ({ ok: true as const, payload: { uuid: p["photo_uuid"], snapshots: snapshots.get(String(p["photo_uuid"])) ?? [] } }));
+    for (const n of shots1()) copy(photo(n).uuid)["Contrast2012"] = 1;
+    edit(1, { Contrast2012: 30 });
+    plan_id = (await call({ scene_id, scenes: [{ scene: 1, source: photo(1).uuid }] }))["plan_id"] as string;
+  });
+  const one = (args: Partial<SyncScenesArgs> = {}): Promise<Json> => call({ plan_id, ...args }, clock(31_000));
+
+  it("leaves a photo alone that the user edited or rejected after the plan", async () => {
+    await one();
+    edit(3, { Contrast2012: -20 });
+    photo(4).flag = -1;
+    expect(await call({ plan_id })).toMatchObject({ complete: true, written: 2, done: 3, failed: { count: 2, photos: [{ uuid: photo(3).uuid, code: "EDITED_SINCE" }, { uuid: photo(4).uuid, code: "REJECTED_SINCE" }] } });
+    expect([copy(photo(3).uuid)["Contrast2012"], copy(photo(4).uuid)["Contrast2012"]]).toEqual([-20, 1]);
+  });
+
+  it("writes nothing for a call that was cancelled before it began, and nothing after a cancel", async () => {
+    const stop = new AbortController();
+    const make = plugin.handlers.get("create_snapshot")!;
+    stop.abort();
+    const during = (signal: AbortSignal): Promise<unknown> => withCallContext({ progressToken: false, signal }, () => engine.call((ctx, a: SyncScenesArgs) => syncScenes(ctx, a), { plan_id })).catch(() => undefined);
+    await during(stop.signal);
+    expect(taken).toEqual([]);
+    const later = new AbortController();
+    plugin.handlers.set("create_snapshot", (p, id) => { later.abort(); return make(p, id); });
+    await during(later.signal);
+    expect(taken).toHaveLength(1);
+  });
+
+  it("keeps the first snapshot when a photo that was half written is tried again", async () => {
+    const uuid = photo(2).uuid;
+    const apply = plugin.handlers.get("apply_settings")!;
+    plugin.handlers.set("apply_settings", (p) => {
+      copy(String(p["photo_uuid"]))["Contrast2012"] = 12; // Lightroom took part of it
+      return { ok: false as const, error: { code: "write_error", message: "half", recoverable: false } };
+    });
+    expect(await one()).toMatchObject({ written: 0, failed: { count: 1 } });
+    photo(2).edited = true; // by that attempt
+    plugin.handlers.set("apply_settings", apply);
+    start();
+    expect(await call({ plan_id, retry_failed: true })).toMatchObject({ complete: true, written: 5 });
+    expect(taken.filter((t) => t.startsWith(`${uuid} `))).toEqual([`${uuid} 1`]);
+    expect(copy(uuid)["Contrast2012"]).toBe(30);
+  });
+
+  it("does not try a half written photo again once the user has changed it", async () => {
+    const make = plugin.handlers.get("create_snapshot")!;
+    plugin.handlers.set("create_snapshot", () => ({ ok: false as const, error: { code: "snapshot_failed", message: "no", recoverable: false } }));
+    await one();
+    plugin.handlers.set("create_snapshot", make);
+    edit(2, { Contrast2012: -7 });
+    expect(await one({ retry_failed: true })).toMatchObject({ written: 0, failed: { photos: [{ uuid: photo(2).uuid, code: "EDITED_SINCE" }] } });
+    expect(copy(photo(2).uuid)["Contrast2012"]).toBe(-7);
+  });
+
+  it("after a crash, counts a photo that has the look as done and writes one that was not reached", async () => {
+    const real = PlanFile.prototype.add;
+    PlanFile.prototype.add = () => { throw new Error("the engine stopped here"); };
+    try {
+      await one().catch(() => undefined);
+    } finally {
+      PlanFile.prototype.add = real;
+    }
+    expect(copy(photo(2).uuid)["Contrast2012"]).toBe(30);
+    photo(2).edited = true;
+    start();
+    expect(await call({ plan_id })).toMatchObject({ complete: true, written: 4, done: 5 });
+    expect(taken).toHaveLength(5);
   });
 });
 

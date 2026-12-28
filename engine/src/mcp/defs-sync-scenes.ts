@@ -45,9 +45,9 @@ export const SYNC_SCENE_DEFS: ToolDef[] = [
     description:
       "After lr_segment_scenes: once the user or you edited one photo per scene, give the rest of each scene its look. Where the light goes one way through a scene, as at sunset, edit its first and last photo (`drift` names them): the photos " +
       "between get a smooth blend by capture time and light. Two calls. With scene_id it only plans: per scene the `source`, `look` (copy or ramp), how many `photos`, `already_edited` and `rejected` ones left alone, `exposure_shift` (EV, " +
-      "from the camera's settings, no render), `exposure_far_off` (a flash or a bracket: these get no shift, look at them) and `changes_at_once` (a profile or switch that differs between the two looks and changes half way); `waiting` lists the scenes without an " +
+      "from the camera's settings, no render), `exposure_far_off` (a flash or a bracket: these get no shift, look at them) and `changes_at_once` (a profile, switch or style that differs between the two looks and changes half way); `waiting` lists the scenes without an " +
       "edited photo and which to `edit`. Show the user the plan. On their yes, call with plan_id alone: it writes, with a snapshot on every photo first, about 30 seconds a call; while `complete` is false call again, after a restart too. " +
-      "Crop, masks, spots and AI edits are not copied. Photos locked against AI edits come back under `failed` as EDIT_PROTECTED. For photos that are not a scene use lr_sync_series, which can also match the brightness by rendering. Not while a session is open.",
+      "Crop, masks, spots and AI edits are not copied. Photos locked against AI edits come back under `failed` as EDIT_PROTECTED, those the user edited or rejected after the plan as EDITED_SINCE or REJECTED_SINCE. For photos that are not a scene use lr_sync_series, which can also match the brightness by rendering. Not while a session is open.",
     schema: syncScenesArgs,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     run: (tools, args) => tools.call((ctx, a: z.infer<typeof syncScenesArgs>) => syncScenes(ctx, a), args as z.infer<typeof syncScenesArgs>),

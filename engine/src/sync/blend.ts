@@ -5,10 +5,10 @@
 //     saturation, at the other side's hue.
 //   * Two curves are read at the points of both and meet in between; Lightroom draws a smooth line through the points, so
 //     the extra points move it a little [inference].
-//   * What cannot lie in between (a profile, a switch) is the nearer photo's, so it changes once, half way: `jumps` names it.
+//   * What cannot lie in between (a profile, a switch, a style) is the nearer photo's, so it changes once, half way: `jumps` names it.
 
 import type { CanonicalSettings, CanonicalValue } from "../params/index.js";
-import { roundForSlider } from "../session/rules.js";
+import { isChoice, roundForSlider } from "../session/rules.js";
 
 const lerp = (a: number, b: number, w: number): number => a + (b - a) * w;
 
@@ -38,6 +38,7 @@ const isWheel = (name: string): boolean => /^grading\..+\.hue$/.test(name);
 const same = (a: CanonicalValue, b: CanonicalValue): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 function between(name: string, a: CanonicalValue, b: CanonicalValue, w: number, sat: { a: unknown; b: unknown }): CanonicalValue | null {
+  if (isChoice(name)) return null; // a style is stored as a number, and the one between two styles is a third style
   if (typeof a === "number" && typeof b === "number") {
     if (isWheel(name)) return sat.a === 0 ? b : sat.b === 0 ? a : hue(a, b, w);
     // A rendered photo's white balance is relative and may be 0 or below.

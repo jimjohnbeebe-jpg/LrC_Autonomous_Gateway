@@ -5,7 +5,7 @@
 // after a restart (scene-plan-file.ts). A photo locked against AI edits is refused by the plugin (issue #403).
 
 import { randomUUID } from "node:crypto";
-import { CALL_BUDGET_MS, CATALOG_READ_TIMEOUT_MS, LR_EPOCH_SECONDS, MAX_PAGE, searchCriteria } from "../library/index.js";
+import { CALL_BUDGET_MS } from "../library/index.js";
 import { differingFromStored, type CanonicalSettings } from "../params/index.js";
 import { roundForSlider, folderOf } from "../session/index.js";
 import { MASK_GROUPS, applyMask, blend, jumpsOf, syncAll, type MaskGroup, type Skip, type SyncRun } from "../sync/index.js";
@@ -14,6 +14,7 @@ import { ToolError, toToolError } from "./errors.js";
 import { driftOf, keyOf } from "./scene-pick.js";
 import { PlanFile, type PlannedScene, type ScenePlan } from "./scene-plan-file.js";
 import { even, ramp } from "./scene-ramp.js";
+import { changedSince, fingerprint, nowThat, readRaw, verdict } from "./scene-targets.js";
 import type { Frame, Scene } from "./scenes.js";
 import { keptScenes } from "./tools-scenes.js";
 import { DEFAULT_LONG_EDGE, PREVIEW_QUALITY, renderRequest, run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
@@ -34,20 +35,10 @@ type Source = PlannedScene["from"];
 const LISTED = 20;
 const brief = (f: { uuid: string; filename: string | null }) => ({ uuid: f.uuid, filename: f.filename });
 
-const dayOf = (seconds: number, days: number): string => new Date((seconds + LR_EPOCH_SECONDS + days * 86_400) * 1000).toISOString().slice(0, 10);
-
-/** The photos that are edited, or rejected, now, of those taken on the scenes' days: the scenes were read before the user edited. */
-async function nowThat(ctx: ToolContext, scenes: readonly Scene[], is: { edited: true } | { flag: "reject" }): Promise<Set<string>> {
+/** The first and last capture time of `scenes`. */
+function spanOf(scenes: readonly Scene[]): [number, number] {
   const seconds = scenes.flatMap((s) => s.frames.map((f) => f.seconds));
-  // A day more on both sides: the time zone of a capture time is not known here.
-  const criteria = searchCriteria({ ...is, start_date: dayOf(seconds.reduce((a, b) => Math.min(a, b)), -1), end_date: dayOf(seconds.reduce((a, b) => Math.max(a, b)), 1) });
-  const out = new Set<string>();
-  for (let offset = 0; ; ) {
-    const r = await ctx.deps.client.request("search_photos", { criteria, offset, limit: MAX_PAGE }, { timeoutMs: CATALOG_READ_TIMEOUT_MS });
-    for (const p of r.photos) if (p.uuid !== undefined) out.add(p.uuid);
-    offset += r.photos.length;
-    if (r.photos.length === 0 || offset >= r.count) return out;
-  }
+  return [seconds.reduce((a, b) => Math.min(a, b)), seconds.reduce((a, b) => Math.max(a, b))];
 }
 
 function frameOf(scene: Scene, n: number, uuid: string): Frame {
@@ -89,8 +80,9 @@ async function planScenes(ctx: ToolContext, args: SyncScenesArgs, logDir: string
   const mask = args.parameter_mask ?? [...MASK_GROUPS];
   const match = args.match_exposure !== false && mask.includes("basic_tone");
   const scope = choices.map((c) => all[c.scene - 1] as Scene);
-  const edited = await nowThat(ctx, scope, { edited: true });
-  const out = args.include_rejected ? new Set<string>() : await nowThat(ctx, scope, { flag: "reject" });
+  // Read again: the scenes were cut before the user edited.
+  const edited = await nowThat(ctx, spanOf(scope), { edited: true });
+  const out = args.include_rejected ? new Set<string>() : await nowThat(ctx, spanOf(scope), { flag: "reject" });
   const waiting: Array<Record<string, unknown>> = [];
   const listed: Array<Record<string, unknown>> = [];
   const scenes: PlannedScene[] = [];
@@ -121,13 +113,13 @@ async function planScenes(ctx: ToolContext, args: SyncScenesArgs, logDir: string
       ...(jumps.length > 0 ? { changes_at_once: jumps } : {}),
       ...(drift && !b ? { light_drifts: { ev: drift.ev, edit: [brief(drift.first), brief(drift.last)] } } : {}),
     });
-    if (photos.length > 0) scenes.push({ scene: choice.scene, from: a, to: b, photos });
+    if (photos.length > 0) scenes.push({ scene: choice.scene, span: spanOf([scene]), from: a, to: b, photos });
   }
   const total = scenes.reduce((n, s) => n + s.photos.length, 0);
   const head = { ok: true, written: 0, photos: total, parameter_mask: mask, match_exposure: match, scenes: listed, ...(waiting.length > 0 ? { waiting } : {}) };
   if (total === 0) return { json: { ...head, next: "Nothing to write yet: edit the photos listed under `waiting`, then call again with the same scene_id." }, log: { photos: 0, waiting: waiting.length } };
   const id = randomUUID();
-  const plan: ScenePlan = { version: 1, id, made: (ctx.deps.now?.() ?? new Date()).toISOString(), catalog: ctx.deps.client.hello()?.catalog_path ?? null, parameter_mask: mask, scenes };
+  const plan: ScenePlan = { version: 1, id, made: (ctx.deps.now?.() ?? new Date()).toISOString(), catalog: ctx.deps.client.hello()?.catalog_path ?? null, parameter_mask: mask, skip_edited: args.edited_photos !== "replace", skip_rejected: args.include_rejected !== true, scenes };
   new PlanFile(logDir, id).save(plan);
   const next = `Nothing is written yet. Show the user this plan and, on their yes, call lr_sync_scenes with plan_id "${id}" alone.`;
   return { json: { ...head, plan_id: id, next }, log: { plan_id: id, scenes: listed, waiting: waiting.length, photos: total } };
@@ -167,27 +159,40 @@ async function writeScenes(ctx: ToolContext, args: SyncScenesArgs, logDir: strin
   const isLeft = (tried: ReadonlyMap<string, string | undefined>, uuid: string, retry: boolean): boolean => !tried.has(uuid) || (retry && tried.get(uuid) !== undefined);
   let written = 0;
   const skipped: Skip[] = [];
-  let seen = 0;
-  const note = (): void => {
-    for (; seen < skipped.length; seen++) if (skipped[seen]?.uuid) file.add(skipped[seen]?.uuid as string, skipped[seen]?.code);
-  };
+  const attempts = file.attempts();
+  const over = (): boolean => budget.now() - start > budget.ms;
   let begun = false;
   for (const s of plan.scenes) {
     const uuids = s.photos.map((p) => p.uuid).filter((u) => isLeft(before, u, args.retry_failed === true));
     if (uuids.length === 0) continue;
-    if (begun && budget.now() - start > budget.ms) break;
+    if (callCancelled() || (begun && over())) break;
     begun = true;
     await checkSources(ctx, s);
     const runOf = runsOf(ctx, plan, s);
+    const changed = await changedSince(ctx, plan, s, attempts);
     // One at a time, so that each is in the progress file before the next one starts.
     for (const [i, uuid] of uuids.entries()) {
-      if (i > 0 && budget.now() - start > budget.ms) break;
-      written += (await syncAll(runOf, [uuid], skipped, budget, start).catch((err: unknown) => {
-        const e = toToolError(err);
-        throw new ToolError(e.code, `${e.message} The plan is kept: call again with plan_id "${plan.id}" to go on.`, e.recoverable, { ...(typeof e.details === "object" ? e.details : {}), plan_id: plan.id, written });
-      })).results.length;
-      if (skipped.length > seen) note();
-      else file.add(uuid);
+      if (callCancelled() || (i > 0 && over())) break;
+      const raw = await readRaw(ctx, uuid);
+      const run = { ...runOf(uuid), keepSnapshot: attempts.has(uuid) };
+      const now = changed(uuid) ?? verdict(attempts.get(uuid), raw, run);
+      if (now === "done") file.add(uuid);
+      else if (now !== "write") {
+        skipped.push({ uuid, filename: s.photos.find((p) => p.uuid === uuid)?.filename ?? null, ...now });
+        file.add(uuid, now.code);
+      } else {
+        // Asked again: the reads above can take a while, and nothing may be written once the user has cancelled.
+        if (callCancelled()) break;
+        file.begin(uuid, raw === null ? undefined : fingerprint(raw));
+        const failures = skipped.length;
+        written += (await syncAll(run, [uuid], skipped, budget, start).catch((err: unknown) => {
+          const e = toToolError(err);
+          throw new ToolError(e.code, `${e.message} The plan is kept: call again with plan_id "${plan.id}" to go on.`, e.recoverable, { ...(typeof e.details === "object" ? e.details : {}), plan_id: plan.id, written });
+        })).results.length;
+        const failure = skipped[failures];
+        const left = failure ? await readRaw(ctx, uuid) : null;
+        file.add(uuid, failure?.code, left === null ? undefined : fingerprint(left));
+      }
     }
   }
   const tried = file.tried();
@@ -204,7 +209,7 @@ async function writeScenes(ctx: ToolContext, args: SyncScenesArgs, logDir: strin
   return { json, log: { plan_id: plan.id, written, left, failed: failed.length, skipped } };
 }
 
-const clock = (): Budget => ({ now: () => (callCancelled() ? Infinity : performance.now()), ms: CALL_BUDGET_MS });
+const clock = (): Budget => ({ now: () => performance.now(), ms: CALL_BUDGET_MS });
 
 export function syncScenes(ctx: ToolContext, args: SyncScenesArgs, budget: Budget = clock()): Promise<ToolOutput> {
   return run(ctx, "lr_sync_scenes", args, async () => {

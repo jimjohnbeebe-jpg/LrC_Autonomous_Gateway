@@ -20,7 +20,8 @@ Still open in #401: the check of exported files, after #346. The command line ve
 ## What was built
 
 - **Two calls.** With `scene_id` it plans and writes nothing. With `plan_id` it writes, as `lr_sync_series` does: a snapshot on each photo first, one History step, read back. It stops after about 30 seconds and goes on with the next call.
-- **The plan is a file** in the log folder (`scene-sync\<plan_id>.json`), so a sync goes on after a restart. Each photo has a line in a second file once Lightroom answered.
+- **The plan is a file** in the log folder (`scene-sync\<plan_id>.json`), so a sync goes on after a restart. Each photo has two lines in a second file: one before it is written, one once Lightroom answered.
+- **Between two calls the user goes first.** A photo edited or rejected after the plan is left alone and listed (`EDITED_SINCE`, `REJECTED_SINCE`), unless the plan was told to take those. A photo that was tried before is tried again only when its settings are what that attempt found or left, and it keeps its first snapshot [handle: `engine\tests\sync-scenes.test.ts` "between two calls"].
 - **Left alone:** photos that already have Develop edits, and rejected ones, as they are at the time of the plan. A photo locked against AI edits is refused by the plugin and listed.
 - **Exposure in one light:** a frame the camera let more light into is turned down by as much, from shutter, aperture and ISO. Nothing is rendered. Beyond 1.5 EV [inference: the figure] it is another picture, a flash or a bracket: it gets the look without a shift and is listed.
 - **Exposure in a ramp:** the camera's steps are held against their own smooth course, and each photo gets the difference. A photo's place between the two looks is half its capture time, half how far the light has gone [inference: the shares].

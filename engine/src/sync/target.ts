@@ -169,8 +169,9 @@ export async function syncTarget(run: SyncRun, uuid: string): Promise<TargetResu
   let snapshot: { name: string; id: string } | null = null;
   const names: string[] = [];
   try {
-    const snap = await client.request("create_snapshot", { photo_uuid: uuid, name: snapshotName }, { timeoutMs: run.deps.writeTimeoutMs ?? WRITE_TIMEOUT_MS });
-    snapshot = { name: snapshotName, id: snap.snapshot_id };
+    const kept = run.keepSnapshot ? (await client.request("list_snapshots", { photo_uuid: uuid })).snapshots.find((s) => s.name === snapshotName)?.id : undefined;
+    const id = kept ?? (await client.request("create_snapshot", { photo_uuid: uuid, name: snapshotName }, { timeoutMs: run.deps.writeTimeoutMs ?? WRITE_TIMEOUT_MS })).snapshot_id;
+    snapshot = { name: snapshotName, id };
     let now = before;
     let masks: TargetMasks | undefined;
     if (Object.keys(writable).length > 0 || run.masks) {

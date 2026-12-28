@@ -71,6 +71,11 @@ describe("blend", () => {
     expect(blend(a, b, 0.5)).toEqual({ exposure: 0.5, temperature: 6667, contrast: 16, "grading.shadows.hue": 10, "grading.shadows.sat": 30, "tone_curve.master": [0, 10, 128, 128, 255, 245], camera_profile: "Adobe Landscape" });
     expect(jumpsOf(a, b)).toEqual(["camera_profile"]);
   });
+  it("never writes a style between two styles, and names it as a change", () => {
+    const [x, y] = [{ "glow.style": 0, "vignette.style": 1, "glow.amount": 0 }, { "glow.style": 4, "vignette.style": 3, "glow.amount": 40 }];
+    expect([0.25, 0.5].map((w) => blend(x, y, w))).toEqual([{ "glow.style": 0, "vignette.style": 1, "glow.amount": 10 }, { "glow.style": 4, "vignette.style": 3, "glow.amount": 20 }]);
+    expect(jumpsOf(x, y)).toEqual(["glow.style", "vignette.style"]);
+  });
   it("takes no hue from a wheel without colour, and a relative white balance in a straight line", () => {
     expect(blend({ "grading.shadows.hue": 0, "grading.shadows.sat": 0, temperature: -10 }, { "grading.shadows.hue": 200, "grading.shadows.sat": 40, temperature: 20 }, 0.25)).toEqual({ "grading.shadows.hue": 200, "grading.shadows.sat": 10, temperature: -2 });
   });

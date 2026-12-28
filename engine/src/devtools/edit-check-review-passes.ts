@@ -1,7 +1,7 @@
 // `npm run edit:check -- review-passes` (issue #407): an edit with a crop looked back through, during it and after it, and two
 // passes mixed into a new one, on a real raw. Report: docs\reports\phase11\REVIEW-PASSES-407.md.
 
-import { answered, differing, settingsOf, type EditCheck } from "./edit-check.js";
+import { answered, differing, openedSettings, settingsOf, wasIs, type EditCheck } from "./edit-check.js";
 import { call, step, type Json } from "./library-check.js";
 
 export const SOURCES = ["20260907-_OZ80093.NEF"] as const;
@@ -14,8 +14,7 @@ const versionsOf = (j: Json): Json[] => j["versions"] as Json[];
 
 export async function run(c: EditCheck): Promise<void> {
   const [raw] = c.uuids as [string];
-  await c.client.request("select_photo", { uuid: raw, in_develop: true }, { timeoutMs: 60_000 });
-  const start = await settingsOf(c, raw);
+  const start = await openedSettings(c, raw);
   const begun = answered(await call(c.tools, "lr_begin_session", { return_image: "none", max_passes: 8, guardrails: { clip_high_pct: 100, clip_low_pct: 100 } }));
   const session_id = begun["session_id"] as string;
   const hashes: unknown[] = [begun["preview_hash"]];
@@ -60,8 +59,9 @@ export async function run(c: EditCheck): Promise<void> {
     await step(c, "the session's revert puts the photo back", async () => {
       const out = await call(c.tools, "lr_end_session", { session_id, outcome: "revert" });
       ended = out["code"] === undefined;
-      const differ = differing(start, await settingsOf(c, raw));
-      return { checks: { "settings as at the start": differ.length === 0 }, detail: { ended: out["outcome"] ?? out["code"], differ } };
+      const now = await settingsOf(c, raw);
+      const differ = differing(start, now);
+      return { checks: { "settings as at the start": differ.length === 0 }, detail: { ended: out["outcome"] ?? out["code"], differ: wasIs(differ, start, now) } };
     });
   }
   await step(c, "the ended session can still be looked at", async () => {

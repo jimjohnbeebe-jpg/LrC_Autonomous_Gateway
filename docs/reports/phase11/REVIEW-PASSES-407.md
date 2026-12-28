@@ -26,6 +26,8 @@ On a real raw: does `lr_review_renders` show each pass's own picture, through a 
 | `lr_end_session` revert | every setting as at the start |
 | The ended session looked at | the original and the latest pass are shown, `session_open` false |
 
+The start is read once the photo was opened in Develop, had one small change made and taken back, and its settings hold (`openedSettings` in `edit-check.ts`): on a first change Lightroom can fill in FilterList, Look, Temperature and Tint itself [handle: `REGION-COLOR-420.md` of PR #431, run 1].
+
 Results: `%TEMP%\LrC-AVG\edit-check\review-passes-<time>\edit_check.json`.
 
 **For the test session** (question 8): an edit of a few passes looked back through, then a mix of two of them. "Right pictures, right labels, a sensible mix?"

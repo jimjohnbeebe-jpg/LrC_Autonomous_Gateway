@@ -1,0 +1,69 @@
+---
+report: FILTER-KEPT-467
+phase: "11"
+status: "built, check not run in Lightroom yet"
+authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, 2026-12-28. Observed comes from a run in Lightroom. The verdict is Jim's."
+date: 2026-12-28
+---
+
+# The user's Library filter after a tool that opens another source (issue #467)
+
+## Purpose
+
+Lightroom turns a Library filter off when its source is left, and going back does not turn it on. Which tools leave the user without their filter, and does the put-back give it back?
+
+**Go rule** (PHASES.md has none for an issue check; proposed [inference]): **go** when after every tool of the check the source, the filter and the selection are as before. **No-go** when one of them is not, and the answer does not say so.
+
+## Harness
+
+`npm run parity:auto`, check `filter-kept` (`engine\src\devtools\parity\auto\filter-kept.ts`). It asks nothing. It imports four copies of a JPEG and one raw, opens a collection of its own that holds one of them, rated five stars, and sets a five-star filter. Then, each from that same start:
+
+1. A preview of a photo outside the collection.
+2. `lr_apply_auto` on one photo outside, and on two.
+3. `lr_apply_denoise` on the raw outside.
+4. `lr_compare_edits` on the photo that is open: its temporary copies are removed through `remove_photos`.
+5. `lr_remove_photos` on a photo outside.
+
+It reads the source, the filter and the selection before and after, and keeps how long each took. At the end it opens again what was open, with its filter, and removes its collection and photos.
+
+## Pre-run findings (Claude Code)
+
+- **A filter belongs to its source** [handle: `docs\reports\phase11\SHOW-358-374.md` "Observed", a relayed run].
+- **Before the change** [reported from the run on Jim's PC by the parity lead thread, Lightroom 16.1, `filter-side-check\run-2026-12-28T19-27-34-826Z`; the file was not opened here]: with a collection open, five stars set and a photo outside it, `lr_remove_photos` left the filter off and answered `selection_restored: true`; `lr_get_preview` by uuid, through an export, left source and filter as they were.
+- **One place now does it**: `DevelopSession.captureView` reads the filter with the rest of the view, and `restoreView` turns it on again when the source was switched. Every command that runs through `withPhoto` goes through these two, and so do batches (`hold_view`, `release_view`), `Remove.lua` and `ShowPhotos.lua`. `Denoise.lua` works through `withPhoto`. `Folders.lua` only names folders and switches nothing.
+- **What it costs**: with a filter on and a switch made, 2 s once a call or once a batch, as Lightroom loads a source's own filter late; else nothing is waited for.
+- The answers carry `filter_restored`, only when there was a filter to turn on again, with `filter_note` when that failed.
+- In `lr_show_photos` the filter is now turned on before the selection is made, not between two selections, so `show:check` is to be run again.
+- Without Lightroom, on stubs: `plugin\spec\PhotoSource_spec.lua`, `plugin\spec\ViewFilter_spec.lua`, `engine\tests\held-view.test.ts`.
+- [unverified]: that a filter can be turned on while the user's own module is Develop; what the lock of the filter bar changes.
+- Not covered: a photo that the filter hides while All Photographs is open. There is no other source to go to, so a tool that must select it may fail [inference].
+
+## Steps
+
+1. Lightroom Classic 16.1 open on `D:\LrC-AVG-Checks-16\LrC-AVG-Checks-16.lrcat` with this build's plugin loaded, and Claude Desktop quit.
+2. In PowerShell:
+   ```powershell
+   Set-Location D:\Developer\LrC_Autonomous_Gateway; npm run parity:auto -- --fixtures D:\Developer\LrC_Autonomous_Gateway\fixtures --only filter-kept
+   ```
+3. Do not click in Lightroom until the window says WORKED (or FAILED).
+
+### If something goes wrong
+
+- If it says "Lightroom still runs an older plugin": File > Plug-in Manager, select LrC-AVG, click Reload Plug-in, click Done, then step 2 again.
+- If it says "not put back": open in the Library what was open before.
+
+## Observed
+
+_Not run yet._
+
+## Numbers
+
+_Not run yet._
+
+## Verdict
+
+_Jim's._
+
+## Consequences / open questions
+
+_After the run._

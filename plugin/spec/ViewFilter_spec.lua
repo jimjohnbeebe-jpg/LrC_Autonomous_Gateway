@@ -45,7 +45,7 @@ describe("ViewFilter", function()
         import("LrApplication").activeCatalog = function() return catalog end
         ViewFilter = helper.load('ViewFilter', {
             Catalog = { exclusive = function(_, f) return f(function() return true end) end, heldView = function() return held end },
-            DevelopSession = { waitFor = function(done, seconds)
+            Wait = { waitFor = function(done, seconds)
                 local t0 = now
                 while now - t0 < seconds do
                     if done() then return true end

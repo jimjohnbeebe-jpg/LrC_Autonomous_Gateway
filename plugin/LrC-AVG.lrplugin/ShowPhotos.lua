@@ -109,18 +109,10 @@ local function stateOf(catalog, view, filter)
     return { module = view.module, sources = Sources.describe(catalog, view.sources or {}), active = active, uuids = uuids, selected_count = #(view.selection or {}), filter = filter }
 end
 
--- The filter the user had, on again after their source was opened again. Returns whether there was one to turn on.
-local function filterBack(catalog, r)
-    if not ViewFilter.isOn(r.before.filter) then return false end
-    r.filter_back, r.filter_back_error = ViewFilter.putBack(catalog, r.before.filter)
-    return true
-end
-
--- The user's view as `was` holds it, and their filter when the source was switched. Returns whether the selection held; it is made
--- once more after the filter, which may change it [unverified].
+-- The user's view as `was` holds it, and their filter when the source was switched. Returns whether the selection held.
 local function goBack(catalog, was, switched, r, owns)
-    local held = DevelopSession.restoreView(catalog, was, switched, owns)
-    if switched and filterBack(catalog, r) then held = DevelopSession.restoreView(catalog, was, false, owns) end
+    local held, back, why = DevelopSession.restoreView(catalog, was, switched, owns)
+    if switched then r.filter_back, r.filter_back_error = back, why end
     return held
 end
 
@@ -181,7 +173,7 @@ local function select(catalog, list, r, named, owns)
                 on, off = more, less
             elseif type(sources) == "table" and #sources > 0 then -- nothing gained: back to what the user had open
                 switched = not LrTasks.pcall(function() catalog:setActiveSources(sources) end)
-                if not switched then filterBack(catalog, r) end
+                if not switched and ViewFilter.isOn(r.before.filter) then r.filter_back, r.filter_back_error = ViewFilter.putBack(catalog, r.before.filter) end
                 if #on > 0 then on, off = onShow(catalog, list) end
             end
         end
@@ -227,7 +219,7 @@ end
 
 local function show(catalog, want, owns)
     local was = DevelopSession.captureView(catalog)
-    local r = { before = stateOf(catalog, was, (ViewFilter.read(catalog))) }
+    local r = { before = stateOf(catalog, was, was.filter) }
     local switched = false
     if want.source then
         local ok, err = LrTasks.pcall(function() catalog:setActiveSources({ want.source }) end)

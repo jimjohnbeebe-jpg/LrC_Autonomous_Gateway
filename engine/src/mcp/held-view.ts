@@ -12,13 +12,16 @@ import type { ToolContext, ToolOutput } from "./tools-shared.js";
 
 export const SELECTION_MOVED = "The photos selected in Lightroom are not the ones from before the call: tell the user, and name the photo by uuid in the next call instead of using the selection.";
 export const SELECTION_UNKNOWN = "Lightroom did not say whether the selection from before the call is back: read it before using it.";
+/** Lightroom keeps a filter for each source and turns it off at a switch (issue #467); its values stay in the filter bar. */
+export const FILTER_OFF = "The Library filter the user had on is off now, and Lightroom did not turn it on again: tell the user, who finds its values in the filter bar.";
 /** The put-back after a call that failed: Lightroom may not be answering, and the plugin goes on without the engine [inference: the figure]. */
 const FAILED_RELEASE_MS = 15_000;
 
-/** The answer's fields: `restored` undefined when nothing was moved, null when it is not known. */
-export function selectionFields(restored: boolean | null | undefined): Record<string, unknown> {
-  if (restored === undefined) return {};
-  return { selection_restored: restored, ...(restored === true ? {} : { selection_note: restored === false ? SELECTION_MOVED : SELECTION_UNKNOWN }) };
+/** The answer's fields: `restored` undefined when nothing was moved, null when it is not known; `filter` undefined when there was no Library filter to turn on again. */
+export function selectionFields(restored: boolean | null | undefined, filter?: boolean): Record<string, unknown> {
+  const filtered = filter === undefined ? {} : { filter_restored: filter, ...(filter ? {} : { filter_note: FILTER_OFF }) };
+  if (restored === undefined) return filtered;
+  return { ...filtered, selection_restored: restored, ...(restored === true ? {} : { selection_note: restored === false ? SELECTION_MOVED : SELECTION_UNKNOWN }) };
 }
 
 export async function withHeldView(ctx: ToolContext, fn: () => Promise<ToolOutput>): Promise<ToolOutput> {
@@ -34,7 +37,8 @@ export async function withHeldView(ctx: ToolContext, fn: () => Promise<ToolOutpu
   const release = async (timeoutMs: number): Promise<Record<string, unknown>> => {
     allowQuiet?.(); // Lightroom can stall longer than the heartbeat allows while it goes back
     try {
-      return selectionFields((await client.request("release_view", { hold_id }, { timeoutMs })).selection_restored);
+      const back = await client.request("release_view", { hold_id }, { timeoutMs });
+      return selectionFields(back.selection_restored, back.filter_restored);
     } catch {
       return selectionFields(null);
     } finally {
@@ -46,12 +50,13 @@ export async function withHeldView(ctx: ToolContext, fn: () => Promise<ToolOutpu
     out = await fn();
   } catch (err) {
     const fields = await release(FAILED_RELEASE_MS);
-    const note = fields["selection_note"]; // the selection is not back, or that is not known
-    if (note === undefined) throw err;
+    // The selection is not back, or that is not known; the filter is not on again.
+    const note = [fields["selection_note"], fields["filter_note"]].filter((n) => n !== undefined).join(" ");
+    if (note === "") throw err;
     const e = toToolError(err, client.hello());
-    throw new ToolError(e.code, `${e.message} ${String(note)}`, e.recoverable, { ...(e.details as object | undefined), ...fields });
+    throw new ToolError(e.code, `${e.message} ${note}`, e.recoverable, { ...(e.details as object | undefined), ...fields });
   }
   const fields = await release(WRITE_TIMEOUT_MS);
-  const { selection_note: _note, ...logged } = fields;
+  const { selection_note: _note, filter_note: _filter, ...logged } = fields;
   return { ...out, json: { ...out.json, ...fields }, log: { ...out.log, ...logged } };
 }

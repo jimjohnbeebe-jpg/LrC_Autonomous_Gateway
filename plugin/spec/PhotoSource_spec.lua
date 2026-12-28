@@ -60,7 +60,16 @@ describe("a photo's own folder as the source", function()
         lr.catalog.getActiveSources = function() return lr.sources end
         lr.catalog.setActiveSources = function(_, sources)
             lr.switches[#lr.switches + 1] = sources[1] == "ALL" and "ALL" or sources[1].path
+            if lr.filter and sources[1] ~= lr.sources[1] then lr.filter = { filtersActive = false, minRating = lr.filter.minRating } end
             lr.sources, lr.switched_at, lr.selected = sources, lr.now, {}
+        end
+        -- lr.filter: the Library filter, which another source opens without, and so does the way back (issue #467).
+        lr.sets = 0
+        lr.catalog.getCurrentViewFilter = function() return lr.filter end
+        lr.catalog.setViewFilter = function(_, f)
+            lr.sets = lr.sets + 1
+            if lr.refuses then error("closed", 0) end
+            lr.filter = f
         end
         import("LrApplication").activeCatalog = function() return lr.catalog end
         lr.log = helper.log()
@@ -199,6 +208,40 @@ describe("a photo's own folder as the source", function()
             local r, err = DevelopSession.releaseView({ hold_id = "b1" })
             assert.is_nil(r)
             assert.are.equal("unknown_hold", err.code)
+        end)
+
+        it("turns the user's filter on again after a switch, once for a batch, and says when it could not", function()
+            local on = { filtersActive = true, minRating = 5 }
+            lr.filter = on
+            local r = open(photo(2, "C:/a"))
+            assert.is_true(r.filter_restored)
+            assert.is_true(r.selection_restored)
+            assert.are.same({ on, 1 }, { lr.filter, lr.sets })
+            assert.is_nil(open(photo(3, "C:/start")).filter_restored)
+            hold("b1")
+            for i = 2, 4 do open(photo(i, "C:/a")) end
+            assert.are.equal(1, lr.sets)
+            assert.are.same({ selection_restored = true, filter_restored = true }, DevelopSession.releaseView({ hold_id = "b1" }))
+            assert.are.same({ on, 2 }, { lr.filter, lr.sets })
+            lr.refuses = true
+            r = open(photo(2, "C:/a"))
+            assert.is_false(r.filter_restored)
+            assert.is_true(r.selection_restored)
+        end)
+
+        it("does not wait for a filter that was off", function()
+            lr.filter = { filtersActive = false, minRating = 5 }
+            assert.is_nil(open(photo(2, "C:/a")).filter_restored)
+            assert.are.equal(0, lr.sets)
+        end)
+
+        it("turns it on again after a removal", function()
+            lr.filter = { filtersActive = true, minRating = 5 }
+            lr.photos = { photo(2, "C:/a") }
+            local r = Remove.photos({ photo_uuids = { "U2" }, confirm = true })
+            assert.are.equal("removed", r.status)
+            assert.is_true(r.filter_restored)
+            assert.is_true(lr.filter.filtersActive)
         end)
 
         it("a held view nothing was moved from is left as the user has it by then", function()

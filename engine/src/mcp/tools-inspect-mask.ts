@@ -98,7 +98,7 @@ async function inspect(ctx: ToolContext, args: InspectMaskArgs, timing: CopyTimi
   }
   const after = await selected(ctx);
   const left: { left_behind?: LeftBehind[] } = cleaned.left_behind.length > 0 ? { left_behind: cleaned.left_behind } : {};
-  const kept = { ...left, copies_removed: cleaned.removed, ...selectionFields(before === null || after === null ? null : before === after) };
+  const kept = { ...left, copies_removed: cleaned.removed, ...selectionFields(before === null || after === null ? null : before === after, cleaned.filter_restored) };
   if (!shape) {
     const e = failed as ToolError;
     throw new ToolError(e.code, `${e.message} The photo itself was not changed.${left.left_behind ? " A temporary copy may still be in the catalog: tell the user first (details.left_behind says what to do)." : ""}`, e.recoverable, { ...(e.details as object | undefined), ...kept });

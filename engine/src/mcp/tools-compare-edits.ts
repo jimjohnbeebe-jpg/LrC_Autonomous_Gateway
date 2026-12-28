@@ -131,7 +131,7 @@ async function compare(ctx: ToolContext, args: CompareArgs, reference: Reference
     uuid: args.uuid,
     ...(cleaned.left_behind.length > 0 ? { left_behind: cleaned.left_behind } : {}),
     copies_removed: cleaned.removed,
-    ...selectionFields(restored),
+    ...selectionFields(restored, cleaned.filter_restored),
     ...(sheet ? { image: { width: sheet.width, height: sheet.height, cells: cells.length } } : { note }),
     now: { cell: 1, ...measured(now.metrics) },
     variants,

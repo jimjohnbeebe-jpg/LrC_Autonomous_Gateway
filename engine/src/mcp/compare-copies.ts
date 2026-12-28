@@ -72,12 +72,13 @@ export class TempCopies {
     return { uuid, copy_name: name };
   }
 
-  /** Remove every copy this call made and see it gone. Never throws. */
-  async removeAll(): Promise<{ removed: TempCopy[]; left_behind: LeftBehind[] }> {
+  /** Remove every copy this call made and see it gone. `filter_restored` as remove_photos answered it (issue #467). Never throws. */
+  async removeAll(): Promise<{ removed: TempCopy[]; left_behind: LeftBehind[]; filter_restored?: boolean }> {
     const lost = await this.recover();
-    const { left, reason } = await this.remove([...this.made.keys()]);
+    const { left, reason, filter_restored } = await this.remove([...this.made.keys()]);
     const entry = (uuid: string): TempCopy => ({ uuid, copy_name: this.made.get(uuid) as string });
     return {
+      ...(filter_restored !== undefined ? { filter_restored } : {}),
       removed: [...this.made.keys()].filter((u) => !left.includes(u)).map(entry),
       left_behind: [
         ...left.map((u) => this.left(u, this.made.get(u) as string, reason)),
@@ -123,9 +124,10 @@ export class TempCopies {
    * One remove_photos for all, sent again once when it was refused or got no answer and the copies are still there.
    * An answered `failed` is not repeated: Lightroom may be asking the user to confirm that very removal (Remove.lua).
    */
-  private async remove(uuids: string[]): Promise<{ left: string[]; reason: string }> {
+  private async remove(uuids: string[]): Promise<{ left: string[]; reason: string; filter_restored: boolean | undefined }> {
     let left = uuids;
     let reason = "";
+    let filter_restored: boolean | undefined;
     for (let attempt = 0; attempt < 2 && left.length > 0; attempt++) {
       let again = false;
       let wait = this.timing.lateMs;
@@ -133,6 +135,7 @@ export class TempCopies {
       try {
         await this.ctx.deps.ensureBridge(this.timing.lateMs);
         const r = await this.ctx.deps.client.request("remove_photos", { photo_uuids: left, confirm: true }, { timeoutMs: this.timing.writeMs });
+        filter_restored = r.filter_restored;
         left = left.filter((u) => !r.removed.includes(u)); // a `missing` one is looked up below
         reason = r.reason ?? `Lightroom answered ${r.status} without removing it`;
       } catch (err) {
@@ -143,7 +146,7 @@ export class TempCopies {
       left = await this.stillThere(left, wait);
       if (!again) break;
     }
-    return { left, reason };
+    return { left, reason, filter_restored };
   }
 
   /** Those of `uuids` not seen gone within `waitMs`; a photo that cannot be read counts as still there. */

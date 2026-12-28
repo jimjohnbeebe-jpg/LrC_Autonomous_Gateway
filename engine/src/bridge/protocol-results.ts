@@ -26,6 +26,8 @@ export const helloResultSchema = z.looseObject({
   process_started_at: z.string().optional(),
   /** Issue #213 (Bridge.lua catalogPath): the open catalog's .lrcat path, for the dev checks' throwaway guard (devtools\throwaway.ts). */
   catalog_path: z.string().optional(),
+  /** Issue #354: the plugin has catalog_guard and refuses changes to a catalog that is not approved. */
+  catalog_guard: z.boolean().optional(),
 });
 export type HelloResult = z.infer<typeof helloResultSchema>;
 

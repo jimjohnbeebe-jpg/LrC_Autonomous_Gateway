@@ -100,7 +100,7 @@ it("passes nothing when every tool fails", async () => {
 }, 30_000);
 
 it("says yes or no only when digests and pictures agree", () => {
-  expect([aiAnswer(["D"], 5, 0.1), aiAnswer([""], 5, 4)]).toEqual(["yes", "no"]);
-  expect([aiAnswer([], 5, 0), aiAnswer(["D"], 0.1, 0), aiAnswer(["D"], 5, 4), aiAnswer([""], 5, 0.1), aiAnswer(["D", ""], 5, 4)]).toEqual(Array(5).fill("unclear"));
+  expect([aiAnswer(["D"], 5, 0.1), aiAnswer([""], 5, 4), aiAnswer([""], 5, 0.1, ["D"])]).toEqual(["yes", "no", "no"]); // the last: the export computed them
+  expect([aiAnswer([], 5, 0), aiAnswer(["D"], 0.1, 0), aiAnswer(["D"], 5, 4), aiAnswer([""], 5, 0.1), aiAnswer([""], 5, 0.1, [""]), aiAnswer(["D", ""], 5, 4)]).toEqual(Array(6).fill("unclear"));
   expect(byStem(["a.NEF", "a.acr", "a.xmp", "a-2.nef"])).toEqual({ a: [".acr", ".nef", ".xmp"], "a-2": [".nef"] });
 });

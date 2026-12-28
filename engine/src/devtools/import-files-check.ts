@@ -62,12 +62,14 @@ export async function difference(a: Buffer, b: Buffer): Promise<number> {
 const SEEN = 0.5;
 /**
  * Whether the import computed a preset's AI masks. `digests`: before anything was exported; `effect`: the updated photo
- * against one without the preset; `moved`: the update's own change. Only where all three agree is it yes or no.
+ * against one without the preset; `moved`: the update's own change; `exported`: the digests after the first export, which
+ * may compute the masks itself. Only where these agree is it yes or no.
  */
-export function aiAnswer(digests: readonly string[], effect: number, moved: number): "yes" | "no" | "unclear" {
+export function aiAnswer(digests: readonly string[], effect: number, moved: number, exported: readonly string[] = []): "yes" | "no" | "unclear" {
   if (digests.length === 0 || effect < SEEN) return "unclear";
   if (digests.every((x) => x !== "") && moved < SEEN) return "yes";
-  return digests.every((x) => x === "") && moved >= SEEN ? "no" : "unclear";
+  const later = moved >= SEEN || (exported.length > 0 && exported.every((x) => x !== ""));
+  return digests.every((x) => x === "") && later ? "no" : "unclear";
 }
 
 const importedAs = (j: Json, end: string): string => {
@@ -132,12 +134,15 @@ async function sidecars(d: Deps): Promise<void> {
 }
 
 type Preset = { uuid: string; name: string };
-/** A preset of Lightroom's with AI masks: a subject one first, since every fixture has a subject. */
+/**
+ * A preset of Lightroom's with AI masks: a sky one first. On the photo of this step Lightroom masks a sky [handle:
+ * docs\reports\phase11\DEVELOP-WRITE-394.md, case "sky"] and found no subject [handle: IMPORT-FILES-411-353.md, run 1].
+ */
 async function aiPreset(d: Deps): Promise<Preset | undefined> {
   const listed = await call(d.tools, "lr_list_presets", { scope: "lightroom", limit: 500 });
   const all = rows(listed["folders"]).flatMap((f) => rows(f["presets"]).map((p) => ({ uuid: String(p["uuid"]), name: String(p["name"]), text: `${String(f["folder"] ?? f["name"])} ${String(p["name"])}` })));
-  const subject = (p: { text: string }) => (/subject/i.test(p.text) ? 0 : 1);
-  for (const p of all.filter((x) => /adaptive|subject/i.test(x.text)).sort((a, b) => subject(a) - subject(b)).slice(0, 12)) {
+  const sky = (p: { text: string }) => (/\bsky\b/i.test(p.text) ? 0 : 1);
+  for (const p of all.filter((x) => /adaptive|\bsky\b/i.test(x.text)).sort((a, b) => sky(a) - sky(b)).slice(0, 12)) {
     if ((await call(d.tools, "lr_get_preset", { preset_uuid: p.uuid }))["ai_masks"] === true) return p;
   }
   return undefined;
@@ -214,7 +219,7 @@ async function aiMasks(d: Deps): Promise<void> {
     const after = await shot(d, uuid, "ai-after-update");
     const effect = await difference(after, await shot(d, bare, "ai-without-preset"));
     const moved = await difference(before, after);
-    const answer = aiAnswer(waited, effect, moved);
+    const answer = aiAnswer(waited, effect, moved, exported.digests);
     d.say(`  AI masks of "${preset.name}" computed by the import: ${answer.toUpperCase()}`);
     return {
       checks: { imported: rows(j["imported"]).length === 1, "the preset's masks are on the photo": waited.length > 0, "the answer is yes or no": answer !== "unclear" },

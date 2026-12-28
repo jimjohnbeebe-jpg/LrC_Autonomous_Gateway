@@ -79,7 +79,7 @@ it("answers every tool within the deadline when its work never ends", async () =
   // too: it needs collection_id or collection, one of them, which `required` cannot say; so
   // does lr_set_develop_settings: uuids and settings, items, or proposal_id; lr_client_favorites: list and collection, or proposal_id;
   // lr_crop: a rationale, uuids or items; and lr_set_upright_guides: uuid and guides, items, or uuids with suggest.
-  const takesNoArgs = tools.filter((t) => !["lr_help", "lr_edit_collection", "lr_set_develop_settings", "lr_client_favorites", "lr_crop", "lr_set_upright_guides"].includes(t.name) && (t.inputSchema.required ?? []).length === 0).map((t) => t.name);
+  const takesNoArgs = tools.filter((t) => !["lr_help", "lr_edit_collection", "lr_set_develop_settings", "lr_client_favorites", "lr_crop", "lr_set_upright_guides", "lr_show_photos"].includes(t.name) && (t.inputSchema.required ?? []).length === 0).map((t) => t.name);
   expect(answers.filter((a) => a.pending).map((a) => a.name)).toEqual(takesNoArgs);
   expect(takesNoArgs.length).toBeGreaterThanOrEqual(9);
   expect(answers.find((a) => a.name === "lr_get_preview")?.body).toMatchObject({ ok: true, pending: true, tool: "lr_get_preview", next: expect.stringMatching(/Call lr_get_preview again with exactly the same arguments/) });

@@ -72,6 +72,8 @@ local function describe(catalog, sources)
     return list
 end
 
+Sources.describe = describe -- ShowPhotos.lua says with it what was open
+
 local function answer(catalog, sources, active, selection)
     -- With no photo selected getTargetPhotos is not "none" [handle: LrCatalog.html getTargetPhotos], so the active one decides.
     return { selected_count = active and #(selection or { active }) or 0, sources = describe(catalog, sources) }

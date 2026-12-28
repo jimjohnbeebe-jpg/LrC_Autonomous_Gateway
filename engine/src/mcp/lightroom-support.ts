@@ -47,8 +47,11 @@ export const LRC_FEATURES: readonly LrcFeature[] = [
   // Refused by the photo's own keys, not here (params\absent.ts, which has the handle).
   { name: "Glow and Reshape", since: "16.0", tools: {}, also: "settings of lr_step, lr_set_develop_settings, lr_compare_edits, looks, checkpoints and lr_sync_series" },
   { name: "Copying AI masks to other photos", since: "16.0", calls: ["catalog:applyDevelopSettings"], tools: {}, also: "lr_sync_series masks" },
+  // Adobe gives no release for the two calls; they are in the 16.1 SDK and not in 15.3's [handle: docs\sdk\sdk-16.1.json; GitHub issue #358]. The plugin looks for them.
+  { name: "Zooming to fit or fill", since: "16.0", tools: {}, also: "lr_show_photos zoom fit and fill" },
   // photo:needsUpdateAISettings is from 15.3, its list of edits from 16.0 [handle: API Reference\modules\LrPhoto.html, SDK 16.1].
   { name: "The list of AI edits", since: "16.0", tools: {}, also: "lr_update_ai_settings ai_edits" },
+  { name: "The Quick Collection", since: "16.1", calls: ["catalog:addToQuickCollection", "catalog:removeFromQuickCollection"], tools: { lr_add_to_collection: ["quick_collection"] } },
 ];
 
 /** The tools this Lightroom is too old for as a whole; none when its version is not known. */

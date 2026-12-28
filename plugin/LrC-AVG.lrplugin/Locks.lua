@@ -62,7 +62,7 @@ Locks.EXEMPT = set [[
     create_virtual_copies copy_photo import_photo create_checkpoint
     set_rating set_keywords replace_keywords set_gps set_flag set_iptc set_color_label fill_mark apply_metadata_preset
     create_metadata_preset set_keyword_synonyms rename_keyword set_plugin_metadata lock_photo
-    edit_keyword undo_marks mark_unmarked
+    edit_keyword undo_marks mark_unmarked show_photos quick_collection_photos
     create_collection create_smart_collection delete_collection edit_collection delete_collection_set
     hud_update hud_deck clear_pending_ai
 ]]

@@ -46,6 +46,8 @@ const GATES: Gate[] = [
   fromTable("Point Color", "PointColors.lua", "LrDevelopController"),
   fromTable("The Remove tool's spots", "Spots.lua", "LrDevelopController"),
   fromTable("Copying AI masks to other photos", "Develop.lua", "LrApplication.activeCatalog()"),
+  fromTable("The Quick Collection", "QuickCollection.lua", "catalog"),
+  { feature: "Zooming to fit or fill", version: "16.0", prefix: "LrApplicationView.", object: "LrApplicationView", names: ["zoomToFit", "zoomToFill"], file: "ShowPhotos.lua" },
   // Issue #347, the spike BatchProbe.lua: no tool uses it, so it is not in the table [handle: API Reference\modules\LrCatalog.html and LrPhoto.html of SDK 16.1, each "First supported"].
   { feature: "Asking whether a photo is locked", version: "15.3", prefix: "photo:", object: "photo", names: ["isAvailableForEditing"], file: "BatchProbe.lua" },
   { feature: "Batch develop settings", version: "16.0", prefix: "catalog:", object: "catalog", names: ["applyDevelopSettings"], file: "BatchProbe.lua" },

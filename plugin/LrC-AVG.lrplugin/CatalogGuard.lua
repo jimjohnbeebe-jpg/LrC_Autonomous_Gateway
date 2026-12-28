@@ -31,7 +31,7 @@ CatalogGuard.READS = {
     "list_metadata_presets", "get_metadata", "list_snapshots", "list_spots", "get_develop_range", "list_presets", "get_preset",
     "get_collection", "list_folders", "keyword_synonyms", "keyword_subtree", "get_plugin_metadata", "get_catalog_info",
     "get_publish_status", "audit_photos", "write_status", "hold_view", "release_view", "get_active_sources", "ai_status",
-    "catalog_guard",
+    "catalog_guard", "show_photos",
     -- Forgets the plugin's own note about a photo (Pending.lua); nothing in the catalog.
     "clear_pending_ai",
 }

@@ -79,6 +79,7 @@ const GATED: Array<[string, object, string]> = [
   ["lr_set_enhance", { uuids: ["A"], option: "raw_details", active: true }, "15.3"],
   ["lr_create_mask", LINEAR, "16.0"],
   ["lr_edit_mask", { ...PASS, mask_id: "M", grading: { balance: 10 } }, "16.0"],
+  ["lr_add_to_collection", { uuids: ["A"], quick_collection: true }, "16.1"],
 ];
 const older = (a: string, b: string): boolean => a.localeCompare(b, "en", { numeric: true }) < 0;
 
@@ -181,6 +182,6 @@ it("reports each feature as available or not, with the version", () => {
   const off = (v?: string) => featureReport(v).filter((f) => !f.available).map((f) => f.feature);
   expect(off("16.1")).toEqual([]);
   expect(off(undefined)).toEqual([]);
-  expect(off("15.6")).toEqual(["Color grading in a mask", "Glow in a mask", "Glow and Reshape", "Copying AI masks to other photos", "The list of AI edits"]);
+  expect(off("15.6")).toEqual(["Color grading in a mask", "Glow in a mask", "Glow and Reshape", "Copying AI masks to other photos", "Zooming to fit or fill", "The list of AI edits", "The Quick Collection"]);
   expect(featureReport("14.2").find((f) => f.feature === "AI Denoise")).toEqual({ feature: "AI Denoise", tools: "lr_apply_denoise", available: false, reason: "needs Lightroom Classic 14.5 or later; this is 14.2" });
 });

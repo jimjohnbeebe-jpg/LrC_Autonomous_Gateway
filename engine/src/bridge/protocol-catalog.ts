@@ -92,6 +92,10 @@ export type CatalogPayloads = {
 /** The facts audit_photos can read; path the original's path (original gives it for a missing file), rights gives copyright and usage_terms, ai_masks ai_pending and ai_failed. */
 export type AuditRead = "original" | "path" | "smart_preview" | "rights" | "alt_text" | "gps" | "ai_masks";
 
+/** One thing open in Lightroom's panels (Sources.lua describe). */
+const openSource = z.object({ kind: z.string(), id: z.number().optional(), name: z.string().optional(), set_path: z.string().optional(), smart: z.boolean().optional(), path: z.string().optional(), error: z.string().optional() });
+/** Issue #358: what is on the user's screen; `uuids`, at most 500 of the selected ones. */
+const viewState = z.object({ module: z.string().optional(), sources: z.array(openSource), active: z.string().optional(), uuids: z.array(z.string()), selected_count: z.number() });
 const fact = z.boolean().optional();
 /** CatalogGuard.lua state(): `limited`, a list is in force; `allowed`, the open catalog may be changed; `problem`, why the list cannot be used (nothing may be changed then). */
 const catalogGuard = z.object({ path: z.string().optional(), limited: z.boolean(), allowed: z.boolean(), catalogs: z.array(z.string()), problem: z.string().optional() });
@@ -233,12 +237,24 @@ export const CATALOG_RESULTS = {
     write_error: z.string().optional(),
   }),
   // Issue #326 (Sources.lua). `kind` is the plugin's list; a string, so that a newer plugin's kind is no error.
-  get_active_sources: z.object({
-    selected_count: z.number(),
-    sources: z.array(
-      z.object({ kind: z.string(), id: z.number().optional(), name: z.string().optional(), set_path: z.string().optional(), smart: z.boolean().optional(), path: z.string().optional(), error: z.string().optional() }),
-    ),
+  get_active_sources: z.object({ selected_count: z.number(), sources: z.array(openSource) }),
+  show_photos: z.object({
+    before: viewState,
+    after: viewState,
+    // Only with uuids. put_back: none of them could be shown, and whether the user's view was put back.
+    shown: z.array(z.string()).optional(),
+    hidden: z.array(z.object({ uuid: z.string(), filename: z.string().optional(), why: z.enum(["collapsed_stack", "not_showing"]) })).optional(),
+    selected: z.boolean().optional(),
+    put_back: z.boolean().optional(),
+    // The Library was put in the grid first; without a view of its own it stays there.
+    to_grid: z.boolean().optional(),
+    switched: z.boolean().optional(),
+    view_error: z.string().optional(),
+    zoom_error: z.string().optional(),
+    revealed: z.string().optional(),
+    reveal_error: z.string().optional(),
   }),
+  quick_collection_photos: z.object({ sent: z.array(z.string()), not_found: z.array(z.string()), write_error: z.string().optional(), returned: z.string().optional() }),
   catalog_guard: catalogGuard,
   get_catalog_info: z.object({
     guard: catalogGuard.optional(),

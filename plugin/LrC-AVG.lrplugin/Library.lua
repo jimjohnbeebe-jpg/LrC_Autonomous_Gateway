@@ -142,7 +142,7 @@ function Library.searchPhotos(payload)
     if not matches then matches = catalog:getAllPhotos() or {} end
     local page = {}
     for i = offset + 1, math.min(offset + limit, #matches) do page[#page + 1] = matches[i] end
-    return { count = #matches, photos = Photos.describePage(catalog, page, { where = true }) }
+    return { count = #matches, photos = Photos.describePage(catalog, page, { where = true, light = payload.light == true }) }
 end
 
 function Library.listCollections()

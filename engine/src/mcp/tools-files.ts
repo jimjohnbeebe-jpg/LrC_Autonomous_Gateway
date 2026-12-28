@@ -29,6 +29,7 @@ import {
   type ImportTemplates,
 } from "../library/index.js";
 import { UNANSWERED, mayHaveLanded } from "../sync/target.js";
+import type { Budget } from "./call-context.js";
 import { ToolError, toToolError } from "./errors.js";
 import { importPresets, type ImportPresetArgs } from "./import-presets.js";
 import { IMPORT_STACK_PLUGIN, TRANSFER_PLUGIN } from "./tools-collections.js";
@@ -48,8 +49,7 @@ export type ImportPhotosArgs = ImportPresetArgs & {
 
 type Failure = { item: string; code: string; message: string };
 
-/** Clock and budget, injectable for the tests. */
-export type Budget = { now: () => number; ms: number };
+export type { Budget };
 export const realBudget = (): Budget => ({ now: () => performance.now(), ms: CALL_BUDGET_MS });
 
 /**

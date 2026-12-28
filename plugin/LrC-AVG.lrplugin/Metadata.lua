@@ -256,17 +256,6 @@ local function stackOf(catalog, photo)
 end
 Metadata.stackOf = stackOf -- Import.photo reads a photo it stacked (plugin 1.9.0, issue #139)
 
--- The exposure settings from `get` (SDK key -> value), or false when it gives none.
-local EXPOSURE_KEYS = { shutter_speed = "shutterSpeed", aperture = "aperture", iso = "isoSpeedRating", bias = "exposureBias" }
-local function exposureFrom(get)
-    local out = {}
-    for name, key in pairs(EXPOSURE_KEYS) do
-        local v = get(key)
-        if type(v) == "number" then out[name] = v end
-    end
-    return next(out) and out or false
-end
-
 -- get_metadata's parts, each read on its own (the reads before issue #212, now the fallback): `parts` holds
 -- path, text, flag, label, keywords, gps and stack; a part that fails is left out and named in `errors`.
 local function partsOneByOne(catalog, photo)
@@ -278,7 +267,7 @@ local function partsOneByOne(catalog, photo)
     parts.last_edit = readIn(catalog, function() return photo:getRawMetadata("lastEditTime") end)
     take("capture_seconds", "dateTimeOriginal", readIn(catalog, function() return photo:getRawMetadata("dateTimeOriginal") or false end))
     take("exposure", "exposure", readIn(catalog, function()
-        return exposureFrom(function(key) return photo:getRawMetadata(key) end)
+        return Photos.exposureFrom(function(key) return photo:getRawMetadata(key) end)
     end))
     take("text", "title, caption, headline", textOf(catalog, photo))
     take("flag", "pickStatus", flagOf(catalog, photo))
@@ -317,7 +306,7 @@ local function partsBatched(catalog, photo)
     if not ok then return nil, tostring(raw) end
     if raw.path == nil then return nil, "no batch row with a path" end
     local parts, errors = { path = raw.path, last_edit = raw.lastEditTime, capture_seconds = raw.dateTimeOriginal or false, text = {}, flag = raw.pickStatus or 0, label = Photos.labelName(raw.colorNameForLabel),
-        gps = Photos.position(raw.gps) or false, exposure = exposureFrom(function(key) return raw[key] end), stack = false,
+        gps = Photos.position(raw.gps) or false, exposure = Photos.exposureFrom(function(key) return raw[key] end), stack = false,
         altitude = raw.gpsAltitude or false, direction = raw.gpsImgDirection or false,
         extended = extendedFrom(function(key) return formatted[key] end, function(key) return raw[key] end) }, {}
     for _, key in ipairs(textKeys) do parts.text[key] = formatted[key] or "" end

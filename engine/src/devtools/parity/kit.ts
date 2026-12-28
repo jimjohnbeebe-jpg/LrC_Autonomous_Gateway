@@ -45,6 +45,22 @@ export async function removePhotos(tools: Tools, root: string): Promise<number> 
   return removed;
 }
 
+/**
+ * The photos in `dir` imported, over as many calls as it takes: a call stops after about 30 s, and each JPEG took about 1.25 s
+ * on Jim's PC [unverified: reported by the test session of 2026-12-28, whose import of 50 stopped at 25].
+ */
+export async function importAll(tools: Tools, dir: string): Promise<{ imported: Json[]; last: Json }> {
+  const imported: Json[] = [];
+  let last = await call(tools, "lr_import_photos", { source: dir });
+  imported.push(...rows(last, "imported"));
+  for (let from = last["resume_after"]; typeof from === "string"; from = last["resume_after"]) {
+    last = await call(tools, "lr_import_photos", { source: dir, resume_after: from });
+    imported.push(...rows(last, "imported"));
+    if (last["resume_after"] === from) break; // no further
+  }
+  return { imported, last };
+}
+
 export type Lightroom = { gate: BridgeGate; client: BridgeClient; tools: Tools; map: ParamMap; previews: PreviewService };
 export function connect(): Lightroom {
   const dev = devOverrides();
@@ -74,10 +90,10 @@ export function makeKit(lr: Omit<Lightroom, "gate">, place: Place): { kit: Kit; 
     mkdirSync(dir, { recursive: true });
     const names = from.map((f, i) => `${NAME}-${stamp}-${i + 1}${path.extname(f)}`);
     from.forEach((f, i) => copyFileSync(f, path.join(dir, names[i] as string)));
-    const answer = await call(tools, "lr_import_photos", { source: dir });
+    const { imported, last } = await importAll(tools, dir);
     return names.map((filename) => {
-      const got = rows(answer, "imported").find((p) => path.basename(String(p["path"])) === filename);
-      if (typeof got?.["uuid"] !== "string") throw new Error(`the import did not bring ${filename} in: ${JSON.stringify(answer).slice(0, 600)}`);
+      const got = imported.find((p) => path.basename(String(p["path"])) === filename);
+      if (typeof got?.["uuid"] !== "string") throw new Error(`the import did not bring ${filename} in: ${JSON.stringify(last).slice(0, 600)}`);
       return { uuid: got["uuid"], filename, path: String(got["path"]) };
     });
   };

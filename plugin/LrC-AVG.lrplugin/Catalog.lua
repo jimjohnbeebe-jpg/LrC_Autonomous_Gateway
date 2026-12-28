@@ -222,6 +222,8 @@ local function getSelection(payload)
     if type(max) ~= "number" or max ~= math.floor(max) or max < 1 or max > Catalog.MAX_DESCRIBED then
         return fail("bad_request", "max must be a whole number from 1 to " .. Catalog.MAX_DESCRIBED)
     end
+    local offset = payload.offset or 0
+    if type(offset) ~= "number" or offset ~= math.floor(offset) or offset < 0 then return fail("bad_request", "offset must be a whole number from 0") end
     local catalog = LrApplication.activeCatalog()
     local held = Catalog.heldView()
     local active
@@ -233,15 +235,16 @@ local function getSelection(payload)
         if photo.localIdentifier ~= active.localIdentifier then ordered[#ordered + 1] = photo end
     end
     local page = {}
-    for i = 1, math.min(max, #ordered) do page[i] = ordered[i] end
+    for i = offset + 1, math.min(offset + max, #ordered) do page[#page + 1] = ordered[i] end
     -- In batches, outside any gate, yielding between batches (Photos.describePage, issue #212).
-    local photos = Photos.describePage(catalog, page, { where = true })
-    local line = string.format("get_selection: %d selected, active photo %s", #ordered, tostring(photos[1] and photos[1].uuid))
+    local photos = Photos.describePage(catalog, page, { where = true, light = payload.light == true })
+    local line = string.format("get_selection: %d selected, active photo %s", #ordered, tostring(offset == 0 and photos[1] and photos[1].uuid))
     if line ~= logged then
         logged = line
         Log.info(line)
     end
-    return { count = #ordered, photos = photos }
+    -- `offset` in the answer: a plugin that does not page would give the first page again and again (issue #401).
+    return { count = #ordered, offset = offset, photos = photos }
 end
 
 function Catalog.createVirtualCopies(payload)

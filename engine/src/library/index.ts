@@ -32,7 +32,7 @@ export { KEYWORD_SEPARATOR, keywordKey, keywordLevels, keywordsNotTaken, normali
 export { MAX_TEMPLATES, MAX_TEMPLATE_BYTES, exportPresetRoots, findExportPreset, listExportPresets, type PresetRoot } from "./export-presets.js";
 export { applyPreset, type AppliedPreset } from "./export-preset-apply.js";
 export { contentOf, metadataPresetRoots, metadataPresetText, readMetadataPresets, type PresetFields } from "./metadata-presets.js";
-export { MAX_FILE_NAMES, matchNames, nameCriteria, nameKey, readEvery, stripPhotoExtension } from "./by-name.js";
+export { MAX_FILE_NAMES, NAMES_PER_SEARCH, matchNames, nameCriteria, nameKey, readEvery, stripPhotoExtension } from "./by-name.js";
 export { AUDIT_CHECKS, CatalogAudit, OPT_IN_CHECKS, folderCounts, readPublished } from "./audit.js";
 export type { AuditCheck, AuditFinding } from "./audit.js";
 export { TURNS } from "./rotation.js";

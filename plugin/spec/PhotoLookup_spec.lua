@@ -60,7 +60,8 @@ describe("Metadata.getMetadata and the catalog", function()
             }
         end
         Metadata = helper.load('Metadata', {
-            Photos = { find = function() looked = looked + 1; return photo, { uuid = "U1" } end, labelName = function() return "none" end, position = function() return nil end },
+            Photos = { find = function() looked = looked + 1; return photo, { uuid = "U1" } end, labelName = function() return "none" end, position = function() return nil end,
+                exposureFrom = helper.load('Photos', { Log = helper.log() }).exposureFrom },
             KeywordTree = { listed = function() return { paths = {} } end, fold = string.lower },
             Needs = { release = function() return nil end }, Gate = {}, Log = helper.log(),
         })

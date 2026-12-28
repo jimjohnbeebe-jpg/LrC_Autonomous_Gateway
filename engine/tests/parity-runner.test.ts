@@ -7,7 +7,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { buildName, pluginProblem, type PluginFiles } from "../src/devtools/parity/build.js";
 import { Skip, type Kit, type Outcome } from "../src/devtools/parity/check.js";
-import { attempt, type Lightroom } from "../src/devtools/parity/kit.js";
+import { attempt, importAll, type Lightroom } from "../src/devtools/parity/kit.js";
 import { register, runAll, save, STAGES, summary, unfinished, type Registered, type RunState } from "../src/devtools/parity/run.js";
 import { IntentLibrary } from "../src/intents/index.js";
 import { Tools, type BridgeGate } from "../src/mcp/index.js";
@@ -63,6 +63,32 @@ describe("the checks of each stage", () => {
     expect(probes!.some((r) => r.check.asks)).toBe(false);
     expect(auto!.map((r) => r.id)).toEqual(readdirSync(path.join(src, "auto")).map((f) => f.slice(0, -3)).sort());
     expect(session!.every((r) => r.check.asks)).toBe(true);
+  });
+});
+
+describe("importing a check's photos", () => {
+  /** A stand-in for lr_import_photos that takes `per` files a call; `stuck`: it never gets further. */
+  const importer = (per: number, stuck = false) => {
+    const files = Array.from({ length: 60 }, (_, i) => `f${String(i).padStart(2, "0")}.jpg`);
+    const asked: unknown[] = [];
+    const tools = { importPhotos: async (a: { resume_after?: string }) => {
+      asked.push(a.resume_after);
+      const from = a.resume_after === undefined ? 0 : files.indexOf(a.resume_after) + 1;
+      const now = files.slice(from, from + per);
+      const more = from + per < files.length;
+      return { json: { imported: now.map((f) => ({ uuid: f, path: f })), ...(more ? { not_yet: 1, resume_after: stuck ? "f00.jpg" : now.at(-1) } : {}) } };
+    } } as unknown as Tools;
+    return { tools, asked, files };
+  };
+  it("goes on after a call that ran out of time, until every file is in", async () => {
+    const { tools, asked, files } = importer(25);
+    expect((await importAll(tools, tmp)).imported.map((p) => p["uuid"])).toEqual(files);
+    expect(asked).toEqual([undefined, "f24.jpg", "f49.jpg"]);
+  });
+  it("stops when a call gets no further", async () => {
+    const { tools, asked } = importer(1, true);
+    await importAll(tools, tmp);
+    expect(asked).toEqual([undefined, "f00.jpg"]);
   });
 });
 

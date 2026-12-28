@@ -63,7 +63,30 @@ Photos.BATCH = 100
 
 local RAW_KEYS = { "uuid", "isVirtualCopy", "masterPhoto", "rating" }
 local WHERE_KEYS = { "gps", "path" }
+-- opts.light (GitHub issue #401, scenes): what tells the light of a photo and whether the user chose it. All are getRawMetadata
+-- keys that get_metadata reads in a batch too (Metadata.lua partsOf) [handle: LrPhoto.html getRawMetadata].
+local LIGHT_KEYS = { "dateTimeOriginal", "shutterSpeed", "aperture", "isoSpeedRating", "exposureBias", "pickStatus", "fileFormat" }
 local FORMATTED_KEYS = { "copyName", "fileName", "dateTimeOriginal" }
+
+-- The exposure settings from `get` (SDK key -> value), or false when it gives none; get_metadata's too (Metadata.lua).
+local EXPOSURE_KEYS = { shutter_speed = "shutterSpeed", aperture = "aperture", iso = "isoSpeedRating", bias = "exposureBias" }
+function Photos.exposureFrom(get)
+    local out = {}
+    for name, key in pairs(EXPOSURE_KEYS) do
+        local v = get(key)
+        if type(v) == "number" then out[name] = v end
+    end
+    return next(out) and out or false
+end
+
+local function withLight(d, get)
+    local seconds = get("dateTimeOriginal")
+    d.capture_seconds = type(seconds) == "number" and seconds or false
+    d.exposure = Photos.exposureFrom(get)
+    d.flag = get("pickStatus") or 0
+    d.video = get("fileFormat") == "VIDEO"
+    return d
+end
 
 -- One description from the photo's raw and formatted values (tables keyed by SDK key).
 local function described(photo, raw, formatted, where)
@@ -93,7 +116,9 @@ end
 -- `photos` described, in order (a list of descriptions as Photos.describe gives).
 function Photos.describePage(catalog, photos, opts)
     local where = opts ~= nil and opts.where == true
+    local light = opts ~= nil and opts.light == true
     local rawKeys = { unpack(RAW_KEYS) }
+    if light then for _, key in ipairs(LIGHT_KEYS) do rawKeys[#rawKeys + 1] = key end end
     if where then for _, key in ipairs(WHERE_KEYS) do rawKeys[#rawKeys + 1] = key end end
     local out = {}
     for first = 1, #photos, Photos.BATCH do
@@ -111,10 +136,16 @@ function Photos.describePage(catalog, photos, opts)
                 Log.warn("photos: no batch row with a uuid for photo " .. tostring(photo.localIdentifier) .. ", reading it alone")
             end
             if row ~= nil and type(row.uuid) == "string" then
-                out[#out + 1] = described(photo, row, formatted[photo] or {}, where)
+                local d = described(photo, row, formatted[photo] or {}, where)
+                if light then withLight(d, function(key) return row[key] end) end
+                out[#out + 1] = d
             else
                 if #out > 0 then LrTasks.yield() end -- PRD NFR-1: the fallback reads photo by photo
-                out[#out + 1] = readOne(catalog, photo, where)
+                local d = readOne(catalog, photo, where)
+                if light then
+                    catalog:withReadAccessDo(function() withLight(d, function(key) return read(photo, photo.getRawMetadata, key) end) end)
+                end
+                out[#out + 1] = d
             end
             out[#out].edit_protected = locked[photo]
         end

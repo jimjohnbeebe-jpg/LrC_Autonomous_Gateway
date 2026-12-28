@@ -6,6 +6,8 @@ export { deltaE00 } from "./delta-e.js";
 export { EVEN_SPREAD, PATCH_MIN_PX, choosePatch } from "./patch.js";
 export type { Patch } from "./patch.js";
 export { evenedSharpness } from "./evened.js";
+export { lightColor } from "./neutral.js";
+export type { Light } from "./neutral.js";
 export { CHROMATIC_MIN, CLIP_HIGH, CLIP_LOW, HUE_BIN_DEGREES, HUE_BINS } from "./types.js";
 export type { Cast, DeltaE, Lab, Metrics, MetricsDelta, MetricsSummary, PerChannel, Perceptual, PerceptualDelta, Percentiles, RegionStats, Stats, StatsDelta } from "./types.js";
 export { GAP_MEASURES, aggregate, lookChecks, referenceGap } from "./reference-gap.js";

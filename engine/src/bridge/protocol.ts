@@ -113,7 +113,8 @@ export type CommandPayloads = {
   /** Refused with identity_mismatch when the photo found differs from a field given in `expect`. in_develop (issue #309, DevelopSession.selectPhoto): opened in Develop, through its own folder when the source shown does not hold it; for the checks. */
   select_photo: { uuid: string; expect?: PhotoExpect; in_develop?: true };
   /** max: how many photos to describe, 1-500 (the plugin's default 100). Refused with no_target_photo when none is selected. */
-  get_selection: { max?: number };
+  /** offset and light (issue #401): a further page; each photo's capture time, exposure, flag and whether it is a video. */
+  get_selection: { max?: number; offset?: number; light?: true };
   /** Issue #324 (DevelopSession.lua): from hold_view on, the commands that move the view keep the one the first of them found; release_view puts it back, once. */
   /** Issue #326 (Sources.lua): what the user has open in Lightroom; works with no photo selected. */
   get_active_sources: Record<string, never>;
@@ -136,7 +137,7 @@ export type CommandPayloads = {
   hold_view: { hold_id: string };
   release_view: { hold_id: string };
   /** The criteria intersected; with `collection_id`, only that collection's photos; with `folder` (plugin 0.22.0, a full path), only that folder's. limit 1-500. */
-  search_photos: { criteria: Array<SearchCriterion | CriteriaUnion>; collection_id?: number; folder?: string; include_subfolders?: boolean; offset: number; limit: number };
+  search_photos: { criteria: Array<SearchCriterion | CriteriaUnion>; collection_id?: number; folder?: string; include_subfolders?: boolean; offset: number; limit: number; light?: true };
   list_collections: Record<string, never>;
   /** query: only paths that contain it, case aside. limit 1-500. refresh: walk the tree again, not the plugin's last walk (kept 120 s). */
   list_keywords: { query?: string; offset: number; limit: number; refresh?: boolean; details?: boolean };

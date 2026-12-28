@@ -8,7 +8,7 @@ import { COMMANDS } from "../src/bridge/protocol.js";
 import { UNLOCK_STEPS } from "../src/mcp/errors.js";
 import { TOOL_DEFS, toToolError } from "../src/mcp/index.js";
 import { CHECKED, EXEMPT, installLocks, locksLua } from "./helpers/locks-sim.js";
-import { avgPlugin } from "./helpers/lua-code.js";
+import { avgPlugin, codeOnly } from "./helpers/lua-code.js";
 import { addCopy, clean, lr, plugin, sent, sync, tools, useSyncHarness } from "./helpers/sync-harness.js";
 
 useSyncHarness();
@@ -103,5 +103,34 @@ describe("a locked photo", () => {
     expect(await call("lr_end_session", { session_id: id, outcome: "revert" })).toMatchObject({ outcome: "revert", revert: { differing: [] } });
     expect(lr.settings["Contrast2012"]).toBe(0);
     expect(sent("apply_snapshot").at(-1)).toMatchObject({ put_back: true });
+  });
+});
+
+describe("a lock set while a command waits (Greptile, PR #440)", () => {
+  const read = (f: string): string => codeOnly(readFileSync(path.join(avgPlugin, f), "utf8"));
+
+  it("the files that change how a photo looks open the write gate through Locks.write only", () => {
+    for (const f of ["Develop.lua", "DevelopTools.lua", "MaskClean.lua", "Presets.lua", "Snapshots.lua", "Upright.lua"]) {
+      expect(read(f), f).toMatch(/Locks\.write/);
+      expect(read(f), f).not.toMatch(/Gate\.(write|run)/);
+    }
+  });
+
+  it("the changes that take no gate ask Locks.late in the lines right before", () => {
+    const calls: Array<[string, RegExp]> = [
+      ["Denoise.lua", /if has then LrDevelopController\.changeDenoiseAmount\(amount\)/],
+      ["DevelopTools.lua", /LrTasks\.pcall\(LrDevelopController\.setProcessVersion/],
+      ["DevelopTools.lua", /local before = Develop\.readSettings\(catalog, photo\)\s+local ok, err = LrTasks\.pcall\(call\)/],
+      ["Masks.lua", /dc\("", "", subtype\)/],
+      ["Remove.lua", /LrSelection\.removeFromCatalog\(\)/],
+      ["Rotate.lua", /photo:rotateLeft\(\)/],
+      ["Upright.lua", /LrDevelopController\.setValue\(mode\.param/],
+    ];
+    for (const [f, call] of calls) {
+      const code = read(f);
+      const at = code.search(call);
+      expect(at, `${f} ${String(call)}`).toBeGreaterThan(0);
+      expect(code.slice(0, at).split("\n").slice(-9).join("\n"), f).toMatch(/Locks\.late\(/);
+    }
   });
 });

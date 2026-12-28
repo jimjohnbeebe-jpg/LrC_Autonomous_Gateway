@@ -1,5 +1,6 @@
 -- Locks.lua (GitHub issue #403), through Dispatch: every command that would change a locked photo is refused before its
--- handler, the engine's own put-back is not, a new copy is not locked, and an undo unlocks nothing.
+-- handler, the engine's own put-back is not, a new copy is not locked, an undo changes and unlocks no
+-- locked photo, and a lock set while a command waits still counts.
 local helper = require 'spec_helper'
 local Json = require 'Json'
 
@@ -9,8 +10,9 @@ describe("Locks", function()
     local Locks, lr, gates
 
     local function photo(uuid, locked, copy)
-        local p = { uuid = uuid, fields = { [FIELD] = locked and "locked" or nil } }
+        local p = { uuid = uuid, fields = { [FIELD] = locked and "locked" or nil }, settings = { v = 0 } }
         function p.getPropertyForPlugin(_, _, id) return p.fields[id] end
+        function p.getDevelopSettings() return p.settings end
         function p.setPropertyForPlugin(_, _, id, value) p.fields[id] = value end
         function p.getFormattedMetadata(_, key) return key == "fileName" and uuid .. ".NEF" or copy end
         lr.photos[uuid] = p
@@ -36,6 +38,7 @@ describe("Locks", function()
                 for _, p in ipairs(photos) do out[p] = { [ids[1]] = p.fields[ids[1]] } end
                 return out
             end,
+            withWriteAccessDo = function(_, _, fn) fn(); return "executed" end,
             withPrivateWriteAccessDo = function(_, fn, params) gates[#gates + 1] = params.timeout; fn(); return "executed" end,
         })
         import("LrApplication").activeCatalog = function() return lr.catalog end
@@ -138,21 +141,63 @@ describe("Locks", function()
         assert.are.same({}, gates)
     end)
 
+    -- Develop settings that an edit, an undo and a redo move about.
+    local function same(a, b) return a ~= nil and b ~= nil and a.v == b.v end
+    local function keep(undo, redo) return Locks.keep(lr.catalog, undo, redo or function() error("no redo expected") end, same) end
+
     it("locks again what an undo unlocked, and nothing else", function()
         local a, b, c = photo("A", true), photo("B", true), photo("C", false)
-        local done, err, again = Locks.keep(lr.catalog, function() a.fields[FIELD] = nil; return true end)
+        local done, err, again = keep(function() a.fields[FIELD] = nil; return true end)
         assert.are.same({ true, 1 }, { done, again })
         assert.is_nil(err)
         assert.are.same({ "locked", "locked" }, { a.fields[FIELD], b.fields[FIELD] })
         assert.is_nil(c.fields[FIELD])
     end)
 
-    it("undoes nothing when the locked photos cannot be listed", function()
-        lr.catalog.findPhotosWithProperty = function() error("busy") end
-        local undone = false
-        local done, err = Locks.keep(lr.catalog, function() undone = true; return true end)
+    it("takes an undo back that changed a locked photo, and says when that failed", function()
+        local a, b = photo("A", true), photo("B", false)
+        a.settings, b.settings = { v = 2 }, { v = 2 }
+        local done, err = keep(function() a.settings = { v = 1 }; return true end, function() a.settings = { v = 2 } end)
         assert.is_nil(done)
-        assert.truthy(err:find("nothing was undone", 1, true))
-        assert.is_false(undone)
+        assert.are.equal("edit_protected", err.code)
+        assert.truthy(err.message:find("A.NEF is locked", 1, true) and err.message:find("the undo was taken back", 1, true))
+        assert.are.equal(2, a.settings.v)
+        local _, bad = keep(function() a.settings = { v = 1 }; return true end, function() error("no") end)
+        assert.are.equal("undo_failed", bad.code)
+        assert.truthy(bad.message:find("Redo did not bring it back", 1, true))
+        assert.is_true((keep(function() b.settings = { v = 1 }; return true end)))
+    end)
+
+    it("undoes nothing when the locked photos cannot be listed, read, or are too many", function()
+        local a = photo("A", true)
+        local undone = false
+        local function refused(code)
+            local done, err = keep(function() undone = true; return true end)
+            assert.is_nil(done)
+            assert.are.equal(code, err.code)
+            assert.truthy(err.message:find("nothing was undone", 1, true))
+            assert.is_false(undone)
+        end
+        a.getDevelopSettings = function() error("busy") end
+        refused("undo_failed")
+        Locks.UNDO_MAX = 0
+        refused("edit_protected")
+        lr.catalog.findPhotosWithProperty = function() error("busy") end
+        refused("undo_failed")
+    end)
+
+    it("refuses a write when the photo was locked before the gate, or while the gate was awaited", function()
+        local a = photo("A", false)
+        local wrote = 0
+        local function try(putBack) return Locks.write(lr.catalog, a, "AVG x", function() wrote = wrote + 1 end, putBack) end
+        assert.are.equal("executed", (try()))
+        lr.catalog.withWriteAccessDo = function(_, _, fn) a.fields[FIELD] = "locked"; fn(); return "executed" end
+        local status, err = try()
+        assert.is_nil(status)
+        assert.are.equal("edit_protected", err.code)
+        assert.are.equal("edit_protected", select(2, try()).code)
+        assert.are.equal(1, wrote)
+        assert.are.equal("executed", (try(true)))
+        assert.are.equal(2, wrote)
     end)
 end)

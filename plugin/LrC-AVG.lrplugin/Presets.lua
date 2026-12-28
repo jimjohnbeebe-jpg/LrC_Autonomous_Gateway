@@ -33,7 +33,7 @@ local LrDate = import 'LrDate'
 local LrTasks = import 'LrTasks'
 
 local Develop = require 'Develop'
-local Gate = require 'Gate'
+local Locks = require 'Locks'
 local Log = require 'Log'
 local Photos = require 'Photos'
 
@@ -136,7 +136,7 @@ function Presets.apply(payload)
     local missing = Photos.missing(catalog, photo)
     if missing then return nil, missing end
     local t0 = LrDate.currentTime()
-    local gated, busy = Gate.write(catalog, history, function()
+    local gated, busy = Locks.write(catalog, photo, history, function()
         local owner = e.scope == "plugin" and _PLUGIN or nil
         if amount then photo:applyDevelopPreset(e.preset, owner, amount)
         elseif owner then photo:applyDevelopPreset(e.preset, owner)

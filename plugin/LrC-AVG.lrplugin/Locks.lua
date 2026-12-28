@@ -8,14 +8,17 @@
 --     (engine\tests\photo-locks.test.ts fails while a command is in neither list).
 --   * A photo is the one the payload names (photo_uuid, target_uuid, photo_uuids), else the selected one, as
 --     Develop.lua target() reads it. With several, one locked photo refuses them all (remove_photos).
---   * `put_back = true` lets apply_settings, apply_snapshot and delete_snapshot through: the engine sends it only when it
+--   * A command waits: for Develop, a raw to load, a snapshot, the write gate. So each handler asks again right before it
+--     changes the photo: Locks.write in place of Gate.write, Locks.late before a call that takes no gate.
+--   * `put_back = true` lets apply_settings, apply_snapshot, delete_snapshot and mask_controller through: the engine sends it only when it
 --     takes its own change back, so an edit during which the user locked the photo can still be reverted.
 --   * Locks.lock writes the lock with withPrivateWriteAccessDo, which does "not ... add the operation to the undo stack"
 --     [handle: https://lrc.mcor.dev/modules/LrCatalog.html withPrivateWriteAccessDo, read 2026-12-28].
 --     Probe P8 saw Undo pass over a field written so, and take back one written in the normal gate; it used another field
 --     of the plugin's [handle: docs\reports\phase11\PHOTO-LOCKS-403.md "Probe P8"].
---   * Locks.keep runs Lightroom's Undo and then locks again whatever the undo unlocked. That a lock set in the panel is
---     an Undo step is [inference].
+--   * Locks.keep runs Lightroom's Undo, which may be about any photo. When it changed a locked photo's settings, it runs
+--     Redo and says so; then it locks again whatever the undo unlocked. That a lock set in the panel is an Undo step is
+--     [inference].
 --   * Locks.release takes the lock off a virtual copy LrC-AVG has just made, and nothing else calls it: custom fields
 --     "get copied into the virtual copy when it is created" [community: johnrellis,
 --     https://community.adobe.com/questions-675/prevent-custom-plugin-metadata-fields-from-being-copied-when-creating-virtual-copy-981189].
@@ -63,7 +66,7 @@ Locks.EXEMPT = set [[
     hud_update hud_deck clear_pending_ai
 ]]
 
-local PUT_BACK = set "apply_settings apply_snapshot delete_snapshot"
+local PUT_BACK = set "apply_settings apply_snapshot delete_snapshot mask_controller"
 
 -- Whether `photo` is locked: true or false, or nil plus the error. Runs in a task, in no gate [handle: PluginMetadata.lua
 -- header, getPropertyForPlugin].
@@ -134,25 +137,53 @@ local function onlyReads(name, payload)
     return name == "mask_controller" and payload.curves == nil and payload.values == nil and payload.swatches == nil
 end
 
--- Why `name` may not run with `payload`, or nil.
-function Locks.refusal(name, payload)
-    if Locks.EXEMPT[name] or (PUT_BACK[name] and payload.put_back == true) or onlyReads(name, payload) then return nil end
-    local catalog = LrApplication.activeCatalog()
+-- The names of `held`, five at most, with "is" or "are".
+local function named(catalog, held)
+    local names = {}
+    for i = 1, math.min(#held, 5) do names[i] = nameOf(catalog, held[i]) end
+    local more = #held > 5 and (" and " .. (#held - 5) .. " more") or ""
+    return table.concat(names, ", ") .. more .. (#held == 1 and " is" or " are")
+end
+
+-- The error when one of `photos` is locked, or cannot be read, now; else nil. In a task, outside any gate.
+function Locks.late(catalog, photos)
     local held = {}
-    for _, photo in ipairs(photosOf(catalog, name, payload)) do
+    for _, photo in ipairs(photos) do
         local locked, err = Locks.isLocked(photo)
         if locked == nil then
             return { code = "lock_unreadable", recoverable = true,
                 message = "LrC-AVG could not read whether this photo is locked against AI edits, so nothing was changed: " .. err }
         end
-        if locked then held[#held + 1] = nameOf(catalog, photo) end
+        if locked then held[#held + 1] = photo end
     end
     if #held == 0 then return nil end
-    local more = #held > 5 and (" and " .. (#held - 5) .. " more") or ""
     return { code = "edit_protected", recoverable = false,
-        message = table.concat(held, ", ", 1, math.min(#held, 5)) .. more .. (#held == 1 and " is" or " are") ..
-            " locked against AI edits, so nothing was changed. The AI cannot unlock a photo: only the user can. " .. Locks.STEPS ..
+        message = named(catalog, held) .. " locked against AI edits, so nothing was changed. The AI cannot unlock a photo: only the user can. " .. Locks.STEPS ..
             " To try another edit and keep this one as it is, edit a new virtual copy (lr_create_virtual_copies)." }
+end
+
+-- Why `name` may not run with `payload`, or nil.
+function Locks.refusal(name, payload)
+    if Locks.EXEMPT[name] or (PUT_BACK[name] and payload.put_back == true) or onlyReads(name, payload) then return nil end
+    local catalog = LrApplication.activeCatalog()
+    return Locks.late(catalog, photosOf(catalog, name, payload))
+end
+
+-- Gate.write for a change to `photo`, refused when the user locked it since the command came: read before the gate, and
+-- again inside it, since the wait for it can be long. A read that fails inside the gate lets the write through, as the one
+-- just before did not fail; getPropertyForPlugin "no longer needs to be" in a gate [handle: PluginMetadata.lua header],
+-- so that it may be in one is [inference]. `putBack`: the engine takes its own change back.
+function Locks.write(catalog, photo, name, fn, putBack, seconds)
+    if putBack then return Gate.write(catalog, name, fn, seconds) end
+    local refused = Locks.late(catalog, { photo })
+    if refused then return nil, refused end
+    local locked = false
+    local status, busy = Gate.write(catalog, name, function()
+        locked = Locks.isLocked(photo) == true
+        if not locked then fn() end
+    end, seconds)
+    if locked then return nil, Locks.late(catalog, { photo }) or { code = "edit_protected", recoverable = false, message = "The photo was locked against AI edits just now, so nothing was changed." } end
+    return status, busy
 end
 
 -- Writes the lock (`value` LOCKED) or takes it off (nil) in one private gate. Returns an error text, or nil.
@@ -193,23 +224,76 @@ function Locks.release(catalog, source, copy)
     return true
 end
 
--- Runs `undo`, then locks again each photo it unlocked. Returns what `undo` returned, and how many were locked again;
--- or nil plus an error, with nothing undone, when the locked photos cannot be listed.
-function Locks.keep(catalog, undo)
+-- How many locked photos an undo is checked against: each is read before and after it. More refuse the undo [inference: the figure].
+Locks.UNDO_MAX = 200
+-- How long a locked photo's settings are looked at for a change by the undo, or by the redo after it [inference: the figure].
+local LOOK_SECONDS, LOOK_EVERY = 2, 0.25
+
+-- { [photo] = its Develop settings }, or nil plus an error text.
+local function settingsOf(catalog, photos)
+    local out = {}
+    for i, photo in ipairs(photos) do
+        if i > 1 then LrTasks.yield() end -- PRD NFR-1
+        local ok, err = LrTasks.pcall(function() catalog:withReadAccessDo(function() out[photo] = photo:getDevelopSettings() end) end)
+        if not ok or type(out[photo]) ~= "table" then return nil, tostring(err or "no settings") end
+    end
+    return out
+end
+
+-- Reads `photos` until `done(changed)` or LOOK_SECONDS pass; `changed`: those whose settings are not as in `before`.
+local function changedSince(catalog, photos, before, same, done)
+    local changed
+    for _ = 0, LOOK_SECONDS / LOOK_EVERY do
+        LrTasks.sleep(LOOK_EVERY)
+        local now = settingsOf(catalog, photos) or {}
+        changed = {}
+        for _, photo in ipairs(photos) do if not same(before[photo], now[photo]) then changed[#changed + 1] = photo end end
+        if done(changed) then break end
+    end
+    return changed
+end
+
+local function refuse(code, message) return nil, { code = code, message = message, recoverable = false } end
+
+-- Runs `undo` so that no locked photo changes: when its settings did, `redo` brings them back. Then locks again each photo
+-- the undo unlocked. `same`: DevelopTools.same. Returns what `undo` returned, its error, and how many were locked again;
+-- or nil plus an error table.
+function Locks.keep(catalog, undo, redo, same)
     local ok, found = LrTasks.pcall(function() return catalog:findPhotosWithProperty(_PLUGIN.id, Locks.FIELD) or {} end)
-    if not ok then return nil, "the locked photos could not be listed, so nothing was undone: " .. tostring(found) end
+    if not ok then return refuse("undo_failed", "the locked photos could not be listed, so nothing was undone: " .. tostring(found)) end
     local held = {}
     local locked = #found > 0 and Locks.among(catalog, found) or {}
     for _, photo in ipairs(found) do if locked[photo] then held[#held + 1] = photo end end
+    if #held == 0 then
+        local done, err = undo()
+        return done, err, 0
+    end
+    if #held > Locks.UNDO_MAX then
+        return refuse("edit_protected", #held .. " photos are locked against AI edits, too many to make sure that an undo changes none of them, so nothing was undone. The user can undo in Lightroom with Ctrl+Z.")
+    end
+    local before, unread = settingsOf(catalog, held)
+    if not before then return refuse("undo_failed", "a locked photo could not be read, so nothing was undone: " .. unread) end
     local done, err = undo()
-    if #held == 0 then return done, err, 0 end
+    local changed = done and changedSince(catalog, held, before, same, function(c) return #c > 0 end) or {}
+    local still = changed
+    if #changed > 0 then
+        local okRedo, why = LrTasks.pcall(redo)
+        if not okRedo then Log.warn("locks: redo: " .. tostring(why)) end
+        still = changedSince(catalog, changed, before, same, function(c) return #c == 0 end)
+    end
     LrTasks.sleep(SETTLE_SECONDS)
     local now, lost = Locks.among(catalog, held), {}
     for _, photo in ipairs(held) do if not now[photo] then lost[#lost + 1] = photo end end
     if #lost > 0 then
         local failed = write(catalog, lost, Locks.LOCKED)
         Log.info("locks: the undo unlocked " .. #lost .. " photo(s); locked again" .. (failed and (" failed: " .. failed) or ""))
-        if failed then return nil, "the undo took a lock off " .. #lost .. " photo(s) and locking them again failed: " .. failed end
+        if failed then return refuse("undo_failed", "the undo took a lock off " .. #lost .. " photo(s) and locking them again failed: " .. failed) end
+    end
+    if #still > 0 then
+        return refuse("undo_failed", "Lightroom's last step was an edit of a locked photo. The undo changed it and Redo did not bring it back: " ..
+            named(catalog, still) .. " not as before. Ask the user to look at the photo's History panel in Develop.")
+    elseif #changed > 0 then
+        return refuse("edit_protected", named(catalog, changed) .. " locked against AI edits, and Lightroom's last step was an edit of it, so the undo was taken back and nothing is changed. " .. Locks.STEPS)
     end
     return done, err, #lost
 end

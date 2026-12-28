@@ -70,6 +70,9 @@ export async function lockSteps(c: CheckRun): Promise<void> {
   const { uuid } = await copyOf(c, master, "AVG lock check");
   writeFileSync(lastFile(c), JSON.stringify({ uuid }));
   const snap = await client.request("create_snapshot", { photo_uuid: uuid, name: "AVG lock check" }, { timeoutMs: 90_000 });
+  // Lightroom's last step before the lock is an edit of this copy: what the undo below meets.
+  await client.request("apply_settings", { photo_uuid: uuid, settings: { Contrast2012: 7 }, history_name: "AVG lock check edit" }, { timeoutMs: 90_000 });
+  const edited = await settingsOf(c, uuid);
 
   await step(c, "lr_lock_photos locks a copy, and the reading tools say so", async () => {
     const lock = await callTool(tools, "lr_lock_photos", { uuids: [uuid] });
@@ -79,6 +82,10 @@ export async function lockSteps(c: CheckRun): Promise<void> {
       checks: { locked: lock["locked"] === 1, "locked already": again["already_locked"] === 1, lr_get_metadata: rows(read)[0]?.["edit_protected"] === true, "the original is not locked": rows(own)[0]?.["edit_protected"] !== true },
       detail: { lock, again },
     };
+  });
+  await step(c, "an undo of an edit under the lock is taken back", async () => {
+    const undo = await direct(c, "undo_last_step", { confirm: true });
+    return { checks: { refused: undo === "edit_protected", "the edit stands": (await settingsOf(c, uuid)) === edited, "still locked": (await metadata(c, uuid))["edit_protected"] === true }, detail: { undo } };
   });
   await refusals(c, uuid, snap.snapshot_id);
 

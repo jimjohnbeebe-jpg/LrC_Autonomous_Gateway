@@ -376,10 +376,10 @@ Lock a photo or a virtual copy you are done with, and LrC-AVG no longer changes 
 - **To lock:** ask Claude ("lock these three, they are final"), or do it yourself: in Lightroom's Library, select the photos. In the Metadata panel, choose **LrC-AVG** in the menu at the top left, then set **AI edits** to **Locked**.
 - **To unlock:** in Lightroom's Library, select the photo. In the Metadata panel, choose **LrC-AVG** in the menu at the top left, then set **AI edits** to **Allowed**. Only you can do this: Claude has no way to unlock a photo.
 - **What a lock stops:** every Develop change, mask, preset, sync, reset, snapshot change, rotation and removal by LrC-AVG. A sync or batch leaves the locked photos out and names them.
-- **What it does not stop:** ratings, flags, keywords and other metadata, exports, anything you do in Lightroom yourself, and other plugins. If you lock a photo while Claude is editing it, Claude can still put it back as it was before the edit.
+- **What it does not stop:** ratings, flags, keywords and other metadata, exports, anything you do in Lightroom yourself, and other plugins. If you lock a photo while Claude is editing it, the edits still to come are refused, and Claude can still put it back as it was before the edit.
 - **Copies:** a virtual copy Claude makes of a locked photo is not locked, so you can try another look on it. A copy you make yourself takes over the lock.
 - **The lock is kept in the catalog,** not in the photo or its `.xmp`: it does not travel to another catalog as a file does.
-- **Undo:** when Claude undoes Lightroom's last step, a photo that was locked stays locked.
+- **Undo:** when Claude undoes Lightroom's last step, a photo that was locked stays locked. If that step was an edit of a locked photo, the undo is taken back and Claude says so. With more than 200 photos locked, Claude does not undo Lightroom's last step: press Ctrl+Z yourself.
 
 None of this has been checked in Lightroom yet ([`docs/reports/phase11/PHOTO-LOCKS-403.md`](docs/reports/phase11/PHOTO-LOCKS-403.md)).
 

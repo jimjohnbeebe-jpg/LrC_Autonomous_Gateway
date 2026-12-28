@@ -268,7 +268,7 @@ async function applyPlan(ctx: SessionContext, s: Session, t: Target, n: number, 
   historyNames.push(name);
   if (op.op === "create" && plan.kind === "depth_range" && depthMapMissing(readTable(sdk), plan.id)) {
     const back = historyName(s, t, n, "mask depth revert");
-    await writeTable(ctx, s, t, before, back, true);
+    await writeTable(ctx, s, t, before, back, true, true);
     throw new ToolError("DEPTH_MAP_MISSING", `This photo has no depth map (Lightroom read the depth range back without its depth sample), so a depth range selects nothing; it was taken out again ("${back}") and the pass is not used. Depth ranges work on photos that carry depth data, such as iPhone Portrait HEIC files.`, false, { session_id: s.id });
   }
   let id = plan.id;
@@ -298,7 +298,7 @@ async function applyPlan(ctx: SessionContext, s: Session, t: Target, n: number, 
     } else {
       const undoName = historyName(s, t, n, breach.limit === "region" ? "region revert" : "clip revert");
       try {
-        sdk = await writeTable(ctx, s, t, before, undoName, true); // an undo: the table before the pass (an empty one is [unverified])
+        sdk = await writeTable(ctx, s, t, before, undoName, true, true); // an undo: the table before the pass (an empty one is [unverified])
         historyNames.push(undoName);
         view = ctx.deps.map.fromSdk(sdk);
         rendered = await render(ctx, s, t, view);

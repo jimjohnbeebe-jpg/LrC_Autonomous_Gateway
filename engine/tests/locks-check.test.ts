@@ -38,6 +38,7 @@ async function run(broken: boolean): Promise<Step[]> {
     return ok({ uuid: p["photo_uuid"], before: was, after: rating });
   });
   plugin.handlers.set("undo_last_step", () => {
+    if (rating === was && !broken) return { ok: false as const, error: { code: "edit_protected", message: "locked", recoverable: false } };
     rating = was;
     return ok({ undone: true, can_undo: true, locked_again: 0 });
   });
@@ -57,7 +58,7 @@ async function run(broken: boolean): Promise<Step[]> {
 it("passes with a plugin that holds the lock, and leaves nothing behind after its last part", async () => {
   const steps = await run(false);
   expect(steps.filter((s) => !s.ok)).toEqual([]);
-  expect(steps).toHaveLength(7);
+  expect(steps).toHaveLength(8);
   expect(lr.copies.size).toBe(0);
 });
 

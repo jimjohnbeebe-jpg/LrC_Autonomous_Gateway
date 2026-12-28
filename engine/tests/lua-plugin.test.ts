@@ -115,7 +115,7 @@ describe("lua: LrC-AVG.lrplugin", () => {
     expect(gate).toMatch(/if status == "" then return nil, busy\(name, seconds\) end/);
     // The AI update runs in its own task, its gate inside it, and the command answers "started" at once (plugin 0.14.0).
     const masks = codeOnly(readFileSync(path.join(avgPlugin, "Masks.lua"), "utf8"));
-    expect(masks).toMatch(/LrTasks\.startAsyncTask\(function\(\)\s+local ok, err = LrTasks\.pcall\(function\(\)\s+local gated = Gate\.write\(catalog, ""/);
+    expect(masks).toMatch(/LrTasks\.startAsyncTask\(function\(\)\s+local ok, err = LrTasks\.pcall\(function\(\)\s+local gated, busy = Locks\.write\(catalog, photo, ""/);
     expect(masks).toMatch(/return \{ uuid = found\.uuid, status = "", state = rec\.state/);
     expect(gate).not.toMatch(/asynchronous/);
   });
@@ -134,7 +134,7 @@ describe("lua: LrC-AVG.lrplugin", () => {
     for (const fn of ["local function writeSettings(payload, apply)", "function Develop.createSnapshot(payload)", "function Develop.applySnapshot(payload)"]) {
       const at = develop.indexOf(fn);
       expect(at, fn).toBeGreaterThan(0);
-      expect(develop.slice(at).split(/\r?\nend/)[0], fn).toMatch(/= writeTarget\(payload\)[\s\S]*Gate\.write/);
+      expect(develop.slice(at).split(/\r?\nend/)[0], fn).toMatch(/= writeTarget\(payload\)[\s\S]*Locks\.write/);
     }
     // Both settings writes (issue #274) go through writeSettings, and nothing else writes develop settings here.
     for (const fn of ["applySettings", "applySettingsAi"]) expect(develop, fn).toMatch(new RegExp(`function Develop\\.${fn}\\(payload\\)[\\s\\S]*?return writeSettings\\(payload, function`));

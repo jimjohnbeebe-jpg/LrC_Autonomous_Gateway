@@ -23,7 +23,6 @@ local LrUndo = import 'LrUndo'
 
 local Develop = require 'Develop'
 local DevelopSession = require 'DevelopSession'
-local Gate = require 'Gate'
 local Locks = require 'Locks'
 local Log = require 'Log'
 local Needs = require 'Needs'
@@ -58,13 +57,13 @@ end
 -- MaskClean.lua deleteEmptyMasks (issue #217) compares its before and after the same way.
 DevelopTools.same = same
 
--- The snapshot before a change, or nil plus the failed answer. A lock that began after run()'s own check (issue #350)
+-- The snapshot before a change, or nil plus the failed answer. A lock that began after run()'s own check (issues #350, #403)
 -- is `refused`: run() answers it as the command's error, so the engine lists the photo as locked.
 local function snapshot(uuid, name)
     local snap, err = Develop.createSnapshot({ photo_uuid = uuid, name = name })
     if not snap then
         return nil, { status = "failed", reason = "the snapshot before the change failed: " .. tostring(err and err.message),
-            refused = err and err.code == "photo_locked" and err or nil }
+            refused = err and (err.code == "photo_locked" or err.code == "edit_protected") and err or nil }
     end
     return { id = snap.snapshot_id, name = name }
 end
@@ -94,6 +93,8 @@ local function run(name, payload, body, direct)
         result, busy = DevelopSession.withPhoto(name, catalog, photo, function()
             LrTasks.sleep(SETTLE_SECONDS)
             if catalog:getTargetPhoto() ~= photo then return { status = "failed", reason = "another photo became active in Develop" } end
+            local late = Locks.late(catalog, { photo })
+            if late then return { refused = late } end
             return body(catalog, photo, uuid, snapshotName)
         end)
     end
@@ -111,6 +112,8 @@ DevelopTools.run, DevelopTools.snapshot, DevelopTools.moved = run, snapshot, mov
 -- when nothing changes and CHANGED_SECONDS once something has. Returns "applied" | "unchanged" | "failed", reason; and true when they changed but did not hold in time.
 local function callAndSettle(catalog, photo, what, call, least, most)
     if moved(catalog, photo) then return "failed", "another photo became active in Develop before " .. what .. " ran; nothing was changed" end
+    local late = Locks.late(catalog, { photo })
+    if late then return "failed", late.message end
     local before = Develop.readSettings(catalog, photo)
     local ok, err = LrTasks.pcall(call)
     if not ok then return "failed", tostring(err) end
@@ -139,6 +142,8 @@ function DevelopTools.controller(name, payload, what, check, write)
     return run(name, payload, function(catalog, photo, uuid, snapshotName)
         local function guard()
             if moved(catalog, photo) then error("another photo became active in Develop", 0) end
+            local late = Locks.late(catalog, { photo })
+            if late then error(late.message, 0) end
         end
         local function read() return Develop.readSettings(catalog, photo) end
         local refused, asAsked = check(guard, read)
@@ -228,12 +233,19 @@ function DevelopTools.setProcessVersion(payload)
         local snap, failed = snapshot(uuid, snapshotName)
         if not snap then failed.previous = previous; return failed end
         if moved(catalog, photo) then return { status = "failed", previous = previous, actual = previous, snapshot = snap, reason = "another photo became active in Develop before the change; nothing was changed" } end
+        local late = Locks.late(catalog, { photo })
+        if late then return { refused = late } end
         local ok, err = LrTasks.pcall(LrDevelopController.setProcessVersion, payload.version)
         local confirmed = ok and DevelopSession.waitFor(function() return catalog:getTargetPhoto() == photo and currentVersion() == payload.version end, VERSION_SECONDS)
         local actual = catalog:getTargetPhoto() == photo and currentVersion() or nil
         if confirmed then return { status = "changed", previous = previous, actual = actual, snapshot = snap } end
         return { status = "failed", previous = previous, actual = actual, snapshot = snap, reason = ok and "Lightroom did not show the new version" or tostring(err) }
     end)
+end
+
+-- The answer when the write did not run: the command's error for a photo locked meanwhile, else a failed photo.
+local function ungated(busy, snap)
+    return { status = "failed", reason = tostring(busy and busy.message), snapshot = snap, refused = busy and busy.code == "edit_protected" and busy or nil }
 end
 
 -- set_develop_settings { photo_uuid, settings, history_name, snapshot_name } (decision D1, issue #214; upstream's
@@ -252,8 +264,8 @@ function DevelopTools.setSettings(payload)
         local snap, failed = snapshot(uuid, snapshotName)
         if not snap then return failed end
         if payload.direct ~= true and moved(catalog, photo) then return { status = "failed", reason = "another photo became active in Develop before the write; nothing was changed", snapshot = snap } end
-        local gated, busy = Gate.write(catalog, historyName, function() photo:applyDevelopSettings(payload.settings, historyName) end)
-        if not gated then return { status = "failed", reason = tostring(busy and busy.message), snapshot = snap } end
+        local gated, busy = Locks.write(catalog, photo, historyName, function() photo:applyDevelopSettings(payload.settings, historyName) end)
+        if not gated then return ungated(busy, snap) end
         return { status = "set", snapshot = snap }
     end, payload.direct == true)
 end
@@ -288,14 +300,14 @@ function DevelopTools.setApproved(payload)
         if not snap then return failed end
         if payload.direct ~= true and moved(catalog, photo) then return { status = "failed", reason = "another photo became active in Develop before the write; nothing was changed", snapshot = snap } end
         local changed = {}
-        local gated, busy = Gate.write(catalog, historyName, function()
+        local gated, busy = Locks.write(catalog, photo, historyName, function()
             local now = photo:getDevelopSettings()
             for key in pairs(payload.settings) do
                 if not near(now[key], payload.expect[key]) then changed[#changed + 1] = key end
             end
             if #changed == 0 then photo:applyDevelopSettings(payload.settings, historyName) end
         end)
-        if not gated then return { status = "failed", reason = tostring(busy and busy.message), snapshot = snap } end
+        if not gated then return ungated(busy, snap) end
         table.sort(changed)
         if #changed > 0 then return { status = "changed_since", changed_since = changed, snapshot = snap } end
         return { status = "set", snapshot = snap }
@@ -319,9 +331,14 @@ local function undoOnce()
     return could
 end
 
+-- issue #403: an undo changes and unlocks no locked photo
+local function undoKeepingLocks(catalog)
+    return Locks.keep(catalog, undoOnce, function() if LrUndo.canRedo() then LrUndo.redo() end end, same)
+end
+
 function DevelopTools.undoLastStep(payload)
     if payload.confirm ~= true then return fail("bad_request", "confirm must be true: Lightroom's undo history is shared with the user and other plug-ins") end
-    local present, unavailable = Needs.check("Undo", "6.0", "LrUndo.", LrUndo, { "canUndo", "undo" })
+    local present, unavailable = Needs.check("Undo", "6.0", "LrUndo.", LrUndo, { "canUndo", "undo", "canRedo", "redo" })
     if not present then return nil, unavailable end
     local could, err, relocked
     if payload.photo_uuid ~= nil then
@@ -330,14 +347,15 @@ function DevelopTools.undoLastStep(payload)
         local result, busy = DevelopSession.withPhoto("undo_last_step", catalog, photo, function()
             LrTasks.sleep(SETTLE_SECONDS)
             if catalog:getTargetPhoto() ~= photo then return { status = "failed", reason = "another photo became active in Develop; nothing was undone" } end
-            could, err, relocked = Locks.keep(catalog, undoOnce)
+            could, err, relocked = undoKeepingLocks(catalog)
             return { status = "done" }
         end)
         if not result then return nil, busy end
         if result.status ~= "done" then return fail("undo_failed", tostring(result.reason)) end
     else
-        could, err, relocked = Locks.keep(LrApplication.activeCatalog(), undoOnce) -- issue #403: an undo unlocks no photo
+        could, err, relocked = undoKeepingLocks(LrApplication.activeCatalog())
     end
+    if type(err) == "table" then return nil, err end
     if err then return fail("undo_failed", err) end
     Log.info("undo_last_step: " .. (could and "undone" or "nothing to undo") .. (payload.photo_uuid and (" on " .. tostring(payload.photo_uuid)) or ""))
     return { undone = could, can_undo = LrUndo.canUndo() == true, locked_again = (relocked or 0) > 0 and relocked or nil }

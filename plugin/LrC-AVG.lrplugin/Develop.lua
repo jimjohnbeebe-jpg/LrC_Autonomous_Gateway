@@ -6,7 +6,7 @@
 --   * catalog:getTargetPhoto() is a yielding query and runs outside any read gate: nesting it
 --     inside one deadlocks on Windows [upstream claim: vendor\automaat\plugin\LightroomMCP.lrplugin\HandlerSelection.lua:30-38].
 --     findPhotoByUuid (Photos.lua) runs outside a gate too.
---   * getDevelopSettings() runs inside withReadAccessDo; writes run inside Gate.write (Gate.lua: a
+--   * getDevelopSettings() runs inside withReadAccessDo; writes run inside Locks.write (Gate.lua: a
 --     write gate that waits up to 60 s for the catalog, and answers gate_busy when it stays held).
 --   * Every applyDevelopSettings call passes a History name, and the name starts with "AVG " (PRD FR-4.4).
 --   * Writes are read back and the read-back is returned, so the engine can verify them (Phase 0, P-12):
@@ -22,7 +22,6 @@ local LrApplicationView = import 'LrApplicationView'
 local LrDate = import 'LrDate'
 local LrTasks = import 'LrTasks'
 
-local Gate = require 'Gate'
 local Locks = require 'Locks'
 local Log = require 'Log'
 local Needs = require 'Needs'
@@ -222,9 +221,9 @@ local function writeSettings(payload, apply)
     local missing = payload.put_back ~= true and Photos.missing(catalog, photo)
     if missing then return nil, missing end
     local t0 = LrDate.currentTime()
-    local gated, busy = Gate.write(catalog, historyName, function()
+    local gated, busy = Locks.write(catalog, photo, historyName, function()
         apply(catalog, photo, historyName)
-    end)
+    end, payload.put_back == true)
     if not gated then return nil, busy end
     local t1 = LrDate.currentTime()
     local readBack = readSettings(catalog, photo)
@@ -259,7 +258,7 @@ function Develop.createSnapshot(payload)
     local catalog, photo, uuid, err = writeTarget(payload)
     if err then return nil, err end
     local created
-    local gated, busy = Gate.write(catalog, "AVG snapshot", function()
+    local gated, busy = Locks.write(catalog, photo, "AVG snapshot", function()
         created = photo:createDevelopSnapshot(name, true)
     end)
     if not gated then return nil, busy end
@@ -322,9 +321,9 @@ function Develop.applySnapshot(payload)
     if #findSnapshots(catalog, photo, "snapshotID", id) == 0 then
         return fail("unknown_snapshot", "the target photo has no snapshot with id " .. id)
     end
-    local gated, busy = Gate.write(catalog, "AVG restore snapshot", function()
+    local gated, busy = Locks.write(catalog, photo, "AVG restore snapshot", function()
         photo:applyDevelopSnapshot(id)
-    end)
+    end, payload.put_back == true)
     if not gated then return nil, busy end
     return { uuid = uuid, read_back = readSettings(catalog, photo) }
 end

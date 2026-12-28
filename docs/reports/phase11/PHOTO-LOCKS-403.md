@@ -44,6 +44,8 @@ Results: `%TEMP%\LrC-AVG\locks-check\<time>\result.json`.
 
 - The three runs end as they should against a stand-in, and fail when the plugin edits a locked photo [handle: `engine\tests\locks-check.test.ts`]. That shows the harness works, not what Lightroom does.
 - That a lock set in the Metadata panel is an Undo step is [inference]. The plugin locks again what an undo unlocked, so the answer does not change what the user sees.
+- An undo that changed a locked photo is taken back with Lightroom's Redo [handle: `plugin\spec\Locks_spec.lua` "takes an undo back that changed a locked photo", against a stand-in]. That Redo does this in Lightroom, and that the photo's settings read as changed within 2 s of the undo, is [unverified] until `npm run locks:check` ("an undo of an edit under the lock is taken back").
+- A lock set while a command waits is seen right before the change, and once more inside the write gate [handle: `Locks_spec.lua` "refuses a write when the photo was locked before the gate"]. That the plugin's field can be read inside the write gate is [inference]; when it cannot, the reading just before the gate stands.
 - Lightroom updates the catalog's plug-in metadata when it first loads the new field [unverified].
 
 ## Steps for Jim

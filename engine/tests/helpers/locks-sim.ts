@@ -10,7 +10,7 @@ export const locksLua = readFileSync(fileURLToPath(new URL("../../../plugin/LrC-
 const names = (list: string): string[] => (new RegExp(`Locks\\.${list} = set \\[\\[([\\s\\S]*?)\\]\\]`).exec(locksLua)?.[1] ?? "").trim().split(/\s+/);
 export const CHECKED = names("CHECKED");
 export const EXEMPT = names("EXEMPT");
-const PUT_BACK = ["apply_settings", "apply_snapshot", "delete_snapshot"];
+const PUT_BACK = ["apply_settings", "apply_snapshot", "delete_snapshot", "mask_controller"];
 
 /** The locked photos, by uuid. `broken`: a plugin that says a photo is locked and edits it anyway. */
 export function installLocks(plugin: FakePlugin, lr: LightroomSim, broken = false): Set<string> {

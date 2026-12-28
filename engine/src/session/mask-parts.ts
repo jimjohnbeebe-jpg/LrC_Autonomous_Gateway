@@ -47,7 +47,7 @@ export async function putBackPart(ctx: SessionContext, s: Session, job: AiJob): 
     if (was) now[i] = was;
     else now.splice(i, 1);
     const name = historyName(s, job.t, job.n, "mask ai revert");
-    await writeTable(ctx, s, job.t, now, name, true);
+    await writeTable(ctx, s, job.t, now, name, true, true);
     job.historyNames.push(name);
     return null;
   } catch (err) {

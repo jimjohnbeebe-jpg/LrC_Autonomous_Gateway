@@ -14,6 +14,9 @@
 -- selected, getMultipleSelectedOrAllPhotos answers those, else every photo on show, without the ones a filter hides (probe P13,
 -- Lightroom 16.1, relayed by the parity lead thread; with none selected, as here, it is [unverified]). Photos not on show in
 -- the open source are looked for once more in All Photographs, unless the call named the source.
+-- Library views are entered from the grid: right after `compare`, no photo asked for was found on show for `survey` [handle:
+-- docs\reports\phase11\SHOW-358-374.md "Observed"]; that Compare does not give up its photos is the [inference]. So the
+-- photos are selected in the grid, which is also tried when none is found in the view the user has (`to_grid`).
 -- The view names showView takes, and that revealPanel takes a slider's name, are [unverified] until `npm run show:check`.
 
 local LrApplication = import 'LrApplication'
@@ -132,9 +135,17 @@ local function hiddenOf(catalog, off)
     return out
 end
 
+-- The Library's grid, where every photo of the source can be selected. Not from Develop.
+local function toGrid(r)
+    if LrApplicationView.getCurrentModuleName() ~= "library" then return false end
+    r.to_grid = LrTasks.pcall(LrApplicationView.showView, "grid")
+    return r.to_grid
+end
+
 -- Selects what of `list` is on show; fills r.shown, r.hidden and r.selected, and says whether a source was switched to.
 local function select(catalog, list, r, named, owns)
     local on, off = onShow(catalog, list)
+    if #on == 0 and not r.to_grid and toGrid(r) then on, off = onShow(catalog, list) end
     local switched = false
     if #off > 0 and not named then
         local _, sources = LrTasks.pcall(function() return catalog:getActiveSources() end)
@@ -198,6 +209,7 @@ local function show(catalog, want, owns)
         DevelopSession.restoreView(catalog, was, switched, owns)
         return nil, notDevelop
     end
+    if (#want.photos > 0 or want.none) and want.view and not want.view.develop then toGrid(r) end
     if #want.photos > 0 then
         switched = select(catalog, want.photos, r, want.source ~= nil, owns) or switched
         if #r.shown == 0 then

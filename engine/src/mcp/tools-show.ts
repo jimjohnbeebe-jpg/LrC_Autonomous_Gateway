@@ -96,8 +96,9 @@ export async function showPhotos(ctx: ToolContext, args: ShowPhotosArgs): Promis
       const hidden = r.hidden ?? [];
       const detail = { hidden, before: opened(r.before), after: opened(r.after) };
       if (args.uuids !== undefined && (r.shown ?? []).length === 0) {
-        const back = r.put_back === true ? "Their view was put back." : "Their view could not be put back.";
-        throw new ToolError("NOT_SHOWING", `None of these photos can be shown there: a Library filter, a collapsed stack or the open source leaves them out. ${back} Tell the user; without collection, folder or source the photos are looked for in All Photographs too.`, false, detail);
+        const back = r.put_back === true ? "What they had open and selected was put back." : "What they had open could not be put back.";
+        const grid = r.to_grid === true ? " The Library now shows the grid." : "";
+        throw new ToolError("NOT_SHOWING", `None of these photos can be shown there: a Library filter, a collapsed stack or the open source leaves them out. ${back}${grid} Tell the user; without collection, folder or source the photos are looked for in All Photographs too.`, false, detail);
       }
       const warnings = problems(r);
       const json = {

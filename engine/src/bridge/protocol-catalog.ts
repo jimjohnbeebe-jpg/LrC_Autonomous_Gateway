@@ -188,6 +188,8 @@ export const CATALOG_RESULTS = {
     hidden: z.array(z.object({ uuid: z.string(), filename: z.string().optional(), why: z.enum(["collapsed_stack", "not_showing"]) })).optional(),
     selected: z.boolean().optional(),
     put_back: z.boolean().optional(),
+    // The Library was put in the grid first; without a view of its own it stays there.
+    to_grid: z.boolean().optional(),
     switched: z.boolean().optional(),
     view_error: z.string().optional(),
     zoom_error: z.string().optional(),

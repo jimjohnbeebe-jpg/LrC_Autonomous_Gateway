@@ -55,7 +55,7 @@ describe("lr_show_photos", () => {
     expect(await show({ uuids: ["SIM-LIB-2", "SIM-LIB-3"] })).toMatchObject({ shown: 1, hidden: [{ uuid: "SIM-LIB-2", why: "not_showing" }], hidden_note: expect.stringContaining("filter") });
     const e = await fails(show({ uuids: ["SIM-LIB-2"] }));
     expect(e.code).toBe("NOT_SHOWING");
-    expect(e.message).toMatch(/Their view was put back/);
+    expect(e.message).toMatch(/had open and selected was put back/);
     expect(e.details).toMatchObject({ hidden: [{ uuid: "SIM-LIB-2" }], after: { active: "SIM-LIB-3" } });
   });
 

@@ -84,7 +84,23 @@ describe("ShowPhotos.show", function()
         assert.are.same({ "U1" }, r.before.uuids)
         assert.are.equal("U2", r.after.active)
         assert.is_false(r.switched)
-        assert.are.same({ "grid" }, lr.views)
+        assert.are.same({ "grid", "grid" }, lr.views)
+    end)
+
+    it("leaves Compare, which shows only its own photos, for the grid before it selects", function()
+        local view, all = import("LrApplicationView"), import("LrApplication").activeCatalog()
+        local shown, inCompare = all.getMultipleSelectedOrAllPhotos, true
+        all.getMultipleSelectedOrAllPhotos = function() return inCompare and { c } or shown() end
+        local showView = view.showView
+        view.showView = function(name) inCompare = name == "compare"; showView(name) end
+        local r = ShowPhotos.show({ uuids = { "U1", "U2" }, view = "survey" })
+        assert.are.same({ "U1", "U2" }, r.shown)
+        assert.are.same({ "grid", "survey" }, lr.views)
+        inCompare = true
+        r = ShowPhotos.show({ uuids = { "U1" } })
+        assert.are.same({ "U1" }, r.shown)
+        assert.is_true(r.to_grid)
+        assert.is_false(r.switched)
     end)
 
     it("goes to All Photographs for a photo outside the open source, but not when the call named the source", function()
@@ -115,7 +131,7 @@ describe("ShowPhotos.show", function()
         assert.is_true(r.put_back)
         assert.are.same({ a }, lr.selected)
         assert.are.equal("A", lr.sources[1].path)
-        assert.are.same({}, lr.views)
+        assert.are.same({ "grid" }, lr.views)
     end)
 
     it("leaves nothing selected when asked, in the source it opens", function()

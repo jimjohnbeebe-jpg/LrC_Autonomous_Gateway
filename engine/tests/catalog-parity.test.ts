@@ -122,7 +122,7 @@ describe("rows 2-4: colour labels, text fields, metadata", () => {
     const out = await tools.call(setColorLabel, { uuids: ["SIM-UUID", "SIM-LIB-2"], label: "green" });
     expect(sent("set_color_label")).toEqual([{ photo_uuid: "SIM-UUID", label: "green" }, { photo_uuid: "SIM-LIB-2", label: "green" }]);
     expect(photos(out).map((p) => [p["before"], p["after"]])).toEqual([["none", "green"], ["none", "green"]]);
-    expect(out.json).toMatchObject({ changed: 2, undo: expect.stringContaining("lr_set_color_label") });
+    expect(out.json).toMatchObject({ changed: 2, undo: expect.stringContaining("lr_undo_marks") });
   });
 
   it("lr_set_iptc sends the new fields by SDK key and answers by tool name", async () => {

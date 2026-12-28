@@ -58,6 +58,8 @@ export type PhotoWrite<T> = {
   after_error?: string | undefined;
   /** The photo keeps `before`, and nothing was written (issue #404, Marks.lua). */
   status?: "already_marked" | undefined;
+  /** With it, all the photo's marks (issue #419). */
+  marks?: Record<string, unknown> | undefined;
 };
 type ReadBack<T> = PhotoWrite<T> & { after: T };
 
@@ -76,7 +78,7 @@ export type WriteResult<T> = {
   photos: Array<{ uuid: string; filename: string | null; before: T; after: T; changed: boolean }>;
   failed: Failed[];
   /** Photos that keep the value they had (issue #404); absent when there are none. */
-  passed_over?: Array<{ uuid: string; filename: string | null; current: T }>;
+  passed_over?: Array<{ uuid: string; filename: string | null; current: T; marks?: Record<string, unknown> }>;
   /** Photos not started because `stop` said the time is up. */
   not_yet?: string[];
 };
@@ -110,7 +112,7 @@ export async function writeEach<T>(
       continue;
     }
     if (r.status === "already_marked") {
-      (out.passed_over ??= []).push({ uuid, filename: r.filename ?? null, current: r.before });
+      (out.passed_over ??= []).push({ uuid, filename: r.filename ?? null, current: r.before, ...(r.marks ? { marks: r.marks } : {}) });
       continue;
     }
     const doubt = unsure(r, what);

@@ -5,9 +5,9 @@
 
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { CommandName, CommandObserver } from "../bridge/index.js";
-import type { Failure, JournalWriter, WriteJournal } from "../log/index.js";
+import type { Failure, JournalMark, JournalWriter, WriteJournal } from "../log/index.js";
 import { UNANSWERED } from "../sync/target.js";
-import { toToolError } from "./errors.js";
+import { ToolError, toToolError } from "./errors.js";
 
 /** The commands that change neither the catalog nor a file of the user's; any other counts as a write. */
 const READS: ReadonlySet<CommandName> = new Set<CommandName>([
@@ -62,19 +62,35 @@ function told(answer: unknown): { failed: Failure[]; not_started: string[] } {
   return { failed, not_started: [...strings(a["not_yet"]), ...strings(a["not_sent"]), ...strings(a["not_started"])] };
 }
 
-/** Runs a tool with its writes put down in the journal. */
-export async function recordWrites<T extends { json: Fields }>(journal: WriteJournal | undefined, tool: string, args: unknown, now: () => Date, fn: () => Promise<T>): Promise<T> {
+/** The tools whose answer gives the call's `operation_id`, for lr_undo_marks (issue #418). */
+const MARK_TOOLS = new Set(["lr_set_rating", "lr_set_flag", "lr_set_color_label", "lr_undo_marks"]);
+/** The commands that write marks, by the field each answers about; "field" where the payload names it. */
+const MARK_COMMANDS: Partial<Record<CommandName, "field" | JournalMark["field"]>> = { set_rating: "rating", set_flag: "flag", set_color_label: "label", fill_mark: "field", mark_unmarked: "field" };
+
+/** The marks a command's answer says it changed, or may have: without `after` Lightroom did not say what it left. */
+export function marksOf(name: CommandName, payload: unknown, answer: unknown): JournalMark[] {
+  const [p, a] = [fields(payload), fields(answer)];
+  const rows = name === "undo_marks" && Array.isArray(a["marks"]) ? a["marks"].map(fields).filter((m) => m["status"] === "restored") : [{ ...a, field: MARK_COMMANDS[name] === "field" ? p["field"] : MARK_COMMANDS[name] }];
+  return rows
+    .filter((m) => m["field"] !== undefined && m["before"] !== undefined && a["status"] !== "already_marked")
+    .filter((m) => m["before"] !== m["after"] || m["before_text"] !== m["after_text"])
+    .map((m) => Object.fromEntries([["uuid", a["uuid"] ?? p["photo_uuid"]], ...["field", "before", "after", "before_text", "after_text"].filter((k) => m[k] !== undefined).map((k) => [k, m[k]])]) as JournalMark);
+}
+
+/** Runs a tool with its writes put down in the journal; `catalog` gives the open catalog's file. */
+export async function recordWrites<T extends { json: Fields }>(journal: WriteJournal | undefined, tool: string, args: unknown, now: () => Date, fn: () => Promise<T>, catalog?: () => string | undefined): Promise<T> {
   const photos = journal ? photosOf(args) : [];
-  if (!journal || photos.length === 0) return fn();
-  const writer = journal.begin(tool, args, photos, now().toISOString());
+  if (!journal || (photos.length === 0 && tool !== "lr_undo_marks")) return fn();
+  const writer = journal.begin(tool, args, photos, now().toISOString(), catalog);
+  const id = (): Fields => (MARK_TOOLS.has(tool) && writer.written ? { operation_id: writer.op } : {});
   try {
     const out = await store.run(writer, fn);
     writer.end(now().toISOString(), told(out.json));
-    return out;
+    return { ...out, json: { ...id(), ...out.json } };
   } catch (err) {
-    const { code, details } = toToolError(err);
-    writer.end(now().toISOString(), { error: code, ...told(details) });
-    throw err;
+    const e = toToolError(err);
+    writer.end(now().toISOString(), { error: e.code, ...told(e.details) });
+    throw MARK_TOOLS.has(tool) && writer.written ? new ToolError(e.code, e.message, e.recoverable, { ...id(), ...fields(e.details) }) : err;
   }
 }
 
@@ -87,7 +103,7 @@ export const observeCommand: CommandObserver = (cmd, name, payload) => {
   return (result, err) => {
     if (err === undefined) {
       const code = problemOf(result);
-      writer.answer(cmd, code !== undefined ? "failed" : "done", code);
+      writer.answer(cmd, code !== undefined ? "failed" : "done", code, marksOf(name, payload, result));
     } else {
       const { code } = toToolError(err);
       writer.answer(cmd, UNANSWERED.has(code) ? "unanswered" : "failed", code);

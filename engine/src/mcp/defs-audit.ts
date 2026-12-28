@@ -48,7 +48,7 @@ export const AUDIT_DEFS: ToolDef[] = [
     description:
       "How the latest calls that wrote to photos named by uuid went, also after a timeout, a lost connection or a restarted client. Without arguments the latest calls, newest first, each with `tool`, " +
       "`state` (running, finished, partial: it ended in order with photos `not_started`, so the batch is not complete, stopped by an `error`, or interrupted: it was cut off) and `counts`. With operation_id its photos: `done` (nothing Lightroom or the tool answered speaks against it), `failed` with the code, " +
-      "`check` with `why` (in doubt), `not_started`, `passed_over` (it kept the mark it had: protection_mode fill_empty_fields), and `no_write` (the call had nothing to write for it). To go on with a partial, stopped or interrupted call: look at each photo under `check` first " +
+      "`check` with `why` (in doubt), `not_started`, `passed_over` (it kept the marks it had: a protection_mode, or lr_undo_marks), and `no_write` (the call had nothing to write for it). To go on with a partial, stopped or interrupted call: look at each photo under `check` first " +
       "(lr_get_metadata, lr_list_snapshots, lr_get_preview), then, once the user agrees, call the same `tool` with the same `args` but only the `not_started` photos, and those of `check` that turn out unwritten. " +
       "Never repeat the whole call: turning, copies and exports would be done twice. Edit sessions (lr_step), imports and keyword or collection changes without uuids are not listed. The last " +
       "calls are kept on this computer. Works while another call runs. Changes nothing.",

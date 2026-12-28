@@ -109,6 +109,12 @@ local function textOf(catalog, photo)
     end)
 end
 
+-- The label's text, for the write journal (issue #418); nil when it cannot be read.
+local function labelTextOf(catalog, photo)
+    local text = readIn(catalog, function() return photo:getFormattedMetadata("label") or "" end)
+    return text
+end
+
 -- The colour label's name ("none" for none; nil and Lightroom's "gray" read as "none", Photos.labelName).
 local function labelOf(catalog, photo)
     return readIn(catalog, function() return Photos.labelName(photo:getRawMetadata("colorNameForLabel")) end)
@@ -183,6 +189,7 @@ function Metadata.setColorLabel(payload)
     if not photo then return nil, d end
     local before, err = labelOf(catalog, photo)
     if before == nil then return fail("read_failed", "colorNameForLabel: " .. err, true) end
+    local beforeText = labelTextOf(catalog, photo)
     local writeErr
     if before ~= label then
         writeErr = written(function()
@@ -190,7 +197,8 @@ function Metadata.setColorLabel(payload)
         end)
     end
     local after, afterErr = labelOf(catalog, photo)
-    return { uuid = d.uuid, filename = d.filename, before = before, after = after, write_error = writeErr, after_error = afterErr }
+    return { uuid = d.uuid, filename = d.filename, before = before, after = after, before_text = beforeText, after_text = labelTextOf(catalog, photo),
+        write_error = writeErr, after_error = afterErr }
 end
 
 -- The photo's stack: false outside one, else { position, count, collapsed, top_uuid }. The keys are

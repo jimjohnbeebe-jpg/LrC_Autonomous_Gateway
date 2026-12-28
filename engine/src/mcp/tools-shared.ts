@@ -338,7 +338,7 @@ export async function run(
       await ctx.deps.ensureBridge();
       refuseUnsupported(tool, needed, ctx.deps.client.hello());
     }
-    const out = await recordWrites(ctx.deps.journal, tool, args, ctx.now, fn);
+    const out = await recordWrites(ctx.deps.journal, tool, args, ctx.now, fn, () => ctx.deps.client.hello()?.catalog_path);
     ctx.deps.log?.append({ ts, tool, ok: true, duration_ms: ms(started), args, ...callLogFields(), ...out.log });
     const photos = [...photosOf(args), ...photosOf(out.json), ...photosOf({ items: out.json["photos"] }), ...(ctx.sessions?.current()?.photos.map((p) => p.uuid) ?? [])];
     if (photos.length > 0) ctx.lastPhotos = photos;

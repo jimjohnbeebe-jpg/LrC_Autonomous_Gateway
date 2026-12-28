@@ -21,6 +21,7 @@ const publishArgs = z
 export const DELIVERY_DEFS: ToolDef[] = [
   {
     name: "lr_list_export_presets",
+    groups: ["files"],
     title: "Lightroom's export presets",
     description:
       "List the export presets of Lightroom's Export dialog, read from their files (Lightroom's own folder, and the one beside the open catalog), for lr_export_photos, " +
@@ -37,6 +38,7 @@ export const DELIVERY_DEFS: ToolDef[] = [
   },
   {
     name: "lr_get_publish_status",
+    groups: ["files"],
     title: "Publish services and what is published",
     description:
       "What Lightroom's Publish Services hold, in three steps: with no argument the `services` (service_id, name); with service_id its published `collections` " +

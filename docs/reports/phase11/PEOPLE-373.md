@@ -45,11 +45,13 @@ Changed since: one command finds, removes, closes the part again and waits until
 
 Its memory point said less than it claimed: it read the RAM in use from Windows' task list (2371 MB before, then 2693, 3396 and 3387). Lightroom's private memory, from the PC's own log with one reading every 30 s [reported by the parity lead thread]: 6.28 GB idle, 10.14 when the detection started, 12.46 about 2 s before it ended, 12.48 28 s after, 11.9 at the check's end, 11.65 later. So it rose 2.3 GB over the detection and then held, which fits a model loaded once [inference]; a short peak in between would not show. Other checks of the round reached about 18 GB, Enhance 25, without a freeze. The check now reads private memory and compares after with before, and later with right after.
 
-Not tried yet: a removal on a photo with strangers (the session check), and the check with its new memory point.
+**Run 4**, 2026-12-28, Lightroom 16.1, 937bde8, alone in a Lightroom started just before [reported by the parity lead thread from `run-2026-12-28T19-02-29-664Z`]: WORKED, all six steps, no restart asked for. With nobody in the photo: `nothing_removed` after 33 s, no setting changed, renders 1.6 to 1.7 s before and after. Private memory was 6,619 MB before the detection, 9,117 right after (+2,498, limit 5,000) and 9,112 half a minute later (-5, limit 1,000). The PC's own log, one reading every 5 s, levelled off at 8.9 GB and then stayed at 8.1 GB for 45 s.
+
+Not tried yet: a removal on a photo with strangers (the session check).
 
 ## Numbers
 
-On a photo without people: run 3 above. On one with strangers: not run yet.
+On a photo without people: run 4 above. On one with strangers: not run yet.
 
 ## Verdict
 

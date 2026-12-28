@@ -107,12 +107,14 @@ export const DEVELOP_RESULTS = {
   }),
   // Issue #309 (Upright.lua). wrote: the photo may have changed; computed: Lightroom gave a fresh Guided matrix; attempts: how often Guided was chosen.
   set_upright_guides: z.object({ ...developAnswer, status: z.enum(["set", "skipped", "failed"]), wrote: z.boolean().default(false), computed: z.boolean().default(false), attempts: z.number().optional() }),
-  // Issue #324 (DevelopSession.lua). selection_restored: absent when no command moved the view.
+  // Issue #324 (DevelopSession.lua). selection_restored: absent when no command moved the view. filter_restored (issue #467): only when the source was switched with a Library filter on.
   hold_view: z.object({ held: z.boolean() }),
-  release_view: z.preprocess((v) => (Array.isArray(v) && v.length === 0 ? {} : v), z.object({ selection_restored: z.boolean().optional() })), // Lua sends an empty table as []
+  release_view: z.preprocess((v) => (Array.isArray(v) && v.length === 0 ? {} : v), z.object({ selection_restored: z.boolean().optional(), filter_restored: z.boolean().optional() })), // Lua sends an empty table as []
   remove_photos: z.object({
     /** Absent when the selection was left on the photos on purpose, and from a plugin before issue #324. */
     selection_restored: z.boolean().optional(),
+    /** As release_view's. */
+    filter_restored: z.boolean().optional(),
     status: z.enum(["removed", "failed"]),
     reason: z.string().optional(),
     /** Where the photos were selected (issue #286); a plugin before that does not say. */
@@ -129,5 +131,7 @@ export const DEVELOP_RESULTS = {
     copy: z.looseObject({ local_id: z.number(), uuid: z.string().optional(), copy_name: z.string().optional(), identity_ok: z.boolean(), /** Issue #403: still locked, or its source's lock taken off it. */ edit_protected: z.boolean().optional(), lock_released: z.boolean().optional() }).optional(),
     code: z.string().optional(),
     reason: z.string().optional(),
+    /** As release_view's; absent too while the view is held. */
+    filter_restored: z.boolean().optional(),
   }),
 } as const;

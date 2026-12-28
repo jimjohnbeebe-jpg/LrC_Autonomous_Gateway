@@ -1,7 +1,7 @@
 -- The Library filter and the photos on show in the filmstrip (GitHub issues #375, #370).
 --
 -- ViewFilter.read(catalog): catalog:getCurrentViewFilter() as plain data, for get_active_sources; nil plus the error text.
--- ViewFilter.isOn(filter), settled(catalog), putBack(catalog, filter): for a command that changes what is open. Lightroom keeps a
+-- ViewFilter.isOn(filter), settled(catalog), putBack(catalog, filter): for DevelopSession.restoreView and ShowPhotos.lua. Lightroom keeps a
 --   filter for each source: after a switch it is off, and off too after the switch back, with its values kept [handle:
 --   docs\reports\phase11\SHOW-358-374.md "Observed"]. What the lock of the filter bar changes in that is [unverified].
 -- set_view_filter { filter, show_bar } -> { before, after, write_error, list, on_show }: filter is what catalog:setViewFilter takes; without it
@@ -22,9 +22,9 @@ local LrDate = import 'LrDate'
 local LrTasks = import 'LrTasks'
 
 local Catalog = require 'Catalog'
-local DevelopSession = require 'DevelopSession'
 local Needs = require 'Needs'
 local Photos = require 'Photos'
+local Wait = require 'Wait'
 
 local ViewFilter = {}
 
@@ -76,7 +76,7 @@ end
 -- The filter once it stays the same for SAME_SECONDS, or the last one read; nil plus the error text.
 function ViewFilter.settled(catalog)
     local last, why, since
-    DevelopSession.waitFor(function()
+    Wait.waitFor(function()
         local now
         now, why = ViewFilter.read(catalog)
         if not (now and last and holds(now, last) and holds(last, now)) then last, since = now, LrDate.currentTime() end
@@ -89,7 +89,7 @@ end
 -- meanwhile. Returns whether it stayed for HOLD_SECONDS, and Lightroom's error text.
 function ViewFilter.putBack(catalog, filter)
     local since, setAt, why
-    local held = DevelopSession.waitFor(function()
+    local held = Wait.waitFor(function()
         local now, t = ViewFilter.read(catalog), LrDate.currentTime()
         if now and holds(now, filter) then
             since = since or t
@@ -127,7 +127,7 @@ local function settle(catalog, was)
     local start = LrDate.currentTime()
     local all, mark = listed(catalog)
     local since, state = start, nil
-    DevelopSession.waitFor(function()
+    Wait.waitFor(function()
         local photos, now = listed(catalog)
         local t = LrDate.currentTime()
         if photos and now ~= mark then all, mark, since = photos, now, t end
@@ -156,7 +156,7 @@ local function set(catalog, payload)
         return catalog:setViewFilter(filter, payload.show_bar)
     end)
     local after
-    DevelopSession.waitFor(function()
+    Wait.waitFor(function()
         after, why = ViewFilter.read(catalog)
         return not ok or (after ~= nil and holds(after, want or {}))
     end, READ_BACK_SECONDS)
@@ -216,7 +216,7 @@ function ViewFilter.filmstrip(payload)
         if selected > 1 then return { selected_count = selected } end
         local all, mark = listed(catalog)
         local since = LrDate.currentTime()
-        local steady = DevelopSession.waitFor(function()
+        local steady = Wait.waitFor(function()
             local photos, now = listed(catalog)
             if now ~= mark then all, mark, since = photos, now, LrDate.currentTime() end
             return all ~= nil and LrDate.currentTime() - since >= STEADY_SECONDS and agrees(catalog, all, offset, limit)

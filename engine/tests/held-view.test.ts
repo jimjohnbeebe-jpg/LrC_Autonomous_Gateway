@@ -5,7 +5,7 @@ import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { selectionWas, viewLines } from "../src/devtools/view-probe.js";
 import { IntentLibrary } from "../src/intents/index.js";
-import { SELECTION_MOVED, SELECTION_UNKNOWN } from "../src/mcp/held-view.js";
+import { FILTER_OFF, SELECTION_MOVED, SELECTION_UNKNOWN } from "../src/mcp/held-view.js";
 import { Tools, toToolError } from "../src/mcp/index.js";
 import { PreviewService } from "../src/preview/index.js";
 import { installDevelop } from "./helpers/develop-sim.js";
@@ -49,6 +49,15 @@ describe("the view held around a call", () => {
     expect(sent.filter((n) => n.endsWith("_view"))).toHaveLength(2);
     const ids = plugin.received.filter((r) => r.name.endsWith("_view")).map((r) => r.payload["hold_id"]);
     expect(ids[0]).toBe(ids[1]);
+  });
+
+  it("says whether the user's Library filter is on again (issue #467)", async () => {
+    plugin.handlers.set("release_view", () => ok({ selection_restored: true, filter_restored: true }));
+    const { json } = await tools.applyAuto({ uuids, tone: true });
+    expect(json).toMatchObject({ selection_restored: true, filter_restored: true });
+    expect(json).not.toHaveProperty("filter_note");
+    plugin.handlers.set("release_view", () => ok({ selection_restored: true, filter_restored: false }));
+    expect((await tools.applyAuto({ uuids, tone: true })).json).toMatchObject({ filter_restored: false, filter_note: FILTER_OFF });
   });
 
   it("time up: put back before not_yet is answered", async () => {

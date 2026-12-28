@@ -269,6 +269,11 @@ describe("lr_remove_photos (D3)", () => {
     expect(out.json).toMatchObject({ status: "removed", removed: ["COPY-A", "COPY-B"], not_removed: [], missing: ["NOPE"] });
   });
 
+  it("says when the user's Library filter could not be turned on again (issue #467)", async () => {
+    removeReply = { ok: true, payload: { status: "removed", selection_restored: true, filter_restored: false, removed: ["COPY-A"], not_removed: [], missing: [] } };
+    expect((await tools.call(removePhotos, { uuids: ["COPY-A"], confirm: true })).json).toMatchObject({ selection_restored: true, filter_restored: false, filter_note: expect.stringContaining("filter bar") });
+  });
+
   it("passes on which source the photos were selected in (issue #286)", async () => {
     removeReply = { ok: true, payload: { status: "removed", source: "folders", removed: ["COPY-A"], not_removed: [], missing: [] } };
     expect((await tools.call(removePhotos, { uuids: ["COPY-A"], confirm: true })).json).toMatchObject({ source: "folders" });

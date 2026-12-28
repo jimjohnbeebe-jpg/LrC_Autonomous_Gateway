@@ -63,6 +63,7 @@ import { clipBreach, regionDrift, type Breach } from "./guardrail.js";
 import { brief, failed, fresh, historyName, image, ms, readSdk, recordPass, render, writeTable } from "./io.js";
 import { aiLog, passJson, type Done } from "./mask-result.js";
 import { convergedByRegions } from "./plan.js";
+import { labBaselines } from "./regions.js";
 import { checkReady, focus, resolveTarget } from "./targets.js";
 import type { CreateMaskArgs, DeleteMaskArgs, EditMaskArgs, ListMasksArgs, Rendered, ReturnImage, Session, SessionContext, SessionOutput, Target, TargetId } from "./types.js";
 
@@ -218,7 +219,7 @@ async function maskPass(ctx: SessionContext, s: Session, args: PassArgs, op: Mas
     const done = controllerEdit(op) ? await applyController(ctx, s, t, op, baseline) : await applyPlan(ctx, s, t, n, op, plan, before, baseline, frame);
     t.passes = n;
     t.endReason = n >= s.maxPasses ? "cap_reached" : null; // never "converged": a mask pass may follow convergence
-    const delta = deltaMetrics(baseline.metrics, done.rendered.metrics);
+    const delta = deltaMetrics(baseline.metrics, done.rendered.metrics, labBaselines(s, t));
     const converged = !done.undone && convergedByRegions(delta); // a signal only (issue #130 item 4)
     const masks = summaries(done.sdk, frame);
     const after = masks.find((m) => m.id === done.id) ?? null;

@@ -1,6 +1,7 @@
 // after - before of two measurements (split out of compute.ts, Phase 10 row 7).
 
-import { round, type Metrics, type MetricsDelta, type MetricsSummary, type PerChannel, type Perceptual, type PerceptualDelta, type Stats, type StatsDelta } from "./types.js";
+import { deltaE00 } from "./delta-e.js";
+import { round, type Lab, type Metrics, type MetricsDelta, type MetricsSummary, type PerChannel, type Perceptual, type PerceptualDelta, type Stats, type StatsDelta } from "./types.js";
 
 /** The perceptual keys that hold a hue in degrees (perceptual.ts cast). */
 const HUE_KEYS = new Set(["h", "wheel"]);
@@ -39,14 +40,18 @@ function deltaStats(before: Stats, after: Stats): StatsDelta {
 
 /**
  * after - before for every scalar (hue_mean as the shortest turn, -180 to 180 degrees). Regions are
- * matched by label; a region measured on one side only is left out.
+ * matched by label; a region measured on one side only is left out. `baselines`: each region's colour when it was
+ * set, by label, for `delta_e_00.baseline` (issue #396); without one only `delta_e_00.pass` is given.
  */
-export function deltaMetrics(before: Metrics | MetricsSummary, after: Metrics | MetricsSummary): MetricsDelta {
+export function deltaMetrics(before: Metrics | MetricsSummary, after: Metrics | MetricsSummary, baselines: ReadonlyMap<string, Lab> = new Map()): MetricsDelta {
   const earlier = new Map(before.regions.map((region) => [region.label, region]));
   const regions: MetricsDelta["regions"] = [];
   for (const region of after.regions) {
     const match = earlier.get(region.label);
-    if (match) regions.push({ label: region.label, ...deltaStats(match, region) });
+    if (!match) continue;
+    const baseline = baselines.get(region.label);
+    const delta_e_00 = { pass: deltaE00(match.lab, region.lab), ...(baseline ? { baseline: deltaE00(baseline, region.lab) } : {}) };
+    regions.push({ label: region.label, delta_e_00, ...deltaStats(match, region) });
   }
   return { ...deltaStats(before, after), regions, perceptual: deltaPerceptual(before.perceptual, after.perceptual) };
 }

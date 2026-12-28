@@ -35,6 +35,7 @@ describe("hands-on batch 1: guidance", () => {
     expect(HELP_TEXT).toMatch(/A rename alone .* uses no pass/);
     expect(HELP_TEXT).toMatch(/clip_baseline/);
     expect(HELP_TEXT).toMatch(/crop_metrics/);
+    expect(HELP_TEXT).toMatch(/delta_e_00.*guidance, not a CIE rule/); // issue #396
   });
 
   it("advertises the instructions, which point to lr_help", () => {

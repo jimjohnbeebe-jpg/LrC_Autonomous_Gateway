@@ -3008,7 +3008,7 @@
   {
     "name": "lr_list_keywords",
     "title": "The catalog's keywords",
-    "description": "List the catalog's keyword tree as paths, the form lr_set_keywords takes: parent first with | between the levels (\"Places|Europe|Paris\"; a top-level keyword is its name), a parent before its children, siblings by name. `query` keeps the paths that contain it, case aside. Paged like lr_search_photos: `count` is how many matched, and when more follow, `has_more` is true and `truncated` says how to get the rest. The plugin keeps the tree it read for 2 minutes, so paging through it is quick, and reads it again after every keyword change the tools make (`cached`: whether this answer used the kept copy); keywords changed by hand in Lightroom show after at most 2 minutes, or at once with refresh: true: pass it only then. The first call, and one with refresh, can take 10-25 s on a catalog with many thousands of keywords. Changes nothing.",
+    "description": "List the catalog's keyword tree as paths, the form lr_set_keywords takes: parent first with | between the levels (\"Places|Europe|Paris\"; a top-level keyword is its name), a parent before its children, siblings by name. `query` keeps the paths that contain it, case aside; `details` adds the Include on Export flag and the synonyms. Paged like lr_search_photos: `count` is how many matched, and when more follow, `has_more` is true and `truncated` says how to get the rest. The plugin keeps the tree it read for 2 minutes, so paging through it is quick, and reads it again after every keyword change the tools make (`cached`: whether this answer used the kept copy); keywords changed by hand in Lightroom show after at most 2 minutes, or at once with refresh: true: pass it only then. The first call, and one with refresh, can take 10-25 s on a catalog with many thousands of keywords. Changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3032,6 +3032,10 @@
         },
         "refresh": {
           "description": "true: read the keyword tree from Lightroom again, not the copy kept for 2 minutes (after keywords were changed by hand in Lightroom)",
+          "type": "boolean"
+        },
+        "details": {
+          "description": "true: each keyword as {path, include_on_export, synonyms}, with person: true for a face tag, instead of its path alone",
           "type": "boolean"
         }
       }
@@ -5151,6 +5155,44 @@
       "required": [
         "path",
         "new_name"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_edit_keyword",
+    "title": "Move a keyword, or keep it out of exports",
+    "description": "Move one keyword under another or to the top level (move_to), with its children, synonyms and photos, and/or set its Include on Export flag (include_on_export; its children keep their own). Refused: a move under itself or a keyword below it, and a name already there, case aside: a move never merges keywords. To sort several keywords under a new one, call it for each, the first with create_parents: true. lr_list_keywords with details reads the flags. `before` and `after` give path, flag, children and photo_count; `undo` says how to put it back. Tell the user what will change before calling. Runs only between editing sessions. If Lightroom stops answering, the call stops and the error lists what was done.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "the keyword: a plain name (top level) or a path"
+        },
+        "move_to": {
+          "description": "the keyword to move it under, by path; \"/\" moves it to the top level; leave out to leave it where it is",
+          "type": "string",
+          "maxLength": 1000
+        },
+        "create_parents": {
+          "description": "true: make the levels of move_to that do not exist; they cannot be deleted again by a tool",
+          "type": "boolean"
+        },
+        "include_on_export": {
+          "description": "false keeps the keyword out of exported files (a private keyword), true writes it into them",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path"
       ]
     },
     "annotations": {

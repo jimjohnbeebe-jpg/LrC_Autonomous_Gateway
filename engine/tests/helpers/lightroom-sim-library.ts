@@ -9,6 +9,7 @@
 // filter in search_photos, and the metadata commands (lightroom-sim-metadata.ts).
 
 import type { FakePlugin, FakeReply } from "./fake-plugin.js";
+import { editKeyword } from "./lightroom-sim-keywords.js";
 import { SimMetadata, type SimPhotoMetadata } from "./lightroom-sim-metadata.js";
 
 type Gps = { latitude: number; longitude: number } | null;
@@ -44,6 +45,8 @@ export class SimLibrary {
     { local_id: 502, name: "Five stars", set_path: "Best / 2026", smart: true, photos: ["SIM-LIB-3"] },
   ];
   /** The catalog's keyword tree, as paths; set_keywords adds the levels it creates. */
+  /** Keywords whose Include on Export is off (lightroom-sim-keywords.ts). */
+  readonly unexported: string[] = [];
   readonly keywordTree: string[] = ["bird", "heron", "Animals", "Animals|bird", "Places", "Places|Europe", "Places|Europe|Paris"];
   /** set_rating reads back the old rating, as if Lightroom had not taken the write. */
   dropRating = false;
@@ -118,6 +121,7 @@ export class SimLibrary {
       ok({ collections: this.collections.map(({ photos, ...c }) => ({ ...c, photo_count: photos.length })) }),
     );
     plugin.handlers.set("list_keywords", (p) => this.listKeywords(p));
+    plugin.handlers.set("edit_keyword", (p) => editKeyword(this, p));
     plugin.handlers.set("set_rating", (p) => this.write(p, (photo) => this.rate(photo, Number(p["rating"]))));
     plugin.handlers.set("set_keywords", (p) => this.write(p, (photo) => this.tag(photo, p["add"] as string[], p["remove"] as string[])));
     plugin.handlers.set("replace_keywords", (p) =>
@@ -136,7 +140,9 @@ export class SimLibrary {
     const query = typeof p["query"] === "string" ? fold(p["query"]) : null;
     const found = [...this.keywordTree].sort(walkOrder).filter((path) => query === null || fold(path).includes(query));
     const offset = Number(p["offset"]);
-    return ok({ count: found.length, keywords: found.slice(offset, offset + Number(p["limit"])) });
+    const keywords = found.slice(offset, offset + Number(p["limit"]));
+    const details = keywords.map((k) => ({ include_on_export: !this.unexported.includes(k), synonyms: [] }));
+    return ok({ count: found.length, keywords, ...(p["details"] === true ? { details } : {}) });
   }
 
   /** The keyword at `path`, case aside, its missing levels created (KeywordTree.resolve, then createKeyword). */

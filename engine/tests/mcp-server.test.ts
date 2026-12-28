@@ -149,6 +149,8 @@ describe("mcp server", () => {
       "lr_create_metadata_preset",
       "lr_apply_metadata_preset",
       "lr_set_keyword_synonyms",
+      // Issue #376.
+      "lr_edit_keyword",
       // Issues #111, #112.
       "lr_get_contact_sheet",
       // Issue #309 group 1.

@@ -73,6 +73,8 @@ export type ToolsDeps = {
   logFolders?: KnownLogFolders;
   /** The plugin's export folder (library\files.ts defaultExportDir when absent); lr_export_photos moves files only from inside it. */
   exportDir?: string;
+  /** Where lr_export_photos puts its export records (export-record.ts defaultRecordDir when absent). */
+  exportRecordDir?: string;
   /** Where lr_export_photos looks for export presets (library\export-presets.ts exportPresetRoots when absent). */
   exportPresetRoots?: readonly PresetRoot[];
   /** Lightroom's preset folder (presets\folder.ts defaultPresetDir); lr_create_preset_from_active refuses without it. */

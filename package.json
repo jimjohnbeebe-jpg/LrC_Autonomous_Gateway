@@ -65,6 +65,7 @@
     "catalog:throwaway": "npm run build && node engine/dist/devtools/throwaway-cli.js",
     "import:check": "npm run build && node engine/dist/devtools/import-check-cli.js",
     "import-files:check": "npm run build && node engine/dist/devtools/import-files-check-cli.js",
+    "files:check": "npm run build && node engine/dist/devtools/files-check-cli.js",
     "looks:eval": "npm run build && node engine/dist/devtools/looks-eval-cli.js",
     "view:probe": "npm run build && node engine/dist/devtools/view-probe-cli.js",
     "source:probe": "npm run build && node engine/dist/devtools/source-probe-cli.js",

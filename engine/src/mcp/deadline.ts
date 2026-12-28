@@ -11,7 +11,8 @@
 //     lr_step, say, the next lr_get_preview starts a new render instead of receiving the one from
 //     before the step. Its run is not cancelled, its result is dropped. A tool that changes something
 //     keeps its result for the next identical call (until RESULT_TTL_MS), so a repeated call does not
-//     apply or export twice;
+//     apply or export twice. A tool that only asks how things stand (`asksOnly`: lr_get_write_status, lr_help)
+//     drops nothing, so the user can be told what a pending contact sheet is doing without losing it (issue #402);
 // (b) a client that changes an optional argument on its retry does not attach: it starts a second run;
 // (c) the work itself keeps running after a detach: the AI mask's 5 minutes and the 90 s write
 //     timeouts are unchanged, and nothing is cancelled.
@@ -22,6 +23,7 @@
 // stored and delivered like any other.
 
 import type { CallToolResult } from "@modelcontextprotocol/server";
+import { activityText, type Activity } from "./activity.js";
 
 /**
  * How long a call may run before it answers `pending` [inference: under the 60 s request timeouts of
@@ -32,14 +34,21 @@ export const CALL_DEADLINE_MS = 50_000;
 export const RESULT_TTL_MS = 600_000;
 
 export type PendingEvent = "detached" | "attached" | "delivered" | "expired";
-export type Deadline = (tool: string, parsedArgs: unknown, run: () => Promise<CallToolResult>, signal?: AbortSignal) => Promise<CallToolResult>;
+/** A tool's run that has not ended, or whose result nobody has fetched. `answered_pending`: its call was told `pending`. */
+export type RunningCall = { tool: string; seconds: number; state: "running" | "result_waiting"; answered_pending: boolean };
+export type Deadline = {
+  (tool: string, parsedArgs: unknown, run: () => Promise<CallToolResult>, signal?: AbortSignal): Promise<CallToolResult>;
+  /** The runs kept now, oldest first. */
+  calls(): RunningCall[];
+};
 
-type Entry = { result: Promise<CallToolResult>; readOnly: boolean; expiry?: NodeJS.Timeout };
+type Entry = { tool: string; since: number; ended: boolean; detached: boolean; result: Promise<CallToolResult>; readOnly: boolean; expiry?: NodeJS.Timeout };
 
-/** The answer of a call whose run is still busy at the deadline. */
-export function pendingResult(tool: string): CallToolResult {
-  const next = `Lightroom is still working on this. Call ${tool} again with exactly the same arguments to get the result; tell the user what it is doing.`;
-  return { content: [{ type: "text", text: JSON.stringify({ ok: true, pending: true, tool, next }) }] };
+/** The answer of a call whose run is still busy at the deadline: what Lightroom does and for how long, when `activity` is known (issue #402). */
+export function pendingResult(tool: string, seconds: number, activity?: Activity): CallToolResult {
+  const doing = activity ? activityText(activity, seconds) : "Lightroom is still working on this.";
+  const next = `${doing} Call ${tool} again with exactly the same arguments to get the result; tell the user what it is doing.`;
+  return { content: [{ type: "text", text: JSON.stringify({ ok: true, pending: true, tool, seconds, ...activity, next }) }] };
 }
 
 /** JSON with every object's keys in sorted order, so that key order does not change the key. */
@@ -65,7 +74,7 @@ async function within<T>(p: Promise<T>, ms: number): Promise<T | typeof TIMED_OU
   }
 }
 
-type DeadlineOptions = { ms?: number; ttlMs?: number; readOnly?: (tool: string) => boolean; log: (tool: string, args: unknown, pending: PendingEvent) => void };
+type DeadlineOptions = { ms?: number; ttlMs?: number; readOnly?: (tool: string) => boolean; asksOnly?: (tool: string) => boolean; activity?: () => Activity | undefined; log: (tool: string, args: unknown, pending: PendingEvent) => void };
 
 export function createDeadline(opts: DeadlineOptions): Deadline {
   const ms = opts.ms ?? CALL_DEADLINE_MS;
@@ -73,9 +82,10 @@ export function createDeadline(opts: DeadlineOptions): Deadline {
   const entries = new Map<string, Entry>();
 
   const start = (key: string, tool: string, args: unknown, run: () => Promise<CallToolResult>): Entry => {
-    const entry: Entry = { result: run(), readOnly: opts.readOnly?.(tool) === true };
+    const entry: Entry = { tool, since: performance.now(), ended: false, detached: false, result: run(), readOnly: opts.readOnly?.(tool) === true };
     entries.set(key, entry);
     void entry.result.then(() => {
+      entry.ended = true;
       if (entries.get(key) !== entry) return;
       entry.expiry = setTimeout(() => {
         if (entries.get(key) !== entry) return;
@@ -95,9 +105,11 @@ export function createDeadline(opts: DeadlineOptions): Deadline {
     }
   };
 
-  return async (tool, parsedArgs, run, signal) => {
+  const secondsOf = (e: Entry): number => Math.round((performance.now() - e.since) / 1000);
+
+  const call = async (tool: string, parsedArgs: unknown, run: () => Promise<CallToolResult>, signal?: AbortSignal): Promise<CallToolResult> => {
     const key = `${tool} ${stableJson(parsedArgs)}`;
-    dropReadOnly(key);
+    if (opts.asksOnly?.(tool) !== true) dropReadOnly(key);
     let entry = entries.get(key);
     const attached = entry !== undefined;
     if (entry) opts.log(tool, parsedArgs, "attached");
@@ -105,11 +117,13 @@ export function createDeadline(opts: DeadlineOptions): Deadline {
     const result = await within(entry.result, ms);
     if (result === TIMED_OUT) {
       opts.log(tool, parsedArgs, "detached");
-      return pendingResult(tool);
+      entry.detached = true;
+      return pendingResult(tool, secondsOf(entry), opts.activity?.());
     }
     if (signal?.aborted) {
       // Comment (d): this response is never sent, so the entry and its TTL stay for the next call.
       opts.log(tool, parsedArgs, "detached");
+      entry.detached = true;
       return result;
     }
     if (entries.get(key) === entry) {
@@ -119,4 +133,7 @@ export function createDeadline(opts: DeadlineOptions): Deadline {
     if (attached) opts.log(tool, parsedArgs, "delivered");
     return result;
   };
+  return Object.assign(call, {
+    calls: (): RunningCall[] => [...entries.values()].map((e) => ({ tool: e.tool, seconds: secondsOf(e), state: e.ended ? "result_waiting" : "running", answered_pending: e.detached })),
+  });
 }

@@ -41,6 +41,7 @@ it("answers every tool within the deadline when its work never ends", async () =
     get: (_t, prop) => {
       if (typeof prop !== "string" || prop === "then") return undefined;
       if (prop === "progressNote") return () => null;
+      if (prop === "activity") return () => undefined;
       if (prop.startsWith("record")) return () => undefined;
       return () => new Promise(() => undefined);
     },

@@ -1,18 +1,22 @@
 // lr_get_write_status (GitHub issue #309 group 4, decision D2 = A [stated: Jim, 2026-12-25]): how the last calls that wrote
 // to named photos went, photo by photo, from the write journal (log\write-journal.ts); for a command that got no answer it
 // asks the plugin (Writes.lua), which may have finished it since. It writes nothing in Lightroom and never waits for a running call.
+// It also says how things stand now (issue #402): whether Lightroom is connected, what it is working on and for how long, which
+// tool calls still run or have a result waiting, and whether the engine on disk is another one than this.
 //
 // A photo is `done` only when nothing speaks against it. When a call did not end by itself, the photo it was at goes to
 // `check` even if every command so far was answered, since the tool may have had more to send for it.
 
-import type { Failure, JournalCommand, JournalOperation } from "../log/index.js";
+import type { EngineChange, Failure, JournalCommand, JournalOperation } from "../log/index.js";
+import { activityOf, type Activity } from "./activity.js";
+import type { RunningCall } from "./deadline.js";
 import { ToolError, toToolError } from "./errors.js";
 import { run, type ToolContext, type ToolOutput } from "./tools-shared.js";
 import { problemOf } from "./write-record.js";
 
 export const DEFAULT_LISTED = 5;
 export const MAX_LISTED = 20;
-/** For the connection and for the plugin's answer, each: the journal answers without Lightroom too [inference: the figure]. */
+/** For the connection and for the plugin's answer, each: the journal answers without Lightroom too, within 3 s (issue #402). */
 const ASK_MS = 2000;
 /** The plugin's own limit, Writes.lua MAX_IDS. */
 const MAX_ASKED = 200;
@@ -49,13 +53,31 @@ export function photoStates(o: JournalOperation, running: boolean, known: Readon
   return out;
 }
 
-/** What the plugin remembers of these calls' open commands; answers it gives for good go into the journal. */
-async function ask(ctx: ToolContext, ops: readonly JournalOperation[]): Promise<{ known: Map<string, Known>; notice?: string }> {
+type Now = Omit<Activity, "lightroom"> & { lightroom: Activity["lightroom"] | "used_by_another_app"; calls: Array<Omit<RunningCall, "answered_pending">>; engine_changed?: EngineChange };
+
+/** How things stand now; `failed`: why Lightroom could not be reached. No photo or file names (issue #402). */
+function nowOf(ctx: ToolContext, failed: string | undefined): Now {
+  const activity = activityOf(ctx.deps.client);
+  const changed = ctx.deps.engineChange?.();
+  return {
+    lightroom: failed === "ENGINE_BUSY" ? "used_by_another_app" : activity.lightroom,
+    running: activity.running,
+    calls: ctx.calls().filter((c) => c.tool !== "lr_get_write_status").map(({ tool, seconds, state }) => ({ tool, seconds, state })),
+    ...(changed ? { engine_changed: changed } : {}),
+  };
+}
+
+/** Connects when it can; the error's code when it cannot. */
+const connect = (ctx: ToolContext): Promise<string | undefined> => ctx.deps.ensureBridge(ASK_MS).then(() => undefined, (err: unknown) => toToolError(err).code);
+const notAsked = (code: string): string => `Lightroom could not be asked about the commands without an answer (${code}): they are under \`check\`. Call again when Lightroom is connected.`;
+
+/** What the plugin remembers of these calls' open commands; answers it gives for good go into the journal. `failed`: as nowOf's. */
+async function ask(ctx: ToolContext, ops: readonly JournalOperation[], failed: string | undefined): Promise<{ known: Map<string, Known>; notice?: string }> {
   const waiting = new Map(ops.flatMap((o) => o.commands.filter(open).map((c) => [c.cmd, o.op] as const)).slice(-MAX_ASKED));
   const known = new Map<string, Known>();
   if (waiting.size === 0) return { known };
+  if (failed !== undefined) return { known, notice: notAsked(failed) };
   try {
-    await ctx.deps.ensureBridge(ASK_MS);
     for (const c of (await ctx.deps.client.request("write_status", { ids: [...waiting.keys()] }, { timeoutMs: ASK_MS })).commands) {
       const code = c.state === "failed" ? (c.code ?? "FAILED") : c.state === "answered" ? problemOf(c) : undefined;
       const state = c.state === "running" ? "running" : code !== undefined ? "failed" : "done";
@@ -64,7 +86,7 @@ async function ask(ctx: ToolContext, ops: readonly JournalOperation[]): Promise<
     }
     return { known };
   } catch (err) {
-    return { known, notice: `Lightroom could not be asked about the commands without an answer (${toToolError(err).code}): they are under \`check\`. Call again when Lightroom is connected.` };
+    return { known, notice: notAsked(toToolError(err).code) };
   }
 }
 
@@ -82,7 +104,10 @@ export function getWriteStatus(ctx: ToolContext, args: WriteStatusArgs): Promise
     let all = journal.read().reverse();
     let ops = args.operation_id === undefined ? all.slice(0, args.limit ?? DEFAULT_LISTED) : all.filter((o) => o.op === args.operation_id);
     if (args.operation_id !== undefined && ops.length === 0) throw new ToolError("UNKNOWN_OPERATION", "No call with this operation_id is kept. Call lr_get_write_status without it for the latest ones.", false);
-    const { known, notice } = await ask(ctx, ops);
+    // Before asking for anything: that wait would otherwise show as the command that runs.
+    const failed = await connect(ctx);
+    const now = nowOf(ctx, failed);
+    const { known, notice } = await ask(ctx, ops, failed);
     // Read again: a running call went on, or ended, while Lightroom was asked, and `running` below is of now.
     const asked = new Set(ops.map((o) => o.op));
     all = journal.read().reverse();
@@ -93,9 +118,9 @@ export function getWriteStatus(ctx: ToolContext, args: WriteStatusArgs): Promise
     if (one) {
       const { id, ...rest } = one.head;
       const small = JSON.stringify(one.o.args).length <= MAX_ARGS_CHARS;
-      return { json: { ok: true, operation_id: id, ...rest, ...one.photos, ...(small ? { args: one.o.args } : { args_left_out: true }), ...notes }, log: { state: rest.state } };
+      return { json: { ok: true, operation_id: id, ...rest, ...one.photos, ...(small ? { args: one.o.args } : { args_left_out: true }), now, ...notes }, log: { state: rest.state } };
     }
     const operations = states.map(({ head: { id, ...rest }, photos }) => ({ operation_id: id, ...rest, counts: Object.fromEntries(Object.entries(photos).map(([k, v]) => [k, v.length])) }));
-    return { json: { ok: true, operations, has_more: all.length > ops.length, ...notes }, log: { listed: operations.length } };
+    return { json: { ok: true, operations, has_more: all.length > ops.length, now, ...notes }, log: { listed: operations.length } };
   });
 }

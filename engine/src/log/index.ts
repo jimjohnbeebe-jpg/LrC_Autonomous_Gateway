@@ -15,6 +15,7 @@ export {
   sessionLogSchema,
   writeJson,
 } from "./session-log.js";
+export { buildOnDisk, engineChanged, type Build, type EngineChange } from "./build-on-disk.js";
 export { KEEP_OPERATIONS, WriteJournal, foldJournal, writeJournalPath } from "./write-journal.js";
 export type { Failure, JournalCommand, JournalOperation, JournalWriter } from "./write-journal.js";
 export { maskPassSchema } from "./mask-log.js";

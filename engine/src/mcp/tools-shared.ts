@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 import { pluginVersionAtLeast, type BridgeClient } from "../bridge/index.js";
 import { Deck, DeckMenu, HudEvents, HudFanOut, HudLauncher, HudPublisher, type DeckDeps } from "../hud/index.js";
 import type { IntentLibrary } from "../intents/index.js";
-import type { ToolLog, WriteJournal } from "../log/index.js";
+import type { EngineChange, ToolLog, WriteJournal } from "../log/index.js";
 import type { Metrics, Region } from "../metrics/index.js";
 import type { PresetRoot } from "../library/index.js";
 import type { ParamMap, PresetFormat, SdkSettings } from "../params/index.js";
@@ -16,6 +16,7 @@ import type { PreviewRequest, PreviewService, RenderedPreview } from "../preview
 import { SessionManager, endedError } from "../session/index.js";
 import type { KnownLogFolders, PageSettings } from "../settings/index.js";
 import { callLogFields } from "./call-context.js";
+import type { RunningCall } from "./deadline.js";
 import { collectionPhotos } from "./collection-find.js";
 import { ToolError, toToolError } from "./errors.js";
 import { featuresNeeded, refuseUnsupported } from "./lightroom-support.js";
@@ -86,6 +87,8 @@ export type ToolsDeps = {
   log?: ToolLog;
   /** Where the writes of a batch are put down for lr_get_write_status; not at all without it. */
   journal?: WriteJournal;
+  /** What to tell when the engine on disk is another one than this (log\build-on-disk.ts); null when it is the same. */
+  engineChange?: () => EngineChange | null;
   /** History names are "<prefix> set <n>"; they must start with "AVG " (PRD FR-4.4, C-7). */
   historyPrefix?: string;
   /** Called when a tool call begins and ends (the gate's idle release, bridge-gate.ts). */
@@ -127,6 +130,8 @@ export type ToolContext = {
   lastWrite: LastWrite | null;
   /** The photos the last call that named any was about (active-source.ts movedPhoto). */
   lastPhotos: readonly string[];
+  /** The tool calls the call deadline keeps now (deadline.ts); server.ts sets it. */
+  calls: () => RunningCall[];
 };
 
 /** `after`: the write's read-back, so the undo can tell a later edit made in Lightroom (Greptile, PR #253). */
@@ -144,7 +149,7 @@ export const ms = (since: number): number => Math.round((performance.now() - sin
 export function createContext(deps: ToolsDeps): ToolContext {
   const historyPrefix = deps.historyPrefix ?? `AVG ${randomUUID().slice(0, 4)}`;
   if (!historyPrefix.startsWith("AVG ")) throw new Error(`history prefix must start with "AVG ": ${historyPrefix}`);
-  const ctx: ToolContext = { deps, historyPrefix, now: deps.now ?? (() => new Date()), sessions: null, writes: 0, last: null, hud: null, deck: null, lastWrite: null, lastPhotos: [] };
+  const ctx: ToolContext = { deps, historyPrefix, now: deps.now ?? (() => new Date()), sessions: null, writes: 0, last: null, hud: null, deck: null, lastWrite: null, lastPhotos: [], calls: () => [] };
   if (deps.journal) deps.client.observe = observeCommand;
   const settings = deps.settings;
   const withSessions = deps.intents !== undefined && deps.sessionLogDir !== undefined;

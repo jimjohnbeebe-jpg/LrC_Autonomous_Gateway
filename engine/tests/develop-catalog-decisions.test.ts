@@ -11,6 +11,7 @@ import { DEVELOP_DEFS } from "../src/mcp/defs-develop.js";
 import { Tools, toToolError, type ToolError } from "../src/mcp/index.js";
 import { DECISIONS_PLUGIN, setDevelopSettings, undoLastStep } from "../src/mcp/tools-develop.js";
 import { removePhotos } from "../src/mcp/tools-remove.js";
+import { getWriteStatus } from "../src/mcp/tools-write-status.js";
 import type { ToolOutput } from "../src/mcp/tools-shared.js";
 import { ParamError, sdkPassthrough } from "../src/params/index.js";
 import { PreviewService } from "../src/preview/index.js";
@@ -166,6 +167,7 @@ describe("lr_undo_last_step (D2)", () => {
     const uuid = lr.uuid;
     const before = { ...lr.settingsOf(uuid) };
     await tools.call(setDevelopSettings, { uuids: [uuid], settings: { Exposure2012: 1.25 } });
+    await tools.call(getWriteStatus, {}).catch((err: unknown) => expect(toToolError(err).message).toContain("write journal")); // asking the status keeps the undo (issue #402)
     const undone = await tools.call(undoLastStep, { confirm: true });
     expect(sent("undo_last_step")).toEqual([]);
     expect(sent("apply_snapshot")).toEqual([expect.objectContaining({ photo_uuid: uuid, restore_view: true })]);

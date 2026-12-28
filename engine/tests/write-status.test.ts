@@ -147,7 +147,7 @@ it("answers from the journal when Lightroom cannot be reached", async () => {
 });
 
 it("refuses an unknown operation, and lists nothing before the first write", async () => {
-  expect(await call("lr_get_write_status")).toEqual({ ok: true, operations: [], has_more: false });
+  expect(await call("lr_get_write_status")).toEqual({ ok: true, operations: [], has_more: false, now: { lightroom: "connected", running: [], calls: [] } });
   await expect(call("lr_get_write_status", { operation_id: "x" })).rejects.toMatchObject({ code: "UNKNOWN_OPERATION" });
 });
 

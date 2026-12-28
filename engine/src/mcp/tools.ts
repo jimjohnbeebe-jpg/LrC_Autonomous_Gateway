@@ -30,7 +30,9 @@ import type { Deck, HudPublisher } from "../hud/index.js";
 import type { IntentSummary } from "../intents/index.js";
 import type { ApproveArgs, BeginArgs, CreateMaskArgs, CropArgs, DeleteMaskArgs, EditMaskArgs, EndArgs, ListMasksArgs, ProbeArgs, RegionArgs, SelectArgs, SessionManager, StepArgs } from "../session/index.js";
 import type { ToolLogPendingRecord } from "../log/index.js";
+import { activityOf, type Activity } from "./activity.js";
 import { callLogFields } from "./call-context.js";
+import type { RunningCall } from "./deadline.js";
 import type { ToolError } from "./errors.js";
 import {
   getSelectedPhotos,
@@ -121,6 +123,16 @@ export class Tools {
   /** Log a call refused before it reached a tool (unknown tool, invalid arguments; server.ts). */
   recordRejected(tool: string, args: unknown, error: ToolError): void {
     this.ctx.deps.log?.append({ ts: this.ctx.now().toISOString(), tool, ok: false, duration_ms: 0, args, ...callLogFields(), error: error.body() });
+  }
+
+  /** What Lightroom is doing now, for a `pending` answer (deadline.ts, issue #402). */
+  activity(): Activity {
+    return activityOf(this.ctx.deps.client);
+  }
+
+  /** Where lr_get_write_status reads the calls still running (server.ts gives the deadline's). */
+  watchCalls(calls: () => RunningCall[]): void {
+    this.ctx.calls = calls;
   }
 
   /** Log a call deadline event (deadline.ts, issue #155): no `ok`, the run's own line follows when it ends. */

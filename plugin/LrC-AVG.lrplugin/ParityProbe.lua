@@ -96,6 +96,11 @@ function ops.undo()
 end
 
 function ops.mask(p)
+    -- With Masking open first, as Masks.createAiMaskDc's callers found it needs [handle: MaskSelect.lua, MaskProbe.lua].
+    if LrDevelopController.getSelectedTool() ~= "masking" then
+        LrDevelopController.goToMasking()
+        LrTasks.sleep(2)
+    end
     local result = LrDevelopController.createNewMask(p.mask_type, p.subtype)
     return { result = type(result) ~= "table" and result ~= nil and tostring(result) or type(result) }
 end

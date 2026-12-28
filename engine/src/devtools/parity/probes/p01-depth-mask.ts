@@ -5,11 +5,26 @@
 
 import { correctionIds } from "../../../params/index.js";
 import { sleep } from "../../batch-probe-lab.js";
+import { components } from "../../../params/mask-table.js";
 import type { ParityCheck, Kit } from "../check.js";
 import { addMasks, describe, moved, openInDevelop, overlap, RAW, spike, xray } from "../lab.js";
 
 const NEAR = { depth_range: [0, 0, 0.3, 0.4] as [number, number, number, number] };
 const FAR = { depth_range: [0.6, 0.7, 1, 1] as [number, number, number, number] };
+
+/** One mask made by Lightroom's own call: what it stored, and what it covers when darkened. */
+async function native(kit: Kit, uuid: string, subtype: string): Promise<{ made: number; [k: string]: unknown }> {
+  await openInDevelop(kit, uuid);
+  const had = correctionIds(await kit.lab.table(uuid));
+  const answer = await spike(kit, "mask", { photo_uuid: uuid, mask_type: "rangeMask", subtype });
+  await sleep(10_000);
+  const table = await kit.lab.table(uuid);
+  const ids = correctionIds(table).filter((id) => !had.includes(id));
+  if (!ids[0]) return { made: 0, answer };
+  const rest = await kit.lab.render(uuid, `native-${subtype}-rest`);
+  const seen = describe((await xray(kit, uuid, ids[0], rest, `native-${subtype}`)).shape);
+  return { made: ids.length, answer, seen, stored: components(table.filter((e) => correctionIds([e])[0] === ids[0])[0]!) };
+}
 
 async function look(kit: Kit, uuid: string, way: string, before: Record<string, unknown>): Promise<void> {
   const masks = await addMasks(kit, uuid, [{ kind: "depth_range", geometry: NEAR }, { kind: "depth_range", geometry: FAR }]);
@@ -23,6 +38,7 @@ async function look(kit: Kit, uuid: string, way: string, before: Record<string, 
     near: shapes[0] && describe(shapes[0]),
     far: shapes[1] && describe(shapes[1]),
     near_far_overlap: shapes[0] && shapes[1] && overlap(shapes[0], shapes[1]),
+    stored: components((await kit.lab.table(uuid)).at(-1)!),
     ai_edits: status.photos[0]?.edits,
     settings_that_moved: Object.keys(moved(before, await kit.lab.settings(uuid))),
   });
@@ -37,22 +53,20 @@ export const check: ParityCheck = {
       await look(kit, a!.uuid, "table", await kit.lab.settings(a!.uuid));
       return { checks: {}, detail: null };
     });
-    await kit.step("createNewMask rangeMask depth", async () => {
-      await openInDevelop(kit, b!.uuid);
+    await kit.step("createNewMask, luminance as the control and then depth", async () => {
       const before = await kit.lab.settings(b!.uuid);
-      const answer = await spike(kit, "mask", { photo_uuid: b!.uuid, mask_type: "rangeMask", subtype: "depth" });
-      await sleep(20_000);
-      const now = await kit.lab.settings(b!.uuid);
-      const made = await kit.lab.table(b!.uuid);
-      kit.finding("createNewMask", { answer, masks_made: correctionIds(made).length, stored: made, settings_that_moved: Object.keys(moved(before, now)) });
+      const control = await native(kit, b!.uuid, "luminance");
+      kit.finding("createNewMask luminance", control);
+      kit.finding("createNewMask depth", await native(kit, b!.uuid, "depth"));
       await look(kit, b!.uuid, "after createNewMask", before);
-      return { checks: {}, detail: null };
+      return { checks: { "createNewMask makes a luminance range": control.made === 1 }, detail: null };
     });
     await kit.step("Lens Blur first", async () => {
       const before = await kit.lab.settings(c!.uuid);
       const blur = await kit.call("lr_set_lens_blur", { uuids: [c!.uuid], active: true, amount: 50 });
       kit.finding("lens_blur", { answer: blur, settings_that_moved: moved(before, await kit.lab.settings(c!.uuid)) });
       await look(kit, c!.uuid, "after Lens Blur", before);
+      kit.finding("after Lens Blur: createNewMask depth", await native(kit, c!.uuid, "depth"));
       return { checks: {}, detail: null };
     });
   },

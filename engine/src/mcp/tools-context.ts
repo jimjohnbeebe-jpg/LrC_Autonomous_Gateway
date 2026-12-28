@@ -10,8 +10,9 @@ import { cropRegion, type RenderedPreview } from "../preview/index.js";
 import { LEFT_OPEN_NOTE, hdrNote, leftOpenJson, type SessionManager, type SessionView, type TargetId } from "../session/index.js";
 import { movedPhoto, sourceFields } from "./active-source.js";
 import { ToolError, originalMissing, toToolError } from "./errors.js";
+import { previewSize, type PreviewSize } from "./preview-size.js";
 import { fastPreview } from "./tools-preview-fast.js";
-import { DEFAULT_LONG_EDGE, EXPORT_MAX_LONG_EDGE as REGION_EXPORT_MAX, PREVIEW_QUALITY, describe, openSession, readPageFolders, render, renderRequest, run, type ToolContext, type ToolOutput } from "./tools-shared.js";
+import { EXPORT_MAX_LONG_EDGE as REGION_EXPORT_MAX, describe, openSession, readPageFolders, render, renderRequest, run, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
 export type PreviewArgs = { long_edge?: number | undefined; session_id?: string | undefined; target?: TargetId | undefined; region?: RegionBox | undefined; uuid?: string | undefined; quality?: "exact" | "fast" | undefined };
 export type MetricsArgs = { session_id?: string | undefined; target?: TargetId | undefined };
@@ -161,25 +162,26 @@ export async function getPreview(ctx: ToolContext, args: PreviewArgs = {}): Prom
     const session = args.session_id !== undefined ? openSession(ctx, args.session_id) : null;
     const manager = ctx.sessions as SessionManager;
     const regions = session ? manager.regionsOf(session.id) : [];
-    const longEdge = args.long_edge ?? DEFAULT_LONG_EDGE;
+    const size = await previewSize(ctx, args.long_edge);
+    const longEdge = size.longEdge;
     const ignored = args.session_id !== undefined && !session ? { session_id_note: "No session is open, so session_id was ignored: this is the selected photo." } : {};
     if (!args.region) {
       // With a session, the manager renders it and keeps it as that photo's last render, so
       // lr_get_metrics and the next step describe this image (Greptile, PR #23) [handle:
       // tests\mcp-tools.test.ts "says a session is open on the selected photo, and answers
       // lr_get_metrics from the session's last render"].
-      const preview = session ? await manager.preview(session.id, longEdge, args.target) : await renderPhoto(ctx, longEdge, args.uuid, regions);
+      const preview = session ? await manager.preview(session.id, longEdge, args.target) : await renderPhoto(ctx, size, args.uuid, regions);
       const open = session ? manager.current() : null;
       const photo = open ? { target: open.target, ...hdrNote(open.last?.hdr === true) } : {};
-      const json = { ok: true, ...(session ? { session_id: session.id } : {}), ...ignored, ...photo, ...describe(preview), metrics: summarize(preview.metrics), timings: preview.timings };
+      const json = { ok: true, ...(session ? { session_id: session.id } : {}), ...ignored, ...photo, ...describe(preview), long_edge_from: size.from, metrics: summarize(preview.metrics), timings: preview.timings };
       return { json, image: preview.jpeg, log: { uuid: preview.uuid, preview_hash: preview.sha256, metrics: json.metrics, timings: preview.timings } };
     }
     const region = args.region;
     if (!session) {
-      const out = await regionPreview(ctx, args.uuid !== undefined ? { photoUuid: args.uuid } : null, regions, longEdge, region);
+      const out = await regionPreview(ctx, args.uuid !== undefined ? { photoUuid: args.uuid } : null, regions, size, region);
       return { ...out, json: { ...out.json, ...ignored } };
     }
-    return manager.withPhoto(session.id, args.target, (photo) => regionPreview(ctx, { id: session.id, ...photo }, regions, longEdge, region));
+    return manager.withPhoto(session.id, args.target, (photo) => regionPreview(ctx, { id: session.id, ...photo }, regions, size, region));
   });
 }
 
@@ -192,7 +194,7 @@ async function regionPreview(
   ctx: ToolContext,
   owner: { id: string; target: TargetId; uuid: string } | { photoUuid: string } | null,
   regions: Region[],
-  longEdge: number,
+  { longEdge, quality }: PreviewSize,
   region: RegionBox,
 ): Promise<ToolOutput> {
   const problem = boxProblem(region);
@@ -216,10 +218,10 @@ async function regionPreview(
   // It is the last region, so a session region with the same label cannot be mistaken for it.
   const measured = [...regions, { label: "region preview", box: region }];
   let exportEdge = edgeFor(fraction);
-  let preview = await renderPhoto(ctx, exportEdge, byUuid, measured, photo.uuid);
+  let preview = await renderPhoto(ctx, { longEdge: exportEdge, quality }, byUuid, measured, photo.uuid);
   // Split at once, before the next await, so a concurrent lr_get_metrics never sees the box (Greptile, PR #160).
   let split = splitCrop(ctx, preview.metrics, preview.sha256);
-  let crop = await cropRegion(preview.jpeg, region, { longEdge, quality: PREVIEW_QUALITY });
+  let crop = await cropRegion(preview.jpeg, region, { longEdge, quality });
   // The export follows a Lightroom crop, as croppedDimensions does [handle: docs\reports\phase4\S7.md
   // Numbers, item 3: export 1600 x 800, aspect 2.0, both runs]. The export can still have another
   // aspect than the context's size (Greptile, PR #23): after a crop, when the size came from
@@ -233,9 +235,9 @@ async function regionPreview(
     const needed = edgeFor(Math.max(region.w * (preview.width / long), region.h * (preview.height / long)));
     if (needed > exportEdge) {
       exportEdge = needed;
-      preview = await renderPhoto(ctx, exportEdge, byUuid, measured, photo.uuid);
+      preview = await renderPhoto(ctx, { longEdge: exportEdge, quality }, byUuid, measured, photo.uuid);
       split = splitCrop(ctx, preview.metrics, preview.sha256);
-      crop = await cropRegion(preview.jpeg, region, { longEdge, quality: PREVIEW_QUALITY });
+      crop = await cropRegion(preview.jpeg, region, { longEdge, quality });
       retried = true;
     }
   }
@@ -275,9 +277,9 @@ async function regionPreview(
  * Render `photoUuid` (lr_get_preview `uuid`: that photo, selected or not, the selection untouched,
  * Develop.lua target()), else the selected photo, guarded by `selectedUuid` when given.
  */
-function renderPhoto(ctx: ToolContext, longEdge: number, photoUuid: string | undefined, regions: readonly Region[], selectedUuid?: string): Promise<RenderedPreview> {
-  if (photoUuid === undefined) return render(ctx, longEdge, selectedUuid, regions);
-  return renderRequest(ctx, { longEdge, quality: PREVIEW_QUALITY, photoUuid, regions });
+function renderPhoto(ctx: ToolContext, { longEdge, quality }: Pick<PreviewSize, "longEdge" | "quality">, photoUuid: string | undefined, regions: readonly Region[], selectedUuid?: string): Promise<RenderedPreview> {
+  if (photoUuid === undefined) return render(ctx, longEdge, selectedUuid, regions, quality);
+  return renderRequest(ctx, { longEdge, quality, photoUuid, regions });
 }
 
 /**

@@ -1,7 +1,7 @@
 // One JSON line per event in %TEMP%\LrC-AVG\hud\hud_<pid>_<start ms>.jsonl; `t` is epoch milliseconds.
 // The start time in the name keeps each process's log apart: Windows reuses pids (S9.md "Pre-run
 // findings"). The row 4b probe (hud\probe\probe.ts) reads these lines.
-// ponytail: one small file per Deck start, never pruned; prune by age if they ever add up.
+// One small file per Deck start; the engine deletes those older than 30 days (engine\src\log\tidy-logs.ts).
 use serde_json::Value;
 use std::fs::{File, OpenOptions};
 use std::io::Write;

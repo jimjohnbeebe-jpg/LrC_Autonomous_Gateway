@@ -158,7 +158,7 @@ In Lightroom, choose **File > Plug-in Extras > LrC-AVG - Status**. Outside a cha
 - If **Status** says **the AI client has not started LrC-AVG yet**, or Claude says it has no LrC-AVG tools: quit Claude Desktop (right-click the Claude icon in the system tray > **Quit**) and start it again. If that does not help, run the setup again and read its last message.
 - If Claude answers **ENGINE_BUSY** ("Another LrC-AVG engine ... is using the Lightroom bridge"), another chat, Cowork or Code task, or another AI app is using LrC-AVG. Go back to that one and end its edit if it has one open, wait a minute, then ask again here. See **One Claude surface at a time** under [Known limitations](#known-limitations).
 - If there is no **LrC-AVG - Status** under **File > Plug-in Extras**, open **File > Plug-in Manager**, select **LrC-AVG (Autonomous Vision Gateway)** and click **Enable**.
-- To report a problem, choose **LrC-AVG - Status** first: it saves its text as `%LOCALAPPDATA%\LrC-AVG\status.txt`. Then [open an issue](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/new/choose) and attach that file.
+- To report a problem, choose **LrC-AVG - Status** first: it saves its text as `%LOCALAPPDATA%\LrC-AVG\status.txt`. Then [open an issue](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/new/choose) and attach that file. From Lightroom Classic 16.1 on (next release), the same menu item also saves Lightroom's own system report beside it as `system-info.txt`; attaching that one is up to you, and as issues are public, read it first.
 
 ### Why the setup is not signed
 
@@ -362,7 +362,7 @@ Under **File > Plug-in Extras**, in this order:
 
 | Menu item | What it does |
 |---|---|
-| **LrC-AVG - Status** | Says whether the plugin's bridge runs and whether the engine is connected; shows the plugin and engine versions, the Claude Desktop entry, whether the Deck is installed and its version, the ports and the plugin log, and saves the same text as `%LOCALAPPDATA%\LrC-AVG\status.txt` to attach to a GitHub issue. |
+| **LrC-AVG - Status** | Says whether the plugin's bridge runs and whether the engine is connected; shows the plugin and engine versions, the Claude Desktop entry, whether the Deck is installed and its version, the ports and the plugin log, and saves the same text as `%LOCALAPPDATA%\LrC-AVG\status.txt` to attach to a GitHub issue. On Lightroom Classic 16.1 (next release) it also saves Lightroom's own system report as `system-info.txt`. |
 | **LrC-AVG - Show Vision Gateway HUD** | Opens the HUD. |
 | **LrC-AVG - Pick A**, **Pick B**, **Pick C** | The HUD's Pick buttons. |
 | **LrC-AVG - Approve Pass** | The HUD's Approve pass n. |
@@ -386,7 +386,7 @@ There are no keyboard shortcuts.
 | Highlight clipping, % of pixels | 0.5 | 0-100; pixels at 253 or above |
 | Shadow crushing, % of pixels | 1.0 | 0-100; pixels at 2 or below |
 | Approved catalogs | blank: any catalog | catalog files (`.lrcat`) or folders, separated by `\|`; see [Approved catalogs](#tool-profiles) |
-| Preview long edge, pixels | 1600 | 800-1920 |
+| Preview long edge, pixels (previews outside a session too, next release) | 1600 | 800-1920 |
 | Preview JPEG quality | 75 | 60-90 |
 | Temp preview folder | `%TEMP%\LrC-AVG\previews` | shown only; cannot be changed |
 | Intents folder | blank: `LrC-AVG\intents` in your Documents folder (usually `C:\Users\<you>\Documents\LrC-AVG\intents`) | any folder |
@@ -447,7 +447,7 @@ None of this has been checked in Lightroom yet ([`docs/reports/phase11/PHOTO-LOC
 | `%USERPROFILE%\.lrc-avg` | `bridge_token` and `bridge_ports.json`, written by the plugin at each Lightroom start; `log_folders.json`, the log folders used |
 | Claude Desktop's folder | `claude_desktop_config.json` with the `lrc-avg` entry, and the backups the setup made (`claude_desktop_config.json.backup-<time>`) |
 
-**Which log folder.** Session logs and recipes go to the **Log folder** on the settings page, or to `%LOCALAPPDATA%\LrC-AVG\logs` when it is blank. If the `LRC_AVG_LOG_DIR` environment variable is set for the engine (in a client's `lrc-avg` entry), that folder is used instead of both. The record of tool calls, `engine-<yyyymmdd>.jsonl`, is written to `LRC_AVG_LOG_DIR` or `%LOCALAPPDATA%\LrC-AVG\logs`, not to the settings-page folder. Each session's start names its own log file (`log_path`), so you can ask the AI where the log of a session is. With Claude Desktop from the Microsoft Store, Windows keeps what its engine writes under `%LOCALAPPDATA%` inside Claude's own data (`%LOCALAPPDATA%\Packages\Claude_<id>\LocalCache\Local\LrC-AVG\logs`), so File Explorer does not show those logs at `%LOCALAPPDATA%\LrC-AVG\logs`. A **Log folder** outside AppData on the settings page puts the session logs and recipes where you can see them; the tool log stays in Claude's own data.
+**Which log folder.** Session logs and recipes go to the **Log folder** on the settings page, or to `%LOCALAPPDATA%\LrC-AVG\logs` when it is blank. If the `LRC_AVG_LOG_DIR` environment variable is set for the engine (in a client's `lrc-avg` entry), that folder is used instead of both. The record of tool calls, `engine-<yyyymmdd>.jsonl`, is written to `LRC_AVG_LOG_DIR` or `%LOCALAPPDATA%\LrC-AVG\logs`, not to the settings-page folder. When the engine starts, it deletes day files older than 90 days from the default folder, and the Deck's logs older than 30 days (next release); a folder you name in `LRC_AVG_LOG_DIR`, session logs, recipes and looks are never cleaned up. Each session's start names its own log file (`log_path`), so you can ask the AI where the log of a session is. With Claude Desktop from the Microsoft Store, Windows keeps what its engine writes under `%LOCALAPPDATA%` inside Claude's own data (`%LOCALAPPDATA%\Packages\Claude_<id>\LocalCache\Local\LrC-AVG\logs`), so File Explorer does not show those logs at `%LOCALAPPDATA%\LrC-AVG\logs`. A **Log folder** outside AppData on the settings page puts the session logs and recipes where you can see them; the tool log stays in Claude's own data.
 
 ## Uninstall
 
@@ -523,7 +523,7 @@ The evidence behind the behaviour this page describes. Paths are in this reposit
 | Why the setup is not signed | Not signed for cost; SignPath Foundation once people use it | [stated: Jim, 2026-10-17, "it is just a waste of money, I might as well wait to see if it is downloaded by anyone and then do the SignPath signing if so"]; issue #171; SignPath's conditions [handle: https://signpath.org/terms] |
 | Why the setup is not signed | Smart App Control blocks unsigned programs with no override | [handle: https://support.microsoft.com/en-us/topic/what-is-smart-app-control-285ea03d-fa88-4d56-882e-6698afdb7003, read 2026-10-17: "There is currently no way to bypass Smart App Control protection for individual apps"]; the Windows Security path [unverified]; each new version unknown to SmartScreen again [inference: unsigned reputation goes by the file] |
 | What leaves your PC | Engine and plugin on 127.0.0.1 only; no internet connections from the engine; no usage data | [handle: `engine/src/bridge/client.ts:52`; vault `PRD.md` NFR-4; `grep -rn "fetch(\|node:https\|node:http" engine/src` found nothing, 2026-10-17] |
-| What leaves your PC | Previews go to the AI as images, 1600 px by default; the client sends them to its provider | [handle: `engine/src/mcp/server.ts:64`; `plugin/LrC-AVG.lrplugin/Prefs.lua:37`]; what the client does with them is [inference] |
+| What leaves your PC | Previews go to the AI as images, 1600 px by default, or the size on the settings page; the client sends them to its provider | [handle: `engine/src/mcp/server.ts:64`; `plugin/LrC-AVG.lrplugin/Prefs.lua:37`]; what the client does with them is [inference] |
 | Check that it works | Status headlines and contents | [handle: `plugin/LrC-AVG.lrplugin/MenuStatus.lua`]; the headline outside a chat in Lightroom 15.6 [handle: `docs/reports/phase9/local-install.md` "Numbers", run 1b] |
 | Check that it works | The engine connects at the first tool call and lets go after 60 s without one | [handle: `engine/src/mcp/main.ts:6-7`, `IDLE_RELEASE_MS`; `docs/reports/phase5/PHASE5.md` "Numbers", "Bridge back after each chat"] |
 | Your first session | Snapshot name, pass 0, History step names, per-pass caps, clipping limits and defaults | [handle: `engine/src/mcp/defs-session.ts` `lr_begin_session`, `lr_step`; `engine/src/mcp/defs-help.ts` `HELP_TEXT` item 5, clip_baseline]; AC-4 held on every pass of the Phase 5 check [handle: `PHASE5.md` "Numbers", "AC-4"] |

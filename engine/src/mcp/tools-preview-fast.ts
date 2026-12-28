@@ -11,7 +11,8 @@ import { BridgeError } from "../bridge/index.js";
 import { summarize } from "../metrics/index.js";
 import type { PreviewRequest, RenderedPreview } from "../preview/index.js";
 import { ToolError } from "./errors.js";
-import { DEFAULT_LONG_EDGE, PREVIEW_QUALITY, describe, type ToolContext, type ToolOutput } from "./tools-shared.js";
+import { previewSize } from "./preview-size.js";
+import { describe, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
 /** The plugin's refusals that make a fast preview fall back to the export; unknown_command: a plugin without thumbnail_preview. */
 const FALL_BACK = new Set(["thumbnail_failed", "thumbnail_timeout", "unknown_command"]);
@@ -52,7 +53,8 @@ export async function fastPreview(ctx: ToolContext, args: FastPreviewArgs): Prom
     throw new ToolError("INVALID_ARGUMENTS", 'quality "fast" is for browsing photos: not with session_id, target or region, which use the exact export.', false);
   }
   await ctx.deps.ensureBridge();
-  const request: PreviewRequest = { longEdge: args.long_edge ?? DEFAULT_LONG_EDGE, quality: PREVIEW_QUALITY, ...(args.uuid !== undefined ? { photoUuid: args.uuid } : {}) };
+  const { longEdge, quality } = await previewSize(ctx, args.long_edge);
+  const request: PreviewRequest = { longEdge, quality, ...(args.uuid !== undefined ? { photoUuid: args.uuid } : {}) };
   const { preview, fallback } = await renderFast(ctx, request);
   const thumbnail = preview.source === "thumbnail";
   const json = {

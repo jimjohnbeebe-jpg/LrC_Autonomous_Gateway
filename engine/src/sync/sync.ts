@@ -73,14 +73,15 @@ async function measureSource(deps: SyncDeps, args: SyncArgs, source: ResolvedSou
  * been written and no more is sent to a Lightroom that is not answering (Greptile, PR #35) [handle:
  * tests\sync.test.ts "stops when a write gets no answer in time", "stops when the bridge is lost"].
  * Once the budget is spent no new target starts (the first always does); those left are returned
- * (issue #116) [handle: tests\sync-budget.test.ts].
+ * (issue #116) [handle: tests\sync-budget.test.ts]. `run` as a function: lr_sync_scenes, whose photos each get settings of
+ * their own (issue #401).
  */
-async function syncAll(run: SyncRun, uuids: readonly string[], skipped: Skip[], budget: Budget, start: number): Promise<{ results: TargetResult[]; left: string[] }> {
+export async function syncAll(run: SyncRun | ((uuid: string) => SyncRun | Promise<SyncRun>), uuids: readonly string[], skipped: Skip[], budget: Budget, start: number): Promise<{ results: TargetResult[]; left: string[] }> {
   const results: TargetResult[] = [];
   for (const [i, uuid] of uuids.entries()) {
     if (i > 0 && budget.now() - start > budget.ms) return { results, left: uuids.slice(i) };
     try {
-      results.push(await syncTarget(run, uuid));
+      results.push(await syncTarget(typeof run === "function" ? await run(uuid) : run, uuid));
     } catch (err) {
       const error = toToolError(err);
       const d = (typeof error.details === "object" && error.details !== null ? error.details : {}) as FailureDetails;

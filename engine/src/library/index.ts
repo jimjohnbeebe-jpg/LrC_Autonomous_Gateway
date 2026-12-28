@@ -26,6 +26,7 @@ export {
   sameIptc,
   textNotTaken,
   textToWire,
+  LR_EPOCH_SECONDS,
 } from "./metadata.js";
 export type { ColorLabel, ExtendedField, FlagName, IptcField, IptcFields, IptcText, TextField } from "./metadata.js";
 export { KEYWORD_SEPARATOR, keywordKey, keywordLevels, keywordsNotTaken, normalizeKeyword } from "./keywords.js";

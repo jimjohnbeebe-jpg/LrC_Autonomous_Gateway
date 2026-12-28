@@ -1,6 +1,7 @@
 // `npm run locks:check` (GitHub issue #403): the steps. Nothing in LrC-AVG can unlock a photo, so the check locks only a
 // virtual copy it makes itself, and leaves that copy locked for the user's part (report, "Steps for Jim"):
-//   (no flag)  makes the copy, locks it, tries the tools and the bare commands on it, copies it, undoes a step;
+//   (no flag)  makes the copy, or takes the one the last run left, locks it, tries the tools and the bare commands on it,
+//              copies it, undoes a step;
 //   --undo     after the user locked the copy in the Metadata panel as their last step: lr_undo_last_step must not unlock it;
 //   --after    after the user chose Allowed: the copy can be edited again, and is removed.
 // The test session asks for those two steps itself (parity\session\locks-403.ts).
@@ -8,18 +9,30 @@
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { BridgeError, type CommandName, type CommandPayloads } from "../bridge/index.js";
 import { callTool, type CheckRun } from "./check-kit.js";
 import { step, type Json } from "./library-check.js";
 
 const PROTECTED = "EDIT_PROTECTED";
+const NAME = "AVG lock check";
 const rows = (j: Json, key = "photos"): Json[] => (Array.isArray(j[key]) ? (j[key] as Json[]) : []);
 /** The code of a refused call, or of the one photo it was for. */
 const codeOf = (j: Json): unknown => j["code"] ?? rows(j, "failed")[0]?.["code"];
 const lastFile = (c: CheckRun): string => path.join(path.dirname(c.outDir), "last.json");
 
 const metadata = async (c: Pick<CheckRun, "client">, uuid: string): Promise<Json> => (await c.client.request("get_metadata", { photo_uuid: uuid })) as Json;
-const settingsOf = async (c: CheckRun, uuid: string): Promise<string> => JSON.stringify((await c.client.request("get_settings", { photo_uuid: uuid })).settings);
+const settingsOf = async (c: CheckRun, uuid: string): Promise<Json> => (await c.client.request("get_settings", { photo_uuid: uuid })).settings as Json;
+const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+/** How long after the undo the settings are read once more: a change Lightroom makes late would show then [inference: the figure]. */
+const LATE_MS = 3_000;
+
+/** The settings that differ, each with both values; null: not there. The order of names in Lightroom's answer does not count. */
+export function differences(before: Json, after: Json): Record<string, { before: unknown; after: unknown }> {
+  const names = [...new Set([...Object.keys(before), ...Object.keys(after)])].sort();
+  return Object.fromEntries(names.filter((n) => !isDeepStrictEqual(before[n], after[n])).map((n) => [n, { before: before[n] ?? null, after: after[n] ?? null }]));
+}
+const none = (d: object): boolean => Object.keys(d).length === 0;
 
 /** A bare bridge command, as a tool that forgot to look would send it. */
 function direct<N extends CommandName>(c: Pick<CheckRun, "client">, name: N, payload: CommandPayloads[N]): Promise<string> {
@@ -47,10 +60,12 @@ async function refusals(c: CheckRun, uuid: string, snapshot_id: string): Promise
     };
     const answers: Record<string, Json> = {};
     for (const [tool, args] of Object.entries(tried)) answers[tool] = await callTool(c.tools, tool, args);
-    await c.client.request("select_photo", { uuid });
+    // in_develop: the copy can be outside the source Lightroom shows, where a plain select_photo selects nothing (DevelopSession.lua selectPhoto).
+    await c.client.request("select_photo", { uuid, in_develop: true }, { timeoutMs: 60_000 });
     answers["lr_begin_session"] = await callTool(c.tools, "lr_begin_session", { return_image: "none" });
     const checks = Object.fromEntries(Object.entries(answers).map(([tool, a]) => [tool, codeOf(a) === PROTECTED]));
-    return { checks: { ...checks, "the settings are as before": (await settingsOf(c, uuid)) === before }, detail: answers };
+    const changed = differences(before, await settingsOf(c, uuid));
+    return { checks: { ...checks, "the settings are as before": none(changed) }, detail: { ...answers, changed } };
   });
   await step(c, "the plug-in refuses the bare commands too, and lets a put-back through", async () => {
     const got = {
@@ -64,15 +79,33 @@ async function refusals(c: CheckRun, uuid: string, snapshot_id: string): Promise
   });
 }
 
-export async function lockSteps(c: CheckRun): Promise<void> {
+/** The copy an earlier run left, in this catalog and with its snapshot; else null. A locked one can be removed by nobody but the user. */
+async function keptCopy(c: CheckRun): Promise<{ uuid: string; locked: boolean; snapshot_id: string } | null> {
+  const uuid = lastCopy(lastFile(c));
+  if (uuid === null) return null;
+  try {
+    const read = await metadata(c, uuid);
+    const snap = (await c.client.request("list_snapshots", { photo_uuid: uuid })).snapshots.find((s) => s.name === NAME);
+    return snap ? { uuid, locked: read["edit_protected"] === true, snapshot_id: snap.id } : null;
+  } catch (err) {
+    if (err instanceof BridgeError && err.code === "unknown_photo") return null;
+    throw err;
+  }
+}
+
+export async function lockSteps(c: CheckRun, lateMs = LATE_MS): Promise<void> {
   const { tools, client } = c;
   const master = rows(await callTool(tools, "lr_search_photos", { limit: 50 })).find((p) => p["virtual_copy"] === false && p["edit_protected"] !== true)?.["uuid"];
   if (typeof master !== "string") throw new Error("this catalog has no unlocked photo: import one, then run this again. Nothing was written.");
-  const { uuid } = await copyOf(c, master, "AVG lock check");
+  const kept = await keptCopy(c);
+  const uuid = kept?.uuid ?? (await copyOf(c, master, NAME)).uuid;
   writeFileSync(lastFile(c), JSON.stringify({ uuid }));
-  const snap = await client.request("create_snapshot", { photo_uuid: uuid, name: "AVG lock check" }, { timeoutMs: 90_000 });
-  // Lightroom's last step before the lock is an edit of this copy: what the undo below meets.
-  await client.request("apply_settings", { photo_uuid: uuid, settings: { Contrast2012: 7 }, history_name: "AVG lock check edit" }, { timeoutMs: 90_000 });
+  if (kept) c.say(`Using the copy "${NAME}" that an earlier run left.`);
+  const snapshot_id = kept?.snapshot_id ?? (await client.request("create_snapshot", { photo_uuid: uuid, name: NAME }, { timeoutMs: 90_000 })).snapshot_id;
+  // Lightroom's last step before the lock is an edit of this copy: what the undo below meets. A copy that is locked already
+  // takes it as the engine's own put-back, the only edit the plug-in lets through.
+  const contrast = Number((await settingsOf(c, uuid))["Contrast2012"]) === 7 ? 8 : 7;
+  await client.request("apply_settings", { photo_uuid: uuid, settings: { Contrast2012: contrast }, history_name: "AVG lock check edit", ...(kept?.locked ? { put_back: true } : {}) }, { timeoutMs: 90_000 });
   const edited = await settingsOf(c, uuid);
 
   await step(c, "lr_lock_photos locks a copy, and the reading tools say so", async () => {
@@ -80,15 +113,23 @@ export async function lockSteps(c: CheckRun): Promise<void> {
     const again = await callTool(tools, "lr_lock_photos", { uuids: [uuid] });
     const [read, own] = [await callTool(tools, "lr_get_metadata", { uuids: [uuid] }), await callTool(tools, "lr_get_metadata", { uuids: [master] })];
     return {
-      checks: { locked: lock["locked"] === 1, "locked already": again["already_locked"] === 1, lr_get_metadata: rows(read)[0]?.["edit_protected"] === true, "the original is not locked": rows(own)[0]?.["edit_protected"] !== true },
-      detail: { lock, again },
+      checks: { locked: lock[kept?.locked ? "already_locked" : "locked"] === 1, "locked already": again["already_locked"] === 1, lr_get_metadata: rows(read)[0]?.["edit_protected"] === true, "the original is not locked": rows(own)[0]?.["edit_protected"] !== true },
+      detail: { reused_copy: kept !== null, was_locked: kept?.locked === true, lock, again },
     };
   });
   await step(c, "an undo of an edit under the lock is taken back", async () => {
+    const before = await settingsOf(c, uuid);
     const undo = await direct(c, "undo_last_step", { confirm: true });
-    return { checks: { refused: undo === "edit_protected", "the edit stands": (await settingsOf(c, uuid)) === edited, "still locked": (await metadata(c, uuid))["edit_protected"] === true }, detail: { undo } };
+    const after = await settingsOf(c, uuid);
+    await pause(lateMs);
+    // Three looks, so that a difference says when it came: before the undo (Lightroom finishing the edit), by it, or later.
+    const changed = { before_the_undo: differences(edited, before), by_the_undo: differences(before, after), after_it: differences(after, await settingsOf(c, uuid)) };
+    return {
+      checks: { refused: undo === "edit_protected", "the edit stands": none(changed.by_the_undo) && none(changed.after_it), "still locked": (await metadata(c, uuid))["edit_protected"] === true },
+      detail: { undo, changed },
+    };
   });
-  await refusals(c, uuid, snap.snapshot_id);
+  await refusals(c, uuid, snapshot_id);
 
   await step(c, "a copy of the locked copy is not locked, and can be removed", async () => {
     const copy = await copyOf(c, uuid, "AVG lock check copy");

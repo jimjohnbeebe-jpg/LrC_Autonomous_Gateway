@@ -240,27 +240,36 @@ local function settingsOf(catalog, photos)
     return out
 end
 
--- Reads `photos` until `done(changed)` or LOOK_SECONDS pass; `changed`: those whose settings are not as in `before`.
+-- Reads `photos` until `done(changed)` or LOOK_SECONDS pass; `changed`: those whose settings are not as in `before`. A
+-- reading that fails is passed over; when all fail, every photo counts as changed.
 local function changedSince(catalog, photos, before, same, done)
-    local changed
+    local changed = photos
     for _ = 0, LOOK_SECONDS / LOOK_EVERY do
         LrTasks.sleep(LOOK_EVERY)
-        local now = settingsOf(catalog, photos) or {}
-        changed = {}
-        for _, photo in ipairs(photos) do if not same(before[photo], now[photo]) then changed[#changed + 1] = photo end end
-        if done(changed) then break end
+        local now = settingsOf(catalog, photos)
+        if now then
+            changed = {}
+            for _, photo in ipairs(photos) do if not same(before[photo], now[photo]) then changed[#changed + 1] = photo end end
+            if done(changed) then break end
+        end
     end
     return changed
 end
+
+-- How many readings in a row must be as before until a step counts as taken back: one alone could be followed by a late
+-- change [inference: the figure].
+local BACK_READINGS = 3
 
 local function refuse(code, message) return nil, { code = code, message = message, recoverable = false } end
 
 -- Runs `undo` so that no locked photo changes: when its settings did, `redo` brings them back. Then locks again each photo
 -- the undo unlocked. `same`: DevelopTools.same. Returns what `undo` returned, its error, and how many were locked again;
--- or nil plus an error table.
-function Locks.keep(catalog, undo, redo, same)
+-- or nil plus an error table. `word` "redo": the step is Lightroom's Redo and `redo` its Undo, for the messages.
+function Locks.keep(catalog, undo, redo, same, word)
+    word = word or "undo"
+    local done_, back, code = word == "redo" and "redone" or "undone", word == "redo" and "Undo" or "Redo", word .. "_failed"
     local ok, found = LrTasks.pcall(function() return catalog:findPhotosWithProperty(_PLUGIN.id, Locks.FIELD) or {} end)
-    if not ok then return refuse("undo_failed", "the locked photos could not be listed, so nothing was undone: " .. tostring(found)) end
+    if not ok then return refuse(code, "the locked photos could not be listed, so nothing was " .. done_ .. ": " .. tostring(found)) end
     local held = {}
     local locked = #found > 0 and Locks.among(catalog, found) or {}
     for _, photo in ipairs(found) do if locked[photo] then held[#held + 1] = photo end end
@@ -269,31 +278,35 @@ function Locks.keep(catalog, undo, redo, same)
         return done, err, 0
     end
     if #held > Locks.UNDO_MAX then
-        return refuse("edit_protected", #held .. " photos are locked against AI edits, too many to make sure that an undo changes none of them, so nothing was undone. The user can undo in Lightroom with Ctrl+Z.")
+        return refuse("edit_protected", #held .. " photos are locked against AI edits, too many to make sure that " .. word .. " changes none of them, so nothing was " .. done_ .. ". The user can " .. word .. " in Lightroom (Edit menu).")
     end
     local before, unread = settingsOf(catalog, held)
-    if not before then return refuse("undo_failed", "a locked photo could not be read, so nothing was undone: " .. unread) end
+    if not before then return refuse(code, "a locked photo could not be read, so nothing was " .. done_ .. ": " .. unread) end
     local done, err = undo()
     local changed = done and changedSince(catalog, held, before, same, function(c) return #c > 0 end) or {}
     local still = changed
     if #changed > 0 then
         local okRedo, why = LrTasks.pcall(redo)
-        if not okRedo then Log.warn("locks: redo: " .. tostring(why)) end
-        still = changedSince(catalog, changed, before, same, function(c) return #c == 0 end)
+        if not okRedo then Log.warn("locks: " .. back .. ": " .. tostring(why)) end
+        local as = 0
+        still = changedSince(catalog, changed, before, same, function(c)
+            as = #c == 0 and as + 1 or 0
+            return as >= BACK_READINGS
+        end)
     end
     LrTasks.sleep(SETTLE_SECONDS)
     local now, lost = Locks.among(catalog, held), {}
     for _, photo in ipairs(held) do if not now[photo] then lost[#lost + 1] = photo end end
     if #lost > 0 then
         local failed = write(catalog, lost, Locks.LOCKED)
-        Log.info("locks: the undo unlocked " .. #lost .. " photo(s); locked again" .. (failed and (" failed: " .. failed) or ""))
-        if failed then return refuse("undo_failed", "the undo took a lock off " .. #lost .. " photo(s) and locking them again failed: " .. failed) end
+        Log.info("locks: the " .. word .. " unlocked " .. #lost .. " photo(s); locked again" .. (failed and (" failed: " .. failed) or ""))
+        if failed then return refuse(code, "the " .. word .. " took a lock off " .. #lost .. " photo(s) and locking them again failed: " .. failed) end
     end
     if #still > 0 then
-        return refuse("undo_failed", "Lightroom's last step was an edit of a locked photo. The undo changed it and Redo did not bring it back: " ..
+        return refuse(code, "The step was an edit of a locked photo. The " .. word .. " changed it and " .. back .. " did not bring it back: " ..
             named(catalog, still) .. " not as before. Ask the user to look at the photo's History panel in Develop.")
     elseif #changed > 0 then
-        return refuse("edit_protected", named(catalog, changed) .. " locked against AI edits, and Lightroom's last step was an edit of it, so the undo was taken back and nothing is changed. " .. Locks.STEPS)
+        return refuse("edit_protected", named(catalog, changed) .. " locked against AI edits, and the step was an edit of it, so the " .. word .. " was taken back and nothing is changed. " .. Locks.STEPS)
     end
     return done, err, #lost
 end

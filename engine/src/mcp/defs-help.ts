@@ -12,7 +12,8 @@ import { DEFAULT_LONG_EDGE, EXPORT_MAX_LONG_EDGE } from "./tools-shared.js";
 const REGION_COLOR =
   "A region (lr_set_regions) also has `lab`, the median color of its box (each channel's median, as CIE L*a*b*, D65), and every lr_step and mask pass reports " +
   "`delta_metrics.regions[].delta_e_00`, the CIEDE2000 difference of that color: `pass` against the photo just before the pass, `baseline` against the photo when " +
-  "lr_set_regions was last called (each call sets every region's baseline again; in Variants mode each copy has its own; lr_crop clears the regions). Both hold " +
+  "lr_set_regions was last called (each call sets every region's baseline again; in Variants mode each copy has its own; lr_crop clears the regions). A pass that was undone reads about 0 from the pass before, " +
+  "since the photo was put back; an lr_probe result has only `pass`, against the photo before the probe. Both hold " +
   "`total`, the whole difference, and `color`, the same without its lightness term. Making a region brighter or darker on purpose raises `total` far more than `color`, so " +
   "read `color` to see whether skin, a product or a fabric kept its color. As rough guidance, not a CIE rule: under 1 is hard to see, 1-2 shows side by side, " +
   "2-5 is noticeable, over 5 is plain. The number is for the median of the whole box: a box with hair, background or clipped pixels says less than one on an even patch, " +

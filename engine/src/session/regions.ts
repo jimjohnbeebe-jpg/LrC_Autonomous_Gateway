@@ -3,7 +3,8 @@
 // preview of each photo the session edits (the master, or in Variants mode each copy), and a
 // preserved region keeps a baseline per photo, since the copies look different, as every region does for its
 // median colour (labBaselines: the CIEDE2000 drift each pass reports, issue #396) [handle:
-// tests\session-variants-faults.test.ts "measures regions on every copy and keeps a baseline per copy"].
+// tests\session-variants-faults.test.ts "measures regions on every copy and keeps a baseline per copy";
+// tests\session-region-drift.test.ts].
 
 import { ToolError } from "../mcp/errors.js";
 import { boxProblem, type Lab, type Metrics } from "../metrics/index.js";

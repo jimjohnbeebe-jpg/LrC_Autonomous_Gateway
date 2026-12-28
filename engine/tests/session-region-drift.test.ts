@@ -69,6 +69,18 @@ describe("region colour drift", () => {
     expect(readLog().regions[0]?.lab_baselines?.master).toEqual((set.json["regions"] as RegionStats[])[0]!.lab);
   });
 
+  it("reads 0 from the pass before when a pass was undone, and has only `pass` in a probe (lr_help says both)", async () => {
+    clean();
+    await manager.begin({ max_passes: 4, intent_id: "test_plain" });
+    await manager.setRegions({ session_id: ID, regions: [{ ...orange, preserve: true }] });
+    const probed = (await manager.probe({ session_id: ID, sliders: ["temperature"] })).json["results"] as Array<Record<string, unknown>>;
+    expect(Object.keys(drift(probed[0]!)!)).toEqual(["pass"]);
+    expect(drift(probed[0]!)!.pass.color).toBeGreaterThan(0);
+    const out = (await manager.step({ session_id: ID, settings: { saturation: -40 }, rationale: "muted", return_image: "none" })).json;
+    expect(out["undone"]).toMatchObject({ limit: "region" });
+    expect(drift(out)!.pass).toEqual({ total: 0, color: 0 });
+  });
+
   it("still reads a log written before it", async () => {
     clean();
     await manager.begin({ max_passes: 4, intent_id: "test_plain" });

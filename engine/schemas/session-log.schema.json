@@ -3373,6 +3373,9 @@
                           "type": "number"
                         }
                       },
+                      "amount": {
+                        "type": "number"
+                      },
                       "geometry": {
                         "type": "object",
                         "propertyNames": {
@@ -3498,6 +3501,9 @@
                         "additionalProperties": {
                           "type": "number"
                         }
+                      },
+                      "amount": {
+                        "type": "number"
                       },
                       "geometry": {
                         "type": "object",

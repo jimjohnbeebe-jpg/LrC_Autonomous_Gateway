@@ -37,7 +37,7 @@ const batchArgs = z.object({
   sliders: z
     .record(z.string(), z.number())
     .refine((s) => Object.keys(s).length > 0, "sliders must name at least one slider")
-    .describe(`the mask's local sliders -> the value to SET, in the Masking panel's units: ${[...LOCAL_PARAMS].map(([k, p]) => `${k} ${p.min}..${p.max}`).join(", ")}`),
+    .describe(`the mask's local sliders -> the value to SET, in the Masking panel's units: ${[...LOCAL_PARAMS].map(([k, p]) => `${k} ${p.min}..${p.max}${p.since ? ` (Lightroom Classic ${p.since} or later)` : ""}`).join(", ")}`),
 });
 
 const compareArgs = z.object({

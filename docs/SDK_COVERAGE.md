@@ -33,6 +33,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | AI Denoise | 14.5 | lr_apply_denoise |
 | Reflection removal | 14.5 | lr_set_reflection_removal |
 | Color grading in a mask | 16.0 | lr_create_mask grading; lr_edit_mask grading |
+| Glow in a mask | 16.0 | local.glow of lr_create_mask, lr_edit_mask and lr_create_mask_batch |
 | Glow and Reshape | 16.0 | settings of lr_step, lr_set_develop_settings, lr_compare_edits, looks, checkpoints and lr_sync_series |
 | Copying AI masks to other photos | 16.0 | lr_sync_series masks |
 | The list of AI edits | 16.0 | lr_update_ai_settings ai_edits |
@@ -147,6 +148,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | MASK-11 | Invert, hide, delete | `photo:applyDevelopSettings` | `lr_edit_mask`, `lr_delete_mask` | have | - | - | 1.1.0 | 2026-10-04 |
 | MASK-12 | Clear empty masks | `catalog:deleteAllEmptyMasks` | `lr_delete_empty_masks` | have | - | - | 1.10.0 | 2026-10-27 |
 | MASK-13 | One mask on many photos | `LrDevelopController.createNewMask` | `lr_create_mask_batch` | have | - | - | unreleased | 2026-12-24 |
+| MASK-14 | A mask's Amount and Glow; one mask at several Amounts on one sheet | `photo:applyDevelopSettings` | `lr_create_mask`, `lr_edit_mask`, `lr_balance_mask` | have | - | - | unreleased | 2026-12-28 |
 
 ### Presets, snapshots and history
 

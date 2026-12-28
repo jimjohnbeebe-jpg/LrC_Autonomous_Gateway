@@ -41,7 +41,7 @@ import {
   pointOf,
   precheck,
   readTable,
-  storedSliders,
+  storedValues,
   summarize,
   tableInfo,
   uncaptured,
@@ -57,6 +57,7 @@ import {
 import { makeAiMask, type AiResult } from "./ai-masks.js";
 import { checkAiPartPlugin, makeAiPart } from "./mask-parts.js";
 import { applyController, checkControllerOp, checkGradeReady, checkControllerPlugin, gradeNewMask, readLive } from "./mask-controller.js";
+import { checkNewerSliders, putBackUnless } from "./mask-amount.js";
 import { awaitApproval } from "./approval.js";
 import { frameFor, frameOf } from "./crop.js";
 import { clipBreach, regionDrift, type Breach } from "./guardrail.js";
@@ -96,13 +97,13 @@ export async function listMasks(ctx: SessionContext, s: Session, args: ListMasks
 }
 
 export const createMask = (ctx: SessionContext, s: Session, a: CreateMaskArgs): Promise<SessionOutput> =>
-  maskPass(ctx, s, a, { op: "create", kind: a.kind, name: a.name, geometry: a.geometry, point: a.point, sliders: a.sliders, copy_sample_from: a.copy_sample_from, grading: a.grading });
+  maskPass(ctx, s, a, { op: "create", kind: a.kind, name: a.name, geometry: a.geometry, point: a.point, sliders: a.sliders, amount: a.amount, copy_sample_from: a.copy_sample_from, grading: a.grading });
 export const editMask = (ctx: SessionContext, s: Session, a: EditMaskArgs): Promise<SessionOutput> =>
-  renameOnly(a) ? renameMask(ctx, s, a) : maskPass(ctx, s, a, { op: "edit", mask_id: a.mask_id, name: a.name, active: a.active, inverted: a.inverted, geometry: a.geometry, sliders: a.sliders, combine: a.combine, part: a.part, remove_part: a.remove_part, copy: a.copy, point_colors: a.point_colors, curves: a.curves, grading: a.grading });
+  renameOnly(a) ? renameMask(ctx, s, a) : maskPass(ctx, s, a, { op: "edit", mask_id: a.mask_id, name: a.name, active: a.active, inverted: a.inverted, geometry: a.geometry, sliders: a.sliders, amount: a.amount, combine: a.combine, part: a.part, remove_part: a.remove_part, copy: a.copy, point_colors: a.point_colors, curves: a.curves, grading: a.grading });
 export const deleteMask = (ctx: SessionContext, s: Session, a: DeleteMaskArgs): Promise<SessionOutput> => maskPass(ctx, s, a, { op: "delete", mask_id: a.mask_id });
 
 /** The photo a mask pass works on, once the plugin, the pick and the pass cap (unless `cap` is false: a rename) allow it. */
-function maskTarget(ctx: SessionContext, s: Session, requested: TargetId | undefined, cap = true): Target {
+export function maskTarget(ctx: SessionContext, s: Session, requested: TargetId | undefined, cap = true): Target {
   if (s.mode === "variants") {
     checkReady(s);
     if (!s.picked) throw new ToolError("MASKS_AFTER_PICK", "Masks are made on the pick: let the user pick a copy (lr_select_variant) first; the copies before the pick take one lr_step each.", false, { session_id: s.id });
@@ -129,9 +130,9 @@ const TOOL = { create: "lr_create_mask", edit: "lr_edit_mask", delete: "lr_delet
  * delete of such a mask writes none of its fields [inference] and is allowed [stated: Jim, 2026-10-11, "Allow"].
  * Hiding or showing one part (issue #309) leaves the form as it is, so the form is not asked of it.
  */
-function refuseUncaptured(s: Session, entries: readonly Correction[], op: MaskOp): void {
+export function refuseUncaptured(s: Session, entries: readonly Correction[], op: MaskOp): void {
   if (op.op !== "edit") return;
-  const partVisibility = op.part !== undefined && op.active !== undefined && [op.name, op.sliders, op.copy, op.point_colors, op.curves, op.grading].every((f) => f === undefined);
+  const partVisibility = op.part !== undefined && op.active !== undefined && [op.name, op.sliders, op.amount, op.copy, op.point_colors, op.curves, op.grading].every((f) => f === undefined);
   const odd = uncaptured(entries.filter((e) => summarize(e).id === op.mask_id), !partVisibility);
   if (!odd) return;
   throw new ToolError(
@@ -142,15 +143,15 @@ function refuseUncaptured(s: Session, entries: readonly Correction[], op: MaskOp
   );
 }
 
-const masksChanged = (s: Session): ToolError =>
+export const masksChanged = (s: Session): ToolError =>
   new ToolError("MASKS_CHANGED", "The photo's masks changed in Lightroom while this pass prepared its change; nothing was written and the pass is not used. Call lr_list_masks, then try again.", true, { session_id: s.id });
 
-const sameTable = (a: readonly Correction[], b: readonly Correction[]): boolean =>
+export const sameTable = (a: readonly Correction[], b: readonly Correction[]): boolean =>
   tableInfo({ [MASK_TABLE_KEY]: a }).fingerprint === tableInfo({ [MASK_TABLE_KEY]: b }).fingerprint;
 
 /** An lr_edit_mask that gives a new name and no other change (target, rationale and return_image aside). */
 const renameOnly = (a: EditMaskArgs): a is EditMaskArgs & { name: string } =>
-  a.name !== undefined && [a.active, a.inverted, a.geometry, a.sliders, a.combine, a.part, a.remove_part, a.copy, a.point_colors, a.curves, a.grading].every((f) => f === undefined);
+  a.name !== undefined && [a.active, a.inverted, a.geometry, a.sliders, a.amount, a.combine, a.part, a.remove_part, a.copy, a.point_colors, a.curves, a.grading].every((f) => f === undefined);
 
 /**
  * A rename alone is not a pass (engine 0.35.0) [stated: Jim, 2026-10-16, handover "name-only lr_edit_mask does not consume a
@@ -193,6 +194,7 @@ async function maskPass(ctx: SessionContext, s: Session, args: PassArgs, op: Mas
   const started = performance.now();
   const t = maskTarget(ctx, s, args.target);
   precheck(op); // MaskError: nothing written, before any wait
+  if (op.op !== "delete") checkNewerSliders(ctx.deps.client.hello(), op.sliders); // issue #426: Glow
   checkControllerOp(ctx, op); // issues #217, #349: curves, Point Color and grading, not on the table
   const n = t.passes + 1;
   const approval = await awaitApproval(ctx, s, t, TOOL[op.op]);
@@ -264,7 +266,7 @@ async function copySample(ctx: SessionContext, s: Session, t: Target, op: Create
 async function applyPlan(ctx: SessionContext, s: Session, t: Target, n: number, op: MaskOp, plan: OpResult, before: Correction[], baseline: Rendered, frame: CropFrame): Promise<Done> {
   const historyNames: string[] = [];
   const name = historyName(s, t, n, `mask ${op.op}`);
-  let sdk = await writeTable(ctx, s, t, plan.entries, name, op.op === "delete");
+  let sdk = await putBackUnless(ctx, s, t, { op, before, undoName: historyName(s, t, n, "mask amount revert") }, () => writeTable(ctx, s, t, plan.entries, name, op.op === "delete"));
   historyNames.push(name);
   if (op.op === "create" && plan.kind === "depth_range" && depthMapMissing(readTable(sdk), plan.id)) {
     const back = historyName(s, t, n, "mask depth revert");
@@ -275,7 +277,7 @@ async function applyPlan(ctx: SessionContext, s: Session, t: Target, n: number, 
   let ai: AiResult | null = null;
   if (op.op === "create" && isAiKind(plan.kind)) {
     const point = AI_KINDS[plan.kind].point ? pointOf(firstComponent(plan.entries, id)) : null;
-    ai = await makeAiMask(ctx, s, { t, n, kind: plan.kind, before, id, name: plan.after?.name ?? "", stored: storedSliders(op.sliders ?? {}), historyNames, attempts: new Set([id]), point, frame });
+    ai = await makeAiMask(ctx, s, { t, n, kind: plan.kind, before, id, name: plan.after?.name ?? "", stored: storedValues(op), historyNames, attempts: new Set([id]), point, frame });
     ({ sdk, id } = ai);
   } else if (plan.ai) {
     ai = await makeAiPart(ctx, s, { t, n, kind: plan.ai, before, id, name: plan.after?.name ?? "", stored: {}, historyNames, attempts: new Set(), point: null, part: true }); // issue #131

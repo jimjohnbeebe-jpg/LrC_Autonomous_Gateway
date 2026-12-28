@@ -87,6 +87,7 @@ export type CreateMaskArgs = MaskPassArgs & {
   /** People kinds: a point on the person (0-1). */
   point?: { x: number; y: number } | undefined;
   sliders?: Record<string, number> | undefined;
+  amount?: number | undefined;
   grading?: EditOp["grading"];
   /** color_range: take the sample of a colour range already on this photo or on `target` (issue #210, Automaat PR #341). */
   copy_sample_from?: CopySample | undefined;
@@ -94,6 +95,8 @@ export type CreateMaskArgs = MaskPassArgs & {
 /** lr_edit_mask: the edit as params\mask-ops.ts takes it (issue #131: `combine` adds a part, `part` edits one). */
 export type EditMaskArgs = MaskPassArgs & Omit<EditOp, "op">;
 export type DeleteMaskArgs = MaskPassArgs & { mask_id: string };
+/** lr_balance_mask (mask-balance.ts, issue #426): no pass. */
+export type BalanceMaskArgs = { session_id: string; target?: TargetId | undefined; mask_id: string; amounts?: number[] | undefined };
 /** lr_crop (crop.ts, issue #115): one pass, the crop in 0-1 of the photo upright and uncropped. */
 export type CropArgs = MaskPassArgs & CropRequest;
 

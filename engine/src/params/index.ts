@@ -14,7 +14,7 @@ export { EMBEDDED_PROFILE, LOAD_WATCH, PIPELINES, WHITE_BALANCE_UNITS, pipelineO
 export type { Pipeline } from "./pipeline.js";
 export type { ParamSpec } from "./canonical.js";
 export { lightroomLabel } from "./labels.js";
-export { AI_KINDS, KIND_LABELS, LOCAL_PARAMS, MASK_TABLE_KEY, MaskError, aiError, amountOf, computed, isAiKind, pointOf, readTable, tableInfo, verifyTable } from "./mask-table.js";
+export { AI_KINDS, AMOUNT_RANGE, amountPct, newerSliders, KIND_LABELS, LOCAL_PARAMS, MASK_TABLE_KEY, MaskError, aiError, amountOf, computed, isAiKind, pointOf, readTable, tableInfo, verifyTable } from "./mask-table.js";
 export type { AiKind, Correction, LocalParam, MaskKind } from "./mask-table.js";
 export { summarize } from "./mask-summary.js";
 export type { MaskSummary } from "./mask-summary.js";
@@ -31,7 +31,7 @@ export { CONTROLLER_PARAMS, CURVE_CHANNELS, CURVE_LIMITS, curveRestore, curveWri
 export type { CurveChannel, CurvePoints, Curves } from "./mask-controller.js";
 export { GRADE_FIELDS, GRADE_PARAMS, GRADE_WHEELS, gradeRestore, gradeValues, gradingOf } from "./mask-grading.js";
 export type { Grading, Wheel } from "./mask-grading.js";
-export { aiDigests, aiWatch, applyOp, controllerEdit, correctionIds, firstComponent, named, precheck, storedSliders, tableSettings, withCopiedSample } from "./mask-ops.js";
+export { aiDigests, aiWatch, applyOp, controllerEdit, correctionIds, firstComponent, named, precheck, storedSliders, storedValues, tableSettings, withCopiedSample } from "./mask-ops.js";
 export type { CreateOp, EditOp, Geometry, MaskOp, OpResult } from "./mask-ops.js";
 export { carriedMasks, maskAnswers, type CarriedMasks } from "./mask-carry.js";
 export { MODE_NAMES, VERIFIED_FORMS, formOf, uncaptured } from "./mask-combine.js";

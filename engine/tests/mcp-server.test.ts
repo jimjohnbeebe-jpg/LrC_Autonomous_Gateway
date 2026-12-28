@@ -111,6 +111,7 @@ describe("mcp server", () => {
       "lr_list_collections",
       "lr_list_intents",
       "lr_list_keywords",
+      "lr_balance_mask",
       "lr_list_masks",
       "lr_list_presets",
       "lr_list_snapshots",

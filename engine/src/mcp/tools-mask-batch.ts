@@ -9,7 +9,7 @@
 
 import { applyOp, correctionIds, KIND_LABELS, precheck, readTable, tableSettings, verifyTable, type AiKind, type CreateOp, type SdkSettings } from "../params/index.js";
 import { CALL_BUDGET_MS } from "../library/index.js";
-import { computeWithin, type AiTimings } from "../session/index.js";
+import { checkNewerSliders, computeWithin, type AiTimings } from "../session/index.js";
 import { WRITE_TIMEOUT_MS, mayHaveLanded } from "../sync/target.js";
 import { ToolError, originalMissing, toToolError } from "./errors.js";
 import { DEVELOP_PLUGIN, developTool } from "./tools-develop.js";
@@ -66,6 +66,7 @@ export async function createMaskBatch(ctx: ToolContext, args: MaskBatchArgs, bud
   const need = { plugin: DEVELOP_PLUGIN, why: "it refuses other writes to a photo while its AI mask computes" };
   return developTool(ctx, "lr_create_mask_batch", args, args.uuids, "pre-mask-batch", clock, async (uuid, before, snapshotName) => {
     const t0 = performance.now();
+    checkNewerSliders(client.hello(), args.sliders); // issue #426: Glow
     await checkPhoto(ctx, uuid, before);
     const snapshot = { id: (await client.request("create_snapshot", { photo_uuid: uuid, name: snapshotName }, timeout)).snapshot_id, name: snapshotName };
     const history_name = `AVG mask batch ${snapshotName.slice(-6)} ${args.kind}`;

@@ -11,8 +11,8 @@
 // `npm run masks:crop` (docs\reports\phase9\issue179.md).
 
 import { z } from "zod";
-import { AI_KINDS, BRUSH_LIMITS, BRUSH_RADIUS, CURVE_CHANNELS, CURVE_LIMITS, LOCAL_PARAMS, MODE_NAMES, REFUSED_KINDS, VERIFIED_FORMS } from "../params/index.js";
-import { AI_PART_PLUGIN, CONTROLLER_PLUGIN, MASKS_PLUGIN } from "../session/index.js";
+import { AI_KINDS, AMOUNT_RANGE, BRUSH_LIMITS, BRUSH_RADIUS, CURVE_CHANNELS, CURVE_LIMITS, LOCAL_PARAMS, MODE_NAMES, REFUSED_KINDS, VERIFIED_FORMS } from "../params/index.js";
+import { AI_PART_PLUGIN, CONTROLLER_PLUGIN, DEFAULT_AMOUNTS, MASKS_PLUGIN, MAX_AMOUNTS } from "../session/index.js";
 import { grading } from "./defs-mask-grading.js";
 import { FRAME, openSessionId, target, type ToolDef } from "./defs-shared.js";
 
@@ -57,7 +57,12 @@ const geometry = z
   );
 const sliders = z
   .record(z.string(), z.number())
-  .describe(`local slider -> the value to SET (not a change), in the Masking panel's units: ${[...LOCAL_PARAMS].map(([k, p]) => `${k} ${p.min}..${p.max}`).join(", ")}`);
+  .describe(`local slider -> the value to SET (not a change), in the Masking panel's units: ${[...LOCAL_PARAMS].map(([k, p]) => `${k} ${p.min}..${p.max}${p.since ? ` (Lightroom Classic ${p.since} or later)` : ""}`).join(", ")}`);
+const amount = z
+  .number()
+  .min(AMOUNT_RANGE.min)
+  .max(AMOUNT_RANGE.max)
+  .describe(`the mask's Amount slider in %, ${AMOUNT_RANGE.min}-${AMOUNT_RANGE.max}, 100 = its sliders as they stand: fades or strengthens the whole mask at once and leaves its sliders alone. To choose one by eye: lr_balance_mask`);
 // Issue #217 rows 3 and 4 (params\mask-controller.ts, session\mask-controller.ts): curves and Point Color go through
 // LrDevelopController on the photo open in Develop; main and red curves and an added swatch seen in LrC 15.6 [handle: docs\reports\phase11\MASK-CONTROLLER.md].
 const DEVELOP_NOTE = "Goes through Lightroom's Develop module: the session's photo must be selected and open in Develop (NOT_IN_DEVELOP otherwise: ask the user to press D in Lightroom). Look at the result.";
@@ -152,6 +157,7 @@ const createArgs = z.object({
     .optional()
     .describe(`${group("person_")}: a point on that person (on the face, for face skin); color_range: where the mask's pin goes (with copy_sample_from, default the source's pin); in ${FRAME}. ${PERSON_NOTE}`),
   sliders: sliders.optional(),
+  amount: amount.optional(),
   grading: grading.optional(),
   copy_sample_from: z
     .object({
@@ -170,6 +176,7 @@ const editArgs = z.object({
   inverted: z.boolean().optional().describe("true inverts the mask (a radial's inversion checked in Lightroom; other kinds not yet: look at the preview)"),
   geometry: geometry.optional(),
   sliders: sliders.optional(),
+  amount: amount.optional(),
   combine: z
     .object({ mode: z.enum(MODE_NAMES), kind: z.enum(KINDS).optional(), geometry: geometry.optional() })
     .optional()
@@ -187,6 +194,12 @@ const editArgs = z.object({
   point_colors: pointColors.optional(),
   curves: curves.optional(),
   grading: grading.optional(),
+});
+const balanceArgs = z.object({
+  session_id: openSessionId,
+  target: target.describe('Variants mode: the pick only (after lr_select_variant). Converge mode: "master" or left out'),
+  mask_id: maskId,
+  amounts: z.array(z.number().min(AMOUNT_RANGE.min).max(AMOUNT_RANGE.max)).min(1).max(MAX_AMOUNTS).optional().describe(`the Amounts to show, in %, up to ${MAX_AMOUNTS}; default ${DEFAULT_AMOUNTS.join(", ")}`),
 });
 const deleteArgs = z.object({ ...passFields, mask_id: maskId });
 
@@ -281,6 +294,17 @@ export const MASK_DEFS: ToolDef[] = [
     schema: editArgs,
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     run: (tools, args) => tools.editMask(args as z.infer<typeof editArgs>),
+  },
+  {
+    name: "lr_balance_mask",
+    title: "One mask at several strengths, on one sheet",
+    description:
+      "Show the photo with one mask at two to six Amounts on one labelled sheet, the current one always included, so the strength can be picked by eye; then the photo is put back as it was. " +
+      "Then set the pick with lr_edit_mask `amount`. Uses no pass. Each Amount other than the current one is written, rendered (about 3.5 s each) and measured: `amounts[]` has its metrics, and `over_limit` when it would go over a clipping limit or move a preserved region, so that lr_edit_mask would undo it. " +
+      "History shows \"AVG <id> mask balance <n> %\" steps and \"mask balance revert\". The other masks stay as they are. A hidden mask is refused: show it first. If the masks change in Lightroom meanwhile: MASKS_CHANGED, and the change made there is left alone.",
+    schema: balanceArgs,
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    run: (tools, args) => tools.balanceMask(args as z.infer<typeof balanceArgs>),
   },
   {
     name: "lr_delete_mask",

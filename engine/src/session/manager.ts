@@ -49,12 +49,13 @@ import { cropPass } from "./crop.js";
 import { createMask, deleteMask, editMask, listMasks } from "./masks.js";
 import { selectVariant } from "./pick.js";
 import { probe } from "./probe.js";
+import { balanceMask } from "./mask-balance.js";
 import { setRegions } from "./regions.js";
 import { showCopy, type ShowRecord } from "./show-copy.js";
 import { revertIfRestarted, watchRestarts, type RestartHost } from "./restart.js";
 import { step } from "./step.js";
 import { focus, resolveTarget } from "./targets.js";
-import { folderOf, type ApproveArgs, type BeginArgs, type CreateMaskArgs, type CropArgs, type DeleteMaskArgs, type EditMaskArgs, type EndArgs, type ListMasksArgs, type ProbeArgs, type RegionArgs, type SelectArgs, type Session, type SessionContext, type SessionDeps, type SessionOutput, type StepArgs, type TargetId, type VariantId } from "./types.js";
+import { folderOf, type ApproveArgs, type BalanceMaskArgs, type BeginArgs, type CreateMaskArgs, type CropArgs, type DeleteMaskArgs, type EditMaskArgs, type EndArgs, type ListMasksArgs, type ProbeArgs, type RegionArgs, type SelectArgs, type Session, type SessionContext, type SessionDeps, type SessionOutput, type StepArgs, type TargetId, type VariantId } from "./types.js";
 import { runVariants } from "./variants.js";
 import { sessionView, type SessionView } from "./view.js";
 
@@ -180,7 +181,7 @@ export class SessionManager {
     return this.exclusive(() => this.withNotices(args.session_id, (s) => setRegions(s, args)));
   }
 
-  /** The mask tools (masks.ts): a listing, and one pass per change. */
+  /** The mask tools (masks.ts): a listing, and one pass per change; lr_balance_mask (mask-balance.ts) uses none. */
   listMasks(args: ListMasksArgs): Promise<SessionOutput> {
     return this.exclusive(() => this.withNotices(args.session_id, (s) => listMasks(this.ctx, s, args)));
   }
@@ -188,16 +189,17 @@ export class SessionManager {
   createMask(args: CreateMaskArgs): Promise<SessionOutput> {
     return this.exclusive(() => this.withNotices(args.session_id, (s) => createMask(this.ctx, s, args)));
   }
-
   editMask(args: EditMaskArgs): Promise<SessionOutput> {
     return this.exclusive(() => this.withNotices(args.session_id, (s) => editMask(this.ctx, s, args)));
   }
-
   deleteMask(args: DeleteMaskArgs): Promise<SessionOutput> {
     return this.exclusive(() => this.withNotices(args.session_id, (s) => deleteMask(this.ctx, s, args)));
   }
 
-  /** lr_crop (crop.ts, issue #115): one pass. */
+  balanceMask(args: BalanceMaskArgs): Promise<SessionOutput> {
+    return this.exclusive(() => this.withNotices(args.session_id, (s) => balanceMask(this.ctx, s, args)));
+  }
+
   crop(args: CropArgs): Promise<SessionOutput> {
     return this.exclusive(() => this.withNotices(args.session_id, (s) => cropPass(this.ctx, s, args)));
   }

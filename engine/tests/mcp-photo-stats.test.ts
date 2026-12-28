@@ -9,7 +9,7 @@ import { CONTEXT_DEFS } from "../src/mcp/defs-context.js";
 import { Tools, toToolError } from "../src/mcp/index.js";
 import { MAX_STATS_PHOTOS, STATS_LONG_EDGE } from "../src/mcp/tools-stats.js";
 import { PreviewService } from "../src/preview/index.js";
-import { client, intent, logDir, map, plugin, tmp, useSessionHarness, userDir } from "./helpers/session-harness.js";
+import { client, intent, logDir, lr, map, plugin, tmp, useSessionHarness, userDir } from "./helpers/session-harness.js";
 
 useSessionHarness();
 
@@ -43,6 +43,49 @@ describe("lr_get_photo_stats", () => {
     expect(out.image).toBeUndefined();
     expect(tools.lastRender()).toBeNull(); // lr_get_metrics still describes the last preview
     expect(plugin.received.some((r) => r.name === "select_photo" || r.name === "apply_settings")).toBe(false);
+  });
+
+  it("reads one colour across photos from a box on each, compared with the first box's photo", async () => {
+    const box = { x: 0.2, y: 0.2, w: 0.5, h: 0.5 };
+    const out = await tools.getPhotoStats({ uuids: ["SIM-UUID", "NO-SUCH-PHOTO"], color_boxes: [{ uuid: "SIM-UUID", box }, { uuid: "NO-SUCH-PHOTO", box }] });
+    const [one, two] = out.json["photos"] as Array<Photo & { color?: Record<string, unknown> }>;
+    expect(Object.keys(one!.color!).sort()).toEqual(["lab", "patch", "spread"]);
+    expect(two!.color).toBeUndefined();
+    expect(out.json["color_reference"]).toEqual({ uuid: "SIM-UUID", measured: true });
+    const lost = await tools.getPhotoStats({ uuids: ["SIM-UUID", "NO-SUCH-PHOTO"], color_boxes: [{ uuid: "NO-SUCH-PHOTO", box }, { uuid: "SIM-UUID", box }] });
+    expect(lost.json["color_reference"]).toMatchObject({ measured: false });
+    expect((lost.json["photos"] as Array<{ color?: Record<string, unknown> }>)[0]!.color).not.toHaveProperty("delta_e_00");
+  });
+
+  it("gives each other photo its difference from the reference, and asks for the reference again when time is up", async () => {
+    const box = { x: 0.2, y: 0.2, w: 0.5, h: 0.5 };
+    const exportPreview = plugin.handlers.get("export_preview")!;
+    // A second photo, the first one two thirds of a stop brighter.
+    plugin.handlers.set("export_preview", async (p, id) => {
+      const level = lr.settings["Exposure2012"];
+      if (p["photo_uuid"] === "TWO") lr.settings["Exposure2012"] = 1;
+      const answer = await exportPreview({ ...p, photo_uuid: "SIM-UUID" }, id);
+      lr.settings["Exposure2012"] = level;
+      return answer;
+    });
+    const args = { uuids: ["SIM-UUID", "TWO", "THREE"], color_boxes: ["SIM-UUID", "TWO", "THREE"].map((uuid) => ({ uuid, box })) };
+    const photos = (await tools.getPhotoStats(args)).json["photos"] as Array<{ color: { delta_e_00?: { total: number } } }>;
+    expect(photos[0]!.color.delta_e_00).toBeUndefined();
+    expect(photos[1]!.color.delta_e_00!.total).toBeGreaterThan(1);
+    expect(photos[2]!.color.delta_e_00!.total).toBeLessThan(1);
+    let t = 0;
+    const cut = await tools.getPhotoStats(args, { now: () => (t += 40), ms: 30 });
+    expect(String(cut.json["next"])).toContain("plus SIM-UUID");
+  });
+
+  it("measures the reference color first, wherever it stands, and keeps the order given in the answer (Greptile, PR #431)", async () => {
+    const box = { x: 0.2, y: 0.55, w: 0.6, h: 0.4 };
+    let t = 0;
+    const color_boxes = [{ uuid: "SIM-UUID", box }, { uuid: "NO-SUCH-PHOTO", box }];
+    const cut = await tools.getPhotoStats({ uuids: ["NO-SUCH-PHOTO", "NO-SUCH-PHOTO-2", "SIM-UUID"], color_boxes }, { now: () => (t += 40), ms: 50 });
+    expect(exports().map((p) => p["photo_uuid"])).toEqual(["SIM-UUID", "NO-SUCH-PHOTO"]);
+    expect((cut.json["photos"] as Photo[]).map((p) => p.uuid)).toEqual(["NO-SUCH-PHOTO", "SIM-UUID"]);
+    expect(cut.json).toMatchObject({ color_reference: { uuid: "SIM-UUID", measured: true }, not_yet: ["NO-SUCH-PHOTO-2"] });
   });
 
   it("stops starting photos when the budget is spent and returns the rest as not_yet", async () => {

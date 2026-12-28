@@ -1,0 +1,136 @@
+{
+ "run": "run-2026-12-28T14-43-42-128Z",
+ "build": "e47b1c8e33",
+ "title": "what ReshapeAmount does to the picture, the crop and a mask",
+ "findings": {
+  "raw, lens profile 0": {
+   "50": {
+    "difference": {
+     "mean": 6.657,
+     "p999": 192,
+     "max": 242
+    },
+    "moved": {
+     "ReshapeAmount": [
+      0,
+      50
+     ]
+    }
+   },
+   "100": {
+    "difference": {
+     "mean": 8.683,
+     "p999": 198,
+     "max": 242
+    },
+    "moved": {
+     "ReshapeAmount": [
+      0,
+      100
+     ]
+    }
+   }
+  },
+  "raw, lens profile 1": {
+   "50": {
+    "difference": {
+     "mean": 5.026,
+     "p999": 116,
+     "max": 228
+    },
+    "moved": {
+     "ReshapeAmount": [
+      0,
+      50
+     ]
+    }
+   },
+   "100": {
+    "difference": {
+     "mean": 6.463,
+     "p999": 161,
+     "max": 231
+    },
+    "moved": {
+     "ReshapeAmount": [
+      0,
+      100
+     ]
+    }
+   }
+  },
+  "JPEG, lens profile 0": {
+   "50": {
+    "difference": {
+     "mean": 38.424,
+     "p999": 253,
+     "max": 255
+    },
+    "moved": {
+     "ReshapeAmount": [
+      0,
+      50
+     ]
+    }
+   },
+   "100": {
+    "difference": {
+     "mean": 46.791,
+     "p999": 254,
+     "max": 255
+    },
+    "moved": {
+     "ReshapeAmount": [
+      0,
+      100
+     ]
+    }
+   }
+  },
+  "JPEG, lens profile 1": {
+   "50": {
+    "difference": {
+     "mean": 38.424,
+     "p999": 253,
+     "max": 255
+    },
+    "moved": {
+     "ReshapeAmount": [
+      0,
+      50
+     ]
+    }
+   },
+   "100": {
+    "difference": {
+     "mean": 46.791,
+     "p999": 254,
+     "max": 255
+    },
+    "moved": {
+     "ReshapeAmount": [
+      0,
+      100
+     ]
+    }
+   }
+  },
+  "a crop and a mask, 0 to 100": {
+   "settings_moved": {
+    "ReshapeAmount": [
+     0,
+     100
+    ]
+   },
+   "mask_before": {
+    "share": 0.085,
+    "middle_from_top": 0.141
+   },
+   "mask_after": {
+    "share": 0.084,
+    "middle_from_top": 0.14
+   },
+   "mask_overlap": 0.98
+  }
+ }
+}

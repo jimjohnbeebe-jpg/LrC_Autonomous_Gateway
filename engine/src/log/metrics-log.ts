@@ -29,6 +29,7 @@ const deltaShape = {
   // Issue #216 (metrics\sharpness.ts, the engine after 1.4.0); logs written before it have none.
   sharpness: z.number().nullable().optional(),
 };
+/** `patch` (metrics\patch.ts, issue #420) came after `lab`: a log without it measured the whole box. */
 /** A region's median colour and its CIEDE2000 differences (issue #396, metrics\delta-e.ts, the engine after 1.10.0): optional wherever used, since logs written before have none. */
 export const labSchema = z.strictObject({ L: z.number(), a: z.number(), b: z.number() });
 const deltaE = z.strictObject({ total: z.number(), color: z.number() });
@@ -48,7 +49,7 @@ export const perceptualSchema = z.strictObject({
 
 export const metricsSummarySchema = z.strictObject({
   ...statsShape,
-  regions: z.array(z.strictObject({ label: z.string(), box, rect, pixels: z.number(), lab: labSchema.optional(), ...statsShape })),
+  regions: z.array(z.strictObject({ label: z.string(), box, rect, pixels: z.number(), lab: labSchema.optional(), patch: box.nullable().optional(), ...statsShape })),
   perceptual: perceptualSchema.optional(),
 });
 export const metricsDeltaSchema = z.strictObject({

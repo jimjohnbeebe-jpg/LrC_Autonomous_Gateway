@@ -11,7 +11,9 @@ import type { SimLibrary } from "./lightroom-sim-library.js";
 
 const ok = (payload: unknown): FakeReply => ({ ok: true, payload });
 const fail = (code: string, message: string, recoverable = false): FakeReply => ({ ok: false, error: { code, message, recoverable } });
-const EXT: Record<string, string> = { jpeg: ".jpg", png: ".png", tiff: ".tif", original: ".NEF" };
+const EXT: Record<string, string> = { jpeg: ".jpg", png: ".png", tiff: ".tif", jxl: ".jxl", avif: ".avif", original: ".NEF" };
+/** What a file of these formats starts with (library\export-format.ts). */
+const HEAD: Record<string, string> = { jxl: "\xff\x0a", avif: "\0\0\0\x1cftypavif\0\0\0\0mif1avif" };
 
 export class SimFiles {
   /** Where export_photo writes; the test's Tools gets the same folder as exportDir. */
@@ -30,6 +32,8 @@ export class SimFiles {
   readBackError: string | null = null;
   /** A plugin from before issues #327 and #353: it exports with the position and does not say so, and drops import presets. */
   oldPlugin = false;
+  /** What a Lightroom that does not know JPEG XL and AVIF writes for them: some other file (made up). */
+  oldFormats = false;
   private exportCount = 0;
   private nextId = 900;
 
@@ -81,11 +85,12 @@ export class SimFiles {
     if (!photo) return fail("unknown_photo", `no photo in the catalog has uuid ${String(p["photo_uuid"])}`);
     const missing = this.missing(photo.uuid);
     if (missing) return missing;
+    if (this.oldPlugin && HEAD[String(p["format"])] !== undefined) return fail("bad_request", "format must be jpeg, png, tiff or original");
     this.exports.push(p);
     const dir = path.join(this.exportDir, `req-${++this.exportCount}`);
     mkdirSync(dir, { recursive: true });
     const file = path.join(dir, photo.filename.replace(/\.[^.]+$/, "") + (EXT[String(p["format"])] ?? ".bin"));
-    writeFileSync(file, `export of ${photo.uuid}`);
+    writeFileSync(file, `${this.oldFormats ? "" : (HEAD[String(p["format"])] ?? "")}export of ${photo.uuid}`, "latin1");
     return ok({ uuid: photo.uuid, filename: photo.filename, dir, files: [file], ...(p["remove_location"] === true && !this.oldPlugin ? { remove_location: true } : {}), ...(p["settings"] !== undefined && !this.oldPlugin ? { settings: Object.keys(p["settings"] as object).sort() } : {}), export_ms: 5 });
   }
 

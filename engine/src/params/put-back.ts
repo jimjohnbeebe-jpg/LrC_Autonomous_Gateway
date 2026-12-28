@@ -25,12 +25,15 @@ export type CompanionsBack = { sdk: SdkSettings; not_restored: string[] };
  * Nikon profile's) goes back as {}, which clears it [handle: docs/reports/phase0/S5.md "Part 2 analysis"]; a Look's
  * Parameters.Version is left out, as toSdk does (Lightroom stamps its own, issue #67). A key absent before that is
  * not the Look cannot be written back as absent. Every key goes through the write's read-back like any other, so
- * what Lightroom does with "As Shot" written back is checked, not assumed [unverified in Lightroom].
+ * what Lightroom does with "As Shot" written back is checked, not assumed [unverified in Lightroom]. `kept`: names the
+ * user set meanwhile, which stay; the whole group of one stays too, as "As Shot" would take the user's temperature away
+ * (Greptile, PR #463).
  */
-export function companionsBack(before: FromSdkResult, current: FromSdkResult, back: Readonly<Record<string, unknown>>): CompanionsBack {
+export function companionsBack(before: FromSdkResult, current: FromSdkResult, back: Readonly<Record<string, unknown>>, kept: ReadonlySet<string> = new Set()): CompanionsBack {
   const sdk: SdkSettings = {};
   const notRestored: string[] = [];
   for (const g of GROUPS) {
+    if (g.names.some((n) => kept.has(n))) continue;
     const differs = g.keys.some((k) => !isDeepStrictEqual(before.companions[k], current.companions[k]));
     if (!differs && !g.names.some((n) => n in back)) continue;
     for (const k of g.keys) {

@@ -28,10 +28,11 @@ import { UNANSWERED, WRITE_TIMEOUT_MS } from "../sync/target.js";
 
 import { shownExposure } from "./brackets.js";
 import { ToolError, toToolError } from "./errors.js";
+import { fillMark, modeOf, type ProtectionMode } from "./fill-mark.js";
 import { written } from "./tools-catalog.js";
 import { needPlugin, run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
-export type SetFlagArgs = { uuids: string[]; flag: FlagName };
+export type SetFlagArgs = { uuids: string[]; flag: FlagName; protection_mode?: ProtectionMode };
 export type SetIptcArgs = { uuids: string[] } & { [F in keyof IptcText]?: string | undefined };
 
 /**
@@ -51,7 +52,7 @@ async function developOf(ctx: ToolContext, uuid: string): Promise<Record<string,
   }
 }
 export type GetMetadataArgs = { uuids: string[]; raw?: boolean | undefined; expect_catalog?: string | undefined };
-export type SetColorLabelArgs = { uuids: string[]; label: ColorLabel };
+export type SetColorLabelArgs = { uuids: string[]; label: ColorLabel; protection_mode?: ProtectionMode };
 
 export async function setFlag(ctx: ToolContext, args: SetFlagArgs): Promise<ToolOutput> {
   return run(ctx, "lr_set_flag", args, async () => {
@@ -63,14 +64,15 @@ export async function setFlag(ctx: ToolContext, args: SetFlagArgs): Promise<Tool
       const out = await writeEach(
         args.uuids,
         async (uuid) => {
-          const r = await ctx.deps.client.request("set_flag", { photo_uuid: uuid, flag }, { timeoutMs: WRITE_TIMEOUT_MS });
+          const fill = args.protection_mode === "fill_empty_fields";
+          const r = await (fill ? fillMark<number>(ctx, uuid, "flag", flag) : ctx.deps.client.request("set_flag", { photo_uuid: uuid, flag }, { timeoutMs: WRITE_TIMEOUT_MS }));
           return { ...r, before: flagName(r.before), after: r.after === undefined ? undefined : flagName(r.after) };
         },
         (r) => (r.after === args.flag ? null : `Lightroom read back flag ${String(r.after)}, not ${args.flag}.`),
         "flag",
         "FLAG_NOT_TAKEN",
       );
-      return written(out, { flag: args.flag });
+      return written(out, { flag: args.flag, ...modeOf(args.protection_mode) });
     });
   });
 }
@@ -107,12 +109,12 @@ export async function setColorLabel(ctx: ToolContext, args: SetColorLabelArgs): 
     return sessions.whenIdle("lr_set_color_label", async () => {
       const out = await writeEach(
         args.uuids,
-        (uuid) => ctx.deps.client.request("set_color_label", { photo_uuid: uuid, label: args.label }, { timeoutMs: WRITE_TIMEOUT_MS }),
+        (uuid) => args.protection_mode === "fill_empty_fields" ? fillMark<string>(ctx, uuid, "label", args.label) : ctx.deps.client.request("set_color_label", { photo_uuid: uuid, label: args.label }, { timeoutMs: WRITE_TIMEOUT_MS }),
         (r) => (r.after === args.label ? null : `Lightroom read back label ${r.after}, not ${args.label}.`),
         "colour label",
         "LABEL_NOT_TAKEN",
       );
-      return written(out, { label: args.label, undo: "To put a photo back, call lr_set_color_label on it with its `before` label." });
+      return written(out, { label: args.label, ...modeOf(args.protection_mode), undo: "To put a photo back, call lr_set_color_label on it with its `before` label." });
     });
   });
 }

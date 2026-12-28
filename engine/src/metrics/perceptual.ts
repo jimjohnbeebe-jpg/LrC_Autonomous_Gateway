@@ -19,7 +19,7 @@
 
 import { bandShares } from "./bands.js";
 import { percentile } from "./stats.js";
-import { round, type Cast, type Perceptual, type ToneRange } from "./types.js";
+import { round, type Cast, type Lab, type Perceptual, type ToneRange } from "./types.js";
 import { wheelHue, type Wheel } from "./wheel-fit.js";
 
 export const ZONE_EDGES = [0, 3, 12, 22, 33, 44, 56, 68, 79, 90, 97, 100] as const;
@@ -60,6 +60,13 @@ export function labToRgb(L: number, a: number, b: number): [number, number, numb
     encode(-0.969266 * x + 1.8760108 * y + 0.041556 * z),
     encode(0.0556434 * x - 0.2040259 * y + 1.0572252 * z),
   ];
+}
+
+/** The L*a*b* colour of one 8-bit sRGB value, to 2 decimals. */
+export function rgbToLab(r: number, g: number, b: number): Lab {
+  const at = (rows: readonly [Float64Array, Float64Array, Float64Array]): number => lab((rows[0][r] as number) + (rows[1][g] as number) + (rows[2][b] as number));
+  const fy = at([YR, YG, YB]);
+  return { L: round(116 * fy - 16, 2), a: round(500 * (at([XR, XG, XB]) - fy), 2), b: round(200 * (fy - at([ZR, ZG, ZB])), 2) };
 }
 
 type Sums = { n: number; a: number; b: number; L: number };

@@ -71,8 +71,8 @@ export function endedError(e: UserEnded): ToolError {
  */
 export function endedAlike(e: UserEnded | null, outcome: "accept" | "revert"): SessionOutput | null {
   if (!e || (outcome === "accept") !== (e.outcome === "accept") || e.outcome === "abandoned") return null;
-  const { session_id, log_path } = e;
-  return { json: { ok: true, session_id, outcome, already_ended_by_user: { outcome: e.outcome, source: e.source, at: e.at, log_path }, log_path } };
+  const { session_id, log_path, user_corrections, user_corrections_note } = e;
+  return { json: { ok: true, session_id, outcome, already_ended_by_user: { outcome: e.outcome, source: e.source, at: e.at, log_path }, log_path, ...(user_corrections ? { user_corrections, user_corrections_note } : {}) } };
 }
 
 /** The user's slider moves (user-moves.ts) and HUD actions Claude has not heard of yet (a pick, a Deck fallback), added to a session result. Moved from manager.ts (module size). */

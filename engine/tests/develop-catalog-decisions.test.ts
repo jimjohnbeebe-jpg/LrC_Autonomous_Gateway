@@ -237,7 +237,9 @@ describe("lr_undo_last_step (D2)", () => {
     await tools.call(setDevelopSettings, { uuids: [lr.uuid], settings: { Exposure2012: 1.25 } });
     await tools.call(undoLastStep, { confirm: true }); // from the snapshot
     expect((await redo()).json).toMatchObject({ redone: false, via: "snapshot", reason: expect.stringContaining("AVG pre-set") });
-    expect(sent("redo_last_step")).toHaveLength(2);
+    redone = true; // the user made and undid a step in Lightroom since (Greptile, PR #439)
+    expect((await redo()).json).toMatchObject({ redone: true });
+    expect(sent("redo_last_step")).toHaveLength(4);
     vi.spyOn(tools.sessionManager()!, "leftOpen").mockReturnValueOnce(leftOpen("X"));
     expect((await fails(redo())).code).toBe("SESSION_LEFT_OPEN");
     await tools.beginSession({ intent_id: "test_plain", return_image: "none" });

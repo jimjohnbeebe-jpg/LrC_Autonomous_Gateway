@@ -26,6 +26,8 @@ In Lightroom: is a slider the user moves during an edit reported in the next pas
 | `lr_end_session` revert | every setting as at the start |
 | Contrast written, then `lr_undo_last_step` and `lr_redo_last_step` | the contrast goes back, then to 37 again |
 
+The start is read once the photo was opened in Develop, had one small change made and taken back, and its settings hold (`openedSettings` in `edit-check.ts`): on a first change Lightroom can fill in FilterList, Look, Temperature and Tint itself [handle: `REGION-COLOR-420.md` of PR #431, run 1].
+
 Results: `%TEMP%\LrC-AVG\edit-check\user-moves-<time>\edit_check.json`.
 
 **For the test session** (question 9): Jim drags one slider during an edit. "Did it stay smooth, and stay where you put it?"
@@ -36,7 +38,8 @@ Results: `%TEMP%\LrC-AVG\edit-check\user-moves-<time>\edit_check.json`.
 
 - **No change observer.** `LrDevelopController.addAdjustmentChangeObserver` does not say which setting changed (issue #379, "SDK reference"), so the settings must be compared anyway. The engine reads them before every pass, so it compares there with what its own last write left. Nothing then runs in Lightroom while a slider is dragged, and there is no observer to end. The HUD names the move when the next pass ends, not at once.
 - **The user's move wins**, as the parity plan says: a pass, a clipping correction or an undone pass leaves the slider where the user put it. A revert of the whole edit still puts everything back.
-- An undo that put a photo back from a snapshot has nothing for Edit > Redo, so `lr_redo_last_step` says so and does not try.
+- An undo that put a photo back from a snapshot has nothing for Edit > Redo. `lr_redo_last_step` still asks Lightroom, since the user may have undone a step there meanwhile, and names the snapshot when there is nothing to redo.
+- After an accept from the HUD, the next call that names the edit gets what the user set by hand, with the offer to save it.
 
 ## Pre-run findings (Claude)
 

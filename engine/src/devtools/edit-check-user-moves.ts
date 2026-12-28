@@ -3,15 +3,14 @@
 // bridge past the session, which knows nothing of it, as it knows nothing of a hand on a slider. Report:
 // docs\reports\phase11\USER-MOVES-379.md.
 
-import { answered, differing, settingsOf, type EditCheck } from "./edit-check.js";
+import { answered, differing, openedSettings, settingsOf, wasIs, type EditCheck } from "./edit-check.js";
 import { call, step, type Json } from "./library-check.js";
 
 export const SOURCES = ["20260907-_OZ80093.NEF"] as const;
 
 export async function run(c: EditCheck): Promise<void> {
   const [raw] = c.uuids as [string];
-  await c.client.request("select_photo", { uuid: raw, in_develop: true }, { timeoutMs: 60_000 });
-  const start = await settingsOf(c, raw);
+  const start = await openedSettings(c, raw);
   const behind = (settings: Json, name: string) => c.client.request("apply_settings", { target_uuid: raw, settings, history_name: `AVG check ${name}` }, { timeoutMs: 60_000 });
   const session_id = answered(await call(c.tools, "lr_begin_session", { return_image: "none", max_passes: 8 }))["session_id"] as string;
   const pass = async (args: Json): Promise<Json> => answered(await call(c.tools, "lr_step", { session_id, rationale: "edit check", return_image: "none", ...args }));
@@ -42,8 +41,9 @@ export async function run(c: EditCheck): Promise<void> {
   } finally {
     await step(c, "the session's revert puts the photo back", async () => {
       const ended = await call(c.tools, "lr_end_session", { session_id, outcome: "revert" });
-      const differ = differing(start, await settingsOf(c, raw));
-      return { checks: { "settings as at the start": differ.length === 0 }, detail: { ended: ended["outcome"] ?? ended["code"], differ } };
+      const now = await settingsOf(c, raw);
+      const differ = differing(start, now);
+      return { checks: { "settings as at the start": differ.length === 0 }, detail: { ended: ended["outcome"] ?? ended["code"], differ: wasIs(differ, start, now) } };
     });
   }
   await step(c, "one step undone, then redone", async () => {

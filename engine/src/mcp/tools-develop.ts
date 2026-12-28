@@ -314,7 +314,7 @@ export function undoLastStep(ctx: ToolContext, args: UndoArgs): Promise<ToolOutp
 
 /**
  * Issue #378: Lightroom's Edit > Redo, once (DevelopTools.lua redoLastStep), refused as the undo is. An undo that put the photo
- * back from a snapshot is a new History step, not an undo of Lightroom's, so there is nothing of it to redo: said, not tried.
+ * back from a snapshot is a new History step, not an undo of Lightroom's, so there is nothing of it to redo: when Lightroom has no step to redo, the answer says so.
  */
 export function redoLastStep(ctx: ToolContext, args: UndoArgs): Promise<ToolOutput> {
   return run(ctx, "lr_redo_last_step", args, async () => {
@@ -324,11 +324,12 @@ export function redoLastStep(ctx: ToolContext, args: UndoArgs): Promise<ToolOutp
     if (left) throw new ToolError("SESSION_LEFT_OPEN", `Nothing was redone: session ${left.log.session_id} was left open by an engine that stopped, and Lightroom's redo could reach its steps; end it with lr_end_session first.`, false, { session_id: left.log.session_id });
     return sessions.whenIdle("lr_redo_last_step", () => withHeldView(ctx, async () => {
       const last = ctx.lastUndo;
-      if (last?.via === "snapshot") {
+      const r = await ctx.deps.client.request("redo_last_step", { confirm: true, ...(last?.via === "undo" && last.uuid ? { photo_uuid: last.uuid } : {}) }, timeout);
+      // Asked first: the user may have made and undone a step in Lightroom since (Greptile, PR #439).
+      if (!r.redone && last?.via === "snapshot") {
         const reason = `Nothing was redone: the last undo put ${last.uuid} back from the snapshot "${last.name}", which Edit > Redo does not take back. Make the change again, or click its step in Lightroom's History panel.`;
-        return { json: { redone: false, via: "snapshot", reason }, log: { redone: false, via: "snapshot" } };
+        return { json: { ...r, via: "snapshot", reason }, log: { ...r, via: "snapshot" } };
       }
-      const r = await ctx.deps.client.request("redo_last_step", { confirm: true, ...(last?.uuid ? { photo_uuid: last.uuid } : {}) }, timeout);
       const note = r.redone ? "Lightroom redid the last step undone, whoever undid it (Edit > Redo)." : "Lightroom had nothing to redo; nothing changed. A change made after an undo ends what can be redone.";
       return { json: { ...r, note }, log: { ...r } };
     }));

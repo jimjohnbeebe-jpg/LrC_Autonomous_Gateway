@@ -3,6 +3,8 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { BridgeError } from "../src/bridge/index.js";
+import { hudAt, hudRig } from "./helpers/hud-harness.js";
+import { hudEvent } from "./helpers/lightroom-sim-hud.js";
 import { ID, clean, client, lr, manager, plugin, readLog, useSessionHarness } from "./helpers/session-harness.js";
 
 useSessionHarness();
@@ -75,6 +77,15 @@ describe("the user's slider moves (issue #379)", () => {
     expect(lr.settings["Clarity2012"]).toBe(12);
   });
 
+  it.each([["a curve", { "tone_curve.master": [0, 0, 128, 136, 255, 255] }], ["a switch", { "lens.ca_remove": 0 }], ["a profile", { camera_profile: "Adobe Landscape" }]])("sees a move made while %s is written (Greptile, PR #439)", async (_what, settings) => {
+    clean();
+    await begin();
+    before("apply_settings", () => (lr.settings["Exposure2012"] = 0.4));
+    const out = await step(settings);
+    expect(out["user_moves"]).toMatchObject([{ name: "exposure", after: 0.4 }]);
+    expect((await step({ exposure: -0.2, contrast: 5 }))["refused"]).toMatchObject([{ name: "exposure", by: "user" }]);
+  });
+
   it("does not let a clipping correction move a held slider", async () => {
     clean();
     await begin();
@@ -104,6 +115,18 @@ describe("the user's slider moves (issue #379)", () => {
     lr.settings["Shadows2012"] = 20; // moved after the last pass
     const ended = (await manager.end({ session_id: ID, outcome: "accept" })).json;
     expect(ended).toMatchObject({ user_corrections: [{ name: "shadows", label: "Shadows", value: 20 }], user_moves: [{ name: "shadows", after: 20 }] });
+  });
+
+  it("keeps the corrections of an accept from the HUD for the next call (Greptile, PR #439)", async () => {
+    clean();
+    const rig = hudRig();
+    await rig.manager.begin({ max_passes: 6, intent_id: "test_plain", return_image: "none" });
+    lr.settings["Shadows2012"] = 20;
+    await rig.manager.step({ session_id: ID, settings: { contrast: 5 }, rationale: "test", return_image: "none" });
+    hudEvent(plugin, "hud_accept", { session_id: ID });
+    await hudAt("accepted");
+    const ended = (await rig.manager.end({ session_id: ID, outcome: "accept" })).json;
+    expect(ended).toMatchObject({ already_ended_by_user: { outcome: "accept" }, user_corrections: [{ name: "shadows", value: 20 }], user_corrections_note: expect.any(String) });
   });
 
   it("holds a move on the copy it was made on", async () => {

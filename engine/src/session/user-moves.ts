@@ -7,7 +7,7 @@
 // change it leaves it out, and an undone pass keeps it. lr_step `release` lets go, when the user asks for that.
 
 import type { SessionLogData } from "../log/index.js";
-import { CUSTOM_WHITE_BALANCE_PARAMS, WHITE_BALANCE_KEY, canonicalValuesEqual, lightroomLabel, type CanonicalSettings, type CanonicalValue, type FromSdkResult, type ParamMap, type Pipeline, type SdkSettings } from "../params/index.js";
+import { CAMERA_PROFILE_PARAM, CUSTOM_WHITE_BALANCE_PARAMS, WHITE_BALANCE_KEY, canonicalValuesEqual, lightroomLabel, type CanonicalSettings, type CanonicalValue, type FromSdkResult, type ParamMap, type Pipeline, type SdkSettings } from "../params/index.js";
 
 type TargetId = "master" | "A" | "B" | "C"; // types.ts TargetId
 export type UserMove = NonNullable<SessionLogData["user_moves"]>[number];
@@ -26,15 +26,19 @@ export function noticeMoves(s: Edit, t: Photo, now: CanonicalSettings, at: Date)
 }
 
 /**
- * After the engine's own write of `sdk`: a number that changed though the write did not name it is a move the user made
- * meanwhile. Only for a write of plain numbers: a profile, a switch, a curve or a mask may move other settings itself [inference].
+ * After the engine's own write of `sdk`: a slider that changed though the write did not name it is a move the user made
+ * meanwhile. What the write may move besides is left out: the other sliders of a part it wrote ("lens.", "grading."), and
+ * the white balance numbers after a profile or either of the two [inference]. A curve or a mask moves no slider, so a move
+ * made during one counts (Greptile, PR #439).
  */
 export function noticeDuringWrite(s: Edit, t: Photo, sdk: SdkSettings, view: FromSdkResult, map: ParamMap, at: Date): void {
   if (t.known === null) return;
-  const balance = WHITE_BALANCE_KEY in sdk; // written with either of its two numbers, and may move the other
-  const plain = Object.entries(sdk).every(([k, v]) => typeof v === "number" || k === WHITE_BALANCE_KEY);
-  const written = (name: string): boolean => (map.sdkKey(name, t.pipeline, view.hdr) ?? "") in sdk || (balance && CUSTOM_WHITE_BALANCE_PARAMS.includes(name));
-  if (plain && t.known !== "unread") note(s, t, t.known, view.settings, at, (name) => map.spec(name, t.pipeline)?.kind === "number" && !written(name));
+  const written = new Set(Object.keys(view.settings).filter((name) => (map.sdkKey(name, t.pipeline, view.hdr) ?? "") in sdk));
+  const parts = new Set([...written].filter((n) => n.includes(".")).map((n) => n.split(".")[0]));
+  const profile = view.settings[CAMERA_PROFILE_PARAM] !== (t.known === "unread" ? undefined : t.known[CAMERA_PROFILE_PARAM]);
+  const balance = profile || WHITE_BALANCE_KEY in sdk;
+  const own = (name: string): boolean => written.has(name) || (name.includes(".") && parts.has(name.split(".")[0])) || (balance && CUSTOM_WHITE_BALANCE_PARAMS.includes(name));
+  if (t.known !== "unread") note(s, t, t.known, view.settings, at, (name) => map.spec(name, t.pipeline)?.kind === "number" && !own(name));
   t.known = view.settings;
 }
 

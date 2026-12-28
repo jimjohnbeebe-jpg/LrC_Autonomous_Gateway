@@ -30,7 +30,7 @@ It imports five copies of three fixture photos, and removes them again with thei
 | Part | Photo | What is done |
 |---|---|---|
 | reflection | `20260110-_Z8A0173.NEF`, trees reflected in water [handle: the file's embedded preview, looked at by Claude Code 2026-12-27] | one panel call at a time: on, amount, quality, off |
-| tool | a second copy of it, and `20260907-_OZ80093.jpg` | `lr_set_reflection_removal`, five calls and one on the JPEG |
+| tool | a second copy of it, and `20260907-_OZ80093.jpg` | `lr_set_reflection_removal`, six calls, one on the first copy (off) right after the photo that has it on, and one on the JPEG |
 | combine | `20260906-_OZ80005.NEF` | Raw Details, then Denoise 50, then Super Resolution, then off in the reverse order |
 | size | a second copy of it, cropped, with one radial mask | sizes and mask before Super Resolution, with it, and after it is off |
 
@@ -49,26 +49,42 @@ WORKED means that every part ran to its end and the tool did as asked. A line ma
 
 ## Steps for Jim
 
-1. Quit Claude Desktop (tray icon > Quit). Use a separate PowerShell 7 window, not the terminal inside Claude.
-2. In Lightroom Classic: File > Open Catalog, `D:\LrC-AVG-Checks-16\LrC-AVG-Checks-16.lrcat`. Wait until its Library shows, then press G.
-3. In PowerShell:
+1. Quit Claude Desktop (tray icon > Quit). Open a separate PowerShell 7 window, not the terminal inside Claude.
+2. Put the new plugin and engine in place:
    ```powershell
-   Set-Location D:\Developer\LrC_Autonomous_Gateway\.claude\worktrees\wf_8826b632-acf-3
+   Set-Location D:\Developer\LrC_Autonomous_Gateway
    ```
    ```powershell
-   npm run ai-panels:probe -- --fixtures D:\Developer\LrC_Autonomous_Gateway\fixtures
+   git fetch
    ```
-4. Do not click in Lightroom until PowerShell says "AI panels probe: WORKED" (or FAILED) and "put back: YES". That takes about 20 minutes [inference]. Lightroom goes to Develop by itself.
-5. Press G in Lightroom, open your normal catalog (File > Open Recent), start Claude Desktop again and say "done".
+   ```powershell
+   git switch --detach origin/phase-11/ai-panels-356-355
+   ```
+3. In Lightroom Classic: File > Open Catalog, `D:\LrC-AVG-Checks-16\LrC-AVG-Checks-16.lrcat`. Lightroom restarts, which also loads the new plugin. When the Library shows, press G.
+4. Run the probe. Do not click in Lightroom until PowerShell says "AI panels probe: WORKED" (or FAILED) and "put back: YES". That takes about 20 minutes [inference]. Lightroom goes to Develop by itself.
+   ```powershell
+   npm run ai-panels:probe
+   ```
+5. Go back to the normal version:
+   ```powershell
+   git switch main
+   ```
+   ```powershell
+   git pull
+   ```
+   ```powershell
+   npm run build
+   ```
+6. In Lightroom: File > Open Recent, your normal catalog. Start Claude Desktop again and say "done".
 
 ### If something goes wrong
 
-- If it says "the open catalog is ...": do steps 2 and 3 again.
-- If it says "not connected": wait until Lightroom shows its Library, press G, then do step 3 again.
-- If it says "the plugin loaded in Lightroom is older than this probe": File > Plug-in Manager, select LrC-AVG, click Reload Plug-in under Plug-in Author Tools, click Done, then do step 3 again. If it says so a second time, stop and say so to Claude Code: Lightroom loads the plugin from another folder.
+- If it says "the open catalog is ...": do steps 3 and 4 again.
+- If it says "not connected": wait until Lightroom shows its Library, press G, then do step 4 again.
+- If it says "the plugin loaded in Lightroom is older than this probe": File > Plug-in Manager, select LrC-AVG, click Reload Plug-in under Plug-in Author Tools, click Done, then do step 4 again. If it says so a second time, do step 5 and say so to Claude Code: Lightroom loads the plugin from another folder.
 - If Lightroom shows the window "AI Updates Recommended": click Export.
-- If Lightroom asks whether to remove the photos: click Remove.
-- If it says "put back: NO" or "FAILED": say so to Claude Code.
+- If Lightroom asks whether to remove the photos: click Remove. They are the probe's own copies.
+- If it says "put back: NO" or "FAILED": go on with step 5 and say so to Claude Code.
 
 ## Expected
 
@@ -80,7 +96,8 @@ Written before any run. Every line is [inference] unless it names a source.
 | reflection | on 100 preview; amount 40; quality standard; quality best | the panel reads exactly that, the stored settings change, the picture differs from the one before |
 | reflection | off | `checkboxState` false, the picture as before Reflection Removal |
 | reflection | each step, finished | the signals go quiet within 3 minutes and the picture no longer changes |
-| tool | on 60 standard; the same again; amount 30; off; off again | applied, unchanged, applied, applied, unchanged; the panel after each as asked |
+| tool | on 60 standard; the same again; amount 30; 50 and preview at once; off; off again | applied, unchanged, applied, applied, applied, unchanged; the panel after each as asked |
+| tool | another photo that is off, right after one that is on | unchanged, and read as off: the panel no longer describes the photo before |
 | tool | the JPEG | not predicted, recorded |
 | combine | each of the six steps | the edit switched reads so, the other two stay as they were |
 | size | Super Resolution on: full-size export | twice as wide and twice as high |

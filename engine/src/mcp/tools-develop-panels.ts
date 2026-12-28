@@ -105,7 +105,8 @@ export function editPointColors(ctx: ToolContext, args: EditPointColorsArgs, bud
 
 /**
  * Judged by the panel after the change and by the stored settings, which must have changed too. Which settings hold
- * Reflection Removal is [unverified], so a put-back is checked on those the change touched.
+ * Reflection Removal is [unverified], so a put-back is checked on those the change touched, or on all when none had changed
+ * yet: one Lightroom stores later is then seen.
  */
 export function setReflectionRemoval(ctx: ToolContext, args: SetReflectionRemovalArgs, budget: Budget = realBudget()): Promise<ToolOutput> {
   const { uuids, ...ask } = args;
@@ -117,8 +118,9 @@ export function setReflectionRemoval(ctx: ToolContext, args: SetReflectionRemova
     if (r.status === "unchanged") wrong.push("the change the Develop panel showed"); // judged only after a snapshot, that is after a write
     const missing = wrong.length > 0 ? wrong.join(", ") : null;
     const touched = differingSettings(before, r.read_back);
-    const out = await putBackUnless(ctx, before, (s) => touched.map((k) => s[k] ?? null), r, missing);
-    const after = out["put_back"] === undefined ? has : out["put_back"] === true ? had : null;
+    const out = await putBackUnless(ctx, before, (s) => (touched.length > 0 ? touched.map((k) => s[k] ?? null) : s), r, missing);
+    const asItStood = out["put_back"] === true || (r.snapshot === undefined && r.status !== "applied"); // put back, or nothing was written: a skipped photo too
+    const after = asItStood ? had : out["put_back"] === false ? null : has;
     return { ...out, ...both({ reflection_removal: { before: had, after } }) };
   });
 }

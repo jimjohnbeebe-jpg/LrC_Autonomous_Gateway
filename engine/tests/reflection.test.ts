@@ -55,6 +55,16 @@ describe("lr_set_reflection_removal", () => {
     expect(lr.settings).not.toHaveProperty("Stored");
   });
 
+  it("does not say put back when Lightroom stored the change only after it was read", async () => {
+    answers({ ...OFF, on: true, amount: 60 }, { status: "unchanged", stored: false });
+    const restore = plugin.handlers.get("apply_snapshot")!;
+    plugin.handlers.set("apply_snapshot", async (p, id) => {
+      await restore(p, id);
+      return { ok: true, payload: { uuid: p["photo_uuid"], read_back: { ...lr.settings, Stored: { v: 1 } } } };
+    });
+    expect(photo(await set({ active: true, amount: 60 }))).toMatchObject({ status: "not_taken", put_back: false, reflection_removal: { before: OFF, after: null } });
+  });
+
   it("puts the photo back after a failure part of the way", async () => {
     answers({ ...OFF, on: true, amount: 100 }, { status: "failed", reason: "the panel did not show the change" });
     expect(photo(await set({ active: true, amount: 60 }))).toMatchObject({ status: "failed", put_back: true, reason: expect.stringContaining("the panel did not show the change; the photo was put back") });
@@ -66,7 +76,7 @@ describe("lr_set_reflection_removal", () => {
     plain("unchanged", OFF);
     expect(photo(await set({ active: false }))).toMatchObject({ status: "unchanged", reflection_removal: { before: OFF, after: OFF } });
     plain("skipped", { ...OFF, supported: false }, "Lightroom says Reflection Removal is not supported for this photo; nothing was changed");
-    expect(photo(await set({ active: true }))).toMatchObject({ status: "skipped", reason: expect.stringContaining("not supported") });
+    expect(photo(await set({ active: true }))).toMatchObject({ status: "skipped", reason: expect.stringContaining("not supported"), changed: {}, reflection_removal: { after: { ...OFF, supported: false } } });
     expect(sent("apply_snapshot")).toEqual([]);
   });
 

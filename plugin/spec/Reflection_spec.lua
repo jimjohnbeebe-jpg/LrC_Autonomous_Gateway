@@ -107,6 +107,18 @@ describe("set_reflection_removal", function()
         assert.are.equal(1, #lr.calls)
     end)
 
+    it("answers the panel as it is once the change is stored, not as it first showed it", function()
+        local toggle, first = LDC.toggleReflectionRemoval, lr.panel
+        LDC.toggleReflectionRemoval = function(...)
+            toggle(...)
+            lr.stored = lr.stored - 1
+            local at, read = lr.now, LDC.getReflectionRemovalPanelState
+            LDC.getReflectionRemovalPanelState = function() return lr.now - at >= 3 and first or read() end
+            package.loaded.Develop.readSettings = function() return { n = lr.now - at >= 4 and 1 or 0 } end
+        end
+        assert.is_false(set({ active = true }).after.on)
+    end)
+
     it("refuses bad arguments and a Lightroom without the calls, before anything", function()
         for _, p in ipairs({ {}, { active = false, amount = 1 }, { active = true, amount = 101 }, { active = true, amount = 1.5 }, { active = true, quality = "high" } }) do
             local r, err = set(p)

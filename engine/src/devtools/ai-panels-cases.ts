@@ -49,17 +49,24 @@ async function reflection(d: Rig, uuid: string): Promise<void> {
   }
 }
 
-/** The tool as an AI app calls it, on a copy the panel was never used on, and on a JPEG. */
-async function tool(d: Rig, uuid: string, jpeg: string): Promise<void> {
+/** The tool as an AI app calls it, on a copy the panel was never used on, on `off`, whose Reflection Removal is off, right after it, and on a JPEG. */
+async function tool(d: Rig, uuid: string, off: string, jpeg: string): Promise<void> {
   const ask = async (u: string, args: Json): Promise<Json> => {
     const j = await call(d.tools, TOOL, { uuids: [u], ...args });
     return ((j["photos"] as Json[] | undefined) ?? [])[0] ?? j;
   };
   const steps: Array<[Json, string]> = [
     [{ active: true, amount: 60, quality: "standard" }, "applied"], [{ active: true, amount: 60, quality: "standard" }, "unchanged"],
-    [{ active: true, amount: 30 }, "applied"], [{ active: false }, "applied"], [{ active: false }, "unchanged"],
+    [{ active: true, amount: 30 }, "applied"], [{ active: true, amount: 50, quality: "preview" }, "applied"], [{ active: false }, "applied"], [{ active: false }, "unchanged"],
   ];
   for (const [args, status] of steps) {
+    if (args["active"] === false && status === "applied") {
+      // Develop shows a photo that has it on; the panel may still describe that one when the next is opened (Reflection.lua).
+      await open(d, uuid);
+      const p = await ask(off, { active: false });
+      const before = (p["reflection_removal"] as { before?: Json } | undefined)?.before;
+      row(d, { case: "tool", step: "another photo, off, opened after one that is on", expected: "unchanged, read as off", ok: p["status"] === "unchanged" && before !== undefined && before["on"] !== true, must: true, seen: p });
+    }
     const p = await ask(uuid, args);
     const after = (p["reflection_removal"] as { after?: Json } | undefined)?.after;
     const { active, ...values } = args;
@@ -181,7 +188,7 @@ async function superRes(d: Rig, uuid: string): Promise<void> {
 export async function runCases(d: Rig, uuids: Uuids): Promise<string[]> {
   return [
     await caseOf(d, "reflection", "Reflection Removal on, amount, quality, off (panel)", () => reflection(d, uuids.reflection)),
-    await caseOf(d, "tool", TOOL, () => tool(d, uuids.tool, uuids.jpeg)),
+    await caseOf(d, "tool", TOOL, () => tool(d, uuids.tool, uuids.reflection, uuids.jpeg)),
     await caseOf(d, "combine", "Raw Details, Denoise and Super Resolution together", () => combine(d, uuids.combine)),
     await caseOf(d, "size", "Super Resolution on a cropped photo with a mask", () => superRes(d, uuids.size)),
   ].filter((s) => s !== null);

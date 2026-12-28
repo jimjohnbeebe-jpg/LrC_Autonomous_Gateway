@@ -99,6 +99,7 @@ function Reflection.set(payload)
         if not shown then error("the Reflection Removal panel did not show the change", 0) end
         DevelopSession.flush()
         DevelopSession.waitFor(function() guard(); return not DevelopTools.same(was, read()) end, STORED_SECONDS)
+        after = panel() -- what it shows once the change is stored
     end)
     if result then result.before, result.after = before, after end
     return result, err

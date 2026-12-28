@@ -1,0 +1,133 @@
+// `npm run files:check`: the file features of the parity run (lane "Files") in Lightroom, one part for each issue; the
+// command line is files-check-cli.ts. Nothing is asked. Parts so far: #346 (export record), #423 (an older .acr).
+// Report: docs\reports\phase11\FILES.md.
+
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import type { BridgeClient } from "../bridge/index.js";
+import { exportRecordSchema, type ExportRecord } from "../library/index.js";
+import type { Tools } from "../mcp/index.js";
+import { call, step, type Json, type StepLog } from "./library-check.js";
+
+/** One raw with its .xmp (AI masks in it) and .acr, and one as it left the camera (fixtures of import-files-check.ts). */
+export const MASKS = "20260906-_OZ80005";
+export const PLAIN = "20260907-_OZ80093";
+export const SOURCES = [`${MASKS}.NEF`, `${MASKS}.xmp`, `${MASKS}.acr`, `${PLAIN}.NEF`];
+
+/** `dir`: an empty folder of this run's; `run`: how the names of its photos start; `raws`: [with masks, plain], imported. */
+export type Deps = StepLog & { client: BridgeClient; dir: string; run: string; raws: [string, string] };
+
+const rows = (v: unknown): Json[] => (Array.isArray(v) ? (v as Json[]) : []);
+const names = (dir: string): string[] => (existsSync(dir) ? readdirSync(dir).sort() : []);
+const load = (file: unknown): ExportRecord => exportRecordSchema.parse(JSON.parse(readFileSync(String(file), "utf8")));
+
+/** Copies the fixtures under this run's names and imports them: [with masks, plain]. */
+export async function importRaws(tools: Tools, fixtures: string, dir: string, run: string): Promise<[string, string]> {
+  const source = path.join(dir, "photos");
+  mkdirSync(source, { recursive: true });
+  for (const f of SOURCES) copyFileSync(path.join(fixtures, f), path.join(source, `${run}-${f.startsWith(MASKS) ? "a" : "b"}${path.extname(f)}`));
+  const j = await call(tools, "lr_import_photos", { source });
+  const [a, b] = ["-a.NEF", "-b.NEF"].map((end) => rows(j["imported"]).find((p) => String(p["path"]).endsWith(end))?.["uuid"]);
+  if (typeof a !== "string" || typeof b !== "string") throw new Error(`the import did not bring both copies in: ${JSON.stringify(j).slice(0, 500)}`);
+  return [a, b];
+}
+
+/** Takes this run's photos out of the catalog, then deletes its folder; the folder stays while a photo may be in the catalog. */
+export async function putBack(tools: Tools, dir: string, run: string): Promise<{ ok: boolean; answer: unknown }> {
+  const found = await call(tools, "lr_search_photos", { filename: run, limit: 100 });
+  if (!Array.isArray(found["photos"])) return { ok: false, answer: found };
+  const uuids = rows(found["photos"]).map((p) => p["uuid"]);
+  const answer = uuids.length > 0 ? await call(tools, "lr_remove_photos", { uuids, confirm: true }) : null;
+  if (answer && answer["status"] !== "removed") return { ok: false, answer };
+  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+  return { ok: !existsSync(dir), answer };
+}
+
+/** Every file of the record is there with the bytes it names. */
+const bytesAreRight = (r: ExportRecord): boolean => r.photos.every((p) => p.files.every((f) => f.status === "skipped" || (existsSync(f.path) && statSync(f.path).size === f.bytes)));
+
+async function exportRecord(d: Deps): Promise<void> {
+  const NONE = "00000000-0000-0000-0000-000000000000";
+  await step(d, "#346: a record names the photo of every file, a failed one too", async () => {
+    const folder = path.join(d.dir, "record");
+    const args = { uuids: [d.raws[0], NONE, d.raws[1]], folder, format: "jpeg", long_edge: 800, record: true };
+    const one = await call(d.tools, "lr_export_photos", args);
+    const r = load(one["record"]);
+    const before = readFileSync(String(one["record"]), "utf8");
+    const two = await call(d.tools, "lr_export_photos", { ...args, on_existing: "skip" });
+    const good = r.photos.filter((p) => p.status === "exported");
+    return {
+      checks: {
+        "a row for each photo, in order": JSON.stringify(r.photos.map((p) => p.uuid)) === JSON.stringify(args.uuids),
+        "two exported, the made-up one failed": good.length === 2 && r.photos[1]?.status === "failed",
+        "the photos' own names": r.photos[0]?.filename === `${d.run}-a.NEF` && r.photos[2]?.filename === `${d.run}-b.NEF`,
+        "the long edge is 800": good.every((p) => p.files.length === 1 && Math.max(p.files[0]?.width ?? 0, p.files[0]?.height ?? 0) === 800),
+        "the bytes are the files'": bytesAreRight(r),
+        "the open catalog is named": r.catalog !== null && r.catalog === d.client.hello()?.catalog_path,
+        "nothing but pictures beside the export": names(folder).length === 2 && names(folder).every((n) => n.endsWith(".jpg")),
+        "a second export has a record of its own and leaves the first": two["record"] !== one["record"] && readFileSync(String(one["record"]), "utf8") === before,
+        "skipped photos are said to be skipped": load(two["record"]).photos.filter((p) => p.status === "skipped").length === 2,
+      },
+      detail: { one, two, record: r },
+    };
+  });
+  await step(d, "#346: an export continued in a second call is one run", async () => {
+    let ticks = 0;
+    const args = { uuids: [...d.raws], folder: path.join(d.dir, "record-parts"), format: "original" as const, record: true };
+    const one = (await d.tools.exportPhotos(args, { now: () => (ticks += 10), ms: 5 })).json; // its time is over after the first photo
+    const two = await call(d.tools, "lr_export_photos", { ...args, uuids: one["not_yet"], done_before: 1 });
+    const [a, b] = [load(one["record"]), load(two["record"])];
+    return {
+      checks: {
+        "one run, parts 1 and 2": a.run_id === b.run_id && a.part === 1 && b.part === 2,
+        "the first part says the second photo waits": a.photos.map((p) => p.status).join() === "exported,not_started",
+        "the second part has it": b.photos.length === 1 && b.photos[0]?.status === "exported",
+        "an original's sidecars are rows too": (a.photos[0]?.files.length ?? 0) > 1 && bytesAreRight(a) && bytesAreRight(b),
+      },
+      detail: { a, b },
+    };
+  });
+}
+
+const STALE = "AVG check: an older .acr";
+async function oldAcr(d: Deps): Promise<void> {
+  const seen: Json = {};
+  for (const [which, uuid] of [["with masks", d.raws[0]], ["without masks", d.raws[1]]] as const) {
+    await step(d, `#423: an original ${which} over an older raw, .xmp and .acr`, async () => {
+      const probe = path.join(d.dir, `acr-names-${which}`);
+      await call(d.tools, "lr_export_photos", { uuids: [uuid], folder: probe, format: "original" });
+      const wrote = names(probe);
+      const raw = wrote.find((n) => /\.nef$/i.test(n)) ?? "none.NEF";
+      const base = raw.slice(0, -4);
+      const folder = path.join(d.dir, `acr-${which}`);
+      mkdirSync(folder);
+      for (const end of [".NEF", ".xmp", ".acr"]) writeFileSync(path.join(folder, base + end), STALE);
+      const j = await call(d.tools, "lr_export_photos", { uuids: [uuid], folder, format: "original", on_existing: "overwrite" });
+      const own = wrote.some((n) => /\.acr$/i.test(n));
+      seen[which] = own;
+      d.say(`  Lightroom writes an .acr with it: ${own ? "YES" : "NO"}`);
+      const holding = names(folder).filter((n) => readFileSync(path.join(folder, n)).equals(Buffer.from(STALE)));
+      const old = rows(rows(j["exported"])[0]?.["old_sidecars"]);
+      return {
+        checks: {
+          "the raw is the new one": statSync(path.join(folder, raw)).size > 1_000_000,
+          "no older .acr can attach to it": !holding.some((n) => /\.acr$/i.test(n)),
+          [own ? "nothing was set aside" : "the older .acr is kept as .acr.old"]: own ? old.length === 0 : holding.includes(`${base}.acr.old`),
+          [own ? "every older file was replaced" : "the answer names it"]: own ? holding.length === 0 : old.some((o) => String(o["renamed_to"]).endsWith(".acr.old")),
+        },
+        detail: { wrote, after: names(folder), still_old: holding, answer: j },
+      };
+    });
+  }
+}
+
+export const PARTS: Record<string, (d: Deps) => Promise<void>> = { "346": exportRecord, "423": oldAcr };
+
+/** The parts asked for (all without `only`); each runs whether the one before worked or not. */
+export async function runFiles(d: Deps, only: readonly string[] = Object.keys(PARTS)): Promise<void> {
+  for (const key of only) {
+    const part = PARTS[key];
+    if (part === undefined) throw new Error(`no part ${key}: there are ${Object.keys(PARTS).join(", ")}`);
+    await part(d).catch((err: unknown) => d.steps.push({ step: `#${key} stopped`, ok: false, ms: 0, detail: String(err) }));
+  }
+}

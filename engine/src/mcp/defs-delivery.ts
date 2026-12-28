@@ -34,6 +34,7 @@ const favoritesArgs = z
 export const DELIVERY_DEFS: ToolDef[] = [
   {
     name: "lr_client_favorites",
+    groups: ["library", "files"],
     title: "Client favorites to a collection",
     description:
       "Turn the list of favorites a client sent back into a collection, in two calls. First with list and collection: nothing is written; it returns `matched` (the name in the list, the photo's uuid and " +
@@ -47,6 +48,7 @@ export const DELIVERY_DEFS: ToolDef[] = [
   },
   {
     name: "lr_list_export_presets",
+    groups: ["files"],
     title: "Lightroom's export presets",
     description:
       "List the export presets of Lightroom's Export dialog, read from their files (Lightroom's own folder, and the one beside the open catalog), for lr_export_photos, " +
@@ -63,6 +65,7 @@ export const DELIVERY_DEFS: ToolDef[] = [
   },
   {
     name: "lr_get_publish_status",
+    groups: ["files"],
     title: "Publish services and what is published",
     description:
       "What Lightroom's Publish Services hold, in three steps: with no argument the `services` (service_id, name); with service_id its published `collections` " +

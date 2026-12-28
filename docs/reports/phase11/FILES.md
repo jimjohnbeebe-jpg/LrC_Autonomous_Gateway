@@ -35,12 +35,12 @@ PHASES.md has no rule for an issue check; proposed [inference]: **go** when the 
 
 - The steps ran to their end against a made-up Lightroom, both with an `.acr` for every original and with one only for the photo with masks [handle: `engine\tests\files-check.test.ts`]. That shows the harness runs, not what Lightroom does.
 - Placement, record and refusals are tested without Lightroom [handle: `engine\tests\export-record.test.ts`, `engine\tests\old-sidecars.test.ts`, `engine\tests\client-favorites.test.ts`].
-- #282: probe P4, run by the lead session in Lightroom 16.1 on 2026-12-28, wrote real files for `LR_format` "JXL" and "AVIF": JPEG XL 100 KB at quality 0.3 and 631 KB at 0.95, AVIF 112 KB and 687 KB, 6.2 MB with `LR_jxl_losslessQuality`; `LR_jpeg_quality` did nothing to either [reported by that session; its report is not in the repo yet].
+- #282: probe P4, run by the lead session in Lightroom 16.1 on 2026-12-28, wrote real files for `LR_format` "JXL" and "AVIF": JPEG XL 100 KB at quality 0.3 and 631 KB at 0.95, AVIF 112 KB and 687 KB, 6.2 MB with `LR_jxl_losslessQuality`; `LR_jpeg_quality` did nothing to either [handle: `docs\reports\phase11\PARITY-PROBES.md` "P4", added by PR #442].
 - #282: the engine reads no JPEG XL (sharp cannot, also P4), so the check stops at its first bytes and size: how the picture looks is for the test session.
 
 ## Observed
 
-Not run in Lightroom yet.
+2026-12-28, Lightroom 16.1, on the lead session's combined build of batch 1: the parts #346 and #423 **WORKED**, photos put back [reported by that session: `%TEMP%\LrC-AVG\files-check\2026-12-28T15-00-31-247Z\files_check.json` on the PC; the file was not read here]. #367 and #282 have not run yet.
 
 ## Numbers
 

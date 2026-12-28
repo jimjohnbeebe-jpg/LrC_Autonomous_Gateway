@@ -28,7 +28,7 @@
 -- vendor\automaat\plugin\LightroomMCP.lrplugin\HandlerExport.lua:23-28]. The rest is Preview.lua's.
 -- "JXL" and "AVIF" (issue #282) wrote files of those types on Lightroom Classic 16.1. LR_jxl_quality and LR_avif_quality, 0 to 1,
 -- changed their size and LR_jpeg_quality did not; LR_jxl_losslessQuality made a much larger file; LR_export_bitDepth 8 changed the
--- JPEG XL file, 16 gave the size of leaving it out [reported by probe P4, 2026-12-28; its report is not in the repo yet].
+-- JPEG XL file, 16 gave the size of leaving it out [handle: docs\reports\phase11\PARITY-PROBES.md "P4", added by PR #442].
 -- Collection and set getters run in read gates, as Library.listCollections reads them.
 
 local LrApplication = import 'LrApplication'

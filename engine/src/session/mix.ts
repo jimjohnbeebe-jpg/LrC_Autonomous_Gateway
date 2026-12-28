@@ -35,13 +35,14 @@ export function mixGroupOf(name: string): MixGroup | null {
   return PREFIXES.find(([prefix]) => name.startsWith(prefix))?.[1] ?? null;
 }
 
-/** The plan of a mix on a photo whose settings are `current`. ToolError: nothing written. */
-export function planMix(parts: readonly MixPart[], passes: readonly PassEntry[], photo: Photo, current: Readonly<CanonicalSettings>): { plan: StepPlan; from: MixedFrom[] } {
+/** The plan of a mix on a photo whose settings are `current`; `start`: the master's when the edit began. ToolError: nothing written. */
+export function planMix(parts: readonly MixPart[], passes: readonly PassEntry[], photo: Photo, current: Readonly<CanonicalSettings>, start: Readonly<CanonicalSettings> = {}): { plan: StepPlan; from: MixedFrom[] } {
   const twice = MIX_GROUPS.find((g) => parts.filter((p) => p.take.includes(g)).length > 1);
   if (twice) throw new ToolError("INVALID_ARGUMENTS", `from_passes takes "${twice}" from two passes: name each part once.`, false);
   const plan: StepPlan = { changes: [], clamped: [], refused: [], unchanged: [] };
   const from = parts.map((part): MixedFrom => {
-    const { settings, note } = sourceOf(passes, part.target ?? photo, part.pass);
+    const { settings, note } = sourceOf(passes, part.target ?? photo, part.pass, start);
+    if (part.take.includes("color")) requireProfile(settings, current, part.pass);
     const wanted = Object.entries(settings).filter(([name]) => part.take.includes(mixGroupOf(name) as MixGroup));
     for (const [name, value] of wanted) {
       const change = changeTo(name, value, current[name] ?? null);
@@ -55,17 +56,29 @@ export function planMix(parts: readonly MixPart[], passes: readonly PassEntry[],
   return { plan, from };
 }
 
+/**
+ * A profile without a pinned name (a custom one) is not in a pass's settings, so it cannot be written back: refused when the
+ * photo has a named one now, else the colors would come back under the wrong profile (Greptile, PR #437).
+ */
+function requireProfile(source: Readonly<CanonicalSettings>, current: Readonly<CanonicalSettings>, pass: PassRef): void {
+  const now = current[CAMERA_PROFILE_PARAM];
+  if (source[CAMERA_PROFILE_PARAM] !== undefined || now === undefined) return;
+  const which = pass === "original" ? "the original" : `pass ${pass}`;
+  throw new ToolError("INVALID_ARGUMENTS", `from_passes: ${which} has a camera profile this engine cannot write (a custom one), and the photo has ${JSON.stringify(now)} now, so its color cannot be taken as it was. Nothing was written and the pass is not used. Ask the user to choose that profile in Lightroom's Profile Browser, then call again; or take the other parts.`, false, { pass, camera_profile: now });
+}
+
 function changeTo(name: string, value: CanonicalValue, before: CanonicalValue | null): Change | null {
   if (canonicalValuesEqual(before ?? undefined, value)) return null;
   const delta = typeof before === "number" && typeof value === "number" ? roundForSlider(name, value - before) : null;
   return { name, before, requested: value, after: value, delta };
 }
 
-function sourceOf(passes: readonly PassEntry[], target: Photo, pass: PassRef): { settings: CanonicalSettings; note?: string } {
+function sourceOf(passes: readonly PassEntry[], target: Photo, pass: PassRef, start: Readonly<CanonicalSettings>): { settings: CanonicalSettings; note?: string } {
   const own = passes.filter((p) => p.target === target);
   if (pass === "original") {
     const first = own.find((p) => p.n === 0);
     if (first) return { settings: first.settings_before };
+    if (target === "master") return { settings: start }; // Variants mode: the passes are the copies' only (Greptile, PR #437)
   }
   const entry = own.findLast((p) => p.n === pass);
   if (!entry) {

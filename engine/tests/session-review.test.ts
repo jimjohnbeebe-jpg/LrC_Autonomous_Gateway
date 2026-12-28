@@ -68,6 +68,16 @@ describe("lr_review_renders (issue #407)", () => {
     expect(before!.width / after!.width).toBeCloseTo(0.5, 1);
   });
 
+  it("after a revert, a box is in the photo as it was put back (Greptile, PR #437)", async () => {
+    clean();
+    await begin();
+    await manager.crop({ session_id: ID, rationale: "crop", return_image: "none", box: { x: 0.5, y: 0.5, w: 0.5, h: 0.5 } });
+    await manager.end({ session_id: ID, outcome: "revert" });
+    const out = await manager.review({ region: { x: 0, y: 0, w: 0.4, h: 0.4 } });
+    expect(versions(out.json).map((v) => v.label)).toEqual(["original", "pass 0"]);
+    expect(out.json["missing"]).toMatchObject([{ pass: 1, reason: "the box lies outside this version's crop" }]);
+  });
+
   it("Variants mode: passes of different copies in one sheet", async () => {
     clean();
     await begin({ intent_id: "test_variants", mode: "variants", variant_count: 2 });
@@ -177,6 +187,18 @@ describe("lr_step from_passes (issue #407)", () => {
     expect(out.json).toMatchObject({ target: "A", mixed_from: [{ target: "B", pass: 0 }] });
     const [a, b] = ["SIM-COPY-1", "SIM-COPY-2"].map((u) => lr.copies.get(u)!.settings["Contrast2012"]);
     expect(a).toBe(b);
+    // The master has no pass of its own; its original is the photo as the edit began (Greptile, PR #437).
+    await step({ saturation: 20 }, { target: "B" });
+    const original = planMix([{ target: "master", pass: "original", take: ["color"] }], readLog().passes, "A", { saturation: 20 }, { saturation: 3 });
+    expect(original.plan.changes).toMatchObject([{ name: "saturation", after: 3 }]);
+  });
+
+  it("refuses the color of a pass whose profile it cannot write back (Greptile, PR #437)", () => {
+    const custom = { n: 1, target: "master", settings_after: { saturation: 5 }, guardrail_actions: [] } as never;
+    const plan = (take: "color" | "tone", now: Record<string, string>) => planMix([{ pass: 1, take: [take] }], [custom], "master", { ...now, saturation: 0 });
+    expect(() => plan("color", { [CAMERA_PROFILE_PARAM]: "Adobe Color" })).toThrow(/custom one/);
+    expect(plan("color", {}).plan.changes).toMatchObject([{ name: "saturation", after: 5 }]);
+    expect(plan("tone", { [CAMERA_PROFILE_PARAM]: "Adobe Color" }).plan.changes).toEqual([]);
   });
 
   it("has a part for every setting, and writes the profile first", () => {

@@ -133,7 +133,7 @@ function checkCanStep(s: Session, t: Target, args: StepArgs): void {
 /** What the pass writes: the requested changes (plan.ts), or the values of earlier passes (mix.ts). */
 function planOf(ctx: SessionContext, s: Session, t: Target, n: number, args: StepArgs, current: CanonicalSettings): { plan: StepPlan; mixed?: MixedFrom[] } {
   if (!args.from_passes) return { plan: planStep(args.settings ?? {}, current, n, ctx.deps.map, s.decay, t.pipeline) };
-  const { plan, from } = planMix(args.from_passes, s.log.passes, t.id, current);
+  const { plan, from } = planMix(args.from_passes, s.log.passes, t.id, current, s.startSettings);
   return { plan, mixed: from };
 }
 

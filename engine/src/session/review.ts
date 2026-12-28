@@ -125,7 +125,9 @@ async function cellOf(s: Session, r: KeptRender, region: { box: RegionBox; targe
   let cut: Record<string, unknown> = {};
   if (region) {
     const own = passesOf(s, region.target);
-    const from = cropAt(own, own.at(-1)?.n ?? "original");
+    // A revert put the crop the edit began with back on the photo (Greptile, PR #437).
+    const putBack = region.target === "master" && s.log.revert !== null && !s.log.revert.differing.includes("crop");
+    const from = cropAt(own, putBack ? "original" : (own.at(-1)?.n ?? "original"));
     // A photo never cropped in the edit has the crop the edit began with, as the other's first `before` says.
     const start = cropAt(own, "original") ?? cropAt(passes, "original");
     const box = start ? throughCrops(region.box, from ?? start, crop ?? start) : region.box;

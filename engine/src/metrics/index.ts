@@ -22,7 +22,7 @@ export { toneAgreement, toneCells } from "./tone-order.js";
 export { findCorrections } from "./correction-features.js";
 export type { Corrections, Line } from "./correction-features.js";
 export { maskMatte } from "./mask-matte.js";
-export type { MaskMatte, MatteRenders } from "./mask-matte.js";
+export type { MaskMatte, MatteRenders, Push } from "./mask-matte.js";
 export { VISIBLE, maskEdges } from "./mask-edges.js";
 export type { EdgeCheck, EdgeFault } from "./mask-edges.js";
 export { rendersDiffer } from "./renders-differ.js";

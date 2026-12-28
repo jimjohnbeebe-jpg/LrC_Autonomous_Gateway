@@ -9,12 +9,14 @@
 // Each half of the push has its own curve through its three levels, g(s) = s (1 - m) / (s (1 - 2m) + m), s the share of the pixel's change in that
 // half and m that share at its middle: it runs through (0, 0), (m, 1/2) and (1, 1) and only rises.
 //
-// A pixel that hardly moves (black, or blown out) says nothing. One that reaches black before the whole push says only that
-// the mask is at least so strong there: noise of one level then reads as anything up to full, which showed as white patches
-// in the soft zone over a dark red place [reported by the parity lead thread from maskxray-check 2026-12-28T16-16-16-116Z;
-// the cause is an inference from tests\mask-matte.test.ts, where a black point does the same]. So each pixel has a lowest and
-// a highest strength its level allows. Where they lie apart it takes the average of the measured pixels around it, kept
-// between the two; `sure` is 0 there and `unsure_pct` counts them.
+// A level says little where the known levels lie close together: a dark place that the push drives to black before its end
+// reads the same for half and for all of it. Two versions that judged a pixel by its own reading showed white patches there
+// in Lightroom [reported by the parity lead thread from maskxray-check 2026-12-28T16-16-16-116Z and the run after it]: a
+// reading at the end of the scale looked certain because the scale ends there, and the places around were then filled in
+// from it [inference: on a made-up picture that version did the same, docs\reports\phase11\MASK-XRAY-400.md "Run 3"]. So a pixel counts as
+// measured by how far apart its known levels lie, not by what it reads. Where one push leaves too little, a second one the
+// other way measures it: up lifts the dark places that down drives to black. What neither measures takes the average of the
+// measured pixels around it, within what its own level allows; `sure` is 0 there and `unsure_pct` counts them.
 
 import sharp from "sharp";
 import { boxBlur } from "./box-blur.js";
@@ -22,8 +24,10 @@ import type { RegionBox } from "./regions.js";
 import { LUMA_WEIGHTS } from "./sharpness.js";
 import { round } from "./types.js";
 
-/** The renders, all JPEGs of one size: every mask hidden; the push on the whole photo at a quarter, half, three quarters and all; and the mask alone with all of it. */
-export type MatteRenders = { off: Buffer; whole: readonly [Buffer, Buffer, Buffer, Buffer]; masked: Buffer };
+/** One push: on the whole photo at a quarter, half, three quarters and all, and with the mask alone all of it. */
+export type Push = { whole: readonly [Buffer, Buffer, Buffer, Buffer]; masked: Buffer };
+/** The renders, all JPEGs of one size: every mask hidden, and one push or two, one down and one up. */
+export type MatteRenders = { off: Buffer; pushes: readonly Push[] };
 export type MaskMatte = {
   width: number;
   height: number;
@@ -41,12 +45,12 @@ export type MaskMatte = {
   unsure_pct: number;
 };
 
-/** 8-bit levels a pixel must move by between no push and all of it to be measured [inference: several times the JPEG noise left after the averaging]. */
-const MIN_RANGE = 12;
-/** 8-bit levels the averaged picture may be off by [inference]. */
-const NOISE = 1;
-/** A pixel is measured when the strengths its level allows, NOISE either way, lie no further apart than this [inference]. */
-const MAX_SPREAD = 0.25;
+/** 8-bit levels a quarter of the push must move a pixel by there to measure it; a level off by one is then a twelfth of the push [inference]. */
+const MIN_STEP = 3;
+/** 8-bit levels a pixel may be off by after the averaging when its quarter is looked for [inference]. */
+const MARGIN = 1.5;
+/** 8-bit levels a dark pixel may be off by after the averaging; it only limits what is filled in [inference]. */
+const NOISE = 3;
 const REACHED = 0.05;
 const FULL = 0.95;
 /** Under this share of the picture the mask counts as empty: stray pixels, not a shape [inference]. */
@@ -100,42 +104,59 @@ function shareAt(v: number, known: readonly number[]): number {
   const upper = (v - v2) * (v4 - v0) > 0;
   const [from, mid, to] = upper ? [v2, v3, v4] : [v0, v1, v2];
   const range = to - from;
-  if (Math.abs(range) < 1e-3) return upper ? 1 : 0.5;
+  if (Math.abs(range) < 1e-3) return upper ? 1 : 0;
   const m = Math.min(0.95, Math.max(0.05, (mid - from) / range));
   const s = Math.min(1, Math.max(0, (v - from) / range));
   return ((s * (1 - m)) / (s * (1 - 2 * m) + m) + (upper ? 1 : 0)) / 2;
 }
 
+/** What one push says about a pixel at level `v`: the strength, how many levels a quarter of the push is worth there, and the strengths its level allows. */
+type Reading = { share: number; step: number; lowest: number; highest: number };
+function read(v: number, known: number[]): Reading {
+  if (Math.abs((known[4] as number) - (known[0] as number)) < NOISE) return { share: 0, step: 0, lowest: 0, highest: 1 };
+  const sign = (known[4] as number) < (known[0] as number) ? -1 : 1;
+  // More push never turns the change round; what looks so is noise, or a color at the edge of what a JPEG holds.
+  for (let k = 1; k < known.length; k++) known[k] = sign < 0 ? Math.min(known[k] as number, known[k - 1] as number) : Math.max(known[k] as number, known[k - 1] as number);
+  // The shortest quarter the level may lie in (at black: the one that reached black, or any after it), and the one after it:
+  // where that is flat, the level reached black or white somewhere inside this one, and nothing says where.
+  const length = (k: number): number => Math.abs((known[k + 1] as number) - (known[k] as number));
+  let step = Infinity;
+  for (let k = 0; k < 4; k++) {
+    const before = k > 0 && (v - (known[k] as number)) * sign < -MARGIN;
+    const past = k < 3 && (v - (known[k + 1] as number)) * sign > MARGIN;
+    if (!before && !past) step = Math.min(step, length(k), length(Math.min(3, k + 1)));
+  }
+  return { share: shareAt(v, known), step, lowest: shareAt(v - sign * NOISE, known), highest: shareAt(v + sign * NOISE, known) };
+}
+
 /** The mask's shape. Null when the renders are not of one size. */
 export async function maskMatte(renders: MatteRenders): Promise<MaskMatte | null> {
-  const [off, masked, ...whole] = (await Promise.all([renders.off, renders.masked, ...renders.whole].map(luma))) as [Plane, Plane, ...Plane[]];
+  const off = await luma(renders.off);
   const { width, height } = off;
-  if ([masked, ...whole].some((p) => p.width !== width || p.height !== height)) return null;
+  const pushes = await Promise.all(renders.pushes.map(async (p) => ({ masked: await luma(p.masked), whole: await Promise.all(p.whole.map(luma)) })));
+  if (pushes.some((p) => [p.masked, ...p.whole].some((r) => r.width !== width || r.height !== height))) return null;
   const alpha = new Float32Array(width * height);
   const weight = new Float32Array(width * height);
   const sure = new Uint8Array(width * height);
   const allowed: Range = { lowest: new Float32Array(width * height), highest: new Float32Array(width * height).fill(1) };
   let unsure = 0;
   for (let i = 0; i < alpha.length; i++) {
-    const known = [off, ...whole].map((p) => p.plane[i] as number);
-    const range = (known[4] as number) - (known[0] as number);
-    if (Math.abs(range) < MIN_RANGE) {
-      unsure++;
-      continue;
+    let sum = 0;
+    for (const { masked, whole } of pushes) {
+      const r = read(masked.plane[i] as number, [off, ...whole].map((p) => p.plane[i] as number));
+      if (r.step >= MIN_STEP) {
+        sum += r.share * r.step ** 2;
+        weight[i]! += r.step ** 2;
+      } else if (r.lowest <= (allowed.highest[i] as number) && r.highest >= (allowed.lowest[i] as number)) {
+        allowed.lowest[i] = Math.max(allowed.lowest[i] as number, r.lowest);
+        allowed.highest[i] = Math.min(allowed.highest[i] as number, r.highest);
+      }
     }
-    // More push never turns the change round; what looks so is noise, or a color at the edge of what a JPEG holds.
-    for (let k = 1; k < known.length; k++) known[k] = range < 0 ? Math.min(known[k] as number, known[k - 1] as number) : Math.max(known[k] as number, known[k - 1] as number);
-    const v = masked.plane[i] as number;
-    const less = shareAt(v - Math.sign(range) * NOISE, known);
-    const more = shareAt(v + Math.sign(range) * NOISE, known);
-    if (more - less > MAX_SPREAD) {
-      [allowed.lowest[i], allowed.highest[i]] = [less, more];
-      unsure++;
-      continue;
+    if (weight[i] === 0) unsure++;
+    else {
+      alpha[i] = sum / (weight[i] as number);
+      sure[i] = 1;
     }
-    alpha[i] = shareAt(v, known);
-    weight[i] = Math.abs(range);
-    sure[i] = 1;
   }
   if (unsure > 0) fill(alpha, weight, allowed, width, height);
   return { width, height, alpha, sure, ...measure(alpha, width, height), unsure_pct: round((unsure / alpha.length) * 100, 1) };

@@ -38,7 +38,7 @@ export type PendingEvent = "detached" | "attached" | "delivered" | "expired";
 export type RunningCall = { tool: string; seconds: number; state: "running" | "result_waiting"; answered_pending: boolean };
 export type Deadline = {
   (tool: string, parsedArgs: unknown, run: () => Promise<CallToolResult>, signal?: AbortSignal): Promise<CallToolResult>;
-  /** The runs kept now, oldest first. */
+  /** The runs that have not ended and the results kept, oldest first. */
   calls(): RunningCall[];
 };
 
@@ -61,10 +61,10 @@ function stableJson(value: unknown): string {
   return JSON.stringify(sort(value)) ?? "";
 }
 
-const TIMED_OUT = Symbol("timed out");
+export const TIMED_OUT = Symbol("timed out");
 
 /** Resolves with `p`'s value, or TIMED_OUT after `ms`. */
-async function within<T>(p: Promise<T>, ms: number): Promise<T | typeof TIMED_OUT> {
+export async function within<T>(p: Promise<T>, ms: number): Promise<T | typeof TIMED_OUT> {
   let timer: NodeJS.Timeout | undefined;
   const timeout = new Promise<typeof TIMED_OUT>((resolve) => (timer = setTimeout(() => resolve(TIMED_OUT), ms)));
   try {
@@ -80,12 +80,16 @@ export function createDeadline(opts: DeadlineOptions): Deadline {
   const ms = opts.ms ?? CALL_DEADLINE_MS;
   const ttlMs = opts.ttlMs ?? RESULT_TTL_MS;
   const entries = new Map<string, Entry>();
+  /** The runs that have not ended, those that dropReadOnly forgot too: Lightroom still works on them. */
+  const unfinished = new Set<Entry>();
 
   const start = (key: string, tool: string, args: unknown, run: () => Promise<CallToolResult>): Entry => {
     const entry: Entry = { tool, since: performance.now(), ended: false, detached: false, result: run(), readOnly: opts.readOnly?.(tool) === true };
     entries.set(key, entry);
+    unfinished.add(entry);
     void entry.result.then(() => {
       entry.ended = true;
+      unfinished.delete(entry);
       if (entries.get(key) !== entry) return;
       entry.expiry = setTimeout(() => {
         if (entries.get(key) !== entry) return;
@@ -134,6 +138,6 @@ export function createDeadline(opts: DeadlineOptions): Deadline {
     return result;
   };
   return Object.assign(call, {
-    calls: (): RunningCall[] => [...entries.values()].map((e) => ({ tool: e.tool, seconds: secondsOf(e), state: e.ended ? "result_waiting" : "running", answered_pending: e.detached })),
+    calls: (): RunningCall[] => [...new Set([...entries.values(), ...unfinished])].sort((a, b) => a.since - b.since).map((e) => ({ tool: e.tool, seconds: secondsOf(e), state: e.ended ? "result_waiting" : "running", answered_pending: e.detached })),
   });
 }

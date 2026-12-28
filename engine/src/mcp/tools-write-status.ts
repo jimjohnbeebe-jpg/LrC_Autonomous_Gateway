@@ -10,6 +10,7 @@
 import type { EngineChange, Failure, JournalCommand, JournalOperation } from "../log/index.js";
 import { activityOf, type Activity } from "./activity.js";
 import type { RunningCall } from "./deadline.js";
+import { TIMED_OUT, within } from "./deadline.js";
 import { ToolError, toToolError } from "./errors.js";
 import { run, type ToolContext, type ToolOutput } from "./tools-shared.js";
 import { problemOf } from "./write-record.js";
@@ -18,6 +19,8 @@ export const DEFAULT_LISTED = 5;
 export const MAX_LISTED = 20;
 /** For the connection and for the plugin's answer, each: the journal answers without Lightroom too, within 3 s (issue #402). */
 const ASK_MS = 2000;
+/** What a connection made late leaves for the question itself [inference: the figure]. */
+const ASK_AT_LEAST_MS = 500;
 /** The plugin's own limit, Writes.lua MAX_IDS. */
 const MAX_ASKED = 200;
 /** Longer arguments are left out of the answer [inference: the figure]. */
@@ -68,8 +71,13 @@ function nowOf(ctx: ToolContext, failed: string | undefined): Now {
 }
 
 /** Connects when it can; the error's code when it cannot. */
-const connect = (ctx: ToolContext): Promise<string | undefined> => ctx.deps.ensureBridge(ASK_MS).then(() => undefined, (err: unknown) => toToolError(err).code);
+async function connect(ctx: ToolContext): Promise<string | undefined> {
+  const code = await within(ctx.deps.ensureBridge(ASK_MS).then(() => undefined, (err: unknown) => toToolError(err).code), ASK_MS);
+  return code === TIMED_OUT ? "BRIDGE_DISCONNECTED" : code;
+}
+
 const notAsked = (code: string): string => `Lightroom could not be asked about the commands without an answer (${code}): they are under \`check\`. Call again when Lightroom is connected.`;
+const BUSY = "Lightroom did not answer within 2 seconds (it may be busy: see `now`), so the commands without an answer are under `check`. Call again later.";
 
 /** What the plugin remembers of these calls' open commands; answers it gives for good go into the journal. `failed`: as nowOf's. */
 async function ask(ctx: ToolContext, ops: readonly JournalOperation[], failed: string | undefined): Promise<{ known: Map<string, Known>; notice?: string }> {
@@ -105,9 +113,13 @@ export function getWriteStatus(ctx: ToolContext, args: WriteStatusArgs): Promise
     let ops = args.operation_id === undefined ? all.slice(0, args.limit ?? DEFAULT_LISTED) : all.filter((o) => o.op === args.operation_id);
     if (args.operation_id !== undefined && ops.length === 0) throw new ToolError("UNKNOWN_OPERATION", "No call with this operation_id is kept. Call lr_get_write_status without it for the latest ones.", false);
     // Before asking for anything: that wait would otherwise show as the command that runs.
+    const start = performance.now();
     const failed = await connect(ctx);
     const now = nowOf(ctx, failed);
-    const { known, notice } = await ask(ctx, ops, failed);
+    // A request waits out a pause of the plugin (bridge\client.ts, waitOutPause), which can be long: this answer does not. One
+    // that comes later still goes into the journal, for the next call.
+    const asking = await within(ask(ctx, ops, failed), Math.max(ASK_AT_LEAST_MS, ASK_MS - (performance.now() - start)));
+    const { known, notice } = asking === TIMED_OUT ? { known: new Map<string, Known>(), notice: BUSY } : asking;
     // Read again: a running call went on, or ended, while Lightroom was asked, and `running` below is of now.
     const asked = new Set(ops.map((o) => o.op));
     all = journal.read().reverse();

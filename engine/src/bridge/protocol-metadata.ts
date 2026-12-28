@@ -13,6 +13,9 @@ export const gpsPosition = z.object({ latitude: z.number(), longitude: z.number(
  */
 export const gpsWire = z.union([gpsPosition, z.literal(false)]);
 
+/** What set_gps reads beside the position (issue #352, Gps.lua): meters and degrees, `false` for none; an older plugin sends nothing. */
+export const gpsMoreWire = z.object({ altitude: z.union([z.number(), z.literal(false)]), direction: z.union([z.number(), z.literal(false)]) });
+
 const targeted = { uuid: z.string().min(1) };
 
 /**
@@ -52,7 +55,7 @@ export const METADATA_RESULTS = {
   }),
   // A part whose read failed is absent and named in `errors`. `stack` is false outside a stack. Loose: plugin
   // 1.5.0 sends every text field of iptcText by its SDK key, and label, rating, capture_time, path, copy_name
-  // and virtual_copy.
+  // and virtual_copy; since issue #359 also the fields of Metadata.lua EXTENDED that hold text, and copyrightState when it is set.
   get_metadata: z.looseObject({
     // Issue #309: seconds since 2001-01-01 GMT, and the open catalog; an older plugin sends neither.
     last_edit: z.number().optional(),
@@ -75,6 +78,9 @@ export const METADATA_RESULTS = {
     flag: z.number().optional(),
     keywords: z.array(z.string()).optional(),
     gps: gpsWire.optional(),
+    // Issue #352: meters and degrees, false for none; an older plugin sends neither.
+    gps_altitude: z.union([z.number(), z.literal(false)]).optional(),
+    gps_direction: z.union([z.number(), z.literal(false)]).optional(),
     stack: z
       .union([
         z.literal(false),

@@ -27,23 +27,6 @@ export const MAX_KEYWORD_LENGTH = 100;
 /** Characters per keyword path, levels and separators included [inference: the figure]. */
 export const MAX_KEYWORD_PATH_LENGTH = 1000;
 
-/** A GPS position in decimal degrees; null for none. */
-export type Gps = { latitude: number; longitude: number } | null;
-/**
- * How far a read-back coordinate may sit from the one written: 1e-5 degrees, about 1 m [inference:
- * the figure; the precision Lightroom keeps is [unverified] until Jim's check].
- */
-export const GPS_TOLERANCE = 1e-5;
-
-const where = (p: Gps): string => (p === null ? "no GPS position" : `(${p.latitude}, ${p.longitude})`);
-
-/** What a GPS read-back shows Lightroom did not take, or null. */
-export function gpsNotTaken(after: Gps, want: Gps): string | null {
-  const close = (a: number, b: number): boolean => Math.abs(a - b) <= GPS_TOLERANCE;
-  const taken = want === null ? after === null : after !== null && close(after.latitude, want.latitude) && close(after.longitude, want.longitude);
-  return taken ? null : `Lightroom read back ${where(after)}, not ${where(want)}.`;
-}
-
 /**
  * A plugin answer for one photo: its value before and after the write. A write gate that raised
  * comes back as `write_error`, a failed read-back as `after_error` with no `after`; `before` is

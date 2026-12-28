@@ -73,9 +73,9 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | MET-01 | Read metadata | `photo:getRawMetadata`, `photo:getFormattedMetadata` | `lr_get_metadata`, `lr_get_active_photo_context` | have | - | - | 1.1.0 | 2026-09-26 |
 | MET-02 | Ratings and flags; color labels (1.10.0, 2026-10-27); only on photos without such a mark (unreleased, 2026-12-27) | `photo:setRawMetadata` | `lr_set_rating`, `lr_set_flag`, `lr_set_color_label` | have | - | - | 1.1.0 | 2026-10-02 |
 | MET-03 | Core text fields | `photo:setRawMetadata` | `lr_set_iptc` | have | - | - | 1.1.0 | 2026-10-13 |
-| MET-04 | Extended IPTC and PLUS fields | `photo:setRawMetadata` | none | planned #359 | [#359](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/359) | P2 | - | - |
+| MET-04 | Extended IPTC and PLUS fields: the text ones and the copyright state; not the fields that take tables (locations, artworks, registry, licensor) | `photo:setRawMetadata` | `lr_set_iptc`, `lr_get_metadata`, `lr_export_metadata` | partial | [#359](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/359) | P2 | unreleased | 2026-12-28 |
 | MET-05 | GPS position | `photo:setRawMetadata` | `lr_set_gps` | have | - | - | 1.1.0 | 2026-10-03 |
-| MET-06 | GPS altitude and direction | `photo:setRawMetadata` | none | planned #352 | [#352](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/352) | P2 | - | - |
+| MET-06 | GPS altitude and direction | `photo:setRawMetadata` | `lr_set_gps`, `lr_get_metadata`, `lr_get_active_photo_context` | have | [#352](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/352) | P2 | unreleased | 2026-12-28 |
 | MET-07 | Keywords on photos | `photo:addKeyword`, `photo:removeKeyword`, `catalog:createKeyword` | `lr_set_keywords`, `lr_remove_keyword_subtree` | have | - | - | 1.1.0 | 2026-10-02 |
 | MET-08 | Keyword list; rename (1.10.0, 2026-10-27), synonyms (unreleased, 2026-12-24) | `catalog:getKeywords`, `keyword:setAttributes`, `LrKeyword` | `lr_list_keywords`, `lr_rename_keyword`, `lr_set_keyword_synonyms` | have | - | - | 1.1.0 | 2026-10-03 |
 | MET-09 | Move a keyword, Include on Export | `keyword:setParent`, `keyword:setAttributes` | none | planned #376 | [#376](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/376) | P3 | - | - |

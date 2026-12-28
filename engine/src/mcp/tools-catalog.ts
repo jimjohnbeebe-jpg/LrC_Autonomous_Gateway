@@ -16,7 +16,6 @@ import {
   WHERE_NOTICE,
   WHERE_PLUGIN,
   folderPath,
-  gpsNotTaken,
   keywordKey,
   keywordsNotTaken,
   listing,
@@ -28,7 +27,6 @@ import {
   searchCriteria,
   stripPhotoExtension,
   writeEach,
-  type Gps,
   type SearchFilters,
   type WriteResult,
 } from "../library/index.js";
@@ -48,7 +46,6 @@ export type ListCollectionsArgs = Page & { collection_id?: number | undefined; c
 export type ListKeywordsArgs = Page & { query?: string | undefined; refresh?: boolean | undefined };
 export type SetRatingArgs = { uuids: string[]; rating: number; protection_mode?: ProtectionMode };
 export type SetKeywordsArgs = { uuids: string[]; add?: string[] | undefined; remove?: string[] | undefined; replace?: boolean | undefined; confirm?: boolean | undefined };
-export type SetGpsArgs = { uuids: string[]; position: Gps };
 
 /** Keyword paths, list_keywords and set_gps came with this plugin (Library.lua, KeywordTree.lua). */
 export const KEYWORD_GPS_PLUGIN = "0.10.0";
@@ -228,32 +225,6 @@ export async function setKeywords(ctx: ToolContext, args: SetKeywordsArgs): Prom
         "KEYWORDS_NOT_TAKEN",
       );
       return written(out, replace ? { replaced_with: add } : { add, remove });
-    });
-  });
-}
-
-/** The plugin's `false` (no position) as null. */
-const gps = (wire: { latitude: number; longitude: number } | false): Gps => (wire === false ? null : wire);
-
-export async function setGps(ctx: ToolContext, args: SetGpsArgs): Promise<ToolOutput> {
-  return run(ctx, "lr_set_gps", args, async () => {
-    const want = args.position;
-    const sessions = sessionTools(ctx);
-    await ctx.deps.ensureBridge();
-    needKeywordPlugin(ctx, "lr_set_gps", "it writes GPS positions");
-    const payload = want === null ? { clear: true as const } : { latitude: want.latitude, longitude: want.longitude };
-    return sessions.whenIdle("lr_set_gps", async () => {
-      const out = await writeEach(
-        args.uuids,
-        async (uuid) => {
-          const r = await ctx.deps.client.request("set_gps", { photo_uuid: uuid, ...payload }, { timeoutMs: WRITE_TIMEOUT_MS });
-          return { ...r, before: gps(r.before), after: r.after === undefined ? undefined : gps(r.after) };
-        },
-        (r) => gpsNotTaken(r.after, want),
-        "GPS position",
-        "GPS_NOT_TAKEN",
-      );
-      return written(out, { position: want });
     });
   });
 }

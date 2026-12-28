@@ -126,11 +126,11 @@ export type CommandPayloads = {
   set_keywords: { photo_uuid: string; add: string[]; remove: string[] };
   /** Issue #331 (Library.lua replaceKeywords): the photo ends up with exactly these; an empty list clears it. */
   replace_keywords: { photo_uuid: string; keywords: string[]; confirm: true };
-  /** A position in decimal degrees, or clear: true to remove the photo's position. */
-  set_gps: { photo_uuid: string; latitude: number; longitude: number } | { photo_uuid: string; clear: true };
+  /** A position in decimal degrees, or clear: true to remove it; altitude in meters and direction in degrees (issue #352), or their clear_*; what is left out stays. At least one. */
+  set_gps: { photo_uuid: string; latitude?: number; longitude?: number; clear?: true; altitude?: number; clear_altitude?: true; direction?: number; clear_direction?: true };
   /** Plugin 0.22.0 (Metadata.lua): the pick flag, 1 picked, 0 none, -1 rejected. */
   set_flag: { photo_uuid: string; flag: -1 | 0 | 1 };
-  /** Plugin 0.22.0: at least one field; "" empties it. Plugin 1.5.0: any key of Metadata.lua TEXT_FIELDS and ACCESSIBILITY (library\metadata.ts TEXT_KEYS). */
+  /** Plugin 0.22.0: at least one field; "" empties it. Plugin 1.5.0: any key of Metadata.lua TEXT_FIELDS and ACCESSIBILITY (library\metadata.ts TEXT_KEYS), and since issue #359 of EXTENDED and COPYRIGHT_STATE (EXTENDED_KEYS). */
   set_iptc: { photo_uuid: string } & { [key: string]: string };
   /** Issue #309 (MetadataPresets.lua). */
   list_metadata_presets: Record<string, never>;

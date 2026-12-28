@@ -10,8 +10,8 @@
 import {
   FLAGS,
   METADATA_PLUGIN,
-  TEXT_FIELDS,
-  TEXT_KEYS,
+  IPTC_FIELDS,
+  IPTC_KEYS,
   catalogRef,
   flagName,
   lastEditTime,
@@ -21,7 +21,7 @@ import {
   writeEach,
   type ColorLabel,
   type FlagName,
-  type IptcText,
+  type IptcFields,
 } from "../library/index.js";
 import { globalPointColorsOf, lensBlurOf, spotsOf, storedSpots } from "../params/index.js";
 import { UNANSWERED, WRITE_TIMEOUT_MS } from "../sync/target.js";
@@ -33,7 +33,7 @@ import { written } from "./tools-catalog.js";
 import { needPlugin, run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
 export type SetFlagArgs = { uuids: string[]; flag: FlagName; protection_mode?: ProtectionMode };
-export type SetIptcArgs = { uuids: string[] } & { [F in keyof IptcText]?: string | undefined };
+export type SetIptcArgs = { uuids: string[] } & { [F in keyof IptcFields]?: string | undefined };
 
 /**
  * raw: true (issue #214, upstream get_photo_metadata's develop settings, PR #347 [upstream claim]): the photo's
@@ -79,8 +79,8 @@ export async function setFlag(ctx: ToolContext, args: SetFlagArgs): Promise<Tool
 
 export async function setIptc(ctx: ToolContext, args: SetIptcArgs): Promise<ToolOutput> {
   return run(ctx, "lr_set_iptc", args, async () => {
-    const want: Partial<IptcText> = {};
-    for (const f of TEXT_FIELDS) if (args[f] !== undefined) want[f] = args[f];
+    const want: Partial<IptcFields> = {};
+    for (const f of IPTC_FIELDS) if (args[f] !== undefined) want[f] = args[f];
     const sessions = sessionTools(ctx);
     await ctx.deps.ensureBridge();
     needPlugin(ctx, "lr_set_iptc", METADATA_PLUGIN, "it writes title, caption and headline");
@@ -96,7 +96,7 @@ export async function setIptc(ctx: ToolContext, args: SetIptcArgs): Promise<Tool
         "text fields",
         "IPTC_NOT_TAKEN",
       );
-      return written(out, { written: want, undo: "To put a photo back, call lr_set_iptc on it with the `before` value of each field written." });
+      return written(out, { written: want, undo: "To put a photo back, call lr_set_iptc on it with the `before` value of each field written (`before` and `after` hold the first fifteen fields, and of the others those you gave)." });
     });
   });
 }
@@ -119,9 +119,9 @@ export async function setColorLabel(ctx: ToolContext, args: SetColorLabelArgs): 
   });
 }
 
-/** get_metadata's text fields by tool name (library\metadata.ts TEXT_KEYS), the other keys as they came. */
+/** get_metadata's text fields by tool name (library\metadata.ts IPTC_KEYS), the other keys as they came. */
 function byToolNames(r: Record<string, unknown>): Record<string, unknown> {
-  const wire = new Set<string>(Object.values(TEXT_KEYS));
+  const wire = new Set<string>(Object.values(IPTC_KEYS));
   return { ...Object.fromEntries(Object.entries(r).filter(([k]) => !wire.has(k))), ...textFromWire(r) };
 }
 
@@ -139,7 +139,7 @@ export async function readMetadata(ctx: ToolContext, uuids: readonly string[], d
   for (const [i, uuid] of uuids.entries()) {
     if (i > 0 && Date.now() >= deadline) return { photos, failed, not_read: uuids.slice(i), catalog };
     try {
-      const { gps, stack, flag, last_edit, catalog_path, capture_seconds: _seconds, exposure, ...r } = await ctx.deps.client.request("get_metadata", { photo_uuid: uuid, ...(expect !== undefined ? { expect_catalog: expect } : {}) });
+      const { gps, stack, flag, last_edit, catalog_path, capture_seconds: _seconds, exposure, gps_altitude, gps_direction, ...r } = await ctx.deps.client.request("get_metadata", { photo_uuid: uuid, ...(expect !== undefined ? { expect_catalog: expect } : {}) });
       catalog = catalog_path;
       photos.push({
         ...byToolNames(r),
@@ -147,6 +147,8 @@ export async function readMetadata(ctx: ToolContext, uuids: readonly string[], d
         ...(flag !== undefined ? { flag: flagName(flag) } : {}),
         ...(exposure !== undefined ? { exposure: exposure === false ? null : shownExposure(exposure) } : {}),
         ...(gps !== undefined ? { gps: gps === false ? null : gps } : {}),
+        ...(gps_altitude !== undefined ? { gps_altitude: gps_altitude === false ? null : gps_altitude } : {}),
+        ...(gps_direction !== undefined ? { gps_direction: gps_direction === false ? null : gps_direction } : {}),
         ...(stack !== undefined ? { stack: stack === false ? null : stack } : {}),
         ...(catalog_path !== undefined ? { last_edit_time: lastEditTime(last_edit) } : {}),
         ...(raw ? { develop: await developOf(ctx, uuid) } : {}),

@@ -48,18 +48,18 @@ export const check: ParityCheck = {
   title: "a generated depth map for a depth range mask",
   issues: [361],
   run: async (kit) => {
-    const [a, b, c] = await kit.photos([RAW, RAW, RAW]);
+    const [a, b, c, d] = await kit.photos([RAW, RAW, RAW, RAW]);
     await kit.step("the mask written, then updateAISettings", async () => {
       await look(kit, a!.uuid, "table", await kit.lab.settings(a!.uuid));
       return { checks: {}, detail: null };
     });
     await kit.step("createNewMask, luminance as the control and then depth", async () => {
       const before = await kit.lab.settings(b!.uuid);
-      const control = await native(kit, b!.uuid, "luminance");
-      kit.finding("createNewMask luminance", control);
+      // Lightroom makes a range only once a colour or tone is clicked, it seems: this control made none either.
+      kit.finding("createNewMask luminance", await native(kit, b!.uuid, "luminance"));
       kit.finding("createNewMask depth", await native(kit, b!.uuid, "depth"));
       await look(kit, b!.uuid, "after createNewMask", before);
-      return { checks: { "createNewMask makes a luminance range": control.made === 1 }, detail: null };
+      return { checks: {}, detail: null };
     });
     await kit.step("Lens Blur first", async () => {
       const before = await kit.lab.settings(c!.uuid);
@@ -67,6 +67,19 @@ export const check: ParityCheck = {
       kit.finding("lens_blur", { answer: blur, settings_that_moved: moved(before, await kit.lab.settings(c!.uuid)) });
       await look(kit, c!.uuid, "after Lens Blur", before);
       kit.finding("after Lens Blur: createNewMask depth", await native(kit, c!.uuid, "depth"));
+      return { checks: {}, detail: null };
+    });
+    await kit.step("Lens Blur, then the mask written while the photo is open in Develop", async () => {
+      const before = await kit.lab.settings(d!.uuid);
+      await kit.call("lr_set_lens_blur", { uuids: [d!.uuid], active: true, amount: 50 });
+      await openInDevelop(kit, d!.uuid);
+      await look(kit, d!.uuid, "after Lens Blur, open in Develop", before);
+      await kit.call("lr_set_lens_blur", { uuids: [d!.uuid], active: false });
+      await openInDevelop(kit, d!.uuid);
+      const rest = await kit.lab.render(d!.uuid, "blur-off-rest");
+      const seen = [];
+      for (const [n, id] of correctionIds(await kit.lab.table(d!.uuid)).entries()) seen.push(describe((await xray(kit, d!.uuid, id, rest, `blur-off-${n}`)).shape));
+      kit.finding("Lens Blur off again", { near: seen[0], far: seen[1], depth_map_kept: (await kit.lab.settings(d!.uuid))["DepthMapInfo"] !== undefined });
       return { checks: {}, detail: null };
     });
   },

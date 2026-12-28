@@ -61,6 +61,7 @@ import { checkNewerSliders, putBackUnless } from "./mask-amount.js";
 import { awaitApproval } from "./approval.js";
 import { maskImage } from "./change-view.js";
 import { frameFor, frameOf } from "./crop.js";
+import { checkDepth, noDepthMap } from "./depth-mask.js";
 import { clipBreach, regionDrift, type Breach } from "./guardrail.js";
 import { brief, failed, fresh, historyName, ms, readSdk, recordPass, render, writeTable } from "./io.js";
 import { aiLog, passJson, type Done } from "./mask-result.js";
@@ -230,7 +231,7 @@ async function maskPass(ctx: SessionContext, s: Session, args: PassArgs, op: Mas
     // issue #179 (outside the preview); the Lightroom version upstream refuses on, as a warning (bridge\lightroom.ts)
     // The kind this change adds: the part's, when a part is combined into a mask.
     const kind = (op.op === "edit" && op.combine?.kind) || plan.kind;
-    const warnings = done.undone ? [] : [...maskVersionWarnings(ctx.deps.client.hello()?.lrc_version, kind, op.op === "create"), ...(op.op === "delete" ? [] : outsideWarnings(frame, after))];
+    const warnings = done.undone ? [] : [...maskVersionWarnings(ctx.deps.client.hello()?.lrc_version, kind), ...(op.op === "delete" ? [] : outsideWarnings(frame, after))];
     recordPass(s, {
       n, kind: "mask", target: t.id, started: passStarted, duration_ms: ms(started), history_names: done.historyNames, rationale: args.rationale,
       requested: { ...op }, changes: [], clamped: [], refused: [], unchanged: [], settings_before: first.view.settings, settings_after: done.view.settings,
@@ -272,7 +273,7 @@ async function applyPlan(ctx: SessionContext, s: Session, t: Target, n: number, 
   if (op.op === "create" && plan.kind === "depth_range" && depthMapMissing(readTable(sdk), plan.id)) {
     const back = historyName(s, t, n, "mask depth revert");
     await writeTable(ctx, s, t, before, back, true);
-    throw new ToolError("DEPTH_MAP_MISSING", `This photo has no depth map (Lightroom read the depth range back without its depth sample), so a depth range selects nothing; it was taken out again ("${back}") and the pass is not used. Depth ranges work on photos that carry depth data, such as iPhone Portrait HEIC files.`, false, { session_id: s.id });
+    throw noDepthMap(s, "Lightroom read the depth range back without its depth sample", back);
   }
   let id = plan.id;
   let ai: AiResult | null = null;
@@ -291,6 +292,10 @@ async function applyPlan(ctx: SessionContext, s: Session, t: Target, n: number, 
   }
   let view = ctx.deps.map.fromSdk(sdk);
   let rendered = await render(ctx, s, t, view);
+  if (op.op === "create" && plan.kind === "depth_range") {
+    sdk = (await checkDepth(ctx, s, t, { n, id, before, entries: readTable(sdk), baseline, rendered, historyNames })) ?? sdk; // issue #361
+    view = ctx.deps.map.fromSdk(sdk);
+  }
   const drift = regionDrift(s, t, rendered.metrics);
   const breach: Breach | null = clipBreach(s, baseline.metrics, rendered.metrics) ?? (drift ? { limit: "region", reason: drift } : null);
   const actions: GuardrailAction[] = [];

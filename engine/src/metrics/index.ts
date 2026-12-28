@@ -21,3 +21,4 @@ export { dHash, hashDistance } from "./dhash.js";
 export { toneAgreement, toneCells } from "./tone-order.js";
 export { findCorrections } from "./correction-features.js";
 export type { Corrections, Line } from "./correction-features.js";
+export { rendersDiffer } from "./renders-differ.js";

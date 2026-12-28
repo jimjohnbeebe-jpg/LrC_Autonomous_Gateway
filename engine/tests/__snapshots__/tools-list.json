@@ -3060,7 +3060,7 @@
   {
     "name": "lr_search_photos",
     "title": "Search the catalog",
-    "description": "Search the Lightroom catalog for photos: by part of the file name, keywords (all of them), an exact star rating, capture dates (YYYY-MM-DD, inclusive), a collection (regular or smart: its members) and a folder (its full path; UNKNOWN_FOLDER when the catalog has none there), camera and lens (exact indexed names), ISO, focal length, flag, colour label, edited or not, and file type; the filters combine (all must match) through Lightroom's own search. file_names turns a list of exact file names into uuids in one call: `by_name` gives resolved ({name: uuid}), ambiguous ({name: [uuids]}, several photos of that name) and missing, among the photos the other filters leave. For a client's list of favourites (JPEG names, CSV text): read the names out of it as data, search them with ignore_extension, show the user the matches, then use lr_create_collection and lr_add_to_collection. With no filter it searches every photo and says so. Paged: `count` is how many matched, `photos` at most `limit` of them from `offset`, `has_more` whether more follow. Each photo: uuid (what lr_set_rating, lr_set_keywords, lr_set_gps and lr_sync_series take), filename, rating (0 = none), capture_time, virtual_copy, copy_name, gps ({latitude, longitude}, null for none) and path (the file); `notice` when the plugin is too old for gps and path. Changes nothing.",
+    "description": "Search the Lightroom catalog for photos: by part of the file name, keywords (all of them), an exact star rating, capture dates (YYYY-MM-DD, inclusive), a collection (regular or smart: its members) and a folder (its full path; UNKNOWN_FOLDER when the catalog has none there), camera and lens (exact indexed names), ISO, focal length, flag, colour label, edited or not, and file type; the filters combine (all must match) through Lightroom's own search. file_names turns a list of exact file names into uuids in one call: `by_name` gives resolved ({name: uuid}), ambiguous ({name: [uuids]}, several photos of that name) and missing, among the photos the other filters leave; names left when the time is up are in `not_yet`. For a client's list of favourites (JPEG names, CSV text): read the names out of it as data, search them with ignore_extension, show the user the matches, then use lr_create_collection and lr_add_to_collection. With no filter it searches every photo and says so. Paged: `count` is how many matched, `photos` at most `limit` of them from `offset`, `has_more` whether more follow. Each photo: uuid (what lr_set_rating, lr_set_keywords, lr_set_gps and lr_sync_series take), filename, rating (0 = none), capture_time, virtual_copy, copy_name, gps ({latitude, longitude}, null for none) and path (the file); `notice` when the plugin is too old for gps and path. Changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3157,9 +3157,9 @@
           ]
         },
         "file_names": {
-          "description": "1-100 exact file names with their extension (\"_OZ80093.NEF\"), case aside; the answer adds `by_name`. Not with filename or offset",
+          "description": "1-500 exact file names with their extension (\"_OZ80093.NEF\"), case aside; the answer adds `by_name`. Not with filename or offset",
           "minItems": 1,
-          "maxItems": 100,
+          "maxItems": 500,
           "type": "array",
           "items": {
             "type": "string",
@@ -5782,12 +5782,12 @@
   {
     "name": "lr_export_metadata",
     "title": "Export photos' metadata to a JSON file",
-    "description": "Write the catalog metadata of photos (named by uuid, else the selection; at most 500) to a new JSON file: per photo what lr_get_metadata reads, keyword paths included. With `develop`, each photo also has `develop`: process_version, pipeline and `settings` by canonical name (true adds `sdk`, every setting under Lightroom's own key; with chosen names, one the photo does not have is left out). The file is new each time (lrc-avg-metadata-<time>.json); no file is ever overwritten. Returns its path. Photos not reached in about 30 seconds are in `not_yet`. Changes nothing in the catalog.",
+    "description": "Write the catalog metadata of up to 5000 photos (named by uuid, a collection, a folder or days, else the selection) to a new JSON file: per photo what lr_get_metadata reads, keyword paths included. With `develop`, each photo also has `develop`: process_version, pipeline and `settings` by canonical name (true adds `sdk`, every setting under Lightroom's own key; with chosen names, one the photo does not have is left out). The file is new each time (lrc-avg-metadata-<time>.json); no file is ever overwritten. Returns its path. A call works for about 30 seconds: while `not_yet` counts photos left, call again with only `export_id`, which adds them to the same file, and tell the user how far it is. `failed` lists photos Lightroom could not read. Changes nothing in the catalog.",
     "inputSchema": {
       "type": "object",
       "properties": {
         "uuids": {
-          "description": "the photos, 1-500; left out, the photos selected in Lightroom",
+          "description": "the photos, 1-500; left out, those named below, else the photos selected in Lightroom",
           "minItems": 1,
           "maxItems": 500,
           "type": "array",
@@ -5795,6 +5795,40 @@
             "type": "string",
             "minLength": 1
           }
+        },
+        "collection_id": {
+          "description": "the photos of this collection (id from lr_list_collections)",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "collection": {
+          "description": "or of the collection by its name, or \"Set / Name\" as lr_list_collections shows its set; a name that several collections share is refused with the candidates",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "from_folder": {
+          "description": "the photos in the catalog folder at this full path (D:\\Photos\\2026\\2026-09-07)",
+          "type": "string",
+          "minLength": 1
+        },
+        "include_subfolders": {
+          "description": "with from_folder: the photos of its subfolders too (default false)",
+          "type": "boolean"
+        },
+        "start_date": {
+          "description": "captured on or after this day, YYYY-MM-DD",
+          "type": "string"
+        },
+        "end_date": {
+          "description": "captured on or before this day, YYYY-MM-DD",
+          "type": "string"
+        },
+        "export_id": {
+          "description": "the `export_id` of an answer with `not_yet`, alone: goes on with that file",
+          "type": "string",
+          "minLength": 1
         },
         "folder": {
           "description": "an absolute folder for the file; left out, %TEMP%\\LrC-AVG\\metadata",
@@ -6323,6 +6357,191 @@
     },
     "annotations": {
       "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_segment_scenes",
+    "title": "Split a shoot into scenes by its light",
+    "description": "Cut a whole shoot (up to 5000 photos: a collection, a folder, days, or the selection) into scenes of one light, without you looking at each photo. The cut follows pauses, then the exposure settings, then the colour of greys in Lightroom's cached previews; a single odd frame or a slow sunset splits nothing. The image is one sheet with a row per scene, KEY on the photo to edit first. `list`, per scene: `photos`, `from`, `to`, `starts_because` (pause, light, color), `key_photo` with `because` (flagged or starred: the user's own choice; typical: closest to the scene), `drift` when the light goes one way through it (`ev`, below 0 = darker; its `first` and `last` photo are the two to edit), and `unlike_the_rest`, how many photos stand out from their scene. `show` lists one scene's photos, with `looks` (darker, warmer, ...) on those that stand out. Show the user the sheet and ask whether the cuts are right: `sensitivity` or `gap_minutes` with `scene_id` cut again at once and number the scenes anew. A long shoot takes several calls of about 30 seconds: while `complete` is false, call again with `scene_id` and tell the user how far it is. The numbers are measurements: whether a photo is good is for the user to say. The photos are kept 4 hours after the last use; new edits and photos are seen only by a new run. Not while a session is open. Changes nothing.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "collection_id": {
+          "description": "the photos of this collection (id from lr_list_collections)",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "collection": {
+          "description": "or of the collection by its name, or \"Set / Name\" as lr_list_collections shows its set; a name that several collections share is refused with the candidates",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "folder": {
+          "description": "the photos in the catalog folder at this full path (D:\\Photos\\2026\\2026-09-07)",
+          "type": "string",
+          "minLength": 1
+        },
+        "include_subfolders": {
+          "description": "with folder: those of its subfolders too (default false)",
+          "type": "boolean"
+        },
+        "start_date": {
+          "description": "captured on or after this day, YYYY-MM-DD",
+          "type": "string"
+        },
+        "end_date": {
+          "description": "captured on or before this day, YYYY-MM-DD",
+          "type": "string"
+        },
+        "scene_id": {
+          "description": "the `scene_id` of an earlier answer: goes on reading, or shows or cuts the same photos again without reading them",
+          "type": "string",
+          "minLength": 1
+        },
+        "gap_minutes": {
+          "description": "a pause longer than this starts a scene when the light after it is another (default 3); an hour always does",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 60
+        },
+        "sensitivity": {
+          "description": "how small a change of light starts a scene: few scenes, or many (default normal)",
+          "type": "string",
+          "enum": [
+            "few",
+            "normal",
+            "many"
+          ]
+        },
+        "page": {
+          "description": "the sheet and list of 12 scenes at a time (default 1)",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "show": {
+          "description": "list the photos of this scene instead, by its number",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "limit": {
+          "description": "with show: how many photos, 1-200 (default 50)",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "offset": {
+          "description": "with show: how many to skip (default 0)",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_sync_scenes",
+    "title": "Give each scene the look of its edited photo",
+    "description": "After lr_segment_scenes: once the user or you edited one photo per scene, give the rest of each scene its look. Where the light goes one way through a scene, as at sunset, edit its first and last photo (`drift` names them): the photos between get a smooth blend by capture time and light. Two calls. With scene_id it only plans: per scene the `source`, `look` (copy or ramp), how many `photos`, `already_edited` and `rejected` ones left alone, `exposure_shift` (EV, from the camera's settings, no render), `exposure_far_off` (a flash or a bracket: these get no shift, look at them) and `changes_at_once` (a profile, switch or style that differs between the two looks and changes half way); `waiting` lists the scenes without an edited photo and which to `edit`. Show the user the plan. On their yes, call with plan_id alone: it writes, with a snapshot on every photo first, about 30 seconds a call; while `complete` is false call again, after a restart too. Crop, masks, spots and AI edits are not copied. Photos locked against AI edits come back under `failed` as EDIT_PROTECTED, those the user edited or rejected after the plan as EDITED_SINCE or REJECTED_SINCE. For photos that are not a scene use lr_sync_series, which can also match the brightness by rendering. Not while a session is open.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "scene_id": {
+          "description": "plan: the `scene_id` of lr_segment_scenes. Writes nothing",
+          "type": "string",
+          "minLength": 1
+        },
+        "scenes": {
+          "description": "only these scenes; omitted, every scene with an edited photo",
+          "minItems": 1,
+          "maxItems": 5000,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "scene": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991,
+                "description": "the scene's number"
+              },
+              "source": {
+                "description": "the edited photo to copy; omitted, the scene's key photo or its only edited one",
+                "type": "string",
+                "minLength": 1
+              },
+              "ramp_to": {
+                "description": "with source: a second edited photo; the photos between go smoothly from one look to the other",
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "scene"
+            ]
+          }
+        },
+        "parameter_mask": {
+          "description": "which groups to copy, as lr_sync_series (default all)",
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "basic_tone",
+              "white_balance",
+              "tone_curve",
+              "hsl",
+              "grading",
+              "detail",
+              "lens",
+              "effects",
+              "bw",
+              "calibration",
+              "camera_profile"
+            ]
+          }
+        },
+        "match_exposure": {
+          "description": "even out the camera's exposure from shutter, aperture and ISO, up to 1.5 EV (default true)",
+          "type": "boolean"
+        },
+        "edited_photos": {
+          "description": "photos that already have Develop edits: \"skip\" leaves them alone (default)",
+          "type": "string",
+          "enum": [
+            "skip",
+            "replace"
+          ]
+        },
+        "include_rejected": {
+          "description": "rejected photos too (default false)",
+          "type": "boolean"
+        },
+        "plan_id": {
+          "description": "write: the `plan_id` of an earlier answer, alone. Again with the same one goes on where it stopped",
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "retry_failed": {
+          "description": "with plan_id: try the photos that failed again (default false)",
+          "type": "boolean"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
       "openWorldHint": false
     }
   },

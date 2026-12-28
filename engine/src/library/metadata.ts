@@ -96,7 +96,7 @@ export const NO_STACK_WRITE =
 export const catalogRef = (file: string): { path: string; name: string } => ({ path: file, name: win32.basename(file, ".lrcat") });
 
 /** Seconds from 1970-01-01 to 2001-01-01 GMT, where lastEditTime counts from [handle: LrPhoto.html above, getRawMetadata lastEditTime]. */
-const LR_EPOCH_SECONDS = Date.UTC(2001, 0, 1) / 1000;
+export const LR_EPOCH_SECONDS = Date.UTC(2001, 0, 1) / 1000;
 
 /**
  * A photo's lastEditTime as an ISO 8601 UTC string, or null for none. 0 is none too: a photo just imported and never

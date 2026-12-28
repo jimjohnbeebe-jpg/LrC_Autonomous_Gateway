@@ -16,19 +16,20 @@ const dir = mkdtempSync(path.join(os.tmpdir(), "avg-shoot-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe("drawShoot", () => {
-  it("is cut into its five parts, and only the sunset drifts", async () => {
+  // 100: parity check scenes-401; 12: sync-scenes-401.
+  it.each([100, 12])("is cut into its five parts of %i, and only the sunset drifts", async (each) => {
     const files = await drawShoot(dir, 2);
     expect(files).toHaveLength(10);
     expect((await sharp(files[0] as string).metadata()).exif).toBeDefined();
     const looks = await Promise.all(PARTS.map(async (_, part) => ({ ...(await lightColor(readFileSync(files[part * 2] as string))), sharpness: 1, clipped: 0 })));
-    const frames = PARTS.flatMap((_, part) => Array.from({ length: 100 }, (_x, i): Frame => {
-      const s = shotAt(part, i, 100);
+    const frames = PARTS.flatMap((_, part) => Array.from({ length: each }, (_x, i): Frame => {
+      const s = shotAt(part, i, each);
       const [one, of] = s.shutter.split("/").map(Number) as [number, number];
       const id = `${part}-${i}`;
       return { uuid: id, filename: id, file: id, seconds: s.seconds, capture_time: null, rating: 0, flag: 0, exposure: { shutter_speed: one / of, aperture: 4, iso: s.iso, bias: 0 }, look: looks[part]! };
     }));
     const scenes = splitScenes(frames, { gap_minutes: 3, sensitivity: "normal" });
-    expect(scenes.map((s) => [s.frames.length, s.starts])).toEqual(PARTS.map((p) => [100, p.starts]));
+    expect(scenes.map((s) => [s.frames.length, s.starts])).toEqual(PARTS.map((p) => [each, p.starts]));
     expect(scenes.map((s) => driftOf(s) !== null)).toEqual(PARTS.map((p) => "drifts" in p));
   });
   it("carries its capture day", async () => {

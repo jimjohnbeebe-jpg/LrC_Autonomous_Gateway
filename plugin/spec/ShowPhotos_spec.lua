@@ -54,6 +54,10 @@ describe("ShowPhotos.show", function()
             for _, p in ipairs(lr.photos) do if onShow(p) then out[#out + 1] = p end end
             return out
         end
+        catalog.getCurrentViewFilter = function()
+            if lr.filterFails then error("closed", 0) end
+            return { filtersActive = next(lr.hidden) ~= nil, over = lr.sources[1] == "ALL" and "ALL" or lr.sources[1].path }
+        end
         catalog.getActiveSources = function() return lr.sources end
         catalog.setActiveSources = function(_, s) lr.sources, lr.selected = s, {} end
         import("LrApplication").activeCatalog = function() return catalog end
@@ -72,6 +76,7 @@ describe("ShowPhotos.show", function()
         stubs.Catalog = helper.load('Catalog', stubs)
         stubs.DevelopSession = helper.load('DevelopSession', stubs)
         stubs.Needs = helper.load('Needs', stubs)
+        stubs.ViewFilter = helper.load('ViewFilter', stubs)
         ShowPhotos = helper.load('ShowPhotos', stubs)
     end)
 
@@ -122,6 +127,22 @@ describe("ShowPhotos.show", function()
         assert.are.equal("collapsed_stack", r.hidden[1].why)
         assert.are.equal("A", lr.sources[1].path)
         assert.is_false(r.switched)
+    end)
+
+    it("reads the filter where the hidden photos were last looked for, and only when some are hidden", function()
+        assert.is_nil(ShowPhotos.show({ uuids = { "U1" } }).filter)
+        lr.hidden = { U3 = true }
+        local r = ShowPhotos.show({ uuids = { "U3" } })
+        assert.are.same({ filtersActive = true, over = "ALL" }, r.filter)
+        assert.is_true(r.searched_all)
+        assert.are.equal("A", lr.sources[1].path)
+        r = ShowPhotos.show({ uuids = { "U3" }, source = { kind = "folder", path = "B" } })
+        assert.are.same({ filtersActive = true, over = "B" }, r.filter)
+        assert.is_nil(r.searched_all)
+        lr.filterFails = true
+        r = ShowPhotos.show({ uuids = { "U3" } })
+        assert.is_nil(r.filter)
+        assert.are.equal("closed", r.filter_error)
     end)
 
     it("puts the view back when none of the photos can be shown", function()

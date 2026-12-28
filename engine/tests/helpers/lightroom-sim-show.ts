@@ -15,6 +15,8 @@ export class SimScreen {
   readonly quick = new Set<string>();
   /** Photos a filter hides. */
   readonly filtered = new Set<string>();
+  /** The filter itself (issue #375); null: a plugin that does not tell. With stars it hides every photo: the sim's have none. */
+  filter: Record<string, unknown> | null = null;
   /** Added to every answer (view_error, ...). */
   extra: Record<string, unknown> = {};
   private readonly lr: LightroomSim;
@@ -28,6 +30,11 @@ export class SimScreen {
       for (const u of sent) p["remove"] === true ? this.quick.delete(u) : this.quick.add(u);
       return ok({ sent, not_found: uuids.filter((u) => !sent.includes(u)), returned: "nil" });
     });
+    plugin.handlers.set("set_view_filter", (p) => {
+      const before = this.filter ?? { filtersActive: false };
+      this.filter = { ...before, ...(p["filter"] as object | undefined) };
+      return ok({ before, after: this.filter });
+    });
     plugin.handlers.set("get_active_sources", () => ok({ selected_count: this.selected.length, sources: [this.source] }));
     plugin.handlers.set("get_catalog_info", () => ok({ path: "D:\\Checks.lrcat", platform: "windows", features: [] }));
     plugin.handlers.set("get_selection", () => ok({ count: this.selected.length, photos: this.selected.map((uuid) => ({ uuid, local_id: 1, filename: "x.JPG" })) }));
@@ -38,7 +45,7 @@ export class SimScreen {
   }
 
   private showing(uuid: string): boolean {
-    if (this.filtered.has(uuid)) return false;
+    if (this.filtered.has(uuid) || (this.filter?.["filtersActive"] === true && Number(this.filter["minRating"]) > 0)) return false;
     const photo = this.lr.library.find(uuid);
     if (this.source.kind === "quick_collection") return this.quick.has(uuid);
     if (this.source.kind === "folder") return photo !== undefined && this.lr.library.folderOf(photo) === this.source.path;
@@ -57,6 +64,7 @@ export class SimScreen {
       if (!source && uuids.some((u) => !this.showing(u))) this.source = { kind: "all_photographs" };
       const shown = uuids.filter((u) => this.showing(u));
       Object.assign(r, { shown, hidden: uuids.filter((u) => !shown.includes(u)).map((uuid) => ({ uuid, filename: "x.JPG", why: "not_showing" })) });
+      if (shown.length < uuids.length && this.filter) Object.assign(r, { filter: this.filter, searched_all: !source });
       if (shown.length === 0) {
         this.source = was;
         return ok({ before, after: this.state(), ...r, put_back: true });

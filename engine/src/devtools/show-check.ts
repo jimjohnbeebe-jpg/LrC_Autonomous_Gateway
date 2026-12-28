@@ -49,6 +49,18 @@ async function sources(c: PhotoCheck): Promise<Json> {
     const then = await selected(c);
     return { checks: { shown: j["shown"] === 1 && same(now, [three]), "All Photographs opened": open(j)["kind"] === "all_photographs", "back in the collection": open(back)["id"] === id && same(then, [one]) }, detail: { j, now, back, then } };
   });
+  await step(c, "a photo a Library filter hides is named with the filter, and is shown again without it", async () => {
+    const set = await call(c.tools, "lr_set_library_filter", { stars: 5 });
+    const none = await show(c, { uuids: [one] });
+    const said = ((none["details"] as Json | undefined)?.["library_filter"] as Json | undefined) ?? {};
+    const args = /with (\{.*\}), with/.exec(String(set["undo"] ?? (set["message"] as string | undefined)))?.[1];
+    const back = args === undefined ? { code: "NO_UNDO" } : await call(c.tools, "lr_set_library_filter", JSON.parse(args) as Json);
+    const then = await show(c, { collection_id: id, uuids: [one] });
+    return {
+      checks: { "the filter was set and put back": set["code"] === undefined && (back as Json)["code"] === undefined, "refused, with the filter": none["code"] === "NOT_SHOWING" && same(said["shows_only"], ["5 stars or more"]), "shown again": then["shown"] === 1 },
+      detail: { set, none, back, then },
+    };
+  });
   await step(c, "nothing selected, a photo shown, and undo leaves nothing selected again", async () => {
     await show(c, { collection_id: id, select_none: true });
     const none = await selected(c);

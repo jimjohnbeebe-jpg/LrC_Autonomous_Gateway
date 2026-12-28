@@ -59,6 +59,30 @@ describe("lr_show_photos", () => {
     expect(e.details).toMatchObject({ hidden: [{ uuid: "SIM-LIB-2" }], after: { active: "SIM-LIB-3" } });
   });
 
+  it("names the Library filter that hides a photo, and does not blame one that is off", async () => {
+    screen.filter = { filtersActive: true, minRating: 4, ratingOp: ">=" };
+    const e = await fails(show({ uuids: ["SIM-LIB-2"] }));
+    expect(e.message).toMatch(/not_showing: the Library filter hides it\. The filter lets through only: 4 stars or more\..*lr_set_library_filter with clear/);
+    expect(e.details).toMatchObject({ library_filter: { on: true, shows_only: ["4 stars or more"] } });
+    // In a source the call named, the photo may as well not be in it.
+    expect((await fails(show({ collection: "birds", uuids: ["SIM-LIB-2"] }))).message).toMatch(/hides it, or it is not in what is open\. The filter/);
+    screen.filter = { filtersActive: false };
+    screen.filtered.add("SIM-LIB-2");
+    expect(await show({ collection: "birds", uuids: ["SIM-LIB-2", "SIM-LIB-3"] })).toMatchObject({ hidden_note: "not_showing: it is not in what is open; no Library filter is on.", library_filter: { on: false } });
+    expect(await show({ uuids: ["SIM-LIB-2", "SIM-LIB-3"] })).toMatchObject({ hidden_note: expect.stringContaining("Lightroom did not list it") });
+  });
+
+  it("does not name the filter for a photo under a closed stack, and says when the filter could not be read", async () => {
+    const state = { module: "library", sources: [], uuids: [], selected_count: 0 };
+    const answer = (why: string, more: object) => plugin.handlers.set("show_photos", () => ({ ok: true, payload: { before: state, after: state, shown: ["A"], hidden: [{ uuid: "B", why }], ...more } }));
+    answer("collapsed_stack", { filter: { filtersActive: true, minRating: 4 } });
+    const stack = await show({ uuids: ["A", "B"] });
+    expect(stack["hidden_note"]).toBe("collapsed_stack: under the top photo of a closed stack.");
+    expect(stack).not.toHaveProperty("library_filter");
+    answer("not_showing", { filter_error: "closed" });
+    expect(await show({ uuids: ["A", "B"] })).toMatchObject({ library_filter: null, hidden_note: "not_showing: a Library filter hides it, or it is not in what is open." });
+  });
+
   it("sends the names a slider's panel may have, in the photo's pipeline; an unknown slider moves nothing", async () => {
     await show({ uuids: ["SIM-UUID"], panel: "exposure" });
     expect(sent("show_photos")).toEqual([{ uuids: ["SIM-UUID"], reveal: ["Exposure", "Exposure2012"] }]);

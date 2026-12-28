@@ -5,9 +5,11 @@
 --   source { kind = "all_photographs" | "quick_collection" | "previous_import" | "collection" (id) | "folder" (path) };
 --   uuids: selected, the first that can be shown active; view: a key of VIEWS; zoom "fit", "fill" or "100";
 --   reveal: names of one Develop slider to try in turn, whose panel is opened (engine\src\params\develop-range.ts).
--- Answers { before, after, shown, hidden, selected, switched, view_error, zoom_error, reveal_error, revealed }: before and after
+-- Answers { before, after, shown, hidden, filter, filter_error, searched_all, selected, switched, view_error, zoom_error, reveal_error, revealed }: before and after
 --   { module, sources, active, uuids, selected_count }, at most MAX_PHOTOS uuids; hidden { uuid, filename, why = "collapsed_stack" |
---   "not_showing" }. With none of the photos on show, nothing is shown and the user's view is put back (`put_back`).
+--   "not_showing" }; with hidden ones, `filter` is the Library filter where they were last looked for (ViewFilter.read), read
+--   there because Lightroom may keep another one for another source [unverified], and `searched_all` says that All Photographs
+--   was looked in. With none of the photos on show, nothing is shown and the user's view is put back (`put_back`).
 --
 -- A selection works only within the source Lightroom shows [handle: docs\reports\phase11\DEVELOP-309.md, "The check could not
 -- select its photos"], so the source comes first, and what is on show is read before anything is selected: with several
@@ -32,6 +34,7 @@ local DevelopSession = require 'DevelopSession'
 local Needs = require 'Needs'
 local Photos = require 'Photos'
 local Sources = require 'Sources'
+local ViewFilter = require 'ViewFilter'
 
 local ShowPhotos = {}
 
@@ -152,6 +155,8 @@ local function select(catalog, list, r, named, owns)
         switched = LrTasks.pcall(function() catalog:setActiveSources({ catalog.kAllPhotos }) end)
         if switched then
             local more, less = onShow(catalog, list)
+            r.searched_all = true
+            if #less > 0 then r.filter, r.filter_error = ViewFilter.read(catalog) end
             if #more > #on then
                 on, off = more, less
             elseif type(sources) == "table" and #sources > 0 then -- nothing gained: back to what the user had open
@@ -160,6 +165,7 @@ local function select(catalog, list, r, named, owns)
             end
         end
     end
+    if #off > 0 and not r.searched_all then r.filter, r.filter_error = ViewFilter.read(catalog) end
     r.hidden, r.shown = hiddenOf(catalog, off), {}
     if #on == 0 then return switched end
     local photos = {}

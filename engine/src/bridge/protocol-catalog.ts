@@ -257,6 +257,10 @@ export const CATALOG_RESULTS = {
     // Only with uuids. put_back: none of them could be shown, and whether the user's view was put back.
     shown: z.array(z.string()).optional(),
     hidden: z.array(z.object({ uuid: z.string(), filename: z.string().optional(), why: z.enum(["collapsed_stack", "not_showing"]) })).optional(),
+    // With hidden photos: the Library filter where they were last looked for, and whether that was All Photographs. An older plugin sends neither.
+    filter: viewFilter.optional(),
+    filter_error: z.string().optional(),
+    searched_all: z.boolean().optional(),
     selected: z.boolean().optional(),
     put_back: z.boolean().optional(),
     // The Library was put in the grid first; without a view of its own it stays there.

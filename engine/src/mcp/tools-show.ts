@@ -8,6 +8,7 @@ import { WRITE_TIMEOUT_MS } from "../sync/target.js";
 import { findCollection } from "./collection-find.js";
 import { ToolError } from "./errors.js";
 import { run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
+import { filterFields, filterWords } from "./view-filter.js";
 
 export const SHOW_SOURCES = ["all_photographs", "quick_collection", "previous_import"] as const;
 export const SHOW_VIEWS = ["grid", "loupe", "compare", "survey", "develop", "before_after"] as const;
@@ -77,6 +78,23 @@ function problems(r: Shown): string[] {
   ];
 }
 
+/** Why a photo that is not under a closed stack is not on show, as far as the plugin could tell. Every photo is in All Photographs, so there only a filter is left [inference]. */
+function notShowing(r: Shown): string {
+  const all = r.searched_all === true;
+  if (r.filter === undefined) return "a Library filter hides it, or it is not in what is open";
+  const words = filterWords(r.filter);
+  if (words.length > 0) return `the Library filter hides it${all ? "" : ", or it is not in what is open"}. The filter lets through only: ${words.join("; ")}. When the user wants to see the photo, lr_set_library_filter with clear turns the filter off`;
+  return all ? "Lightroom did not list it, though no Library filter is on" : "it is not in what is open; no Library filter is on";
+}
+
+/** The reasons in `hidden`, in words, and the filter when it may be one of them. */
+function whyHidden(r: Shown): { note: string; filter: Record<string, unknown> } {
+  const has = (why: string): boolean => (r.hidden ?? []).some((h) => h.why === why);
+  const note = [...(has("collapsed_stack") ? ["collapsed_stack: under the top photo of a closed stack"] : []), ...(has("not_showing") ? [`not_showing: ${notShowing(r)}`] : [])].join("; ");
+  const { library_filter } = has("not_showing") ? filterFields(r) : {};
+  return { note: `${note}.`, filter: library_filter === undefined ? {} : { library_filter } };
+}
+
 export async function showPhotos(ctx: ToolContext, args: ShowPhotosArgs): Promise<ToolOutput> {
   return run(ctx, "lr_show_photos", args, async () => {
     const sessions = sessionTools(ctx);
@@ -94,16 +112,17 @@ export async function showPhotos(ctx: ToolContext, args: ShowPhotosArgs): Promis
       };
       const r = await ctx.deps.client.request("show_photos", payload, { timeoutMs: WRITE_TIMEOUT_MS });
       const hidden = r.hidden ?? [];
-      const detail = { hidden, before: opened(r.before), after: opened(r.after) };
+      const why = whyHidden(r);
+      const detail = { hidden, ...why.filter, before: opened(r.before), after: opened(r.after) };
       if (args.uuids !== undefined && (r.shown ?? []).length === 0) {
         const back = r.put_back === true ? "What they had open and selected was put back." : "What they had open could not be put back.";
         const grid = r.to_grid === true ? " The Library now shows the grid." : "";
-        throw new ToolError("NOT_SHOWING", `None of these photos can be shown there: a Library filter, a collapsed stack or the open source leaves them out. ${back}${grid} Tell the user; without collection, folder or source the photos are looked for in All Photographs too.`, false, detail);
+        throw new ToolError("NOT_SHOWING", `None of these photos can be shown there. ${why.note} ${back}${grid} Tell the user${r.searched_all === true ? "." : "; without collection, folder or source the photos are looked for in All Photographs too."}`, false, detail);
       }
       const warnings = problems(r);
       const json = {
         ...(r.shown !== undefined ? { shown: r.shown.length, hidden } : {}),
-        ...(hidden.length > 0 ? { hidden_note: "collapsed_stack: under the top photo of a closed stack; not_showing: a Library filter hides it, or it is not in what is open." } : {}),
+        ...(hidden.length > 0 ? { hidden_note: why.note, ...why.filter } : {}),
         ...(warnings.length > 0 ? { warnings } : {}),
         before: detail.before,
         after: detail.after,

@@ -6,7 +6,7 @@
 //   In a scene whose light goes one way (a sunset), the median is that of the photos around it in time.
 // The limits are [inference], to be judged on a real shoot (docs\reports\phase11\EXPORTS-401.md).
 
-import { evFor, middleStep, shared, type Delivered } from "../metrics/index.js";
+import { balanceFor, evFor, levels, middleStep, shared, type Delivered } from "../metrics/index.js";
 import type { CanonicalSettings } from "../params/index.js";
 import { driftOf } from "./scene-pick.js";
 import { median, type Frame, type Scene } from "./scenes.js";
@@ -91,7 +91,6 @@ const MOST = { ev: 2, mired: 60, tint: 40 } as const;
 const TONE_STEP = 30;
 /** A raw just imported has none [handle: docs\reports\phase11\DEVELOP-309.md "Run 1"]. */
 export const NO_KELVIN = "white balance (Lightroom reports no temperature for this photo yet, as for one just imported: set it in Develop by eye)";
-const within = (v: number, most: number): number => Math.max(-most, Math.min(most, v));
 
 /**
  * The settings, by canonical name, that would bring the photo to the middle of its scene, from the settings it has `now`; `not` names
@@ -117,12 +116,11 @@ export function correction(odd: Pick<OddFile, "m" | "badges" | "middle">, now: C
     if (!raw) not.push("white balance");
     else if (kelvin === null || tint === null) not.push(NO_KELVIN);
     else {
-      // The sliders name the light to correct for: a higher mired makes a picture cooler, a higher Tint more magenta.
       const { white } = odd.m;
-      const [warm, green] = [middleStep(odd.middle.white.warm, white.warm), middleStep(odd.middle.white.green, white.green)];
-      const to = 1e6 / Math.max(20, 1e6 / kelvin + within(warm, MOST.mired));
-      settings["temperature"] = Math.min(50000, Math.max(2000, Math.round(to / 50) * 50));
-      settings["tint"] = Math.min(150, Math.max(-150, Math.round(tint + within(green, MOST.tint))));
+      const by = { warm: middleStep(white.warm, odd.middle.white.warm), green: middleStep(white.green, odd.middle.white.green) };
+      const to = balanceFor({ warm: levels(white.warm, [0.5])[0] as number, green: levels(white.green, [0.5])[0] as number }, by, { mired: 1e6 / kelvin, tint }, MOST);
+      settings["temperature"] = Math.min(50000, Math.max(2000, Math.round(1e6 / Math.max(20, to.mired) / 50) * 50));
+      settings["tint"] = Math.min(150, Math.max(-150, Math.round(to.tint)));
     }
   }
   return { settings, not };

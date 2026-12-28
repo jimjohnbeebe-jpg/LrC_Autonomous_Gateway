@@ -17,14 +17,18 @@ const WHITE = { x: 0.95047, z: 1.08883 } as const;
 const PER_DUV = 3000;
 const cubed = (f: number): number => (f > 6 / 29 ? f ** 3 : (116 * f - 16) / (24389 / 27));
 
-function uvOf({ L, a, b }: Lab): [number, number] {
+type Xyz = readonly [number, number, number];
+export function xyzOf({ L, a, b }: Lab): Xyz {
   const fy = (L + 16) / 116;
-  const [x, y, z] = [WHITE.x * cubed(fy + a / 500), cubed(fy), WHITE.z * cubed(fy - b / 200)];
+  return [WHITE.x * cubed(fy + a / 500), cubed(fy), WHITE.z * cubed(fy - b / 200)];
+}
+function uvOf([x, y, z]: Xyz): [number, number] {
   const d = x + 15 * y + 3 * z;
   return [(4 * x) / d, (6 * y) / d];
 }
 
-function blackBody(mired: number): [number, number] {
+/** The colour of a black body, in uv. */
+export function blackBody(mired: number): [number, number] {
   const t = 1e6 / mired;
   return [
     (0.860117757 + 1.54118254e-4 * t + 1.28641212e-7 * t * t) / (1 + 8.42420235e-4 * t + 7.08145163e-7 * t * t),
@@ -37,14 +41,21 @@ const ALONG = ((): [number, number] => {
   const [warm, cool] = [blackBody(at + 1), blackBody(at - 1)];
   return [(warm[0] - cool[0]) / 2, (warm[1] - cool[1]) / 2];
 })();
-const [U0, V0] = uvOf({ L: 60, a: 0, b: 0 });
+const [U0, V0] = uvOf([WHITE.x, 1, WHITE.z]);
+
+const SIZE = Math.hypot(...ALONG);
 
 /** How warm (mired) and how green (Tint) a colour is, against grey. Not for black. */
-export function whiteOf(color: Lab): { warm: number; green: number } {
+export function whiteOf(color: Xyz): { warm: number; green: number } {
   const [u, v] = uvOf(color);
   const [du, dv] = [u - U0, v - V0];
-  const size = Math.hypot(...ALONG);
-  return { warm: (du * ALONG[0] + dv * ALONG[1]) / size ** 2, green: ((dv * ALONG[0] - du * ALONG[1]) / size) * PER_DUV };
+  return { warm: (du * ALONG[0] + dv * ALONG[1]) / SIZE ** 2, green: ((dv * ALONG[0] - du * ALONG[1]) / SIZE) * PER_DUV };
+}
+/** whiteOf the other way: a colour, with Y = 1. */
+export function colourOf({ warm, green }: { warm: number; green: number }): Xyz {
+  const [along, across] = [warm * SIZE, green / PER_DUV];
+  const [u, v] = [U0 + (along * ALONG[0] - across * ALONG[1]) / SIZE, V0 + (along * ALONG[1] + across * ALONG[0]) / SIZE];
+  return [(3 * u) / (2 * v), 1, (4 - u - 10 * v) / (2 * v)];
 }
 
 /** The value under which each of these shares of a list lies. */

@@ -1,10 +1,11 @@
 // The parity runner (engine\src\devtools\parity\): order, going on after a failure and after a stop, the summary, the
 // guards (catalog, plugin build), and a check against the simulated Lightroom, whose photos are taken out again.
 
+import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { pluginProblem, type PluginFiles } from "../src/devtools/parity/build.js";
+import { buildName, pluginProblem, type PluginFiles } from "../src/devtools/parity/build.js";
 import { Skip, type Kit, type Outcome } from "../src/devtools/parity/check.js";
 import { attempt, type Lightroom } from "../src/devtools/parity/kit.js";
 import { register, runAll, save, STAGES, summary, unfinished, type Registered, type RunState } from "../src/devtools/parity/run.js";
@@ -17,6 +18,34 @@ useSessionHarness();
 const quiet = (): void => undefined;
 const checks = (...ids: string[]): Registered[] => ids.map((id) => ({ id, check: { title: id, issues: [1], run: () => Promise.resolve() } }));
 const fresh = (...planned: string[]): RunState => ({ stage: "auto", build: "b1", started: "t", planned, checks: {} });
+
+describe("going on with a run (Greptile, PR #432)", () => {
+  it("needs the same content: every edit and every new file gives another build name", () => {
+    const repo = mkdtempSync(path.join(tmp, "repo-"));
+    const git = (...a: string[]): unknown => execFileSync("git", ["-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.com", ...a], { stdio: "pipe" });
+    const write = (file: string, text: string): string => (writeFileSync(path.join(repo, file), text), buildName(repo));
+    git("init", "-q");
+    writeFileSync(path.join(repo, "a.ts"), "1\n");
+    git("add", ".");
+    git("commit", "-q", "-m", "x");
+    const clean = buildName(repo);
+    const names = [clean, write("a.ts", "2\n"), write("a.ts", "3\n"), write("b.ts", "1\n"), write("b.ts", "2\n")];
+    expect(new Set(names).size).toBe(5);
+    expect(buildName(repo)).toBe(names[4]);
+    expect(clean).toMatch(/^[0-9a-f]{10}$/);
+  });
+
+  it("starts over when the saved file is not a run's", () => {
+    const stage = mkdtempSync(path.join(tmp, "saved-"));
+    const dir = path.join(stage, "run-1");
+    save(dir, fresh("a"));
+    expect(unfinished(stage, "b1")).not.toBeNull();
+    for (const bad of ["{", "{}", JSON.stringify({ ...fresh("a"), planned: "a" }), JSON.stringify({ ...fresh("a"), checks: { a: 1 } })]) {
+      writeFileSync(path.join(dir, "results.json"), bad);
+      expect(unfinished(stage, "b1")).toBeNull();
+    }
+  });
+});
 
 describe("the checks of each stage", () => {
   const src = path.resolve("src/devtools/parity");

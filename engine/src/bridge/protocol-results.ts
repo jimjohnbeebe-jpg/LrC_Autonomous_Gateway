@@ -49,6 +49,8 @@ export const contextResultSchema = z.looseObject({
   smart_preview: z.boolean().optional(),
   /** Issue #362: whether the catalog records Develop History; absent when this Lightroom (before 16.1) or the plugin cannot say. */
   record_history: z.boolean().optional(),
+  /** Issue #403 (Locks.lua): true when the photo is locked against AI edits; absent otherwise. */
+  edit_protected: z.boolean().optional(),
 });
 
 /**
@@ -82,6 +84,8 @@ const photoIdentity = {
    */
   gps: gpsPosition.optional(),
   path: z.string().optional(),
+  /** Issue #403: true when the photo is locked against AI edits. */
+  edit_protected: z.boolean().optional(),
 };
 
 const keywordsWritten = z.object({

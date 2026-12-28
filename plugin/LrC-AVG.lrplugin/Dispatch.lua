@@ -31,6 +31,7 @@ local Json = require 'Json'
 local KeywordEdit = require 'KeywordEdit'
 local LensBlur = require 'LensBlur'
 local Library = require 'Library'
+local Locks = require 'Locks'
 local Log = require 'Log'
 local Marks = require 'Marks'
 local MaskClean = require 'MaskClean'
@@ -142,6 +143,7 @@ function Dispatch.handlers(hello)
         keyword_subtree = KeywordEdit.subtree,
         set_plugin_metadata = PluginMetadata.set,
         get_plugin_metadata = PluginMetadata.get,
+        lock_photo = PluginMetadata.lock,
         rotate_photo = Rotate.photo,
         smart_preview = SmartPreviews.run,
         get_catalog_info = CatalogInfo.get,
@@ -190,7 +192,12 @@ function Dispatch.handleLine(S, handlers, respond, line)
     local payload = type(msg.payload) == "table" and msg.payload or {}
     -- LrTasks.pcall, not xpcall [upstream claim: PluginInfoProvider.lua:272-275].
     if msg.keep then Writes.begin(msg.id, msg.name) end
-    local okRun, result, handlerErr = LrTasks.pcall(handler, payload)
+    -- A locked photo is refused here, before the handler, whatever the command (issue #403, Locks.lua).
+    local okRun, result, handlerErr = LrTasks.pcall(function()
+        local refused = Locks.refusal(msg.name, payload)
+        if refused then return nil, refused end
+        return handler(payload)
+    end)
     if msg.keep then Writes.finish(msg.id, okRun, result, handlerErr) end
     if not okRun then
         S.failed = S.failed + 1

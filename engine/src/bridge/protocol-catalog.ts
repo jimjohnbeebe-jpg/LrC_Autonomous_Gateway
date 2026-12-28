@@ -46,6 +46,8 @@ export type CatalogPayloads = {
   /** Row 9 (PluginMetadata.lua): fields of PLUGIN_FIELDS, each a string; "" clears it. */
   set_plugin_metadata: { photo_uuid: string; fields: Record<string, string> };
   get_plugin_metadata: { photo_uuid: string };
+  /** Issue #403 (Locks.lua): the photo locked against AI edits; there is no command that unlocks. */
+  lock_photo: { photo_uuid: string };
   /** Issue #309 (Rotate.lua): a quarter turn; turns: { [orientation before]: orientation after } (library\rotation.ts). */
   rotate_photo: { photo_uuid: string; direction: "left" | "right"; turns: Record<string, string> };
   /** Issue #309 (SmartPreviews.lua). */
@@ -90,6 +92,15 @@ const smartPreviewState = z.enum(["present", "absent", "unknown", "unsupported_v
 const pluginFields = z.object({ aiScore: z.string(), aiReason: z.string(), avgSession: z.string(), avgLook: z.string(), avgDate: z.string() });
 
 export const CATALOG_RESULTS = {
+  // Whether the photo was locked before, and is now.
+  lock_photo: z.object({
+    uuid: z.string().min(1),
+    filename: z.string().optional(),
+    before: z.boolean(),
+    after: z.boolean().optional(),
+    write_error: z.string().optional(),
+    after_error: z.string().optional(),
+  }),
   // The label's name before and after; not written when the photo already held it.
   set_color_label: z.object({
     uuid: z.string().min(1),
@@ -151,7 +162,7 @@ export const CATALOG_RESULTS = {
     write_error: z.string().optional(),
     after_error: z.string().optional(),
   }),
-  get_plugin_metadata: z.object({ uuid: z.string().min(1), filename: z.string().optional(), fields: pluginFields }),
+  get_plugin_metadata: z.object({ uuid: z.string().min(1), filename: z.string().optional(), fields: pluginFields, edit_protected: fact }),
   // Orientation codes; the turn is made once, whatever is read back.
   rotate_photo: z.object({
     uuid: z.string().min(1),

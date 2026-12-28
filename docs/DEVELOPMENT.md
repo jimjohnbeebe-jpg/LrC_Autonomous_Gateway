@@ -145,6 +145,7 @@ writes the two release assets to `release\`: `lrc-avg-<version>.tgz` (the engine
 | `npm run develop:check` | Issue #214: the Develop parity tools (Auto, Reset, process version, snapshots, virtual copies, `lr_get_metadata raw`) on two raw virtual copies selected in Library (`docs\reports\phase11\DEVELOP-PARITY.md`) |
 | `npm run presets:check` | Issue #215: the six Develop preset tools on one selected virtual copy (`docs\reports\phase11\PRESET-PARITY.md`) |
 | `npm run stats:check` | Issue #216: `lr_get_photo_stats` on 2-20 selected photos, fast against exact previews (`docs\reports\phase11\METRICS-PARITY.md`) |
+| `npm run locks:check` | Issue #403: photo locks, unattended, in a throwaway catalog with a photo; `-- --undo` and `-- --after` follow the user's two steps (`docs\reports\phase11\PHOTO-LOCKS-403.md`). The development plugin and the installed one keep separate locks |
 | `npm run catalog:check` | Issue #218: the new catalog and metadata tools on one photo in a throwaway or copied catalog (`docs\reports\phase11\CATALOG-PARITY.md`) |
 | `npm run export-preset:check` | Issue #351: exports with saved export presets in a throwaway catalog, each file measured (`docs\reports\phase11\EXPORT-PRESETS-351.md`) |
 | `npm run catalog:throwaway` | Issue #213: marks the open catalog as a throwaway one, so the live checks run on it ("Live checks on a throwaway catalog" above; `docs\reports\phase11\THROWAWAY.md`) |

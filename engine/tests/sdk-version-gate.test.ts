@@ -128,7 +128,7 @@ describe("plugin: every call newer than 13.0 goes through Needs.check", () => {
 
   it("checks catalog:deleteAllEmptyMasks before its write gate, and no other file calls it", () => {
     const code = codeOnly(lua("MaskClean.lua"));
-    expect(code.indexOf("Needs.check(")).toBeLessThan(code.indexOf("Gate.write("));
+    expect(code.indexOf("Needs.check(")).toBeLessThan(code.indexOf("Locks.write("));
     const callers = own.filter((f) => /deleteAllEmptyMasks\s*\(/.test(codeOnly(readFileSync(f, "utf8")))).map((f) => path.basename(f));
     expect(callers).toEqual(["MaskClean.lua"]);
   });

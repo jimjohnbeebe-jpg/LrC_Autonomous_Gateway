@@ -103,7 +103,8 @@ export type CommandPayloads = {
   thumbnail_preview: Target & { long_edge: number };
   create_snapshot: Target & { name: string };
   /** restore_view (issue #214, Snapshots.lua): the photo made active in Develop, then the module, sources and selection put back; else Lightroom stays in Develop. */
-  apply_snapshot: Target & { snapshot_id: string; restore_view?: boolean };
+  /** put_back (issue #403, Locks.lua), here, on delete_snapshot and on mask_controller: the engine takes its own change back, which a lock set meanwhile does not stop. */
+  apply_snapshot: Target & { snapshot_id: string; restore_view?: boolean; put_back?: true };
   /** target_uuid is required here: the selected photo must be the master (PRD section 6.6 step 1). 2-4 names, each "AVG …". */
   create_virtual_copies: { target_uuid: string; names: string[] };
   /** Refused with identity_mismatch when the photo found differs from a field given in `expect`. in_develop (issue #309, DevelopSession.selectPhoto): opened in Develop, through its own folder when the source shown does not hold it; for the checks. */
@@ -194,10 +195,10 @@ export type CommandPayloads = {
   /** Issue #217 row 1 (plugin 1.6.0, MaskClean.lua): catalog:deleteAllEmptyMasks on the photo with that uuid, after a snapshot named snapshot_name ("AVG …"). */
   delete_empty_masks: { photo_uuid: string; snapshot_name: string };
   /** Issue #217 (MaskControl.lua): one mask's local_* values through LrDevelopController on the selected photo, open in Develop (params\mask-controller.ts builds them). values: issue #349, plain numbers; an older plugin ignores them, so `written` must name each. */
-  mask_controller: { target_uuid: string; mask_id: string; curves?: Array<{ param: string; points: number[] }>; values?: Record<string, number>; swatches?: SwatchOp; read?: readonly string[]; expect?: Record<string, unknown> };
+  mask_controller: { target_uuid: string; mask_id: string; curves?: Array<{ param: string; points: number[] }>; values?: Record<string, number>; swatches?: SwatchOp; read?: readonly string[]; expect?: Record<string, unknown>; put_back?: true };
   /** Issue #214 (Snapshots.lua). */
   list_snapshots: { photo_uuid: string };
-  delete_snapshot: { photo_uuid: string; snapshot_id: string };
+  delete_snapshot: { photo_uuid: string; snapshot_id: string; put_back?: true };
   /** Issue #214 (Copies.lua): one virtual copy, named copy_name or by Lightroom; the selection put back. */
   copy_photo: { photo_uuid: string; copy_name?: string };
   /** Decision D1 of epic #207 (DevelopTools.lua): `settings` validated by params\sdk-passthrough.ts, written as history_name ("AVG …") on the photo made active in Develop; with `direct` (issue #394) without opening it, which an older plugin ignores. */

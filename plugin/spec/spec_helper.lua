@@ -20,6 +20,8 @@ end
 -- Loads plugin module `name` afresh, with `stubs` (module name -> table) in place of the modules it requires.
 function M.load(name, stubs)
     for dep, t in pairs(stubs or {}) do package.loaded[dep] = t end
+    -- Locks.lua writes through the Gate it was loaded with: loaded again, so it takes this one.
+    if stubs and stubs.Gate and not stubs.Locks then package.loaded.Locks = nil end
     package.loaded[name] = nil
     return require(name)
 end

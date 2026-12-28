@@ -88,6 +88,7 @@ export async function getActivePhotoContext(ctx: ToolContext): Promise<ToolOutpu
       original_missing: photo.available === undefined ? null : !photo.available,
       ...(missing ? { original_missing_note: missing.message } : {}),
       smart_preview: field("smart_preview"),
+      edit_protected: photo.edit_protected === true, // issue #403: true means the tools that edit refuse it
       copy_name: field("copy_name"),
       is_virtual_copy: field("is_virtual_copy"),
       file_format: field("file_format"),

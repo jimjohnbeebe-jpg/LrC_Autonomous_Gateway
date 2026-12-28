@@ -23,7 +23,7 @@
 import { HUD_END_STAGES, pluginVersionAtLeast, type BridgeClient, type HudStage } from "../bridge/index.js";
 import type { Session } from "../session/index.js";
 import { HudChannel } from "./channel.js";
-import { AI_NAME_DECK, hudChannelStateSchema, type DeckMessage, type HudChannelState } from "./channel-protocol.js";
+import { AI_NAME_DECK, LOCK_DECK, hudChannelStateSchema, type DeckMessage, type HudChannelState } from "./channel-protocol.js";
 import { deckCopies, deckRows, fit, lightroomState } from "./extras.js";
 import { hudState } from "./payload.js";
 import { END_CLOSE_S, aiFields } from "./publisher.js";
@@ -207,7 +207,7 @@ export class Deck {
     if (this.selected === undefined || !this.editOpen()) return {};
     const sel = this.selected;
     const photos = base.session_photos ?? [base.target.uuid];
-    return { selection: { uuid: sel?.uuid ?? null, name: sel?.name ? fit(sel.name) : null, in_edit: sel !== null && photos.includes(sel.uuid) } };
+    return { selection: { uuid: sel?.uuid ?? null, name: sel?.name ? fit(sel.name) : null, in_edit: sel !== null && photos.includes(sel.uuid), ...(sel?.locked && pluginVersionAtLeast(this.channel.clientVersion(), LOCK_DECK) ? { locked: true as const } : {}) } };
   }
 
   private async message(m: Exclude<DeckMessage, { type: "hello" | "pong" }>): Promise<void> {

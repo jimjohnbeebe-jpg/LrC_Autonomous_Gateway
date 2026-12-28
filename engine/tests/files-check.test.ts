@@ -1,11 +1,11 @@
 // `npm run files:check`'s parts (engine\src\devtools\files-check.ts) against a made-up Lightroom, so the harness is known to
 // run before it meets the real one.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { importRaws, runFiles, SOURCES } from "../src/devtools/files-check.js";
+import { importRaws, putBack, runFiles, SOURCES } from "../src/devtools/files-check.js";
 import type { Step } from "../src/devtools/library-check.js";
 import { IntentLibrary } from "../src/intents/index.js";
 import { Tools } from "../src/mcp/index.js";
@@ -53,6 +53,22 @@ it.each([false, true])("runs to its end; an .acr with every original: %s", async
   const s = await run();
   expect(s.filter((x) => !x.ok)).toEqual([]);
   expect(s).toHaveLength(4);
+});
+
+it("takes its photos out again and deletes its folder, or keeps it while they may be in the catalog", async () => {
+  await run(["423"]);
+  const dir = path.join(tmp, "work");
+  const remove = (removed: boolean) => plugin.handlers.set("remove_photos", (p) => {
+    const uuids = p["photo_uuids"] as string[];
+    if (removed) lr.library.photos.splice(0, lr.library.photos.length, ...lr.library.photos.filter((x) => !uuids.includes(x.uuid)));
+    return { ok: true, payload: { status: removed ? "removed" : "failed", removed: removed ? uuids : [], not_removed: removed ? [] : uuids, missing: [] } };
+  });
+  remove(false);
+  expect([(await putBack(tools, dir, "AVGFC-1")).ok, existsSync(dir)]).toEqual([false, true]);
+  remove(true);
+  expect(await putBack(tools, dir, "AVGFC-1")).toMatchObject({ ok: true });
+  expect(existsSync(dir)).toBe(false);
+  expect(lr.library.photos.some((p) => p.filename.startsWith("AVGFC-1"))).toBe(false);
 });
 
 it("runs only the parts asked for, and refuses one it does not have", async () => {

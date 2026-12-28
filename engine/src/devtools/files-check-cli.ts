@@ -13,8 +13,8 @@ import { SESSION_SILENCE_MS } from "../mcp/bridge-gate.js";
 import { acquireInstanceLock, BridgeGate, devOverrides, ENGINE_VERSION, Tools } from "../mcp/index.js";
 import { loadDefaultParamMap } from "../params/index.js";
 import { PreviewService } from "../preview/index.js";
-import { importRaws, PARTS, runFiles, SOURCES } from "./files-check.js";
-import { call, verdict, type Json, type Step } from "./library-check.js";
+import { importRaws, PARTS, putBack, runFiles, SOURCES } from "./files-check.js";
+import { verdict, type Step } from "./library-check.js";
 import { describeError } from "./phase1-check.js";
 import { redactHome } from "./phase2-check.js";
 import { requireThrowaway } from "./throwaway.js";
@@ -29,17 +29,6 @@ const option = (name: string): string | undefined => {
 };
 const FIXTURES = path.resolve(option("--fixtures") ?? "fixtures");
 const ONLY = option("--only")?.split(",").map((s) => s.trim().replace(/^#/, "")) ?? Object.keys(PARTS);
-
-/** Takes this run's photos out of the catalog, then deletes its folder; the folder stays while a photo may be in the catalog. */
-async function putBack(tools: Tools): Promise<{ ok: boolean; answer: unknown }> {
-  const found = await call(tools, "lr_search_photos", { filename: RUN, limit: 100, include_virtual_copies: true });
-  if (!Array.isArray(found["photos"])) return { ok: false, answer: found };
-  const uuids = (found["photos"] as Json[]).map((p) => p["uuid"]);
-  const answer = uuids.length > 0 ? await call(tools, "lr_remove_photos", { uuids, confirm: true }) : null;
-  if (answer && answer["status"] !== "removed") return { ok: false, answer };
-  rmSync(WORK, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
-  return { ok: !existsSync(WORK), answer };
-}
 
 async function main(say: (l: string) => void): Promise<number> {
   const lost = SOURCES.filter((f) => !existsSync(path.join(FIXTURES, f)));
@@ -70,7 +59,7 @@ async function main(say: (l: string) => void): Promise<number> {
   } finally {
     if (writes) {
       say("Removing the check's photos. If Lightroom asks whether to remove them, click Remove.");
-      back = await putBack(tools).catch((err: unknown) => ({ ok: false, answer: describeError(err) }));
+      back = await putBack(tools, WORK, RUN).catch((err: unknown) => ({ ok: false, answer: describeError(err) }));
     } else rmSync(WORK, { recursive: true, force: true });
     await gate.release();
   }

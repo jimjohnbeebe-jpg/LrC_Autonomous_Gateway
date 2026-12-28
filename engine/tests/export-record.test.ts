@@ -102,6 +102,32 @@ describe("the export record (issue #346)", () => {
     expect(load(details.record).photos.map((p) => p.status)).toEqual(["exported", "unknown", "not_started"]);
   });
 
+  it("takes a new part after a continued call that stopped (Greptile, PR #430)", async () => {
+    const one = await run({ uuids: ["SIM-LIB-2", "SIM-LIB-3", "SIM-UUID"] }, short());
+    const real = client.request.bind(client);
+    const spy = vi.spyOn(client, "request").mockImplementation(((name: CommandName, payload: Record<string, unknown>, options?: object) =>
+      payload["photo_uuid"] === "SIM-UUID" ? Promise.reject(new BridgeError("timeout", "no response", true, "export_photo")) : real(name, payload as never, options)) as typeof client.request);
+    const stop = await run({ uuids: ["SIM-LIB-3", "SIM-UUID"], done_before: 1 }).then(() => { throw new Error("did not stop"); }, toToolError);
+    spy.mockRestore();
+    const three = await run({ uuids: ["SIM-UUID"], done_before: 2 });
+    const all = [one["record"], (stop.details as { record: string }).record, three["record"]].map(load);
+    expect(all.map((r) => r.part)).toEqual([1, 2, 3]);
+    expect(new Set(all.map((r) => r.run_id)).size).toBe(1);
+  });
+
+  it("asks for no more names after a read Lightroom does not answer (Greptile, PR #430)", async () => {
+    let asked = 0;
+    const real = client.request.bind(client);
+    vi.spyOn(client, "request").mockImplementation(((name: CommandName, payload: never, options?: object) => {
+      if (name === "export_photo") return Promise.reject(new BridgeError("original_missing", "no original", false, name));
+      if (name !== "get_metadata") return real(name, payload, options);
+      asked++;
+      return Promise.reject(new BridgeError("timeout", "no response", true, name));
+    }) as typeof client.request);
+    const r = load((await run())["record"]);
+    expect([asked, ...r.photos.map((p) => [p.status, p.filename])]).toEqual([1, ["failed", null], ["failed", null]]);
+  });
+
   it("does not fail an export whose record cannot be written", async () => {
     writeFileSync(records, "a file where the folder should be");
     const out = await run();

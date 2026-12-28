@@ -2,8 +2,10 @@
 // file library\export-record.ts writes. A record that cannot be written never fails an export that was made.
 
 import path from "node:path";
+import { UNANSWERED } from "../sync/target.js";
 import { documentsFolder } from "../intents/index.js";
-import { CATALOG_READ_TIMEOUT_MS, fileRows, writeExportRecord, type Placed, type RecordPhoto, type RecordRun } from "../library/index.js";
+import { fileRows, writeExportRecord, type Placed, type RecordPhoto, type RecordRun } from "../library/index.js";
+import { toToolError } from "./errors.js";
 import type { ToolContext } from "./tools-shared.js";
 
 /**
@@ -12,8 +14,8 @@ import type { ToolContext } from "./tools-shared.js";
  */
 export const defaultRecordDir = (): string => path.join(documentsFolder(), "LrC-AVG", "export-records");
 
-/** Names asked for photos that failed; the rest stay null [inference: the figure, to end the call in time]. */
-const MAX_NAMES = 50;
+/** How long all names of failed photos may take together; the rest stay null [inference: the figure, to end the call in time]. */
+const NAMES_MS = 3000;
 
 export type Exported = { uuid: string; filename: string | null; files: Placed[] };
 export type Outcome = {
@@ -24,10 +26,24 @@ export type Outcome = {
 };
 export type RecordHead = { run: RecordRun; folder: string; format: string; preset: string | null };
 
-/** A failed photo's file name, or null: Lightroom may not know the photo, or not answer. */
-async function nameOf(ctx: ToolContext, uuid: string): Promise<string | null> {
-  const r = await ctx.deps.client.request("get_metadata", { photo_uuid: uuid }, { timeoutMs: CATALOG_READ_TIMEOUT_MS }).catch(() => null);
-  return typeof r?.filename === "string" ? r.filename : null;
+/**
+ * The file names of the photos that failed. All of them share NAMES_MS, and the first read Lightroom does not answer is the
+ * last: a name is not worth holding up the next edit (Greptile, PR #430).
+ */
+async function namesOf(ctx: ToolContext, uuids: readonly string[]): Promise<Map<string, string>> {
+  const names = new Map<string, string>();
+  const end = performance.now() + NAMES_MS;
+  for (const uuid of uuids) {
+    const left = Math.round(end - performance.now());
+    if (left <= 0) break;
+    try {
+      const { filename } = await ctx.deps.client.request("get_metadata", { photo_uuid: uuid }, { timeoutMs: left });
+      if (typeof filename === "string") names.set(uuid, filename);
+    } catch (err) {
+      if (UNANSWERED.has(toToolError(err).code)) break;
+    }
+  }
+  return names;
 }
 
 /** A row for every photo of the call, in the order asked. */
@@ -37,11 +53,11 @@ async function rowsOf(ctx: ToolContext, uuids: readonly string[], o: Outcome): P
     const status = e.files.length > 0 && e.files.every((f) => f.status === "skipped") ? "skipped" : "exported";
     rows.set(e.uuid, { uuid: e.uuid, filename: e.filename, status, files: await fileRows(e.files) });
   }
-  let asked = 0;
+  // After an unanswered command Lightroom is not asked again.
+  const known = o.unanswered === undefined ? o.failed.filter((f) => f.code !== "UNKNOWN_PHOTO").map((f) => f.item) : [];
+  const names = await namesOf(ctx, known);
   for (const f of o.failed) {
-    // After an unanswered command Lightroom is not asked again.
-    const known = f.code !== "UNKNOWN_PHOTO" && o.unanswered === undefined && ++asked <= MAX_NAMES;
-    rows.set(f.item, { uuid: f.item, filename: known ? await nameOf(ctx, f.item) : null, status: "failed", code: f.code, message: f.message, files: [] });
+    rows.set(f.item, { uuid: f.item, filename: names.get(f.item) ?? null, status: "failed", code: f.code, message: f.message, files: [] });
   }
   if (o.unanswered !== undefined) rows.set(o.unanswered, { uuid: o.unanswered, filename: null, status: "unknown", files: [] });
   return uuids.map((uuid) => rows.get(uuid) ?? { uuid, filename: null, status: "not_started", files: [] });

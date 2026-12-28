@@ -2,7 +2,7 @@
 // command line is files-check-cli.ts. Nothing is asked. Parts so far: #346 (export record), #423 (an older .acr).
 // Report: docs\reports\phase11\FILES.md.
 
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { BridgeClient } from "../bridge/index.js";
 import { exportRecordSchema, type ExportRecord } from "../library/index.js";
@@ -30,6 +30,17 @@ export async function importRaws(tools: Tools, fixtures: string, dir: string, ru
   const [a, b] = ["-a.NEF", "-b.NEF"].map((end) => rows(j["imported"]).find((p) => String(p["path"]).endsWith(end))?.["uuid"]);
   if (typeof a !== "string" || typeof b !== "string") throw new Error(`the import did not bring both copies in: ${JSON.stringify(j).slice(0, 500)}`);
   return [a, b];
+}
+
+/** Takes this run's photos out of the catalog, then deletes its folder; the folder stays while a photo may be in the catalog. */
+export async function putBack(tools: Tools, dir: string, run: string): Promise<{ ok: boolean; answer: unknown }> {
+  const found = await call(tools, "lr_search_photos", { filename: run, limit: 100 });
+  if (!Array.isArray(found["photos"])) return { ok: false, answer: found };
+  const uuids = rows(found["photos"]).map((p) => p["uuid"]);
+  const answer = uuids.length > 0 ? await call(tools, "lr_remove_photos", { uuids, confirm: true }) : null;
+  if (answer && answer["status"] !== "removed") return { ok: false, answer };
+  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+  return { ok: !existsSync(dir), answer };
 }
 
 /** Every file of the record is there with the bytes it names. */

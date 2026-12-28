@@ -93,6 +93,12 @@ describe("an older .acr beside an overwritten raw (issue #423)", () => {
     expect(there()["IMG.acr"]).toBe("old acr");
   });
 
+  it("does not make a failure of an export into a folder that cannot be listed (Greptile, PR #430)", async () => {
+    put(folder, OLD);
+    vi.spyOn(fs, "readdir").mockRejectedValue(new Error("EACCES: permission denied"));
+    expect((await run())[0]).toMatchObject({ files: [{ status: "overwritten" }, { status: "overwritten" }], old_sidecars: [{ file: path.join(folder, "IMG.NEF"), left: expect.stringContaining("EACCES") }] });
+  });
+
   it("is not a file this run wrote for another photo", async () => {
     writes = [{ "IMG.NEF": "one", "IMG.acr": "one's acr" }, { "IMG.NEF": "two" }];
     const out = await run({ uuids: ["A", "B"] });

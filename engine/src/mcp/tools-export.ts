@@ -88,10 +88,13 @@ function pausedRun(folder: string, doneBefore: number, uuids: readonly string[])
   return paused.findLast((r) => r.folder === folder && uuids.every((u) => r.left.has(u)));
 }
 
-/** The record's run: the next part of the paused one, a new one when a record is asked for, or none. */
+/**
+ * The record's run: the next part of the paused one, a new one when a record is asked for, or none. The part is taken here,
+ * so that a call that then stops at an unanswered photo has used it up: the next one goes on from there (Greptile, PR #430).
+ */
 function recordRun(before: Paused | undefined, asked: boolean | undefined): RecordRun | null {
   if (asked === false) return null;
-  if (before?.record) return { ...before.record, part: before.record.part + 1 };
+  if (before?.record) return (before.record = { ...before.record, part: before.record.part + 1 });
   return asked ? newRun() : null;
 }
 

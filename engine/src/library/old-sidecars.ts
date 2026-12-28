@@ -36,7 +36,15 @@ export async function oldSidecars(placed: readonly Placed[], written: ReadonlySe
   const out: OldSidecar[] = [];
   for (const { file: raw } of placed.filter((p) => p.status !== "skipped" && isRaw(p.file))) {
     const folder = path.dirname(raw);
-    const beside = (await fs.readdir(folder)).map((n) => path.join(folder, n)).filter((f) => stemOf(f) === stemOf(raw));
+    let there: string[];
+    try {
+      there = await fs.readdir(folder);
+    } catch (err) {
+      // The raw is placed already: a folder that cannot be listed must not make its export a failure (Greptile, PR #430).
+      out.push({ file: raw, left: `whether an older .acr or .xmp is beside it is not known: the folder could not be listed (${(err as Error).message})` });
+      continue;
+    }
+    const beside = there.map((n) => path.join(folder, n)).filter((f) => stemOf(f) === stemOf(raw));
     const other = beside.find((f) => isRaw(f) && !same(f, raw));
     for (const file of beside.filter((f) => isSidecar(f) && !written.has(f.toLowerCase()))) {
       out.push(other === undefined ? await setAside(file) : { file, left: `it may belong to ${path.basename(other)}` });

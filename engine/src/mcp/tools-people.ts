@@ -56,12 +56,12 @@ export async function removePeople(ctx: ToolContext, args: RemovePeopleArgs): Pr
     if (!args.protect) throw refused("This needs protect: the boxes of the people and things that must stay as they are, [] when there are none.");
     const was = await render();
     ctx.deps.allowQuiet?.();
-    const { answered, closed, calm, ...r } = await ctx.deps.client.request("remove_people", { photo_uuid: uuid, snapshot_name: name }, { timeoutMs: AI_WRITE_TIMEOUT_MS });
+    const { answered, closed, calm, nobody, ...r } = await ctx.deps.client.request("remove_people", { photo_uuid: uuid, snapshot_name: name }, { timeoutMs: AI_WRITE_TIMEOUT_MS });
     if (!closed || !calm) {
       const why = closed ? "Lightroom did not answer promptly afterwards" : "Lightroom's Remove tool did not close";
       return { ...r, restart_lightroom: true, proof: { shown: false, reason: `${why}, so nothing was rendered` }, warning: `${why}. Do nothing more in Lightroom now: ask the user to look at it and restart it. ${r.status === "applied" ? "The photo was changed; its snapshot puts it back." : "No removal was stored."}` };
     }
-    if (r.status === "unchanged") return { ...r, status: "nothing_removed", reason: answered ? `Lightroom finished and removed nothing: it found no distracting people. ${SETTING}` : NOBODY };
+    if (r.status === "unchanged") return { ...r, status: "nothing_removed", reason: nobody ? `Lightroom says that it found no distracting people in this photo. If there are strangers in it, try once more: it may have needed longer to look. ${SETTING}` : answered ? `Lightroom finished and removed nothing: it found no distracting people. ${SETTING}` : NOBODY };
     if (r.status !== "applied") return putBackUnless(ctx, before, (s) => s, r, null);
     try {
       const { json, image: shown } = await prove(was, await render(), args.protect);

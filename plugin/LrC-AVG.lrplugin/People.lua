@@ -10,6 +10,10 @@
 -- end, and whether something was removed is read from the stored settings. Both calls and "distractingPeopleRemoval" are from
 -- 14.5 [handle: API Reference 16.1, modules\LrDevelopController.html]. On a photo with people all of this is [unverified].
 
+-- With nobody found, the removal raises "No distracting people spots are present for removal." [reported by the parity lead
+-- thread, 2026-12-28, Lightroom 16.1, commit faf14ee]. That is an answer, not a failure: `nobody`. In a Lightroom of another
+-- language the words are likely others [inference]; the error then counts as failed, with the words as its reason.
+
 local LrApplicationView = import 'LrApplicationView'
 local LrDate = import 'LrDate'
 local LrDevelopController = import 'LrDevelopController'
@@ -29,6 +33,8 @@ local People = {}
 local FIND_SECONDS, HOLD_SECONDS, NOBODY_SECONDS, REMOVE_SECONDS, TOOL_SECONDS = 20, 3, 60, 150, 5
 local CALM_SECONDS, STALL_SECONDS, CALM_MOST_SECONDS = 5, 0.5, 60
 local REMOVE_TOOL, REST_TOOL, FEATURE = "dust", "loupe", "distractingPeopleRemoval"
+
+local NOBODY = "no distracting people"
 
 local function available()
     return Needs.check("Distracting people removal", "14.5", "LrDevelopController.", LrDevelopController, { "detectDistractingPeople", "applyRemovalOnDetectedDistractingPeople" })
@@ -86,7 +92,7 @@ end
 function People.remove(payload)
     local present, unavailable = available()
     if not present then return nil, unavailable end
-    local answered, closed, quiet
+    local answered, closed, quiet, nobody
     local result, err = DevelopTools.controller("remove_people", payload, "the removal", function() end, function(guard, read)
         guard()
         local tool = LrDevelopController.getSelectedTool()
@@ -95,7 +101,12 @@ function People.remove(payload)
             guard()
             local was, started = read(), LrDate.currentTime()
             local last, since = was, started
-            LrDevelopController.applyRemovalOnDetectedDistractingPeople(function() answered = true end)
+            local taken, refusal = LrTasks.pcall(LrDevelopController.applyRemovalOnDetectedDistractingPeople, function() answered = true end)
+            if not taken then
+                nobody = tostring(refusal):lower():find(NOBODY, 1, true) ~= nil
+                if nobody then return end
+                error(refusal, 0)
+            end
             DevelopSession.waitFor(function()
                 guard()
                 local now = read()
@@ -114,7 +125,7 @@ function People.remove(payload)
         if not ok then error(why, 0) end
     end)
     if result then
-        result.answered = answered == true
+        result.answered, result.nobody = answered == true, nobody == true
         -- Never opened when nothing was tried (skipped, or no snapshot).
         result.closed, result.calm = closed ~= false, closed == nil or quiet == true
     end

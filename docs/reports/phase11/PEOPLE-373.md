@@ -21,7 +21,7 @@ Does `lr_remove_people` remove the people Lightroom takes for distracting after 
 
 ## Pre-run findings (Claude)
 
-- On a photo without people, detection returned nothing, raised nothing and changed nothing in 20 s [handle: `docs\reports\phase11\PARITY-PROBES\p12-people.json`, on PR #442, Lightroom 16.1]. So the tool cannot tell "nobody found" from "generative AI is off": its answer names both, and the setting.
+- On a photo without people, detection returned nothing, raised nothing and changed nothing in 20 s [handle: `docs\reports\phase11\PARITY-PROBES\p12-people.json`, on PR #442, Lightroom 16.1]. The removal then says that nobody was found (run 2); what it says with generative AI off is [unverified], so the answer names the setting too.
 - The SDK has no call that says whom Lightroom found [handle: `docs\sdk\sdk-16.1.json`, the names holding "DistractingPeople": two]. So the user cannot be shown them before the removal.
 - How long a removal takes, and whether its callback runs, is [unverified]. The tool waits 60 s for a first sign and 150 s in all [inference: the figures].
 - The proof uses the change map of issue #400 (PR #429) [handle: `engine\tests\people.test.ts` "proves what was altered"].
@@ -36,7 +36,12 @@ The session script shows them one at a time.
 
 Changed since: one command finds, removes, closes the part again and waits until Lightroom answers promptly; nothing is rendered before that, and when it does not happen the answer asks for a restart. Whether a detection can still run on after the part is closed is [unverified]: the SDK does not say when it ends.
 
-Run 2, with these changes: not run yet.
+**Run 2**, 2026-12-28, Lightroom 16.1, faf14ee [reported by the parity lead thread]: Lightroom did not freeze. FAILED on two points, and stopped before the two later renders, so whether Lightroom renders on after a removal is still open:
+
+- With nobody in the photo, the removal raised "No distracting people spots are present for removal." after 26 s. The tool answered `failed` and put the photo back. It now answers `nothing_removed`.
+- "No removal without a yes" was refused, but the settings differed: `FilterList` was missing before and an empty list after, and `Look` differed. The photo was a second old, so Lightroom was probably still filling it in [inference]. The check now makes a first change, takes it back, and reads "before" once the settings hold.
+
+Run 3, with these changes: not run yet.
 
 ## Numbers
 

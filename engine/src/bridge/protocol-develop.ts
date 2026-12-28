@@ -68,7 +68,7 @@ export const DEVELOP_RESULTS = {
   /** spots: the list after the change, when it was read. */
   edit_spot: z.object({ ...developAnswer, status: panelStatus, spots: spots.optional(), warning: z.string().optional() }),
   /** Issue #373 (People.lua). answered: Lightroom's callback ran; closed: the Remove tool was left; calm: Lightroom answers promptly again. */
-  remove_people: z.object({ ...developAnswer, status: panelStatus, answered: z.boolean(), closed: z.boolean(), calm: z.boolean() }),
+  remove_people: z.object({ ...developAnswer, status: panelStatus, answered: z.boolean(), closed: z.boolean(), calm: z.boolean(), /** Lightroom itself said that it found nobody. */ nobody: z.boolean().optional() }),
   undo_last_step: z.object({ undone: z.boolean(), can_undo: z.boolean(), /** Issue #403: photos the undo unlocked, locked again. */ locked_again: z.number().optional() }),
   redo_last_step: z.object({ redone: z.boolean(), can_redo: z.boolean() }),
   // Issue #309 (DevelopRange.lua): per slider asked for, Lightroom's range and value, or why it has none.

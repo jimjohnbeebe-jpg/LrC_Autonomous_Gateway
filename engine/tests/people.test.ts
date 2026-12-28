@@ -24,11 +24,13 @@ const BESIDE = { label: "the dog", box: { x: 0.75, y: 0.5, w: 0.2, h: 0.4 } };
 let tools: Tools;
 let removes = true;
 let closed = true;
+let nobody = false;
 /** A second change, too small to be more than a lone mark in a mask pass's change map: 6 x 6 of 600 x 400, inside one 8 x 8 JPEG block and of the background's color, since color spreads over 16. */
 let small = false;
 beforeEach(() => {
   removes = true;
   closed = true;
+  nobody = false;
   small = false;
   delete lr.settings["Gone"];
   tools = new Tools({
@@ -49,7 +51,7 @@ beforeEach(() => {
   plugin.handlers.set("remove_people", async (p, id) => {
     const snap = (await plugin.handlers.get("create_snapshot")!({ photo_uuid: p["photo_uuid"], name: p["snapshot_name"] }, id)) as unknown as { payload: { snapshot_id: string } };
     if (removes) lr.settings["Gone"] = true;
-    return { ok: true, payload: { uuid: p["photo_uuid"], status: removes ? "applied" : "unchanged", answered: true, closed, calm: closed, snapshot: { id: snap.payload.snapshot_id, name: p["snapshot_name"] }, read_back: structuredClone(lr.settings), ms: 5 } };
+    return { ok: true, payload: { uuid: p["photo_uuid"], status: removes ? "applied" : "unchanged", answered: !nobody, nobody, closed, calm: closed, snapshot: { id: snap.payload.snapshot_id, name: p["snapshot_name"] }, read_back: structuredClone(lr.settings), ms: 5 } };
   });
 });
 
@@ -101,6 +103,13 @@ describe("lr_remove_people", () => {
   it("renders the photo before the plugin opens anything, and sends one command for all of it", async () => {
     await ask({ confirm: true, protect: [] });
     expect(plugin.received.map((r) => r.name).filter((n) => /people|export_preview/.test(n))).toEqual(["export_preview", "remove_people", "export_preview"]);
+  });
+
+  it("passes on Lightroom's own word that nobody is there, without a put-back", async () => {
+    removes = false;
+    nobody = true;
+    expect(photo(await ask({ confirm: true, protect: [] }))).toMatchObject({ status: "nothing_removed", reason: expect.stringMatching(/^Lightroom says that it found no distracting people/) });
+    expect(sent("apply_snapshot")).toEqual([]);
   });
 
   it("says that nobody was removed, with the setting to look at", async () => {

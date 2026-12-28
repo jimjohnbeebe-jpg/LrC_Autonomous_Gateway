@@ -3,9 +3,9 @@
 // Lightroom (People.lua header), so this check goes last in a round, and stops at the first sign of trouble. The part with
 // people is parity\session\people.ts: it needs a photo of Jim's.
 
-import { differingSettings } from "../../../params/index.js";
 import type { Json } from "../../library-check.js";
 import { lightroomMemory } from "../../lightroom-memory.js";
+import { changedSettings, firstChange, settledSettings } from "../../photo-settings.js";
 import type { Kit, ParityCheck } from "../check.js";
 
 const first = (j: Json): Json => (j["photos"] as Json[] | undefined)?.[0] ?? j;
@@ -32,14 +32,9 @@ export const check: ParityCheck = {
   issues: [373],
   run: async (kit) => {
     const uuid = (await kit.photos(["20260906-_OZ80005.NEF"]))[0]!.uuid;
-    const settings = async () => (await kit.client.request("get_settings", { photo_uuid: uuid })).settings;
-    await kit.client.request("select_photo", { uuid, in_develop: true }, { timeoutMs: 60_000 }); // Lightroom fills in a new photo's white balance
-    const before = await settings();
-    /** The settings that changed, by value: as text, equal tables can differ, since Lua lists their keys in no fixed order. */
-    const changed = async () => {
-      const now = await settings();
-      return Object.fromEntries(differingSettings(before, now).map((k) => [k, { was: before[k] ?? null, is: now[k] ?? null }]));
-    };
+    await firstChange(kit.client, uuid); // a photo just imported is still being filled in
+    const before = await settledSettings(kit.client, uuid);
+    const changed = async () => changedSettings(before, await settledSettings(kit.client, uuid));
     const memory = await lightroomMemory();
     await stillWorks(kit, uuid, "a render before anything", memory);
     await kit.step("no removal without a yes", async () => {

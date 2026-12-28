@@ -86,6 +86,16 @@ describe("distracting people", function()
         assert.is_true(lr.now < 110)
     end)
 
+    it("takes Lightroom's own 'nobody there' error for an answer, not a failure, and closes the tool", function()
+        LDC.applyRemovalOnDetectedDistractingPeople = function() error("No distracting people spots are present for removal.", 0) end
+        local r = remove()
+        assert.are.equal("unchanged", r.status)
+        assert.is_true(r.nobody)
+        assert.is_true(r.closed)
+        assert.is_true(r.calm)
+        assert.are.equal("loupe", lr.tool)
+    end)
+
     it("needs Lightroom 14.5, and answers an error of the removal as failed with the tool put back", function()
         LDC.applyRemovalOnDetectedDistractingPeople = function() error("no", 0) end
         assert.are.equal("failed", remove().status)

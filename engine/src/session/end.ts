@@ -20,6 +20,7 @@ import type { BridgeClient } from "../bridge/index.js";
 import { bridge, checkAbort, failed, ms, read, saveLog } from "./io.js";
 import { focus, variant } from "./targets.js";
 import { WRITE_TIMEOUT_MS, type FinishArgs, type Session, type SessionContext, type SessionOutput, type Target, type UserEnd } from "./types.js";
+import { correctionsJson } from "./user-moves.js";
 
 /** The photo whose settings an accept keeps: the master, or in Variants mode the pick (refused before one). */
 function acceptTarget(s: Session): Target {
@@ -109,6 +110,7 @@ export async function endSession(ctx: SessionContext, s: Session, args: FinishAr
       log_path: s.files.logPath,
       recipe_path: recipePath,
       final_settings: finalSettings,
+      ...(revert ? {} : correctionsJson(kept, finalSettings)),
       ...(revert ? { revert, ...snapshot } : {}),
       ...(masks > 0 ? { masks_note: MASKS_NOTE(masks) } : {}),
       ...(avgStamp !== null ? { avg_stamp: avgStamp } : {}),

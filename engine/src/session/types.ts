@@ -5,13 +5,14 @@ import type { BridgeClient, HudStage } from "../bridge/index.js";
 import type { IntentLibrary, LoadedIntent, ToneMode } from "../intents/index.js";
 import type { AiTrace, ClientIdentity, SessionLogData, SessionLogFiles } from "../log/index.js";
 import type { Lab, Metrics, Region, RegionBox } from "../metrics/index.js";
-import type { CanonicalSettings, CopySample, CropRequest, EditOp, Geometry, ParamMap, Pipeline } from "../params/index.js";
+import type { CanonicalSettings, CanonicalValue, CopySample, CropRequest, EditOp, Geometry, ParamMap, Pipeline } from "../params/index.js";
 import type { RenderedPreview } from "../preview/index.js";
 import type { KnownLogFolders, PageRead } from "../settings/index.js";
 import type { AiJob } from "./ai-masks.js";
 import type { AiTimings } from "./ai-update.js";
 import type { Limits, Slope } from "./plan.js";
 import type { ReferenceSet, ReferenceSize, ReferenceSpec } from "./reference-types.js";
+import type { UserMove } from "./user-moves.js";
 
 export type SessionOutput = { json: Record<string, unknown>; image?: Buffer; log?: Record<string, unknown> };
 /** `measureEdge`: the session's measure_long_edge (preview\service.ts PreviewRequest), null when off. */
@@ -59,6 +60,8 @@ export type StepArgs = {
   session_id: string;
   target?: TargetId | undefined;
   settings: Record<string, unknown>;
+  /** Sliders the user moved and now lets the AI change again (user-moves.ts). */
+  release?: string[] | undefined;
   rationale: string;
   return_image?: ReturnImage | undefined;
 };
@@ -211,6 +214,9 @@ export type Target = {
   passes: number;
   endReason: "converged" | "cap_reached" | null;
   last: Rendered | null;
+  /** The settings after the engine's last write, and the sliders the user moved since pass 0 (user-moves.ts, issue #379). */
+  known: CanonicalSettings | "unread" | null;
+  held: Map<string, CanonicalValue>;
   slopes: Map<string, Slope>;
 };
 
@@ -263,6 +269,8 @@ export type Session = {
   /** Why the engine itself ended the session (ai-revert.ts autoRevert: a dialog, or a Lightroom restart); the manager then closes it. */
   endedByEngine: string | null;
   regions: RegionState[];
+  /** The user's slider moves the AI has not been told of yet (user-moves.ts). */
+  moves: UserMove[];
   /** Phase 10 row 8: the reference photos measured at begin (references.ts), or null. */
   references: ReferenceSet | null;
   files: SessionLogFiles;
@@ -316,6 +324,6 @@ export function folderOf(dir: string | (() => string)): string {
 }
 
 /** A new target record, with nothing rendered or stepped yet. */
-export function newTarget(fields: Omit<Target, "passes" | "endReason" | "last" | "slopes">): Target {
-  return { ...fields, passes: 0, endReason: null, last: null, slopes: new Map() };
+export function newTarget(fields: Omit<Target, "passes" | "endReason" | "last" | "known" | "held" | "slopes">): Target {
+  return { ...fields, passes: 0, endReason: null, last: null, known: null, held: new Map(), slopes: new Map() };
 }

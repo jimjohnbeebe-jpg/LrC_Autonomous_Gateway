@@ -153,6 +153,7 @@ export async function openSession(ctx: SessionContext, given: BeginArgs): Promis
     aiTrace: null,
     endedByEngine: null,
     regions: [],
+    moves: [],
     references,
     files,
     log: {} as SessionLogData,

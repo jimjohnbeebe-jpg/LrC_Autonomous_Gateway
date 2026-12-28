@@ -71,7 +71,7 @@ describe.each(PIPELINES)("clip_baseline (%s pipeline)", (pipeline) => {
     lr.settings["Blacks2012"] = -20; // Jim drags Blacks: the dark end now clips
     const out = await manager.step({ session_id: ID, settings: { highlights: -10 }, rationale: "softer highlights" });
     expect(lr.history).toContain(`AVG ${SHORT} pass 1/4 guard 1`);
-    expect(actionsOf(out.json)[0]).toMatchObject({ kind: "corrected", limit: "clip_low", changes: { blacks: 0 } });
+    expect(actionsOf(out.json)[0]).toMatchObject({ kind: "corrected", limit: "clip_low", changes: { shadows: 30 } }); // Blacks itself is held where Jim put it (issue #379)
   });
 
   it("without clip_baseline, a step pushing towards an end already over is written, not refused; the end is reported unmet", async () => {

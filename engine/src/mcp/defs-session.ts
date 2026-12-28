@@ -76,6 +76,7 @@ const stepArgs = z.object({
     .record(z.string(), z.union([z.number(), z.boolean(), z.string(), z.array(z.number())]))
     .refine((s) => Object.keys(s).length > 0, "settings must name at least one parameter")
     .describe("canonical name -> CHANGE for numeric sliders (e.g. {\"exposure\": 0.3, \"highlights\": -20}); the value to set for camera_profile, switches, booleans and curves. Glow (Lightroom Classic 16 or later, else FEATURE_UNAVAILABLE, nothing written): glow.amount, range, spread, directional_softness 0..100, warmth -100..100, direction -180..180, per pass 30 (direction 90); glow.style is a whole-number choice 0-4, not capped, given as a change like the others: 0 Diffusion, 1 Bloom, 2 Halation, 3 Motion, 4 Streak; direction and directional_softness act only on Motion and Streak"),
+  release: z.array(z.string().min(1)).max(50).optional().describe("canonical names of sliders to let go of. A slider the user moves in Lightroom during the edit is reported in the next result (`user_moves`) and held where they put it: later steps leave it out (`refused`, by \"user\") until it is named here, only when the user asks you to change it"),
   rationale: z.string().min(1).max(500).describe("one line: what you saw and why this change"),
   return_image: returnImage,
 });

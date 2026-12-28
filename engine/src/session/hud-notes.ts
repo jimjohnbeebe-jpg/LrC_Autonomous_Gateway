@@ -10,6 +10,7 @@ import { displayName, sentenceName } from "./client.js";
 import type { UserEnded } from "./hud-actions.js";
 import { awaitingPick } from "./pick.js";
 import type { Session, SessionOutput } from "./types.js";
+import { movesJson } from "./user-moves.js";
 
 /** The HUD's line when the photo's original went missing during the edit (plugin 0.19.0 refuses writes and exports to it). */
 export const MISSING_NOTE = "The photo's original file is missing: reconnect it in Lightroom (Library > Find All Missing Photos).";
@@ -74,8 +75,8 @@ export function endedAlike(e: UserEnded | null, outcome: "accept" | "revert"): S
   return { json: { ok: true, session_id, outcome, already_ended_by_user: { outcome: e.outcome, source: e.source, at: e.at, log_path }, log_path } };
 }
 
-/** The HUD actions Claude has not heard of yet (a pick, a Deck fallback), added to a session result. Moved from manager.ts (module size). */
+/** The user's slider moves (user-moves.ts) and HUD actions Claude has not heard of yet (a pick, a Deck fallback), added to a session result. Moved from manager.ts (module size). */
 export function withHudActions(s: Session, out: SessionOutput): SessionOutput {
-  if (s.notices.length === 0) return out;
-  return { ...out, json: { ...out.json, hud_actions: s.notices.splice(0) } };
+  const json = { ...out.json, ...movesJson(s), ...(s.notices.length > 0 ? { hud_actions: s.notices.splice(0) } : {}) };
+  return { ...out, json };
 }

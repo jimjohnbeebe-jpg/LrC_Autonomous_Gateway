@@ -41,7 +41,7 @@ const change = z.strictObject({
   delta: z.number().nullable(),
 });
 const clamp = z.strictObject({ name: z.string(), requested: z.number(), applied: z.number(), reason: z.string() });
-const refusal = z.strictObject({ name: z.string(), reason: z.string(), by: z.enum(["guardrail", "slider"]) });
+const refusal = z.strictObject({ name: z.string(), reason: z.string(), by: z.enum(["guardrail", "slider", "user"]) }); // "user": issue #379, session\user-moves.ts
 
 export const guardrailActionSchema = z.strictObject({
   kind: z.enum(["corrected", "unmet", "reverted", "advisory"]),
@@ -211,6 +211,8 @@ export const sessionLogSchema = z
     /** Engine 0.34.0 (issue #155 R1): the MCP client, and the model the AI named at lr_begin_session. */
     client: clientIdentitySchema.optional(),
     model: z.string().optional(),
+    /** Issue #379: the sliders the user moved in Lightroom during the edit (session\user-moves.ts). */
+    user_moves: z.array(z.strictObject({ at: z.string(), target: targetIdSchema, name: z.string(), label: z.string(), before: canonicalValueSchema, after: canonicalValueSchema })).optional(),
     started: z.string(),
     ended: z.string().nullable(),
     /**

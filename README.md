@@ -10,7 +10,7 @@ Built and tested on one Windows 11 PC with Lightroom Classic 15.5.1, 15.6 and 16
 
 ### Next release (in this repository, not in the download yet)
 
-Twenty-three new tools, 90 in all. Each group below was checked in Lightroom Classic 16.1 in December 2026, except where it says otherwise.
+Twenty-four new tools, 91 in all. Each group below was checked in Lightroom Classic 16.1 in December 2026, except where it says otherwise.
 
 - **Lens Blur, Point Color and Remove spots.** Turn on Lens Blur with a bokeh shape and the range of distances that stays sharp; shift one colour of the whole photo; list, fade or delete the spots you removed.
 - **Reflection Removal.** Turn Lightroom's own Reflection Removal on or off on photos taken through glass, with its amount and quality. Checked on Lightroom 16.1.
@@ -20,6 +20,7 @@ Twenty-three new tools, 90 in all. Each group below was checked in Lightroom Cla
 - **Collections and metadata.** Rename and move collections, read and change a smart collection's rules, delete a collection set, apply metadata presets, set usage terms and keyword synonyms.
 - **Library.** Rotate photos, build and remove Smart Previews, find photos by a list of file names, see which catalog is open.
 - **Compare edits, review a batch.** See up to four versions of a photo and a reference JPEG side by side before you pick one; see what a change would do to many photos before anything is written.
+- **Your own slider moves, and redo.** Move a slider yourself during an edit: Claude names it at the next pass and leaves it where you put it. Claude can also redo a step it undid. Tested without Lightroom only.
 - **Culling and checking.** Find near-identical frames with a suggested keeper, marked on a contact sheet of up to 20 photos; look for dust, a tilted horizon and leaning walls.
 - **Export and delivery.** See your export presets as settings Claude can export with, what is published and what changed since, and find a client's favourites from a list of JPEG names. The publish part was tried only in a catalog with nothing published.
 - **Catalog audit.** Look through the whole catalog for missing originals, missing Smart Previews, unfinished AI masks, shared file names, missing copyright and edits not published yet.
@@ -170,7 +171,7 @@ LrC-AVG is a standard MCP server, so other MCP clients can start it as well: Cla
 
 ## Tool profiles
 
-LrC-AVG has 90 tools. A long tool list costs the AI context and makes a wrong pick likelier, above all for smaller models (issue #165). So the engine offers two profiles:
+LrC-AVG has 91 tools. A long tool list costs the AI context and makes a wrong pick likelier, above all for smaller models (issue #165). So the engine offers two profiles:
 
 | Profile | Tools the AI sees |
 |---|---|
@@ -188,7 +189,7 @@ To use the `edit` profile with Claude Desktop, quit Claude Desktop, then run in 
 
 and start Claude Desktop again. `--tools full` goes back. Running the setup again, an update included, keeps the profile you chose. Other AI apps: add `"LRC_AVG_TOOLS": "edit"` to the `env` of the `lrc-avg` entry ([`docs/CLIENTS.md`](docs/CLIENTS.md)). The `.mcpb` bundle offers the profile as a setting when it is installed [unverified: not yet tried in Claude Desktop].
 
-**Read-only mode.** To let an AI look at your catalog and change nothing, add `"LRC_AVG_READ_ONLY": "true"` to the `env` of the `lrc-avg` entry and restart the app. The AI then sees only the tools that change nothing (30 of the 90 [handle: `TOOL_DEFS` with `readOnlyHint` true]); edits, ratings, keywords, presets and exports are refused before they reach Lightroom. Some of the reading tools show a photo in Develop for a moment and then put your view back. A value other than `true`, `1`, `false` or `0` stops the engine from starting, so a typing mistake cannot leave it open. Running the setup again keeps the switch.
+**Read-only mode.** To let an AI look at your catalog and change nothing, add `"LRC_AVG_READ_ONLY": "true"` to the `env` of the `lrc-avg` entry and restart the app. The AI then sees only the tools that change nothing (30 of the 91 [handle: `TOOL_DEFS` with `readOnlyHint` true]); edits, ratings, keywords, presets and exports are refused before they reach Lightroom. Some of the reading tools show a photo in Develop for a moment and then put your view back. A value other than `true`, `1`, `false` or `0` stops the engine from starting, so a typing mistake cannot leave it open. Running the setup again keeps the switch.
 
 ## What LrC-AVG covers
 
@@ -373,7 +374,8 @@ In testing, Claude also asked in the chat before each pass on its own.
 - **During a session:** Abort, in the HUD or the menu.
 - **Afterwards:** in Develop, the **Snapshots** panel has **AVG pre-session …** for each session and **AVG pre-sync …** for each synced photo; the **History** panel has every pass as its own step.
 - **Virtual copies** from Variants mode stay in the catalog, including the ones you did not pick. After the session, ask Claude to remove the ones you do not want: it asks you first, and needs Lightroom Classic 14.3 or later. Or select them in Library, choose **Photo > Remove Photos…**, then **Remove**.
-- **Lightroom's own undo.** Between sessions, Claude can undo Lightroom's last step (Edit > Undo) after you agree. It undoes whatever was last, which may be your own change.
+- **Lightroom's own undo.** Between sessions, Claude can undo Lightroom's last step (Edit > Undo) after you agree. It undoes whatever was last, which may be your own change. It can redo that step as well, unless the undo came from a snapshot.
+- **Sliders you move yourself** during an edit stay where you put them, also when Claude takes a pass back. Ending the edit with a revert puts back everything, your moves included.
 
 ## Where files go
 
@@ -537,10 +539,11 @@ The evidence behind the behaviour this page describes. Paths are in this reposit
 | Known limitations | A call still working at 50 s answers `pending` and hands the result to the same call made again | [handle: `engine/src/mcp/deadline.ts` `CALL_DEADLINE_MS`, `createDeadline`; `engine/tests/mcp-deadline.test.ts`, against the simulated plugin]; that every client's model calls again [unverified] until `npm run clients:check` |
 | Known limitations | Undo line after a disconnect; Tab, Space and Enter; a long note cut with "..." | [handle: `HudText.lua:72-73`; `HudView.lua:76-81`]; all three in Lightroom 15.6 [handle: `docs/reports/phase6/hud-p1-check/check.txt` section 3] |
 | Tool profiles, What's new | What a Lightroom version is too old for: refused before anything is sent, whole tools not listed | [handle: `engine/src/mcp/lightroom-support.ts`; `engine/tests/lightroom-support.test.ts`, versions 13.1 to 16.1, simulated]; which AI apps ask for the list again when told it changed is [unverified] |
-| Tool profiles | 90 tools, 16 under `edit` | [handle: `engine/tests/mcp-v1-client.test.ts` pins 90; `EDIT_TOOLS` in `engine/src/mcp/profiles.ts` lists 16] |
+| Tool profiles | 91 tools, 16 under `edit` | [handle: `engine/tests/mcp-v1-client.test.ts` pins 91; `EDIT_TOOLS` in `engine/src/mcp/profiles.ts` lists 16] |
 | Tool profiles | `full` by default, `edit` the 16 named tools, LRC_AVG_TOOLS, the setup's `--tools` kept on a rerun, the .mcpb setting | [handle: `engine/src/mcp/profiles.ts`, `engine/src/mcp/server.ts` `createServer`, `engine/src/setup/desktop-config.ts` `keepProfile`, `engine/src/devtools/mcpb-manifest.ts`; `engine/tests/tool-profiles.test.ts`; the setup-cli.js path: `hud/src-tauri/windows/hooks.nsh:26`]; in Claude Desktop [unverified] |
 | What LrC-AVG covers | Each SDK 16.1 feature with its tool or its issue | [handle: `docs/SDK_COVERAGE.md`, checked against `docs/sdk/sdk-16.1.json` and `TOOL_DEFS` by `engine/tests/sdk-coverage.test.ts`]; "have" there means in the code, not run in Lightroom |
 | What else you can ask | Collections renamed and moved, metadata presets, rights, synonyms, rotate, Smart Previews, exact file names | [handle: `docs/reports/phase11/LIBRARY-309.md`, WORKED on Lightroom 16.1, 2026-12-24; its "Consequences" lists what stays [unverified]] |
+| Undoing an edit, What's new | Your own slider moves held during an edit; redo | [handle: `engine/src/session/user-moves.ts`, `engine/src/mcp/tools-develop.ts` `redoLastStep`; `engine/tests/session-user-moves.test.ts`, `develop-catalog-decisions.test.ts`, against the simulated Lightroom]; in Lightroom [unverified] |
 | What else you can ask | Compare edits; review a batch | [handle: `engine/src/mcp/tools-compare-edits.ts`, `compare-copies.ts`, `tools-develop-review.ts`; `engine/tests/compare-edits.test.ts`, `develop-review.test.ts`, against the simulated plugin]; in Lightroom [unverified] |
 | What else you can ask | Reflection Removal | [handle: `engine/tests/reflection.test.ts`, against the simulated plugin; the calls, the range and 14.5: SDK 16.1 API Reference, `LrDevelopController.html` lines 758, 781, 1195, 2683]; on Lightroom 16.1 [handle: `docs/reports/phase11/AI-PANELS-356.md`, run 2]; a photo taken through a window, a negative amount and Lightroom 14.5 to 15.2 [unverified] |
 | What else you can ask | Lens Blur, Point Color and Remove spots | [handle: `engine/src/mcp/defs-develop-panels.ts`; `engine/tests/develop-panels.test.ts`, against the simulated plugin]; Heal only [upstream claim: Automaat `HandlerSpots.lua` at `c1cda03`]; in Lightroom 16.1 [handle: `docs/reports/phase11/DEVELOP-309.md`, runs 3 and 4] |

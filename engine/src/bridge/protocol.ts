@@ -214,6 +214,8 @@ export type CommandPayloads = {
   edit_spot: { photo_uuid: string; snapshot_name: string; index: number; expect: Record<string, unknown>; set?: Record<string, unknown> };
   /** Decision D2 (DevelopTools.lua): LrUndo.undo() once, when LrUndo.canUndo(); with photo_uuid, while that photo is active in Develop. */
   undo_last_step: { confirm: true; photo_uuid?: string };
+  /** Issue #378 (DevelopTools.lua): LrUndo.redo() once, when LrUndo.canRedo(); photo_uuid as for the undo it takes back. */
+  redo_last_step: { confirm: true; photo_uuid?: string };
   /** Issue #309 (Upright.lua): `settings`, then `mode` through LrDevelopController, then the wait for a fresh `transform` (params\upright.ts uprightWrite). */
   set_upright_guides: { photo_uuid: string; settings: Record<string, string | number>; mode: { param: string; value: number }; transform: string; history_name: string; snapshot_name: string };
   /** Decision D3 (Remove.lua): LrSelection.removeFromCatalog on exactly these photos (LrC 14.3+). */

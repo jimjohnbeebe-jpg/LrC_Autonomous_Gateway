@@ -60,6 +60,79 @@
     "model": {
       "type": "string"
     },
+    "user_moves": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "master",
+              "A",
+              "B",
+              "C"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
+            ]
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
+            ]
+          }
+        },
+        "required": [
+          "at",
+          "target",
+          "name",
+          "label",
+          "before",
+          "after"
+        ],
+        "additionalProperties": false
+      }
+    },
     "started": {
       "type": "string"
     },
@@ -629,7 +702,8 @@
                   "type": "string",
                   "enum": [
                     "guardrail",
-                    "slider"
+                    "slider",
+                    "user"
                   ]
                 }
               },

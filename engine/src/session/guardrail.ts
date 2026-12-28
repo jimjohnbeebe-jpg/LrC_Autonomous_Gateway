@@ -10,6 +10,7 @@ import { historyName, read, render, write } from "./io.js";
 import { fixedCorrection, hueDistance, pullBack, type Change, type Limits } from "./plan.js";
 import { HIGH_CORRECTIONS, LOW_CORRECTIONS, MAX_BASELINE_CORRECTIONS, MAX_CORRECTIONS, REGION_PRESERVE } from "./rules.js";
 import type { Rendered, Session, SessionContext, Target } from "./types.js";
+import { withoutHeld } from "./user-moves.js";
 
 type End = "high" | "low";
 /** Per end of the histogram: pull-backs used, and the next row of its fixed correction table. */
@@ -53,7 +54,7 @@ export async function correct(
     const m = now.metrics;
     const breached = guarded.filter((end) => clipOf(m, end) > limitOf(s.limits, end));
     if (breached.length === 0) break;
-    const fix = nextFix(breached, state, changes, current.settings, ctx.deps.map, baseline);
+    const fix = nextFix(breached, state, changes, current.settings, ctx.deps.map, baseline, t);
     if (Object.keys(fix).length === 0) break;
     const name = historyName(s, t, n, baseline ? `baseline ${round}` : `guard ${round}`);
     current = await write(ctx, s, t, fix, name);
@@ -86,19 +87,20 @@ function nextFix(
   settings: CanonicalSettings,
   map: ParamMap,
   repeat: boolean,
+  t: Pick<Target, "held">,
 ): Record<string, number> {
   const fix: Record<string, number> = {};
   for (const end of breached) {
     const st = state[end];
     let part: Record<string, number> = {};
     if (changes && st.pulls < 2) {
-      part = pullBack(changes, end, st.pulls === 0 ? 0.5 : 1);
+      part = withoutHeld(pullBack(changes, end, st.pulls === 0 ? 0.5 : 1), t);
       if (Object.keys(part).length > 0) st.pulls++;
     }
     const table = end === "high" ? HIGH_CORRECTIONS : LOW_CORRECTIONS;
     const stop = repeat ? st.table + table.length : table.length;
     while (Object.keys(part).length === 0 && st.table < stop) {
-      part = fixedCorrection(table[st.table % table.length] as Record<string, number>, settings, map);
+      part = withoutHeld(fixedCorrection(table[st.table % table.length] as Record<string, number>, settings, map), t);
       st.table++;
     }
     for (const [k, v] of Object.entries(part)) if (!(k in fix)) fix[k] = v;
@@ -225,7 +227,7 @@ export async function undoRefused(ctx: SessionContext, s: Session, t: Target, n:
   try {
     const all = settingsBack(beforeView, await read(ctx, s, t));
     const back: Back = {
-      values: Object.fromEntries(Object.entries(all.values).filter(([k]) => !unreported.has(ctx.deps.map.sdkKey(k, t.pipeline, t.hdr) ?? ""))),
+      values: Object.fromEntries(Object.entries(withoutHeld(all.values, t)).filter(([k]) => !unreported.has(ctx.deps.map.sdkKey(k, t.pipeline, t.hdr) ?? ""))),
       companions: Object.fromEntries(Object.entries(all.companions).filter(([k]) => !unreported.has(k))),
       notRestored: all.notRestored,
     };
@@ -266,7 +268,8 @@ export async function undo(
   breach: Breach,
   historyNames: string[],
 ): Promise<{ view: FromSdkResult; rendered: Rendered; action: GuardrailAction } | null> {
-  const back = settingsBack(beforeView, current);
+  const all = settingsBack(beforeView, current);
+  const back = { ...all, values: withoutHeld(all.values, t) }; // a slider the user moved during the pass stays (issue #379)
   if (isEmpty(back)) return null;
   const name = historyName(s, t, n, breach.limit === "region" ? "region revert" : "clip revert");
   const view = await write(ctx, s, t, back.values, name, { putBack: true, companions: back.companions });

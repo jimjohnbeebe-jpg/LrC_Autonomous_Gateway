@@ -293,19 +293,44 @@ export function undoLastStep(ctx: ToolContext, args: UndoArgs): Promise<ToolOutp
         }
         await ctx.deps.client.request("apply_snapshot", { photo_uuid: last.uuid, snapshot_id: last.snapshot.id, restore_view: true }, timeout);
         ctx.lastWrite = null;
+        ctx.lastUndo = { via: "snapshot", uuid: last.uuid, name: last.snapshot.name };
         const checked = await checkUndone(ctx, last);
         const note = `The photo was put back from the snapshot "${last.snapshot.name}" taken just before this engine's last lr_set_develop_settings write; Lightroom's History panel has the step.`;
         return { json: { undone: true, via: "snapshot", note, ...checked }, log: { undone: true, via: "snapshot", ...checked } };
       }
       const r = await ctx.deps.client.request("undo_last_step", { confirm: true, ...(last ? { photo_uuid: last.uuid } : {}) }, timeout);
       ctx.lastWrite = null;
+      ctx.lastUndo = r.undone ? { via: "undo", uuid: last?.uuid } : null;
       // Edit > Redo bringing the step back is [inference] from LrUndo.redo, "Redoes the last undone history state"
       // [handle: API Reference\modules\LrUndo.html].
       const note = r.undone
-        ? "Lightroom undid its last step, whoever made it (Edit > Undo); Edit > Redo in Lightroom brings it back."
+        ? "Lightroom undid its last step, whoever made it (Edit > Undo); lr_redo_last_step, or Edit > Redo in Lightroom, brings it back."
         : "Lightroom had nothing to undo; nothing changed.";
       const checked = r.undone && last ? await checkUndone(ctx, last) : {};
       return { json: { ...r, note, ...checked }, log: { ...r, ...checked } };
+    }));
+  });
+}
+
+/**
+ * Issue #378: Lightroom's Edit > Redo, once (DevelopTools.lua redoLastStep), refused as the undo is. An undo that put the photo
+ * back from a snapshot is a new History step, not an undo of Lightroom's, so there is nothing of it to redo: said, not tried.
+ */
+export function redoLastStep(ctx: ToolContext, args: UndoArgs): Promise<ToolOutput> {
+  return run(ctx, "lr_redo_last_step", args, async () => {
+    const sessions = sessionTools(ctx);
+    await ctx.deps.ensureBridge();
+    const [left] = sessions.leftOpen();
+    if (left) throw new ToolError("SESSION_LEFT_OPEN", `Nothing was redone: session ${left.log.session_id} was left open by an engine that stopped, and Lightroom's redo could reach its steps; end it with lr_end_session first.`, false, { session_id: left.log.session_id });
+    return sessions.whenIdle("lr_redo_last_step", () => withHeldView(ctx, async () => {
+      const last = ctx.lastUndo;
+      if (last?.via === "snapshot") {
+        const reason = `Nothing was redone: the last undo put ${last.uuid} back from the snapshot "${last.name}", which Edit > Redo does not take back. Make the change again, or click its step in Lightroom's History panel.`;
+        return { json: { redone: false, via: "snapshot", reason }, log: { redone: false, via: "snapshot" } };
+      }
+      const r = await ctx.deps.client.request("redo_last_step", { confirm: true, ...(last?.uuid ? { photo_uuid: last.uuid } : {}) }, timeout);
+      const note = r.redone ? "Lightroom redid the last step undone, whoever undid it (Edit > Redo)." : "Lightroom had nothing to redo; nothing changed. A change made after an undo ends what can be redone.";
+      return { json: { ...r, note }, log: { ...r } };
     }));
   });
 }

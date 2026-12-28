@@ -1,0 +1,54 @@
+---
+report: USER-MOVES-379
+phase: "11"
+status: template
+authored_by: "Claude (project thread \"Build parity color and editing\"): purpose, harness, pre-run findings, 2026-12-28."
+date: 2026-12-28
+---
+
+# Your own slider moves during an edit, and redo (issues #379, #378)
+
+## Purpose
+
+In Lightroom: is a slider the user moves during an edit reported in the next pass with both values and then left alone, are the engine's own writes never reported as the user's, and does `lr_redo_last_step` take an undo back?
+
+**Go rule** (PHASES.md has none for an issue check; proposed [inference]): **go** when every step is ok and Jim answers yes to the session question below.
+
+## Harness
+
+`npm run edit:check -- user-moves --fixtures D:\Developer\LrC_Autonomous_Gateway\fixtures` (`engine\src\devtools\edit-check-cli.ts`, steps in `edit-check-user-moves.ts`). It asks nothing, needs Lightroom 16 with this build's plugin on a catalog marked by `npm run catalog:throwaway`, imports a copy of one raw and leaves it there. The move is written through the bridge past the session, which cannot tell it from a hand on the slider.
+
+| Step | ok when |
+|---|---|
+| Four passes: tone, white balance, a curve with color grading, sharpening with a vignette | no move is reported |
+| Exposure set to 0.75 behind the session, then a pass that asks for exposure -0.3 | Exposure alone is reported, with both values, stays at 0.75, and is not reported again |
+| A pass with `release` | Exposure is 0.1 lower |
+| `lr_end_session` revert | every setting as at the start |
+| Contrast written, then `lr_undo_last_step` and `lr_redo_last_step` | the contrast goes back, then to 37 again |
+
+Results: `%TEMP%\LrC-AVG\edit-check\user-moves-<time>\edit_check.json`.
+
+**For the test session** (question 9): Jim drags one slider during an edit. "Did it stay smooth, and stay where you put it?"
+
+**Not covered**: a move made in the fraction of a second between the engine's read and its write of the same slider, which the write would replace; masks and the crop moved by hand, which are not reported.
+
+## Design
+
+- **No change observer.** `LrDevelopController.addAdjustmentChangeObserver` does not say which setting changed (issue #379, "SDK reference"), so the settings must be compared anyway. The engine reads them before every pass, so it compares there with what its own last write left. Nothing then runs in Lightroom while a slider is dragged, and there is no observer to end. The HUD names the move when the next pass ends, not at once.
+- **The user's move wins**, as the parity plan says: a pass, a clipping correction or an undone pass leaves the slider where the user put it. A revert of the whole edit still puts everything back.
+- An undo that put a photo back from a snapshot has nothing for Edit > Redo, so `lr_redo_last_step` says so and does not try.
+
+## Pre-run findings (Claude)
+
+- Moves before a pass, during a write and after the last pass, on a copy, held, released, and none reported for the engine's own passes, corrections, undo, probe, crop and timed-out write [handle: `engine\tests\session-user-moves.test.ts`, against the simulated Lightroom].
+- Settings Lightroom may work out late after a camera profile switch could be taken for a move; the session check does not switch a profile [unverified].
+- Redo: `engine\tests\develop-catalog-decisions.test.ts` and `plugin\spec\DevelopTools_spec.lua`, against stand-ins for Lightroom.
+- The steps above pass on the simulator, with a stand-in for undo and redo [handle: `engine\tests\edit-check-user-moves.test.ts`].
+
+## Observed
+
+Not run yet.
+
+## Verdict
+
+Open.

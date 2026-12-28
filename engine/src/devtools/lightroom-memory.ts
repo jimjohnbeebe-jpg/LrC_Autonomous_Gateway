@@ -1,20 +1,23 @@
-// How much memory Lightroom holds, for a check of a call that may leave it working: Windows' own task list, read only.
+// How much memory Lightroom has taken, for a check of a call that may leave it working. Its private memory, not the RAM in
+// use that Windows' task list shows: around a detection of people the first went up by 2.3 GB while the second went up by 0.6
+// [reported by the parity lead thread from the PC's log of run-2026-12-28T18-32-39-199Z, Lightroom 16.1].
 
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
-/** The megabytes in tasklist's CSV line, whose number is grouped as Windows' language has it ("1,234,567 K", "1.234.567 K"); null without one. */
-export function megabytes(csv: string): number | null {
-  const last = csv.split(/\r?\n/).filter((l) => /^"lightroom\.exe"/i.test(l)).map((l) => l.split('","').at(-1) ?? "");
-  const sizes = last.map((v) => Number(v.replace(/\D/g, ""))).filter((n) => n > 0);
-  return sizes.length > 0 ? Math.round(Math.max(...sizes) / 1024) : null;
+const ASK = "(Get-Process Lightroom | Measure-Object PrivateMemorySize64 -Maximum).Maximum";
+
+/** The megabytes in PowerShell's answer in bytes; null without a number. */
+export function megabytes(answer: string): number | null {
+  const bytes = /^\s*(\d+)\s*$/.exec(answer)?.[1];
+  return bytes === undefined ? null : Math.round(Number(bytes) / 1024 ** 2);
 }
 
 /** Null on another system, or when it cannot be read. */
 export async function lightroomMemory(): Promise<number | null> {
   if (process.platform !== "win32") return null;
   try {
-    const { stdout } = await promisify(execFile)("tasklist", ["/FI", "IMAGENAME eq Lightroom.exe", "/FO", "CSV", "/NH"], { timeout: 10_000, windowsHide: true });
+    const { stdout } = await promisify(execFile)("powershell", ["-NoProfile", "-NonInteractive", "-Command", ASK], { timeout: 20_000, windowsHide: true });
     return megabytes(stdout);
   } catch {
     return null;

@@ -6,8 +6,7 @@ import { existsSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { removePeople } from "../../../mcp/tools-people.js";
 import type { Json } from "../../library-check.js";
-import { lightroomMemory } from "../../lightroom-memory.js";
-import { stillWorks } from "../auto/people.js";
+import { beforeRemoval, worksOn } from "../auto/people.js";
 import { Skip, type ParityCheck } from "../check.js";
 
 const FOLDER = "D:\\LrC-AVG-Checks-16\\session-photos";
@@ -21,7 +20,7 @@ export const check: ParityCheck = {
     const own = existsSync(FOLDER) ? readdirSync(FOLDER).find((f) => /people|stranger/i.test(f)) : undefined;
     if (!own) throw new Skip(`no photo with "people" or "strangers" in its name in ${FOLDER}`);
     const uuid = (await kit.photos([path.join(FOLDER, own)]))[0]!.uuid;
-    const memory = await lightroomMemory();
+    const memory = await beforeRemoval(kit, uuid);
     let recovered = false;
     await kit.step("remove", async () => {
       const { json, image } = await kit.tools.call(removePeople, { uuid, confirm: true, protect: [] });
@@ -35,7 +34,7 @@ export const check: ParityCheck = {
       return { checks: { applied: answer["status"] === "applied", "the proof came back": (answer["proof"] as Json | undefined)?.["shown"] === true }, detail: json };
     });
     if (!recovered) throw new Error("the removal did not end cleanly: restart Lightroom before anything else is run");
-    await stillWorks(kit, uuid, "Lightroom works on", memory);
+    await worksOn(kit, uuid, memory);
     await kit.ask("A picture opened. Are the strangers gone in its right or lower half, and does the red cover only the places where they were?");
   },
 };

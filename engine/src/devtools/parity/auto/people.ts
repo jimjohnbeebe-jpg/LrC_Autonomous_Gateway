@@ -1,5 +1,5 @@
 // Issue #373 on a photo without people: nothing without a yes; then a removal that removes nothing, says so, and leaves
-// Lightroom working: it still renders, at once and half a minute later, and its memory does not grow. A run before froze
+// Lightroom working: it still renders, at once and half a minute later, and its memory does not keep growing. A run before froze
 // Lightroom (People.lua header), so this check goes last in a round, and stops at the first sign of trouble. The part with
 // people is parity\session\people.ts: it needs a photo of Jim's.
 
@@ -10,22 +10,40 @@ import type { Kit, ParityCheck } from "../check.js";
 
 const first = (j: Json): Json => (j["photos"] as Json[] | undefined)?.[0] ?? j;
 const LATER_MS = 30_000;
-/** More growth than this is not a render's own [inference]. */
-const MOST_GROWTH_MB = 2000;
+/**
+ * How much more private memory Lightroom may hold: right after a detection than before it, and half a minute later than right
+ * after. In the run that worked it was 2.3 GB, then nothing [handle: docs\reports\phase11\PEOPLE-373.md "Run 3"]; twice the
+ * first, and room for a render in the second [inference].
+ */
+const MOST_MB = { detection: 5000, afterwards: 1000 } as const;
+type Since = { mb: number | null; most: number };
 
-/** Lightroom renders the photo, and holds no more memory than before; throws when not, so that nothing more is asked of it. */
-export async function stillWorks(kit: Kit, uuid: string, name: string, before: number | null): Promise<void> {
+/** Lightroom renders the photo, and its memory has grown by no more than `since` allows; throws when not, so that nothing more is asked of it. Returns the memory it holds. */
+async function stillWorks(kit: Kit, uuid: string, name: string, since: Since | null): Promise<number | null> {
   let works = false;
+  let now: number | null = null;
   await kit.step(name, async () => {
     const started = performance.now();
     const { jpeg } = await kit.previews.render({ longEdge: 1024, quality: 75, photoUuid: uuid });
-    const now = await lightroomMemory();
-    const small = before === null || now === null || now - before < MOST_GROWTH_MB;
+    const render_ms = Math.round(performance.now() - started);
+    now = await lightroomMemory();
+    const read = now !== null && (since === null || since.mb !== null);
+    const small = since === null || since.mb === null || now === null || now - since.mb < since.most;
     works = jpeg.length > 0 && small;
-    return { checks: { "it renders": jpeg.length > 0, "its memory did not grow": small }, detail: { render_ms: Math.round(performance.now() - started), memory_mb: { before, now } } };
+    return { checks: { "it renders": jpeg.length > 0, "its memory was read": read, "its memory did not keep growing": small }, detail: { render_ms, private_memory_mb: { before: since?.mb ?? null, now, most_growth: since?.most ?? null } } };
   });
   if (!works) throw new Error("Lightroom does not work as before: restart it before anything else is run");
+  return now;
 }
+
+/** Right after a removal and half a minute later; `before`: what beforeRemoval gave. */
+export async function worksOn(kit: Kit, uuid: string, before: number | null): Promise<void> {
+  const after = await stillWorks(kit, uuid, "a render right after", { mb: before, most: MOST_MB.detection });
+  await new Promise((resolve) => setTimeout(resolve, LATER_MS));
+  await stillWorks(kit, uuid, "a render half a minute later", { mb: after, most: MOST_MB.afterwards });
+}
+/** The memory after a first render, which takes some gigabytes of its own. */
+export const beforeRemoval = (kit: Kit, uuid: string): Promise<number | null> => stillWorks(kit, uuid, "a render before anything", null);
 
 export const check: ParityCheck = {
   title: "distracting people on a photo without any, and Lightroom works on after it",
@@ -35,8 +53,7 @@ export const check: ParityCheck = {
     await firstChange(kit.client, uuid); // a photo just imported is still being filled in
     const before = await settledSettings(kit.client, uuid);
     const changed = async () => changedSettings(before, await settledSettings(kit.client, uuid));
-    const memory = await lightroomMemory();
-    await stillWorks(kit, uuid, "a render before anything", memory);
+    const memory = await beforeRemoval(kit, uuid);
     await kit.step("no removal without a yes", async () => {
       const answer = await kit.call("lr_remove_people", { uuid, protect: [] });
       const settings_changed = await changed();
@@ -49,9 +66,7 @@ export const check: ParityCheck = {
       return { checks: { "says that nothing was removed": first(answer)["status"] === "nothing_removed", "the Remove tool closed and Lightroom answers": recovered }, detail: answer };
     });
     if (!recovered) throw new Error("the removal did not end cleanly: restart Lightroom before anything else is run");
-    await stillWorks(kit, uuid, "a render right after", memory);
-    await new Promise((resolve) => setTimeout(resolve, LATER_MS));
-    await stillWorks(kit, uuid, "a render half a minute later", memory);
+    await worksOn(kit, uuid, memory);
     await kit.step("the photo is as before", async () => {
       const settings_changed = await changed();
       return { checks: { "nothing changed": Object.keys(settings_changed).length === 0 }, detail: { settings_changed } };

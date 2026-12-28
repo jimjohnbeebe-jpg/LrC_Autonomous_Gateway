@@ -16,7 +16,7 @@ Does `lr_remove_people` remove the people Lightroom takes for distracting after 
 
 ## Harness
 
-- `npm run parity:auto`, check `people` (`engine\src\devtools\parity\auto\people.ts`): a photo without people. A removal without a yes is refused; one with it says that nothing was removed. Lightroom must render right after it and 30 s later, and hold no more than 2 GB above its memory before. The check stops at the first sign of trouble. **Run it alone, last in a round, in a Lightroom started just before.**
+- `npm run parity:auto`, check `people` (`engine\src\devtools\parity\auto\people.ts`): a photo without people. A removal without a yes is refused; one with it says that nothing was removed. Lightroom must render right after it and 30 s later, and its private memory may grow by at most 5 GB over the detection and 1 GB in the half minute after it. The check stops at the first sign of trouble. **Run it alone, last in a round, in a Lightroom started just before.**
 - `npm run parity:session`, check `people` (`parity\session\people.ts`): a photo of Jim's with strangers in the background, in `D:\LrC-AVG-Checks-16\session-photos`, its name holding `people` or `strangers`. It needs the internet and generative AI allowed in Lightroom's Preferences.
 
 ## Pre-run findings (Claude)
@@ -41,11 +41,15 @@ Changed since: one command finds, removes, closes the part again and waits until
 - With nobody in the photo, the removal raised "No distracting people spots are present for removal." after 26 s. The tool answered `failed` and put the photo back. It now answers `nothing_removed`.
 - "No removal without a yes" was refused, but the settings differed: `FilterList` was missing before and an empty list after, and `Look` differed. The photo was a second old, so Lightroom was probably still filling it in [inference]. The check now makes a first change, takes it back, and reads "before" once the settings hold.
 
-Run 3, with these changes: not run yet.
+**Run 3**, 2026-12-28, Lightroom 16.1, 2ddc3b0, alone in a Lightroom started just before [reported by the parity lead thread from `run-2026-12-28T18-32-39-199Z`]: WORKED. With nobody in the photo the answer was `nothing_removed` after 33.3 s, and no setting changed; without a yes it was refused in 1.6 s; the renders after it took 1.8 and 1.7 s; Windows logged no new graphics driver error.
+
+Its memory point said less than it claimed: it read the RAM in use from Windows' task list (2371 MB before, then 2693, 3396 and 3387). Lightroom's private memory, from the PC's own log with one reading every 30 s [reported by the parity lead thread]: 6.28 GB idle, 10.14 when the detection started, 12.46 about 2 s before it ended, 12.48 28 s after, 11.9 at the check's end, 11.65 later. So it rose 2.3 GB over the detection and then held, which fits a model loaded once [inference]; a short peak in between would not show. Other checks of the round reached about 18 GB, Enhance 25, without a freeze. The check now reads private memory and compares after with before, and later with right after.
+
+Not tried yet: a removal on a photo with strangers (the session check), and the check with its new memory point.
 
 ## Numbers
 
-Not run yet.
+On a photo without people: run 3 above. On one with strangers: not run yet.
 
 ## Verdict
 

@@ -61,6 +61,7 @@ export { FORMAT_NAMES, isCheckedFormat, writtenFormat } from "./export-format.js
 export { MAX_FAVORITES, MAX_LIST_LENGTH, listedNames, recordedFiles, type ListedName, type Recorded } from "./favorites.js";
 export { oldSidecars, type OldSidecar } from "./old-sidecars.js";
 export { exportRecordSchema, fileRows, newRun, readExportRecords, writeExportRecord, type ExportRecord, type RecordPhoto, type RecordRun } from "./export-record.js";
+export { newestExports, type ExportedFile, type FoundExports } from "./export-record-read.js";
 export { copyForImport, sidecarCopies } from "./import-copy.js";
 export { listForImport } from "./raw-jpeg.js";
 export type { ImportListing } from "./raw-jpeg.js";

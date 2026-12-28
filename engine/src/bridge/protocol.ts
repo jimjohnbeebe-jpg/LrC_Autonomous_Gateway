@@ -113,6 +113,16 @@ export type CommandPayloads = {
   /** Issue #324 (DevelopSession.lua): from hold_view on, the commands that move the view keep the one the first of them found; release_view puts it back, once. */
   /** Issue #326 (Sources.lua): what the user has open in Lightroom; works with no photo selected. */
   get_active_sources: Record<string, never>;
+  /** Issue #358 (ShowPhotos.lua): at least one; reveal: one slider's controller names, tried in turn. */
+  show_photos: {
+    uuids?: string[];
+    source?: { kind: "all_photographs" | "quick_collection" | "previous_import" } | { kind: "collection"; id: number } | { kind: "folder"; path: string };
+    view?: "grid" | "loupe" | "compare" | "survey" | "develop" | "before_after";
+    zoom?: "fit" | "fill" | "100";
+    reveal?: string[];
+  };
+  /** Issue #374 (QuickCollection.lua), Lightroom 16.1: 1-500 uuids; remove: true takes them out. */
+  quick_collection_photos: { uuids: string[]; remove: boolean };
   hold_view: { hold_id: string };
   release_view: { hold_id: string };
   /** The criteria intersected; with `collection_id`, only that collection's photos; with `folder` (plugin 0.22.0, a full path), only that folder's. limit 1-500. */

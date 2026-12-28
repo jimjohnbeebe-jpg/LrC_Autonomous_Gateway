@@ -3644,15 +3644,20 @@
   {
     "name": "lr_add_to_collection",
     "title": "Add photos to a collection",
-    "description": "Put photos named by uuid into a collection named by id, or take them out with remove: true. Refused for a smart collection. Returns the photos `added` (or `removed`), those `unchanged` (already as asked), `not_found` (no photo has that uuid) and `not_taken` (Lightroom read them back unchanged). Only collection membership changes, never the photos. Tell the user what will change before calling. Runs only between editing sessions. If Lightroom stops answering, the call stops and the error lists what was done.",
+    "description": "Put photos named by uuid into a collection named by id, or into the Quick Collection, or take them out with remove: true. Refused for a smart collection. Returns the photos `added` (or `removed`), those `unchanged` (already as asked), `not_found` (no photo has that uuid) and `not_taken` (Lightroom read them back unchanged). Lightroom does not tell what the Quick Collection holds: the answer then lists those sent, not which were there before. Only collection membership changes, never the photos. Tell the user what will change before calling. Runs only between editing sessions. If Lightroom stops answering, the call stops and the error lists what was done.",
     "inputSchema": {
       "type": "object",
       "properties": {
         "collection_id": {
+          "description": "the collection's id, from lr_list_collections or lr_create_collection",
           "type": "integer",
           "minimum": 0,
-          "maximum": 9007199254740991,
-          "description": "the collection's id, from lr_list_collections or lr_create_collection"
+          "maximum": 9007199254740991
+        },
+        "quick_collection": {
+          "description": "true, instead of collection_id: the Quick Collection (Lightroom Classic 16.1)",
+          "type": "boolean",
+          "const": true
         },
         "uuids": {
           "minItems": 1,
@@ -3670,7 +3675,6 @@
         }
       },
       "required": [
-        "collection_id",
         "uuids"
       ]
     },
@@ -5384,6 +5388,84 @@
     },
     "annotations": {
       "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_show_photos",
+    "title": "Show photos on the user's screen",
+    "description": "Show the user something in Lightroom: open a collection, a folder, All Photographs, the Quick Collection or the previous import; select photos by uuid; switch the view; zoom; open the Develop panel of a slider (\"show me what you did\": the photo, view before_after, or panel with a slider you changed). It moves what is on their screen, so call it only when the user asks to see something, never to help another tool. Without a source the photos are selected where the user is, else in All Photographs. `hidden` names photos that could not be shown and why: tell the user. When none can be shown, their view is put back. `before` says what was open, and `undo` how to go back. No photo changes. Not while a session is open.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuids": {
+          "description": "the photos to select, 1-500, the first one active",
+          "minItems": 1,
+          "maxItems": 500,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "collection_id": {
+          "description": "open this collection, by id",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "collection": {
+          "description": "or by name, or by path (\"Set / Name\")",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "folder": {
+          "description": "or open this folder, by its full path as lr_list_folders gives it",
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "description": "or open one of the Catalog panel's own",
+          "type": "string",
+          "enum": [
+            "all_photographs",
+            "quick_collection",
+            "previous_import"
+          ]
+        },
+        "view": {
+          "description": "grid, loupe, compare or survey in the Library; develop, or before_after side by side in Develop",
+          "type": "string",
+          "enum": [
+            "grid",
+            "loupe",
+            "compare",
+            "survey",
+            "develop",
+            "before_after"
+          ]
+        },
+        "zoom": {
+          "description": "\"100\" is 1:1; fit and fill need a newer Lightroom",
+          "type": "string",
+          "enum": [
+            "100",
+            "fit",
+            "fill"
+          ]
+        },
+        "panel": {
+          "description": "opens Develop on the panel that holds this slider, by a name lr_step takes (\"exposure\", \"hsl.orange.sat\")",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
       "openWorldHint": false
     }
   },

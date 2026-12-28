@@ -23,7 +23,7 @@ describe("lua: every plugin file", () => {
       "HudView.lua", "Import.lua", "Info.lua", "Json.lua", "KeywordEdit.lua", "KeywordTree.lua", "LensBlur.lua", "Library.lua", "Log.lua", "Marks.lua", "MaskClean.lua", "MaskControl.lua", "MaskProbe.lua",
       "MaskSelect.lua", "MaskSwatches.lua", "Masks.lua", "MenuAbort.lua", "MenuAccept.lua", "MenuApprove.lua", "MenuHud.lua", "MenuPickA.lua", "MenuPickB.lua", "MenuPickC.lua", "MenuStatus.lua",
       "Metadata.lua", "MetadataDefinition.lua", "MetadataPresets.lua", "Needs.lua", "Pending.lua", "Photos.lua", "PluginDisable.lua", "PluginEnable.lua", "PluginInfoProvider.lua", "PluginInit.lua",
-      "PluginMetadata.lua", "PluginShutdown.lua", "PointColors.lua", "Prefs.lua", "Presets.lua", "Preview.lua", "Publish.lua", "Reflection.lua", "Remove.lua", "Rotate.lua", "SmartPreviews.lua", "Snapshots.lua", "Sockets.lua", "Sources.lua",
+      "PluginMetadata.lua", "PluginShutdown.lua", "PointColors.lua", "Prefs.lua", "Presets.lua", "Preview.lua", "Publish.lua", "QuickCollection.lua", "Reflection.lua", "Remove.lua", "Rotate.lua", "ShowPhotos.lua", "SmartPreviews.lua", "Snapshots.lua", "Sockets.lua", "Sources.lua",
       "Spots.lua", "Stall.lua", "Transfer.lua", "Upright.lua", "Writes.lua",
     ]);
   });

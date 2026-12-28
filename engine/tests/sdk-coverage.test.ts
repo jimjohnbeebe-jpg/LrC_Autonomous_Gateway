@@ -129,7 +129,7 @@ describe("the Lightroom version each feature needs (issue #394, src/mcp/lightroo
     const differ = LRC_FEATURES.filter((f) => f.calls && newest(f.calls) !== f.since).map((f) => [f.name, f.since, newest(f.calls ?? [])]);
     // setEnhance is documented from 15.3; the plugin looks for it from 14.5 on (Needs.lua) [stated: Jim, 2026-12-27, "Go with it"].
     expect(differ).toEqual([["AI Denoise", "14.5", "15.3"]]);
-    expect(LRC_FEATURES.filter((f) => !f.calls).map((f) => f.name)).toEqual(["Accessibility text", "Color grading in a mask", "Glow and Reshape", "The list of AI edits"]);
+    expect(LRC_FEATURES.filter((f) => !f.calls).map((f) => f.name)).toEqual(["Accessibility text", "Color grading in a mask", "Glow and Reshape", "Zooming to fit or fill", "The list of AI edits"]);
   });
 
   it("names registered tools and their arguments", () => {

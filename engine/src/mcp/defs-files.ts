@@ -34,10 +34,11 @@ export const createArgs = z.object({
     .describe('the collection sets to put it in, top level first, as lr_list_collections writes them ("2026 / Trips"); missing sets are created. Omit for the top level'),
 });
 const addArgs = z.object({
-  collection_id: z.number().int().min(0).describe("the collection's id, from lr_list_collections or lr_create_collection"),
+  collection_id: z.number().int().min(0).optional().describe("the collection's id, from lr_list_collections or lr_create_collection"),
+  quick_collection: z.literal(true).optional().describe("true, instead of collection_id: the Quick Collection (Lightroom Classic 16.1)"),
   uuids: uuids(MAX_COLLECTION_PHOTOS),
   remove: z.boolean().optional().describe("true takes the photos out of the collection instead (to undo an add); default false"),
-});
+}).refine((a) => (a.collection_id !== undefined) !== (a.quick_collection === true), "give collection_id or quick_collection: true, one of them");
 const exportArgs = z
   .object({
     uuids: uuids(MAX_EXPORT_PHOTOS),
@@ -137,9 +138,9 @@ export const FILE_DEFS: ToolDef[] = [
     name: "lr_add_to_collection",
     title: "Add photos to a collection",
     description:
-      "Put photos named by uuid into a collection named by id, or take them out with remove: true. Refused for a smart collection. Returns " +
+      "Put photos named by uuid into a collection named by id, or into the Quick Collection, or take them out with remove: true. Refused for a smart collection. Returns " +
       "the photos `added` (or `removed`), those `unchanged` (already as asked), `not_found` (no photo has that uuid) and `not_taken` (Lightroom " +
-      `read them back unchanged). Only collection membership changes, never the photos. ${META_WRITE}`,
+      `read them back unchanged). Lightroom does not tell what the Quick Collection holds: the answer then lists those sent, not which were there before. Only collection membership changes, never the photos. ${META_WRITE}`,
     schema: addArgs,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     run: (tools, args) => tools.addToCollection(args as z.infer<typeof addArgs>),

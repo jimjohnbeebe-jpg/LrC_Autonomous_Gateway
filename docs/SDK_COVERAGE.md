@@ -35,7 +35,9 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | Color grading in a mask | 16.0 | lr_create_mask grading; lr_edit_mask grading |
 | Glow and Reshape | 16.0 | settings of lr_step, lr_set_develop_settings, lr_compare_edits, looks, checkpoints and lr_sync_series |
 | Copying AI masks to other photos | 16.0 | lr_sync_series masks |
+| Zooming to fit or fill | 16.0 | lr_show_photos zoom fit and fill |
 | The list of AI edits | 16.0 | lr_update_ai_settings ai_edits |
+| The Quick Collection | 16.1 | lr_add_to_collection quick_collection |
 
 ## SDK features
 
@@ -51,13 +53,13 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 |---|---|---|---|---|---|---|---|---|
 | LIB-01 | Photo search | `catalog:findPhotos`, `catalog:findPhotoByUuid` | `lr_search_photos` | have | [#369](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/369) | P3 | 1.1.0 | 2026-10-02 |
 | LIB-02 | Read the selection and open source | `catalog:getTargetPhotos`, `catalog:getTargetPhoto`, `catalog:getActiveSources` | `lr_get_selected_photos`, `lr_get_catalog_info` | partial | [#370](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/370) | P3 | 1.1.0 | 2026-10-02 |
-| LIB-03 | Show a source and select photos on screen | `catalog:setSelectedPhotos`, `catalog:setActiveSources` | none | planned #358 | [#358](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/358) | P2 | - | - |
+| LIB-03 | Show a source and select photos on screen | `catalog:setSelectedPhotos`, `catalog:setActiveSources` | `lr_show_photos` | have | - | - | unreleased | 2026-12-28 |
 | LIB-04 | Folders | `catalog:getFolders`, `folder:getPhotos`, `LrFolder` | `lr_list_folders`, `lr_search_photos` | have | - | - | 1.1.0 | 2026-10-13 |
 | LIB-05 | Read collections | `catalog:getChildCollections`, `collection:getPhotos`, `LrCollection`, `LrCollectionSet` | `lr_list_collections`, `lr_search_photos` | have | - | - | 1.1.0 | 2026-10-02 |
 | LIB-06 | Create and fill collections | `catalog:createCollection`, `catalog:createCollectionSet`, `collection:addPhotos`, `collection:removePhotos` | `lr_create_collection`, `lr_add_to_collection` | have | - | - | 1.1.0 | 2026-10-04 |
 | LIB-07 | Delete collections; rename and move (unreleased, 2026-12-24) | `collection:setName`, `collection:setParent`, `collection:delete`, `collectionSet:delete` | `lr_edit_collection`, `lr_delete_collection` | have | - | - | 1.10.0 | 2026-10-27 |
 | LIB-08 | Smart collections | `catalog:createSmartCollection`, `collection:setSearchDescription` | `lr_create_smart_collection`, `lr_edit_collection`, `lr_list_collections` | have | - | - | 1.10.0 | 2026-10-27 |
-| LIB-09 | Quick Collection | `catalog:addToQuickCollection`, `catalog:removeFromQuickCollection` | none | planned #374 | [#374](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/374) | P3 | - | - |
+| LIB-09 | Quick Collection | `catalog:addToQuickCollection`, `catalog:removeFromQuickCollection` | `lr_add_to_collection` | have | - | - | unreleased | 2026-12-28 |
 | LIB-10 | Library filter bar | `catalog:setViewFilter`, `catalog:getCurrentViewFilter` | none | planned #375 | [#375](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/375) | P3 | - | - |
 | LIB-11 | Virtual copies | `catalog:createVirtualCopies` | `lr_create_virtual_copies` | have | - | - | 1.10.0 | 2026-10-27 |
 | LIB-12 | Remove from catalog | `LrSelection.removeFromCatalog` | `lr_remove_photos` | have | - | - | 1.10.0 | 2026-10-28 |
@@ -176,7 +178,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | SAFE-01 | Link to Lightroom (one engine at a time) | `LrSocket.bind` | `lr_get_active_photo_context` | partial | [#260](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/260) | P2 | 1.1.0 | 2026-09-26 |
 | SAFE-04 | Catalog allow-list | `catalog:getPath` | none | planned #354 | [#354](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/354) | P2 | - | - |
 | SAFE-07 | System report | `LrSystemInfo.getAll` | none | planned #382 | [#382](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/382) | P3 | - | - |
-| UI-01 | Module, zoom and view (switching used internally) | `LrApplicationView.switchToModule`, `LrApplicationView.zoomToOneToOne`, `LrApplicationView.zoomToFit`, `LrApplicationView.zoomToFill` | none | planned #358 | [#358](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/358) | P2 | - | - |
+| UI-01 | Module, zoom and view; a slider's Develop panel | `LrApplicationView.switchToModule`, `LrApplicationView.showView`, `LrDevelopController.revealPanel`, `LrApplicationView.zoomToOneToOne`, `LrApplicationView.zoomToFit`, `LrApplicationView.zoomToFill` | `lr_show_photos` | have | - | - | unreleased | 2026-12-28 |
 | UI-02 | Tethered capture | `LrTether.startTether`, `LrTether.triggerCapture` | none | planned #380 | [#380](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/380) | P3 | - | - |
 | UI-03 | Slideshow, sounds, haptics, FTP | `LrSlideshow.startSlideshow`, `LrSounds.playSystemSound`, `LrApplication.addHapticObserver`, `LrFtp` | none | not planned | - | - | - | - |
 | UI-04 | Second display and screen modes | `LrApplicationView.toggleSecondaryDisplay`, `LrApplicationView.showSecondaryView`, `LrApplicationView.nextScreenMode` | none | not planned | - | - | - | - |

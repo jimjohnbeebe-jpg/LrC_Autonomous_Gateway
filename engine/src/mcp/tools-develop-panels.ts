@@ -104,9 +104,9 @@ export function editPointColors(ctx: ToolContext, args: EditPointColorsArgs, bud
 }
 
 /**
- * Judged by the panel after the change and by the stored settings, which must have changed too. Which settings hold
- * Reflection Removal is [unverified], so a put-back is checked on those the change touched, or on all when none had changed
- * yet: one Lightroom stores later is then seen.
+ * Judged by the panel after the change, which Reflection.lua waits for until the stored settings agree, and by those
+ * settings, which must have changed too. A put-back is checked on the settings the change touched, or on all when none had
+ * changed yet: one Lightroom stores later is then seen.
  */
 export function setReflectionRemoval(ctx: ToolContext, args: SetReflectionRemovalArgs, budget: Budget = realBudget()): Promise<ToolOutput> {
   const { uuids, ...ask } = args;

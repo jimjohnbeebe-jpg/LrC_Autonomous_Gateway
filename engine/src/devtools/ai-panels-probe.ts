@@ -13,16 +13,16 @@ import type { Json } from "./library-check.js";
 import { imageDiff, isSame, type Diff } from "./mask-copy-probe.js";
 import { describeError } from "./phase1-check.js";
 
-/** poll: between two looks; quiet: no change for this long counts as finished; cap: the longest wait; again: before the second picture; settle: after a photo is opened [inference: the figures]. */
-export type Pace = { poll: number; quiet: number; cap: number; again: number; settle: number };
-export const PACE: Pace = { poll: 500, quiet: 5000, cap: 180_000, again: 10_000, settle: 3000 };
+/** poll: between two looks; quiet: no change for this long counts as finished; cap: the longest wait; again: before the second picture; settle: after a photo is opened; until: how long a change that was foretold may take to show [inference: the figures]. */
+export type Pace = { poll: number; quiet: number; cap: number; again: number; settle: number; until: number };
+export const PACE: Pace = { poll: 500, quiet: 5000, cap: 180_000, again: 10_000, settle: 3000, until: 60_000 };
 export type Act = NonNullable<CommandPayloads["enhance_probe"]["act"]>;
 /** `ok`: as expected; null: nothing was predicted. `must`: a tool's step, whose failure fails the probe. */
 export type Row = { case: string; step: string; expected: string; ok: boolean | null; must?: true; seen: unknown };
 export type Rig = Deps & { tools: Tools; rows: Row[]; pace: Pace };
 
 /** What Lightroom says of the photo at one moment: both panels, the AI status and the stored settings. */
-type Look = { enhance: Json | null; reflection: Json | null; ai: Json | null; callback_ms: number | null; settings: SdkSettings };
+type Look = { enhance: Json | null; reflection: Json | null; reflection_error: string | null; tool: string | null; ai: Json | null; callback_ms: number | null; settings: SdkSettings };
 /** One panel call and what followed. changes: each signal's change, ms after the call; finished_ms: the last of them, null when they still changed at the cap. */
 export type Acted = { call_ms: number | null; error: string | null; changes: Array<{ ms: number; signal: string; now: unknown }>; finished_ms: number | null; settings_changed: string[]; look: Look };
 
@@ -35,7 +35,7 @@ async function look(d: Rig, uuid: string, act?: Act): Promise<Look & { call_ms: 
   const p = await d.client.request("enhance_probe", { photo_uuid: uuid, ...(act ? { act } : {}) }, slow);
   const { uuid: _uuid, found: _found, ...ai } = (await d.client.request("ai_status", { photo_uuids: [uuid] }, slow)).photos[0] ?? { uuid, found: false };
   const { settings } = await d.client.request("get_settings", { photo_uuid: uuid }, slow);
-  return { enhance: p.enhance ?? null, reflection: p.reflection ?? null, ai, callback_ms: p.callback_ms ?? null, settings, call_ms: p.call_ms ?? null, error: p.error ?? null };
+  return { enhance: p.enhance ?? null, reflection: p.reflection ?? null, reflection_error: p.reflection_error ?? null, tool: p.tool ?? null, ai, callback_ms: p.callback_ms ?? null, settings, call_ms: p.call_ms ?? null, error: p.error ?? null };
 }
 
 /** The signals that differ between two looks; for the settings the keys, not the values, some of which are long. */
@@ -46,8 +46,8 @@ function moved(a: Look, b: Look): Array<{ signal: string; now: unknown }> {
   return keys.length > 0 ? [...out, { signal: "settings", now: keys }] : out;
 }
 
-/** The call (none: only a look), then Lightroom's signals until they held still for pace.quiet. */
-export async function act(d: Rig, uuid: string, call?: Act): Promise<Acted> {
+/** The call (none: only a look), then Lightroom's signals until they held still for pace.quiet, and until `shown`, pace.until at most: in run 1 they were still for longer than that before a change showed. */
+export async function act(d: Rig, uuid: string, call?: Act, shown: (l: Look) => boolean = () => true): Promise<Acted> {
   const before = await look(d, uuid);
   const t0 = performance.now();
   const { call_ms, error, ...first } = await look(d, uuid, call);
@@ -60,7 +60,7 @@ export async function act(d: Rig, uuid: string, call?: Act): Promise<Acted> {
     if (diff.length > 0) since = t;
     for (const c of diff) changes.push({ ms: Math.round(t - t0), ...c });
     last = now;
-    const quiet = t - since >= d.pace.quiet;
+    const quiet = t - since >= d.pace.quiet && (shown(last) || t - t0 >= d.pace.until);
     if (quiet || t - t0 >= d.pace.cap) {
       return { call_ms, error, changes, finished_ms: quiet ? Math.round(since - t0) : null, settings_changed: differingSettings(before.settings, last.settings), look: last };
     }

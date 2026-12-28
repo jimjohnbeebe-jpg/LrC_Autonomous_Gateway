@@ -1,8 +1,8 @@
 ---
 report: AI-PANELS-356
 phase: "11"
-status: template
-authored_by: "Claude Code (Opus 5.6): purpose, harness, steps, expected, 2026-12-27. Observed, Numbers and Verdict are blank: the probe has not been run."
+status: observed
+authored_by: "Claude Code (Opus 5.6), 2026-12-27: purpose, harness, steps, expected; run 1 carried in from the saved results of Jim's run; run 2 not run yet. The verdict is Jim's."
 date: 2026-12-27
 ---
 
@@ -47,7 +47,7 @@ WORKED means that every part ran to its end and the tool did as asked. A line ma
 - The note in `Needs.lua` that `setEnhance` is not documented, which #355 asks to correct, was already corrected in PR #388: it says 15.3 [handle: `git log -S"15.3 documented" -- plugin/LrC-AVG.lrplugin/Needs.lua` gives `6cef775`]. This change adds the reflection calls and the spike to that list.
 - Against a made-up Lightroom that behaves as predicted, all parts run to their end with no line DIFFERENT; with a crop key moved, an edit switched off by another, an unfinished picture, a tool that only toggles, or a refused call, the lines and the headline say so [handle: `engine\tests\ai-panels-probe.test.ts`]. This says nothing about Lightroom itself.
 
-## Steps for Jim
+## Steps for Jim (run 1)
 
 1. Quit Claude Desktop (tray icon > Quit). Open a separate PowerShell 7 window, not the terminal inside Claude.
 2. Put the new plugin and engine in place:
@@ -86,7 +86,7 @@ WORKED means that every part ran to its end and the tool did as asked. A line ma
 - If Lightroom asks whether to remove the photos: click Remove. They are the probe's own copies.
 - If it says "put back: NO" or "FAILED": go on with step 5 and say so to Claude Code.
 
-## Expected
+## Expected (run 1)
 
 Written before any run. Every line is [inference] unless it names a source.
 
@@ -106,32 +106,101 @@ Written before any run. Every line is [inference] unless it names a source.
 | size | a new mask, a new crop | land where they are put; the preview has the crop's shape |
 | size | Super Resolution off | sizes and crop as before it |
 
-## Observed (Jim)
+## Observed (Jim), run 1
 
-_Blank until the run._
+Jim ran it on 2026-12-27, 17:22 to about 17:30 local, on Lightroom Classic 16.1 with plugin and engine 1.10.0, on a build of the four open pull requests together (`386fd84`). **Headline FAILED: the tool did not do as asked in 7 steps, 9 answers differ from the prediction. Put back YES** [handle: `%TEMP%\LrC-AVG\ai-panels-probe\run-2026-12-28T01-22-00-212Z\ai_panels_probe.json`, with the pictures beside it]. Every part ran to its end.
+
+**Reflection Removal through the panel**
+
+- The panel's state could not be read, once, on the raws or on the JPEG. The probe did not keep whether the call gave nothing or raised an error.
+- "On", both quality changes and "off" worked: the picture changed each time, and after "off" it was the picture from before.
+- **The amount did nothing:** the picture at 40 is the picture at 100, pixel for pixel.
+- The change showed in the stored settings later than the probe waited. It called "on" finished at once, while the settings held no Reflection Removal yet; they did when the next step began.
+- Reflection Removal is stored as a filter named "Reflections" in `FilterList`.
+
+**The tool**
+
+- `lr_set_reflection_removal` skipped the photo in all seven steps and on the JPEG, after about 8.6 s each, because it could not read the panel. It changed nothing.
+- Its first answer listed a temperature and a tint as changed on a photo it had skipped. Lightroom had filled these in when the new photo was first opened in Develop.
+
+**Raw Details, Denoise and Super Resolution (#355)**
+
+- Raw Details went on in 3.7 s and off in 1.6 s.
+- Denoise can go on top of Raw Details (12.9 s) and then takes its place. With Denoise off, Raw Details is back.
+- Super Resolution and Denoise exclude each other. Lightroom answered "toggleEnhance: superRes - Currently unavailable when Denoise is selected."
+- Super Resolution went on in 14.9 s. The full-size export became twice as wide and high; the cropped size went from 7018 x 4678 to 14035 x 9357. The catalog's width and height stayed 8256 x 5504.
+- Crop, stored mask, preview size and the mask's place in the picture did not change. A new mask and a new crop landed where they were put. "Off" put the sizes back.
+- On the JPEG, Raw Details is "not compatible with this photo format"; Super Resolution and Denoise read as enabled.
 
 ## Numbers
 
-_Blank until the run._
+Run 1, pictures 1024 px wide, difference 0 to 255 over all pixels [handle: the run's `reflection-*.jpg`, compared with `sharp` by Claude Code, 2026-12-27]:
 
-| Step | Panel shows it after | Settings stored after | Last signal after | Picture held |
-|---|---|---|---|---|
-| | | | | |
+| Step | Against | Mean difference | Largest |
+|---|---|---|---|
+| On, 100, preview | before | 2.566 | 69 |
+| Amount 40 | the step before | 0 | 0 |
+| Quality standard | the step before | 1.774 | 55 |
+| Quality best | the step before | 1.132 | 30 |
+| Off | before | 0 | 0 |
 
 | Size | Before | With Super Resolution | After it is off |
 |---|---|---|---|
-| Catalog width x height | | | |
-| Cropped | | | |
-| Full-size export | | | |
-| Preview | | | |
+| Catalog width x height | 8256 x 5504 | 8256 x 5504 | 8256 x 5504 |
+| Cropped | 7018 x 4678 | 14035 x 9357 | 7018 x 4678 |
+| Full-size export | as cropped | twice as wide and high | as before |
+
+# Run 2: Reflection Removal again, with its panel open
+
+## Purpose
+
+Does `lr_set_reflection_removal` work when it first opens the Remove tool at Reflection Removal?
+
+Another project does that before it reads this panel, and trusts a change only once the stored settings hold it; it read an amount of 40 as 0.4 in the stored filter, and waited 17.6 s for "on" [upstream claim: https://github.com/fadedDexofan/lightroom-agent at `4c0906b` (MIT), `plugin\LightroomAgent.lrplugin\spots\HandlerRemovePanel.lua`, `RemoveTool.lua`, `CLAUDE.md`, on 16.0.1]. That the closed panel is the cause here is [inference]; run 2 tests it.
+
+**Go rule** (proposed [inference]): as in run 1 for #356. The first line, read with the panel closed, now keeps the reason.
+
+## Harness
+
+`npm run ai-panels:probe -- --reflection`: only the parts "reflection" and "tool", about 10 minutes [inference]. Changed since run 1:
+
+- The tool opens the panel, compares it with the stored settings, waits for each change until both agree, and puts back the Develop tool that was open.
+- The probe opens the panel first, waits up to a minute for a change to show, and compares each picture with the one before it as well.
+- A photo that was skipped no longer lists changes.
+
+## Expected
+
+| Part | Step | Expected |
+|---|---|---|
+| reflection | read, panel closed | not predicted; the reason is recorded |
+| reflection | read, panel open | supported, and off |
+| reflection | on 100 preview; amount 40; quality standard; quality best; off | the panel reads it, the stored settings hold it, and each picture differs from the one before |
+| reflection | off | the picture as before Reflection Removal |
+| tool | the same lines as in run 1 | the same as in run 1 |
+
+If the panel still cannot be read when it is open, the tool cannot be built this way: it then leaves this pull request, and the probe stays.
+
+## Steps for Jim
+
+1. Quit Claude Desktop (tray icon > Quit). Open a separate PowerShell 7 window, not the terminal inside Claude.
+2. Put the build in place that Claude Code names, then restart Lightroom Classic on `D:\LrC-AVG-Checks-16\LrC-AVG-Checks-16.lrcat`.
+3. Run the probe. Do not click in Lightroom until PowerShell says "AI panels probe: WORKED" (or FAILED) and "put back: YES".
+   ```powershell
+   npm run ai-panels:probe -- --reflection
+   ```
+4. Say "done".
+
+## Observed (Jim)
+
+_Not run yet._
 
 ## Verdict
 
-_Jim's, after the run._
+_Jim's._ Suggested from run 1, by the go rule: #356 no-go until run 2; #355 a tool can be planned as Denoise's was, since crop keys, masks and preview did not change.
 
 ## Consequences / open questions
 
-- Until the run, `lr_set_reflection_removal` is [unverified] in Lightroom; the README says it is not yet tried.
-- Which stored setting holds Reflection Removal is [unverified]; the run's `settings_changed` names it. The tool only checks that the stored settings changed.
-- Whether `enabled` false means that Lightroom would refuse the change is [unverified]; the tool reports it and does not act on it.
-- #355 stays open; its design waits for these answers.
+- `lr_set_reflection_removal` is [unverified] in Lightroom until run 2.
+- A tool for #355 must name the choice between Super Resolution and Denoise, and must not take the photo's size from the catalog's width and height while Super Resolution is on.
+- Not looked at yet: a photo taken through a window, a negative amount, Lightroom 14.5 to 15.2, a virtual copy.
+- #355 and #356 stay open.

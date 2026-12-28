@@ -3,6 +3,7 @@
 // lr_set_reflection_removal does as asked. Run from the repo root with Lightroom 15.3 or later open on the checks
 // catalog, this branch's plugin loaded and Claude Desktop quit. It asks nothing. It imports its own copies of fixture
 // photos and removes them again, those an earlier run left included. The renders are kept beside the results.
+// With --reflection only the two parts on Reflection Removal run.
 // Report: docs\reports\phase11\AI-PANELS-356.md.
 
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -29,6 +30,7 @@ const [OUT, PHOTOS_DIR] = [path.join(ROOT, `run-${stamp}`), path.join(ROOT, `pho
 const OURS = /^AVGpanels\d\d-\d\dT\d\d-\d\d-\d\d-[a-z]+\.(NEF|jpg)$/;
 const at = process.argv.indexOf("--fixtures");
 const FIXTURES = at > 0 ? path.resolve(process.argv[at + 1] ?? "") : path.join(process.cwd(), "fixtures");
+const REFLECTION_ONLY = process.argv.includes("--reflection");
 const rows = (j: Json, key: string): Json[] => (Array.isArray(j[key]) ? (j[key] as Json[]) : []);
 /** A large raw's full-size export at twice its size may take this long [inference]. */
 const EXPORT_TIMEOUT_MS = 300_000;
@@ -72,8 +74,8 @@ async function requireSpike(client: BridgeClient): Promise<void> {
 async function main(say: (l: string) => void): Promise<number> {
   const lost = [...new Set(Object.values(PHOTOS))].filter((f) => !existsSync(path.join(FIXTURES, f)));
   if (lost.length > 0) throw new Error(`not in ${FIXTURES}: ${lost.join(", ")}. Give the folder with --fixtures <folder>. Nothing was written.`);
-  say("AI panels probe: about 20 minutes, no questions. Do not click in Lightroom until it is done.");
-  say("Four parts: Reflection Removal through the panel, the new tool, Raw Details with Denoise and Super Resolution, and Super Resolution on a cropped photo with a mask.");
+  say(`AI panels probe: about ${REFLECTION_ONLY ? 10 : 20} minutes, no questions. Do not click in Lightroom until it is done.`);
+  say(REFLECTION_ONLY ? "Two parts: Reflection Removal through the panel, and the new tool." : "Four parts: Reflection Removal through the panel, the new tool, Raw Details with Denoise and Super Resolution, and Super Resolution on a cropped photo with a mask.");
   const dev = devOverrides();
   const map = loadDefaultParamMap();
   const client = new BridgeClient({ engineVersion: ENGINE_VERSION, log: (m) => console.error(`  (${m})`), silenceAllowanceMs: () => SESSION_SILENCE_MS, ...dev.bridge });
@@ -93,7 +95,7 @@ async function main(say: (l: string) => void): Promise<number> {
     if (why) throw new Error(why);
     await requireSpike(client);
     writes = true;
-    stopped = await runCases(rig, await importCopies(tools));
+    stopped = await runCases(rig, await importCopies(tools), REFLECTION_ONLY);
   } catch (err) {
     stopped = [describeError(err)];
     say(`Stopped: ${describeError(err)}`);

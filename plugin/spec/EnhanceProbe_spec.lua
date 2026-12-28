@@ -18,6 +18,8 @@ describe("enhance_probe", function()
         LDC.changeReflectionRemovalQuality = function() end
         LDC.getEnhancePanelState = function() return { denoiseState = false, denoiseAmount = 50, odd = {} } end
         LDC.getReflectionRemovalPanelState = function() error("no panel", 0) end
+        LDC.goToRemove = function(...) calls[#calls + 1] = { select('#', ...), select(2, ...) } end
+        LDC.getSelectedTool = function() return "dust" end
         helper.load('Needs')
         EnhanceProbe = helper.load('EnhanceProbe', { Log = helper.log(),
             Photos = { find = function(_, uuid) return uuid == "U1" and photo or nil, uuid == "U1" and { uuid = "U1" } or { code = "unknown_photo" } end } })
@@ -29,8 +31,15 @@ describe("enhance_probe", function()
         assert.are.equal(200, r.call_ms)
         assert.are.same({ denoiseState = false, denoiseAmount = 50 }, r.enhance)
         assert.is_nil(r.reflection)
+        assert.are.equal("no panel", r.reflection_error)
+        assert.are.equal("dust", r.tool)
         assert.is_nil(EnhanceProbe.run({ photo_uuid = "U1" }).call_ms)
         assert.are.equal(1, #calls)
+    end)
+
+    it("opens the Remove tool at Reflection Removal", function()
+        EnhanceProbe.run({ photo_uuid = "U1", act = { call = "remove_panel" } })
+        assert.are.same({ { 2, "reflectionRemoval" } }, calls)
     end)
 
     it("tells the callback's time once it ran, and what a call raised", function()

@@ -76,7 +76,7 @@ export const DEVELOP_RESULTS = {
   // Issue #347 (BatchProbe.lua). call_ms: the SDK call alone; locked: photos photo:isAvailableForEditing() refused, asked before the call; record_history: whether Lightroom records Develop History (16.1); error: what the call raised.
   batch_probe: z.object({ route: z.string(), photos: z.number(), call_ms: z.number(), total_ms: z.number(), locked: z.array(z.string()), record_history: z.boolean().optional(), error: z.string().optional() }),
   // Issues #355, #356 (EnhanceProbe.lua). call_ms: how long the call held the task; callback_ms: the last call's callback, once it ran.
-  enhance_probe: z.object({ uuid: z.string(), call_ms: z.number().optional(), callback_ms: z.number().optional(), error: z.string().optional(), enhance: plainPanel, reflection: plainPanel }),
+  enhance_probe: z.object({ uuid: z.string(), call_ms: z.number().optional(), callback_ms: z.number().optional(), error: z.string().optional(), enhance: plainPanel, reflection: plainPanel, reflection_error: z.string().optional(), tool: z.string().optional() }),
   // Issue #350 (AiStatus.lua), in the order asked. `supported`: which of the calls this Lightroom has (lock and edits
   // 15.3, details 16.0), learnt from the photos found: all false when none was. available, needs_update: absent when not supported or not read; edits: absent before 16.0, and
   // empty while needs_update is true when Lightroom had only its cached status.

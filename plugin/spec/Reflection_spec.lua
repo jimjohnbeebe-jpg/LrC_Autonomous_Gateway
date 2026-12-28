@@ -1,19 +1,23 @@
--- Reflection.lua (GitHub issue #356) on a stand-in for LrDevelopController: the panel read first, the toggle called only
--- when the checkbox is not as asked, no snapshot when nothing is written. The clock moves only by sleep.
+-- Reflection.lua (GitHub issue #356) on a stand-in for LrDevelopController: the Remove tool's panel opened and closed
+-- again, the panel and the stored settings read first, the toggle called only when they are not as asked, no snapshot when
+-- nothing is written. The clock moves only by sleep.
 local helper = require 'spec_helper'
 
 describe("set_reflection_removal", function()
     local LDC, lr, Reflection
 
     before_each(function()
-        lr = { now = 0, calls = {}, snapshots = 0, stored = 0, photo = {}, panel = { checkboxState = false, amount = 100, quality = "preview", enabled = true, isSupported = true } }
+        lr = { now = 0, calls = {}, snapshots = 0, stored = 0, photo = {}, tool = "loupe", opened = {}, panel = { checkboxState = false, amount = 100, quality = "preview", enabled = true, isSupported = true } }
         lr.active = lr.photo
         import("LrDate").currentTime = function() return lr.now end
         import("LrTasks").sleep = function(s) lr.now = lr.now + s end
         import("LrApplication").versionString = function() return "14.4" end
         LDC = import("LrDevelopController")
         LDC.stopTracking = function() end
-        LDC.getReflectionRemovalPanelState = function() return lr.panel end
+        LDC.getSelectedTool = function() return lr.tool end
+        LDC.selectTool = function(t) lr.tool = t end
+        LDC.goToRemove = function(kind, feature) lr.opened[#lr.opened + 1] = tostring(kind) .. " " .. feature; lr.tool = "dust" end
+        LDC.getReflectionRemovalPanelState = function() return lr.tool == "dust" and lr.panel or nil end
         local function did(call, fields)
             lr.calls[#lr.calls + 1] = call
             lr.stored = lr.stored + 1
@@ -28,9 +32,15 @@ describe("set_reflection_removal", function()
         end
         LDC.changeReflectionRemovalAmount = function(v) did("amount " .. v, { amount = v }) end
         LDC.changeReflectionRemovalQuality = function(v) did("quality " .. v, { quality = v }) end
+        -- The stored settings follow the panel unless a spec gives another `filter`.
+        lr.settings = function()
+            local p = lr.filter or lr.panel or {}
+            local list = p.checkboxState and { Filters = { { Name = "Enhance" }, { Name = "Reflections", Images = { { BlendParams = { math.floor(p.amount * 327.68 + 0.5) .. "/32768" } } } } } } or {}
+            return { n = lr.stored, FilterList = list }
+        end
         local catalog = { getTargetPhoto = function() return lr.active end }
         local find = function() return catalog, lr.photo, "U1" end
-        local Develop = { target = find, writeTarget = find, readSettings = function() return { n = lr.stored } end,
+        local Develop = { target = find, writeTarget = find, readSettings = function() return lr.settings() end,
             createSnapshot = function() lr.snapshots = lr.snapshots + 1; return { snapshot_id = "S1" } end }
         helper.load('Needs')
         helper.load('DevelopSession', { Log = helper.log(), Develop = Develop, Catalog = {}, Folders = {} })
@@ -39,6 +49,7 @@ describe("set_reflection_removal", function()
             return ok and r or { status = "failed", reason = r }
         end
         helper.load('DevelopTools', { Photos = { missing = function() end }, Gate = {} })
+        lr.log = package.loaded.Log
         Reflection = helper.load('Reflection')
     end)
 
@@ -54,6 +65,8 @@ describe("set_reflection_removal", function()
         assert.is_false(r.before.on)
         assert.is_true(r.after.on)
         assert.are.equal("S1", r.snapshot.id)
+        assert.are.same({ "nil reflectionRemoval", "nil reflectionRemoval" }, lr.opened)
+        assert.are.equal("loupe", lr.tool)
         r = set({ active = true })
         assert.are.equal("unchanged", r.status)
         assert.are.equal(1, #lr.calls)
@@ -83,16 +96,25 @@ describe("set_reflection_removal", function()
         assert.are.equal("skipped", r.status)
         assert.is_truthy(r.reason:find("not supported", 1, true))
         lr.panel = nil
-        assert.are.equal("skipped", set({ active = true }).status)
+        r = set({ active = true })
+        assert.are.equal("skipped", r.status)
+        assert.is_truthy(r.reason:find("it gave nil", 1, true))
+        LDC.getReflectionRemovalPanelState = function() error("no panel", 0) end
+        assert.is_truthy(set({ active = true }).reason:find("no panel", 1, true))
+        lr.panel, lr.filter = { checkboxState = false, isSupported = true }, { checkboxState = true, amount = 40 }
+        LDC.getReflectionRemovalPanelState = function() return lr.panel end
+        assert.is_truthy(set({ active = false }).reason:find("do not agree", 1, true))
+        assert.are.equal("loupe", lr.tool)
         assert.are.equal(0, lr.snapshots)
         assert.are.equal(0, #lr.calls)
     end)
 
     it("waits for the panel of this photo, which may first show the photo before", function()
         local mine = lr.panel
+        lr.filter = mine
         lr.panel = { checkboxState = true, amount = 100, quality = "preview", isSupported = true }
         local read = LDC.getReflectionRemovalPanelState
-        LDC.getReflectionRemovalPanelState = function() if lr.now >= 1 and lr.now < 1.2 then lr.panel = mine end; return read() end
+        LDC.getReflectionRemovalPanelState = function() if lr.now >= 6 and lr.filter then lr.panel, lr.filter = mine, nil end; return read() end
         assert.are.equal("applied", set({ active = true }).status)
         assert.are.equal(1, #lr.calls)
     end)
@@ -102,21 +124,39 @@ describe("set_reflection_removal", function()
         local r = set({ active = true })
         assert.are.equal("failed", r.status)
         assert.are.equal("S1", r.snapshot.id)
+        assert.are.equal("loupe", lr.tool)
         lr.active = {}
         assert.are.equal("failed", set({ active = true }).status)
         assert.are.equal(1, #lr.calls)
     end)
 
-    it("answers the panel as it is once the change is stored, not as it first showed it", function()
-        local toggle, first = LDC.toggleReflectionRemoval, lr.panel
+    it("fails when the panel shows an amount that is not stored, and sends no quality after it", function()
+        lr.panel = { checkboxState = true, amount = 100, quality = "preview", isSupported = true }
+        lr.filter = { checkboxState = true, amount = 100 }
+        assert.are.equal("failed", set({ active = true, amount = 40, quality = "best" }).status)
+        assert.are.same({ "amount 40" }, lr.calls)
+    end)
+
+    it("changes nothing when Lightroom does not open the Remove tool, and leaves one that was open", function()
+        LDC.goToRemove = function() end
+        assert.are.equal("failed", set({ active = true }).status)
+        assert.are.equal(0, lr.snapshots)
+        LDC.goToRemove, lr.tool = function() lr.tool = "dust" end, "dust"
+        assert.are.equal("applied", set({ active = true }).status)
+        assert.are.equal("dust", lr.tool)
+    end)
+
+    it("waits until the change is stored, not only shown by the panel", function()
+        local toggle, off = LDC.toggleReflectionRemoval, lr.panel
         LDC.toggleReflectionRemoval = function(...)
             toggle(...)
-            lr.stored = lr.stored - 1
-            local at, read = lr.now, LDC.getReflectionRemovalPanelState
-            LDC.getReflectionRemovalPanelState = function() return lr.now - at >= 3 and first or read() end
-            package.loaded.Develop.readSettings = function() return { n = lr.now - at >= 4 and 1 or 0 } end
+            lr.filter, lr.at = off, lr.now
         end
-        assert.is_false(set({ active = true }).after.on)
+        local read = LDC.getReflectionRemovalPanelState
+        LDC.getReflectionRemovalPanelState = function() if lr.at and lr.now - lr.at >= 18 then lr.filter = nil end; return read() end
+        local r = set({ active = true })
+        assert.are.equal("applied", r.status)
+        assert.is_true(lr.now - lr.at >= 18)
     end)
 
     it("refuses bad arguments and a Lightroom without the calls, before anything", function()

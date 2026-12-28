@@ -77,6 +77,9 @@ describe("lr_set_reflection_removal", () => {
     expect(photo(await set({ active: false }))).toMatchObject({ status: "unchanged", reflection_removal: { before: OFF, after: OFF } });
     plain("skipped", { ...OFF, supported: false }, "Lightroom says Reflection Removal is not supported for this photo; nothing was changed");
     expect(photo(await set({ active: true }))).toMatchObject({ status: "skipped", reason: expect.stringContaining("not supported"), changed: {}, reflection_removal: { after: { ...OFF, supported: false } } });
+    // A new photo's white balance is filled in when Develop opens it: no change of the tool's.
+    plugin.handlers.set("set_reflection_removal", (p) => ({ ok: true, payload: { uuid: p["photo_uuid"], status: "skipped", reason: "?", read_back: { ...lr.settings, Exposure2012: 1.5 }, ms: 5, before: OFF } }));
+    expect(photo(await set({ active: true }))["changed"]).toEqual({});
     expect(sent("apply_snapshot")).toEqual([]);
   });
 

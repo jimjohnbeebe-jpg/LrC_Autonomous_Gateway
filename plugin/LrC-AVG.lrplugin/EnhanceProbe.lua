@@ -6,12 +6,14 @@
 -- enhance_probe { photo_uuid, act = { call, name?, value?, amount?, quality? } }, the photo being the one active in Develop
 -- (select_photo in_develop puts it there); `call`:
 --   "enhance"             setEnhance(name, value, amount), name "denoise" | "rawDetails" | "superRes"
+--   "remove_panel"        goToRemove(nil, "reflectionRemoval"), left open for the calls after it
 --   "reflection"          toggleReflectionRemoval(amount, quality, callback)
 --   "reflection_amount"   changeReflectionRemovalAmount(amount)
 --   "reflection_quality"  changeReflectionRemovalQuality(quality, callback)
--- [handle: API Reference 16.1, modules\LrDevelopController.html:2179, 2683, 758, 781].
--- Answer: { uuid, call_ms?, error?, callback_ms?, enhance?, reflection? }: how long the call held this task, what it raised,
--- how long after the last call its callback ran (absent until it has), and each panel's plain fields. No snapshot and no
+-- [handle: API Reference 16.1, modules\LrDevelopController.html:2179, 2683, 758, 781, and goToRemove].
+-- Answer: { uuid, call_ms?, error?, callback_ms?, enhance?, reflection?, reflection_error?, tool? }: how long the call held this task, what it raised,
+-- how long after the last call its callback ran (absent until it has), each panel's plain fields, why the Reflection Removal
+-- panel could not be read, and the open Develop tool. No snapshot and no
 -- AI-lock check (Pending.lua): the photos are the harness's own copies, and a refusal by Lightroom is a result.
 
 local LrApplication = import 'LrApplication'
@@ -32,6 +34,7 @@ local last = {}
 
 local acts = {
     enhance = function(a) LrDevelopController.setEnhance(a.name, a.value, a.amount) end,
+    remove_panel = function() LrDevelopController.goToRemove(nil, "reflectionRemoval") end,
     reflection = function(a, done) LrDevelopController.toggleReflectionRemoval(a.amount, a.quality, done) end,
     reflection_amount = function(a) LrDevelopController.changeReflectionRemovalAmount(a.amount) end,
     reflection_quality = function(a, done) LrDevelopController.changeReflectionRemovalQuality(a.quality, done) end,
@@ -41,10 +44,11 @@ local function fail(code, message)
     return nil, { code = code, message = message, recoverable = false }
 end
 
--- The plain fields of a panel's state, or nil when it cannot be read.
+-- The plain fields of a panel's state, or nil and why it cannot be read.
 local function plain(read)
     local ok, state = LrTasks.pcall(read)
-    if not ok or type(state) ~= "table" then return nil end
+    if not ok then return nil, tostring(state) end
+    if type(state) ~= "table" then return nil, "it gave " .. type(state) end
     local out = {}
     for k, v in pairs(state) do
         local t = type(v)
@@ -55,7 +59,7 @@ end
 
 function EnhanceProbe.run(payload)
     local act = payload.act
-    if act ~= nil and (type(act) ~= "table" or not acts[act.call]) then return fail("bad_request", "act.call must be one of the four calls") end
+    if act ~= nil and (type(act) ~= "table" or not acts[act.call]) then return fail("bad_request", "act.call must be one of the calls") end
     if act and act.call == "enhance" and (not NAMES[act.name] or type(act.value) ~= "boolean") then
         return fail("bad_request", "enhance needs name (denoise, rawDetails, superRes) and value (true or false)")
     end
@@ -75,7 +79,10 @@ function EnhanceProbe.run(payload)
         Log.info(string.format("enhance_probe: %s %s, %.0f ms %s", act.call, tostring(act.name or ""), out.call_ms, out.error or ""))
     end
     out.callback_ms = last.callback_ms
-    out.enhance, out.reflection = plain(LrDevelopController.getEnhancePanelState), plain(LrDevelopController.getReflectionRemovalPanelState)
+    out.enhance = plain(LrDevelopController.getEnhancePanelState)
+    out.reflection, out.reflection_error = plain(LrDevelopController.getReflectionRemovalPanelState)
+    local ok, tool = LrTasks.pcall(LrDevelopController.getSelectedTool)
+    out.tool = ok and type(tool) == "string" and tool or nil
     return out
 end
 

@@ -24,12 +24,20 @@ const SAME = { mean: 0, p999: 0, max: 0 };
 const alike = async (a: Buffer, b: Buffer): Promise<boolean> => imageDiff(a, b).then((x) => isSame(x, SAME), () => false);
 const FULL_TIMEOUT_MS = 300_000;
 
-/** One reflection call after another on the panel itself, each finished before the next. */
+/** What the stored settings say of Reflection Removal, as Reflection.lua reads them: its filter, and the amount there. */
+function storedReflection(s: SdkSettings): { on: boolean; amount: number | null } {
+  const list = (s["FilterList"] as { Filters?: Array<{ Name?: string; Images?: Array<{ BlendParams?: string[] }> }> } | undefined)?.Filters;
+  const filter = Array.isArray(list) ? list.find((f) => f.Name === "Reflections") : undefined;
+  const [n, of] = (filter?.Images?.[0]?.BlendParams?.[0] ?? "").split("/").map(Number);
+  return { on: filter !== undefined, amount: of ? Math.round((100 * (n ?? NaN)) / of) : null };
+}
+
+/** One reflection call after another with the Remove tool's Reflection Removal open, each finished before the next. */
 async function reflection(d: Rig, uuid: string): Promise<void> {
   await open(d, uuid);
-  const start = await act(d, uuid);
-  const state = (a: Acted) => a.look.reflection;
-  row(d, { case: "reflection", step: "read", expected: "supported on this raw, and off", ok: field(start.look, "reflection", "isSupported") === true && field(start.look, "reflection", "checkboxState") !== true, seen: start });
+  row(d, { case: "reflection", step: "read, panel closed", expected: "not predicted: run 1 could not read it, this says why", ok: null, seen: (await act(d, uuid)).look });
+  const start = await act(d, uuid, { call: "remove_panel" }, (l) => l.reflection !== null);
+  row(d, { case: "reflection", step: "read, panel open", expected: "supported on this raw, and off", ok: field(start.look, "reflection", "isSupported") === true && field(start.look, "reflection", "checkboxState") !== true, seen: start });
   const plain = await lab(d).render(uuid, "reflection-before");
   const steps: Array<[string, Act, Json]> = [
     ["on, 100, preview", { call: "reflection", amount: 100, quality: "preview" }, { checkboxState: true, amount: 100, quality: "preview" }],
@@ -38,14 +46,21 @@ async function reflection(d: Rig, uuid: string): Promise<void> {
     ["quality best", { call: "reflection_quality", quality: "best" }, { checkboxState: true, amount: 40, quality: "best" }],
     ["off", { call: "reflection", amount: 40, quality: "best" }, { checkboxState: false }],
   ];
+  let last = plain;
   for (const [i, [step, what, want]] of steps.entries()) {
-    const a = await act(d, uuid, what);
+    const shown = (l: Acted["look"]): boolean => {
+      const s = storedReflection(l.settings);
+      return Object.entries(want).every(([k, v]) => l.reflection?.[k] === v) && s.on === want["checkboxState"] && (!s.on || s.amount === want["amount"]);
+    };
+    const a = await act(d, uuid, what, shown);
     const p = await twice(d, uuid, `reflection-${i + 1}`);
-    const shown = Object.entries(want).every(([k, v]) => state(a)?.[k] === v);
-    row(d, { case: "reflection", step, expected: `the panel reads ${JSON.stringify(want)} and the stored settings changed`, ok: a.error === null && shown && a.settings_changed.length > 0, seen: a });
+    row(d, { case: "reflection", step, expected: `the panel reads ${JSON.stringify(want)}, and the stored settings hold it`, ok: a.error === null && shown(a.look) && a.settings_changed.length > 0, seen: { ...a, stored: storedReflection(a.look.settings) } });
     row(d, { case: "reflection", step: `${step}, finished`, expected: "Lightroom's signals went quiet and the picture no longer changed", ok: a.finished_ms !== null && p.held, seen: { finished_ms: a.finished_ms, diff: p.diff } });
     const back = await alike(plain, p.picture);
     row(d, { case: "reflection", step: `${step}, picture`, expected: want["checkboxState"] === false ? "as before Reflection Removal" : "another than before Reflection Removal", ok: back === (want["checkboxState"] === false), seen: { as_before: back } });
+    const still = await alike(last, p.picture);
+    row(d, { case: "reflection", step: `${step}, changed`, expected: "another picture than the step before", ok: !still, seen: { as_step_before: still } });
+    last = p.picture;
   }
 }
 
@@ -184,12 +199,15 @@ async function superRes(d: Rig, uuid: string): Promise<void> {
   add("Super Resolution off", "sizes and crop as before it", off.error === null && field(off.look, "enhance", "superResState") !== true && JSON.stringify([end.catalog, end.cropped, end.crop, end.full]) === JSON.stringify([was.catalog, was.cropped, was.crop, was.full]), { act: off, sizes: { catalog: end.catalog, cropped: end.cropped, crop: end.crop, full: end.full } });
 }
 
-/** Every case in turn; what stopped early, by name. */
-export async function runCases(d: Rig, uuids: Uuids): Promise<string[]> {
-  return [
+/** Every case in turn, or only those of Reflection Removal; what stopped early, by name. */
+export async function runCases(d: Rig, uuids: Uuids, reflectionOnly = false): Promise<string[]> {
+  const first = [
     await caseOf(d, "reflection", "Reflection Removal on, amount, quality, off (panel)", () => reflection(d, uuids.reflection)),
     await caseOf(d, "tool", TOOL, () => tool(d, uuids.tool, uuids.reflection, uuids.jpeg)),
+  ];
+  const rest = reflectionOnly ? [] : [
     await caseOf(d, "combine", "Raw Details, Denoise and Super Resolution together", () => combine(d, uuids.combine)),
     await caseOf(d, "size", "Super Resolution on a cropped photo with a mask", () => superRes(d, uuids.size)),
-  ].filter((s) => s !== null);
+  ];
+  return [...first, ...rest].filter((s) => s !== null);
 }

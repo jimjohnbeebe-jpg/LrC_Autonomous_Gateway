@@ -64,22 +64,67 @@ describe("new mask kinds in a session", () => {
     });
   };
 
-  it("on Lightroom 16.0 keeps a depth range but warns that the depth map cannot be checked, in the result and the log (issue #297)", async () => {
-    await fillsDepthSample("16.0");
+  /** The render follows a depth range whose band reaches `distance`; null: the photo has no depth map. */
+  const depthAt = (distance: number | null): void => {
+    const real = plugin.handlers.get("export_preview")!;
+    plugin.handlers.set("export_preview", async (p, id) => {
+      const saved = lr.settings["Exposure2012"];
+      for (const e of masks()) {
+        const band = String(holder(e)?.["DepthRange"] ?? "2 2 2 2").split(" ").map(Number) as [number, number, number, number];
+        if (distance !== null && band[0] <= distance && distance <= band[3]) lr.settings["Exposure2012"] = Number(saved) + 4 * Number(e["LocalExposure2012"]);
+      }
+      try {
+        return await real(p, id);
+      } finally {
+        lr.settings["Exposure2012"] = saved;
+      }
+    });
+  };
+  const NEAR = { kind: "depth_range", geometry: { depth_range: [0, 0.1, 0.3, 0.5] }, sliders: { "local.exposure": 0.4 } };
+
+  it("on Lightroom 16 takes a depth range out again that changes nothing over any distance, and names other masks (issue #361)", async () => {
+    await fillsDepthSample("16.1");
+    depthAt(null);
     clean();
     await begin();
-    const out = await create({ kind: "depth_range", geometry: { depth_range: [0, 0.1, 0.3, 0.5] } });
-    const warning = expect.stringMatching(/16\.0 LrC-AVG cannot tell whether this photo has a depth map.*selects nothing/);
-    expect(out.json).toMatchObject({ pass: "1/4", warnings: [warning] });
-    expect(masks()).toHaveLength(1);
-    expect(readLog().passes.at(-1)).toMatchObject({ warnings: [warning] });
+    await create({ kind: "linear", geometry: { zero: { x: 0, y: 0 }, full: { x: 1, y: 1 } } });
+    const before = structuredClone(masks());
+    const err = await fails(create(NEAR));
+    expect(err).toMatchObject({ code: "DEPTH_MAP_MISSING", message: expect.stringMatching(/not even over every distance.*background or subject/) });
+    expect(masks()).toEqual(before);
+    expect(lr.history.slice(-3)).toEqual(["create", "depth test", "depth revert"].map((n) => `AVG ${SHORT} pass 2/4 mask ${n}`));
+    expect((await create({ kind: "radial", geometry: { left: 0.1, top: 0.1, right: 0.4, bottom: 0.4 } })).json["pass"]).toBe("2/4");
   });
 
-  it("on Lightroom 15.6 a depth range with a depth sample has no warning", async () => {
-    await fillsDepthSample("15.6");
+  it("keeps a depth range that shows without a try, and one whose band is empty after it", async () => {
+    await fillsDepthSample("16.1");
+    depthAt(0.2);
+    clean();
+    await manager.begin({ max_passes: 4, intent_id: "test_plain", return_image: "none", guardrails: { clip_high_pct: 100, clip_low_pct: 100 } });
+    expect((await create(NEAR)).json).toMatchObject({ pass: "1/4", history_names: [`AVG ${SHORT} pass 1/4 mask create`] });
+    const far = await create({ ...NEAR, geometry: { depth_range: [0.6, 0.7, 0.9, 1] } });
+    expect(far.json["history_names"]).toEqual(["create", "depth test", "create"].map((n) => `AVG ${SHORT} pass 2/4 mask ${n}`));
+    expect(holder(masks()[1])["DepthRange"]).toBe("0.600000 0.700000 0.900000 1.000000");
+    expect(masks()[1]!["LocalExposure2012"]).toBeCloseTo(0.1);
+    expect(readLog().passes.map((p) => p.n)).toEqual([0, 1, 2]);
+  });
+
+  it("takes the mask out when the try itself fails, and leaves a change made in Lightroom alone", async () => {
+    await fillsDepthSample("16.1");
+    depthAt(null);
     clean();
     await begin();
-    expect((await create({ kind: "depth_range", geometry: { depth_range: [0, 0.1, 0.3, 0.5] } })).json["warnings"] ?? []).toEqual([]);
+    const real = plugin.handlers.get("export_preview")!;
+    const testing = (): boolean => masks()[0]?.["LocalExposure2012"] === -1;
+    plugin.handlers.set("export_preview", (p, id) => (testing() ? { ok: false, error: { code: "export_failed", message: "no", recoverable: true } } : real(p, id)));
+    expect((await fails(create(NEAR))).code).toBe("EXPORT_FAILED");
+    expect(masks()).toEqual([]);
+    plugin.handlers.set("export_preview", async (p, id) => {
+      if (testing()) masks()[0]!["CorrectionName"] = "mine";
+      return real(p, id);
+    });
+    expect((await fails(create(NEAR))).code).toBe("MASKS_CHANGED");
+    expect(masks()[0]!["CorrectionName"]).toBe("mine");
   });
 
   it.each([

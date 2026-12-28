@@ -19,7 +19,7 @@
 // photo of two (mask-ops.ts COLOR_SAMPLE_NEEDED) [handle: docs\reports\phase11\MASKS-VERIFY.md "Observed"].
 
 import { toView, type CropFrame, type Point } from "./crop-frame.js";
-import { C, M, MaskError, RANGE, WHAT, components, type Component, type Correction } from "./mask-table.js";
+import { C, LOCAL_PARAMS, M, MaskError, RANGE, WHAT, components, type Component, type Correction } from "./mask-table.js";
 
 /** The three numbers a colour range stores first: Lightroom's l, a, b of the sample, each 0-1 [upstream claim: Automaat PR #339]. */
 export type Lab = { l: number; a: number; b: number };
@@ -67,13 +67,23 @@ export function depthFields(r: readonly number[] | undefined): Record<string, un
 /**
  * Whether the depth range of correction `id`, as read back, lacks LuminanceDepthSampleInfo: Lightroom fills
  * it only on a photo with a depth map, and the mask then selects nothing [upstream claim: Automaat PR #334].
- * Lightroom 16.0 fills it on every photo, so this is never true there [upstream claim: Automaat PR #495]; the pass
- * then carries a warning (bridge\lightroom.ts maskVersionWarnings, issue #297).
+ * Lightroom 16.0 fills it on every photo, so this is never true there [upstream claim: Automaat PR #495]; the picture
+ * then tells (session\depth-mask.ts, issue #361).
  */
 export function depthMapMissing(entries: readonly Correction[], id: string): boolean {
   const part = entries.find((e) => e[C.id] === id)?.[C.masks] as Component[] | undefined;
   const range = part?.[0]?.[RANGE.holder] as Record<string, unknown> | undefined;
   return !range || typeof range[RANGE.sampleInfo] !== "string" || range[RANGE.sampleInfo] === "";
+}
+
+/** The table with depth range `id` over every distance at full amount and -4 EV: it shows on any photo that has a depth map (session\depth-mask.ts). 0.99, as Lightroom's default 0 0 1 1 stands for no choice (depthFields). */
+export function everyDistance(entries: readonly Correction[], id: string): Correction[] {
+  const exposure = LOCAL_PARAMS.get("local.exposure")!;
+  return (structuredClone(entries) as Correction[]).map((e) => {
+    if (e[C.id] !== id) return e;
+    const masks = components(e).map((m): Component => ({ ...m, [RANGE.holder]: { ...(m[RANGE.holder] as object), [RANGE.depthRange]: trapezoid([0, 0, 0.99, 1], "depth_range") } }));
+    return { ...e, [C.amount]: 1, [exposure.field]: exposure.min / exposure.scale, [C.masks]: masks as Correction[typeof C.masks] };
+  });
 }
 
 /** A colour range component's sample, pin (in the photo) and amount, or why it cannot be copied (Automaat PR #341 copiableColorRange). */

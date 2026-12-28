@@ -24,7 +24,7 @@ export type { CropFrame, CropRequest, CropView, UprightBox } from "./crop-frame.
 export { OUTSIDE_WARN, outsideShare, outsideWarnings } from "./crop-share.js";
 export type { Box } from "./mask-person.js";
 export { REFUSED_KINDS, checkKind } from "./mask-build.js";
-export { colorRangeOf, depthMapMissing } from "./mask-range.js";
+export { colorRangeOf, depthMapMissing, everyDistance } from "./mask-range.js";
 export type { CopySample, Lab } from "./mask-range.js";
 export { BRUSH_LIMITS, BRUSH_RADIUS } from "./mask-brush.js";
 export { CONTROLLER_PARAMS, CURVE_CHANNELS, CURVE_LIMITS, curveRestore, curveWrites, curvesOf, swatchRequest, swatchRestore, swatchesOf } from "./mask-controller.js";

@@ -1,6 +1,6 @@
 // The parity runner (parity-cli.ts): which checks a stage has, in which order, what a run remembers, and its summary.
 // One file per check in probes\, auto\ or session\: the file's name is the check's id and the names give the order, so
-// two pull requests that each add a check never touch the same file. A check that fails does not stop the others. The
+// two pull requests that each add a check never touch the same file. A check that fails does not stop the others, unless Lightroom has to be restarted after it. The
 // results are written after every check, so a run that was cut off goes on where it stopped.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -94,9 +94,12 @@ export async function runAll({ dir, state, checks, attempt, say }: RunDeps): Pro
       save(dir, state);
       return out.stop;
     }
-    Object.assign(row, out, { ms: Math.round(performance.now() - t0) });
+    const { then_stop, ...done } = out;
+    Object.assign(row, done, { ms: Math.round(performance.now() - t0) });
     save(dir, state);
     say(`    ${row.status}${row.why ? `: ${row.why}` : ""} (${((row.ms ?? 0) / 1000).toFixed(1)} s)`);
+    if (then_stop !== undefined && i < due.length - 1) return then_stop; // the rest stays to be done
+    if (then_stop !== undefined) say(then_stop);
   }
   state.finished = new Date().toISOString();
   save(dir, state);

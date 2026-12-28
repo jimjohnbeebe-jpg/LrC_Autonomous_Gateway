@@ -6,7 +6,7 @@
 import type { Json } from "../../library-check.js";
 import { lightroomMemory } from "../../lightroom-memory.js";
 import { changedSettings, firstChange, settledSettings } from "../../photo-settings.js";
-import type { Kit, ParityCheck } from "../check.js";
+import { RestartNeeded, type Kit, type ParityCheck } from "../check.js";
 
 const first = (j: Json): Json => (j["photos"] as Json[] | undefined)?.[0] ?? j;
 const LATER_MS = 30_000;
@@ -32,7 +32,7 @@ async function stillWorks(kit: Kit, uuid: string, name: string, since: Since | n
     works = jpeg.length > 0 && small;
     return { checks: { "it renders": jpeg.length > 0, "its memory was read": read, "its memory did not keep growing": small }, detail: { render_ms, private_memory_mb: { before: since?.mb ?? null, now, most_growth: since?.most ?? null } } };
   });
-  if (!works) throw new Error("Lightroom does not work as before: restart it before anything else is run");
+  if (!works) throw new RestartNeeded("Lightroom does not work as before: restart it before anything else is run");
   return now;
 }
 
@@ -65,7 +65,7 @@ export const check: ParityCheck = {
       recovered = first(answer)["status"] === "nothing_removed" && first(answer)["restart_lightroom"] === undefined;
       return { checks: { "says that nothing was removed": first(answer)["status"] === "nothing_removed", "the Remove tool closed and Lightroom answers": recovered }, detail: answer };
     });
-    if (!recovered) throw new Error("the removal did not end cleanly: restart Lightroom before anything else is run");
+    if (!recovered) throw new RestartNeeded("the removal did not end cleanly: restart Lightroom before anything else is run");
     await worksOn(kit, uuid, memory);
     await kit.step("the photo is as before", async () => {
       const settings_changed = await changed();

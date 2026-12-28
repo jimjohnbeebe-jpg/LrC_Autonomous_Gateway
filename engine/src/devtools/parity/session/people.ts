@@ -7,7 +7,7 @@ import path from "node:path";
 import { removePeople } from "../../../mcp/tools-people.js";
 import type { Json } from "../../library-check.js";
 import { beforeRemoval, worksOn } from "../auto/people.js";
-import { Skip, type ParityCheck } from "../check.js";
+import { RestartNeeded, Skip, type ParityCheck } from "../check.js";
 
 const FOLDER = "D:\\LrC-AVG-Checks-16\\session-photos";
 const first = (j: Json): Json => (j["photos"] as Json[] | undefined)?.[0] ?? j;
@@ -33,7 +33,7 @@ export const check: ParityCheck = {
       }
       return { checks: { applied: answer["status"] === "applied", "the proof came back": (answer["proof"] as Json | undefined)?.["shown"] === true }, detail: json };
     });
-    if (!recovered) throw new Error("the removal did not end cleanly: restart Lightroom before anything else is run");
+    if (!recovered) throw new RestartNeeded("the removal did not end cleanly: restart Lightroom before anything else is run");
     await worksOn(kit, uuid, memory);
     await kit.ask("A picture opened. Are the strangers gone in its right or lower half, and does the red cover only the places where they were?");
   },

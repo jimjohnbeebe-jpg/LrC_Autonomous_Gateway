@@ -208,10 +208,10 @@ export type Back = { values: Record<string, CanonicalValue>; companions: SdkSett
  * the WhiteBalance mode a temperature or tint write set to "Custom" (Greptile, PR #200). Writing them back puts
  * the photo back, except `notRestored`.
  */
-export function settingsBack(before: FromSdkResult, current: FromSdkResult): Back {
+export function settingsBack(before: FromSdkResult, current: FromSdkResult, t: Pick<Target, "held">): Back {
   const values: Record<string, CanonicalValue> = {};
-  for (const [key, value] of Object.entries(before.settings)) if (!canonicalValuesEqual(current.settings[key], value)) values[key] = value;
-  const { sdk, not_restored } = companionsBack(before, current, values);
+  for (const [key, value] of Object.entries(withoutHeld(before.settings, t))) if (!canonicalValuesEqual(current.settings[key], value)) values[key] = value;
+  const { sdk, not_restored } = companionsBack(before, current, values, new Set(t.held.keys()));
   return { values, companions: sdk, notRestored: not_restored };
 }
 
@@ -234,9 +234,9 @@ export async function undoRefused(ctx: SessionContext, s: Session, t: Target, n:
   const keys = [...unreported].join(", ");
   const what = e.message.replace(OTHERS_WRITTEN, "") + (unreported.size > 0 ? ` ${keys} could not be checked, so it was not written back.` : "");
   try {
-    const all = settingsBack(beforeView, await read(ctx, s, t));
+    const all = settingsBack(beforeView, await read(ctx, s, t), t);
     const back: Back = {
-      values: Object.fromEntries(Object.entries(withoutHeld(all.values, t)).filter(([k]) => !unreported.has(ctx.deps.map.sdkKey(k, t.pipeline, t.hdr) ?? ""))),
+      values: Object.fromEntries(Object.entries(all.values).filter(([k]) => !unreported.has(ctx.deps.map.sdkKey(k, t.pipeline, t.hdr) ?? ""))),
       companions: Object.fromEntries(Object.entries(all.companions).filter(([k]) => !unreported.has(k))),
       notRestored: all.notRestored,
     };
@@ -277,8 +277,7 @@ export async function undo(
   breach: Breach,
   historyNames: string[],
 ): Promise<{ view: FromSdkResult; rendered: Rendered; action: GuardrailAction } | null> {
-  const all = settingsBack(beforeView, current);
-  const back = { ...all, values: withoutHeld(all.values, t) }; // a slider the user moved during the pass stays (issue #379)
+  const back = settingsBack(beforeView, current, t);
   if (isEmpty(back)) return null;
   const name = historyName(s, t, n, breach.limit === "region" ? "region revert" : "clip revert");
   const view = await write(ctx, s, t, back.values, name, { putBack: true, companions: back.companions });

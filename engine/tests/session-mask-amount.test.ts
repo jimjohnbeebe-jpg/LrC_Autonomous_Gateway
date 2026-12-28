@@ -148,6 +148,19 @@ describe("lr_balance_mask", () => {
     expect(lr.history.at(-1)).toBe(`AVG ${SHORT} mask balance revert`);
   });
 
+  it("says so when putting the masks back fails too, with the Amount to set (Greptile, PR #463)", async () => {
+    await begin();
+    const id = idOf(await manager.createMask({ ...pass, ...RADIAL }));
+    let down = false;
+    wrap("export_preview", () => async () => ((down = true), { ok: false, error: { code: "INTERNAL_ERROR", message: "no render", recoverable: false } }));
+    wrap("apply_settings", (real) => async (p, rid) => (down ? { ok: false, error: { code: "INTERNAL_ERROR", message: "no write", recoverable: false } } : real(p, rid)));
+    const err = await fails(manager.balanceMask({ session_id: ID, mask_id: id, amounts: [50] }));
+    expect(err.message).toContain("no render");
+    expect(err.message).toContain(`lr_edit_mask mask_id "${id}", amount 100`);
+    expect(err.details).toMatchObject({ mask_put_back: false, amount_before: 100 });
+    expect(readLog().failures.map((f) => f.stage)).toContain("mask balance (put back)");
+  });
+
   it("puts the masks back when the original goes offline during a render", async () => {
     const id = await twoMasks();
     const before = structuredClone(masks());

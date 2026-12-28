@@ -77,6 +77,19 @@ describe("the user's slider moves (issue #379)", () => {
     expect(lr.settings["Clarity2012"]).toBe(12);
   });
 
+  it("keeps the white balance the user set while a pass that is undone was written (Greptile, PR #463)", async () => {
+    clean();
+    lr.settings["WhiteBalance"] = "As Shot";
+    await begin();
+    await manager.setRegions({ session_id: ID, regions: [{ kind: "skin", label: "face", box: { x: 0.2, y: 0.2, w: 0.5, h: 0.5 }, preserve: true }] });
+    const mine = Number(lr.settings["Temperature"]) + 3000;
+    before("apply_settings", () => Object.assign(lr.settings, { WhiteBalance: "Custom", Temperature: mine }));
+    const out = await step({ contrast: 10 });
+    expect(out["undone"]).toBeDefined();
+    expect(out["user_moves"]).toMatchObject([{ name: "temperature", after: mine }]);
+    expect([lr.settings["WhiteBalance"], lr.settings["Temperature"], lr.settings["Contrast2012"]]).toEqual(["Custom", mine, 0]);
+  });
+
   it.each([["a curve", { "tone_curve.master": [0, 0, 128, 136, 255, 255] }], ["a switch", { "lens.ca_remove": 0 }], ["a profile", { camera_profile: "Adobe Landscape" }]])("sees a move made while %s is written (Greptile, PR #439)", async (_what, settings) => {
     clean();
     await begin();

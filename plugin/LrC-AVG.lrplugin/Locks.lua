@@ -120,8 +120,8 @@ end
 local function photosOf(catalog, name, payload)
     local uuids = uuidsIn(payload)
     if not uuids then
-        -- Lightroom's Undo is not about the selected photo; Locks.keep holds the locks through it.
-        if name == "undo_last_step" then return {} end
+        -- Lightroom's Undo and Redo are not about the selected photo; Locks.keep holds the locks through them.
+        if name == "undo_last_step" or name == "redo_last_step" then return {} end
         return { catalog:getTargetPhoto() }
     end
     local out = {}

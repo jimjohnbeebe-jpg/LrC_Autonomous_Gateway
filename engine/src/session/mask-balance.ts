@@ -55,18 +55,27 @@ async function putBack(w: Work): Promise<void> {
   w.left = null;
 }
 
-/** After a failure: the masks as they were, unless the user has changed them since; a second failure goes on the log. */
-async function recover(w: Work): Promise<void> {
-  if (w.s.abort || !w.left) return;
+/** After a failure: the masks as they were, unless the user has changed them since. A second failure goes on the log and is returned. */
+async function recover(w: Work): Promise<ToolError | null> {
+  if (w.s.abort || !w.left) return null;
   try {
     // A write that failed half-way left either table on the photo: put back in both cases, leave any other alone.
     const now = readTable((await readSdk(w.ctx, w.s, w.t)).sdk);
-    if (sameTable(now, w.before)) return;
-    await putBack(w);
+    if (!sameTable(now, w.before)) await putBack(w);
+    return null;
   } catch (err) {
-    w.s.log.failures.push({ at: w.ctx.now().toISOString(), stage: "mask balance (put back)", error: toToolError(err).body() });
+    const error = toToolError(err);
+    w.s.log.failures.push({ at: w.ctx.now().toISOString(), stage: "mask balance (put back)", error: error.body() });
     saveLog(w.s);
+    return error;
   }
+}
+
+/** `err` with what a failed put-back leaves on the photo and how to mend it (Greptile, PR #463). */
+function notPutBack(w: Work, err: unknown, undo: ToolError, mask: { id: string; name: string }, amount: number): ToolError {
+  const e = toToolError(err, w.ctx.deps.client.hello());
+  const details = typeof e.details === "object" && e.details !== null ? e.details : {};
+  return new ToolError(e.code, `${e.message} Putting the mask back failed too (${undo.message}), so "${mask.name}" may still be at an Amount this call tried. Once Lightroom answers, look with lr_list_masks and set it back with lr_edit_mask mask_id "${mask.id}", amount ${amount}.`, e.recoverable, { ...details, mask_put_back: false, mask_id: mask.id, amount_before: amount, put_back_error: undo.body() });
 }
 
 export async function balanceMask(ctx: SessionContext, s: Session, args: BalanceMaskArgs): Promise<SessionOutput> {
@@ -91,8 +100,8 @@ export async function balanceMask(ctx: SessionContext, s: Session, args: Balance
     for (const amount of amounts) shown.push({ amount, rendered: amount === current ? base : await showAt(w, args.mask_id, amount) });
     await putBack(w);
   } catch (err) {
-    await recover(w);
-    throw failed(ctx, s, "mask balance", err);
+    const undo = await recover(w);
+    throw failed(ctx, s, "mask balance", undo ? notPutBack(w, err, undo, { id: args.mask_id, name: mask.name }, current) : err);
   }
   const label = (a: number): string => `${a} %${a === current ? " (now)" : ""}`;
   const sheet = await contactSheet(shown.map((x) => ({ image: x.rendered.jpeg, label: label(x.amount) })), { longEdge: s.longEdge, quality: s.quality });

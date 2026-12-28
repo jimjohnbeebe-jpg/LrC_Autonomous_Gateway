@@ -116,7 +116,7 @@ export async function write(ctx: SessionContext, s: Session, t: Target, values: 
 /**
  * Write the whole mask table as one History step and check it read back (params\mask-table.ts
  * verifyTable: every correction written there with its fields, matched by id). `emptyOk`: params\mask-ops.ts
- * tableSettings. `putBack`: as in write(). `putBack`: this undoes the pass's own change, as write()'s (issue #403: a lock set meanwhile does not stop it). Returns the read-back.
+ * tableSettings. `putBack`: this undoes the pass's own change, as write()'s (issue #403: a lock set meanwhile does not stop it). Returns the read-back.
  * Automaat's #343 (a slider moved through LrDevelopController.setValue is saved about 2 s later and overwrites a
  * mask table written meanwhile, after its read-back passed [upstream claim: `git show 9085a71`, LrC 15.6]) does not
  * reach this path through an engine slider: local sliders go into the table itself. Mask curves and color grading do

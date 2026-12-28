@@ -88,6 +88,14 @@ describe("Locks", function()
         end
     end)
 
+    it("lets redo and undo through while a locked photo is selected: Locks.keep checks what they change (Greptile, PR #463)", function()
+        lr.selected = photo("L", true)
+        for _, name in ipairs({ "undo_last_step", "redo_last_step" }) do
+            assert.is_true((send(name, { confirm = true })), name)
+            assert.is_false((send(name, { confirm = true, photo_uuid = "L" })), name)
+        end
+    end)
+
     it("checks a command nobody listed", function()
         photo("L", true)
         assert.is_false((send("a_new_command", { photo_uuid = "L" })))

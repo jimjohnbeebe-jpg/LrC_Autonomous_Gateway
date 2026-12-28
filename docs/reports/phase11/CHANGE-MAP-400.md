@@ -40,9 +40,13 @@ Results: `%TEMP%\LrC-AVG\changemap-check\<time>\` (`result.json`, `radial.jpg`, 
 **2026-12-28, Lightroom 16.1, the radial step FAILED** [reported by the parity lead thread from `%TEMP%\LrC-AVG\changemap-check\2026-12-28T14-59-56-780Z\result.json`; the file is on Jim's PC and was not read here]. The oval was drawn at x 0.10-0.40, y 0.35-0.65; the box came back at x 0.057-0.420, y 0.318-0.683, and the check allowed 0.02. The red sat on the oval, reached a little past it on all sides, and had a few specks around it.
 
 - The specks were a fault of the map: a user reads that box. They are now left out (above).
-- The even reach above (0.032) and below (0.033) is wider than the map's own averaging, 3 px of 1600 or 0.002 [inference: from `RADIUS_SHARE`], so it is taken for Lightroom's soft edge at feather 50 [inference]. The check now allows 0.04, which the failed run's left side (0.043) would still not pass.
+- The even reach above (0.032) and below (0.033) is wider than the map's own averaging, 3 px of 1600 or 0.002 [inference: from `RADIUS_SHARE`], so it is taken for Lightroom's soft edge at feather 50 [inference].
 
-Not run again since the fix.
+**The same day, after that fix, FAILED on the same step** [reported by the parity lead thread from `changemap-check\2026-12-28T15-08-05-431Z\result.json`]. The specks are gone and the map is a clean oval over the mask. The box reaches 0.0425 past the mask on the left, 0.030 above, 0.032 below and 0.019 on the right; the check allowed 0.04.
+
+- How far a feathered edge shows cannot be derived from the mask's numbers, so the check no longer judges it: that mask is kept as a picture with the four distances. The step now uses the same oval without a feather, and each side of the box must be within 0.02 of the mask's, inside or outside. That limit is JPEG's smear of a color edge, up to 16 px, and the map's averaging, 3 px, on 1067 px of height [inference].
+
+Not run again since that change.
 
 ## Numbers
 

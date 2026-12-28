@@ -56,6 +56,7 @@ local LrDate = import 'LrDate'
 local LrTasks = import 'LrTasks'
 
 local Gate = require 'Gate'
+local Locks = require 'Locks'
 local MaskProbe = require 'MaskProbe'
 local Needs = require 'Needs'
 local Pending = require 'Pending'
@@ -90,14 +91,17 @@ function Masks.updateAISettings(payload)
     local guard = Pending.start(found.uuid, rec.request_id, payload.watch, rec)
     LrTasks.startAsyncTask(function()
         local ok, err = LrTasks.pcall(function()
-            local gated = Gate.write(catalog, "AVG update AI masks", function()
+            local gated, busy = Locks.write(catalog, photo, "AVG update AI masks", function()
                 rec.state = "running"
                 local okCall, e = LrTasks.pcall(function() photo:updateAISettings() end)
                 rec.done_at = os.time()
                 rec.state = okCall and "done" or "failed"
                 if not okCall then rec.error = tostring(e) end
-            end, UPDATE_QUEUE_SECONDS)
-            if not gated then rec.state = "abandoned" end
+            end, false, UPDATE_QUEUE_SECONDS)
+            if not gated then
+                rec.state = "abandoned"
+                if busy.code ~= "gate_busy" then rec.error = busy.message end
+            end
         end)
         if not ok then rec.state, rec.error = "failed", tostring(err) end
         if rec.state == "failed" or rec.state == "abandoned" then Pending.clear(found.uuid, guard) end
@@ -140,6 +144,11 @@ function Masks.createAiMaskDc(payload)
     MaskProbe.openMasking(ctx)
     local okIds, old = record(ctx, "mask_ids_before", ids)
     if not okIds or type(old) ~= "table" then old = {} end
+    local late = Locks.late(ctx.catalog, { ctx.photo })
+    if late then
+        MaskProbe.finish(ctx)
+        return nil, late
+    end
     -- The create and its wait get their own bound, counted from now (record() stops at ctx.deadline).
     ctx.seconds = wait + 2
     ctx.deadline = LrDate.currentTime() + ctx.seconds

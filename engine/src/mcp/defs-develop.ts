@@ -7,7 +7,7 @@
 // lightroom-mcp 1040453, server\src\tool-contracts.ts].
 
 import { z } from "zod";
-import { deleteEmptyMasks, undoLastStep, updateAiSettings } from "./tools-develop.js";
+import { deleteEmptyMasks, redoLastStep, undoLastStep, updateAiSettings } from "./tools-develop.js";
 import { setDevelop } from "./tools-develop-review.js";
 import { getDevelopRange } from "./tools-develop-range.js";
 import { UPRIGHT_LIMITS } from "../params/index.js";
@@ -66,6 +66,7 @@ const sdkSettingsArgs = z
   .refine((a) => a.proposal_id !== undefined || (a.items !== undefined ? a.uuids === undefined && a.settings === undefined : a.uuids !== undefined && a.settings !== undefined), "give uuids and settings, or items, or a proposal_id")
   .refine((a) => a.proposal_id === undefined || (a.uuids === undefined && a.settings === undefined && a.items === undefined && a.dry_run !== true), "a proposal_id takes no uuids, settings, items or dry_run: it is written as shown")
   .refine((a) => a.proposal_id === undefined || a.confirm === true, "proposal_id needs confirm: true, once the user agreed to the changes shown");
+const redoArgs = z.object({ confirm: z.literal(true).describe("must be true: the user agreed to redo the step Lightroom undid last") });
 const undoArgs = z.object({ confirm: z.literal(true).describe("must be true: the user agreed to undo whatever Lightroom's last step is") });
 const rangeArgs = z.object({
   uuid: z.string().min(1).optional().describe("the photo's uuid; omitted, the selected photo"),
@@ -270,6 +271,19 @@ export const DEVELOP_DEFS: ToolDef[] = [
     schema: undoArgs,
     annotations: DESTRUCTIVE,
     run: (tools, args) => tools.call(undoLastStep, args as z.infer<typeof undoArgs>),
+  },
+  {
+    name: "lr_redo_last_step",
+    groups: ["develop", "masks"],
+    title: "Redo the step just undone",
+    description:
+      "Take back one undo of Lightroom's own history (Edit > Redo), for example when lr_undo_last_step undid the wrong thing. As with the undo, the history is " +
+      "shared with the user and other plug-ins. Ask the user first and pass confirm: true. Refused while an edit session is open or one was left open. " +
+      "`redone` false: there was nothing to redo, or the last undo put the photo back from a snapshot (`via`: \"snapshot\"), which a redo does not reach; the answer says which. " +
+      "`can_redo`: whether Lightroom has another step to redo.",
+    schema: redoArgs,
+    annotations: DESTRUCTIVE,
+    run: (tools, args) => tools.call(redoLastStep, args as z.infer<typeof redoArgs>),
   },
   // Issue #309; upstream's get_develop_range and update_ai_settings [upstream claim: Automaat/lightroom-mcp c1cda03, tool-contracts.ts].
   {

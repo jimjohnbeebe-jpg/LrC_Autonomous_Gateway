@@ -67,14 +67,15 @@ export async function answered<T>(write: Promise<T>, look: string): Promise<T> {
   }
 }
 
-export async function addToCollection(ctx: ToolContext, args: AddToCollectionArgs): Promise<ToolOutput> {
+/** `queued`: the caller holds the session queue already (tools-favorites.ts). */
+export async function addToCollection(ctx: ToolContext, args: AddToCollectionArgs, queued = false): Promise<ToolOutput> {
   return run(ctx, "lr_add_to_collection", args, async () => {
     const remove = args.remove === true;
     if (args.uuids.length > MAX_COLLECTION_PHOTOS) throw new ToolError("BAD_ARGUMENTS", `At most ${MAX_COLLECTION_PHOTOS} photos per call.`, false);
     const sessions = sessionTools(ctx);
     await ctx.deps.ensureBridge();
     needPlugin(ctx, "lr_add_to_collection", TRANSFER_PLUGIN, "it changes collections");
-    return sessions.whenIdle("lr_add_to_collection", async () => {
+    const add = async (): Promise<ToolOutput> => {
       const r = await answered(
         ctx.deps.client.request("collection_photos", { collection_id: args.collection_id, uuids: args.uuids, remove }, { timeoutMs: WRITE_TIMEOUT_MS }),
         "Lightroom may still change the collection: list it again (lr_search_photos with collection_id) to see.",
@@ -93,7 +94,8 @@ export async function addToCollection(ctx: ToolContext, args: AddToCollectionArg
         ...(doubt.length > 0 ? { warning: `${doubt.join(" ")} \`unchanged\` lists the photos already as asked before the call; the others may or may not have changed.` } : {}),
       };
       return { json, log: { changed: o.changed.length, not_found: r.not_found.length, not_taken: o.not_taken.length } };
-    });
+    };
+    return queued ? add() : sessions.whenIdle("lr_add_to_collection", add);
   });
 }
 

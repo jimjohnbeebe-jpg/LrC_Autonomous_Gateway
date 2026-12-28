@@ -9,8 +9,9 @@ import type { HelloResult } from "../src/bridge/index.js";
 import { IntentLibrary } from "../src/intents/index.js";
 import { DEVELOP_DEFS } from "../src/mcp/defs-develop.js";
 import { Tools, toToolError, type ToolError } from "../src/mcp/index.js";
-import { DECISIONS_PLUGIN, setDevelopSettings, undoLastStep } from "../src/mcp/tools-develop.js";
+import { DECISIONS_PLUGIN, setDevelopSettings, redoLastStep, undoLastStep } from "../src/mcp/tools-develop.js";
 import { removePhotos } from "../src/mcp/tools-remove.js";
+import { getWriteStatus } from "../src/mcp/tools-write-status.js";
 import type { ToolOutput } from "../src/mcp/tools-shared.js";
 import { ParamError, sdkPassthrough } from "../src/params/index.js";
 import { PreviewService } from "../src/preview/index.js";
@@ -171,6 +172,7 @@ describe("lr_undo_last_step (D2)", () => {
     const uuid = lr.uuid;
     const before = { ...lr.settingsOf(uuid) };
     await tools.call(setDevelopSettings, { uuids: [uuid], settings: { Exposure2012: 1.25 } });
+    await tools.call(getWriteStatus, {}).catch((err: unknown) => expect(toToolError(err).message).toContain("write journal")); // asking the status keeps the undo (issue #402)
     const undone = await tools.call(undoLastStep, { confirm: true });
     expect(sent("undo_last_step")).toEqual([]);
     expect(sent("apply_snapshot")).toEqual([expect.objectContaining({ photo_uuid: uuid, restore_view: true })]);
@@ -228,6 +230,28 @@ describe("lr_undo_last_step (D2)", () => {
     plugin.handlers.set("get_settings", (p, id) => (p["photo_uuid"] === lr.uuid ? { ok: false, error: { code: "unknown_photo", message: "no photo in the catalog has uuid", recoverable: false } } : getSettings(p, id)));
     await tools.call(undoLastStep, { confirm: true });
     expect(sent("undo_last_step").at(-1)).toEqual({ confirm: true });
+  });
+
+  it("lr_redo_last_step takes an undo back, on the photo it ran on, and says when a snapshot restore or nothing leaves no redo (issue #378)", async () => {
+    let redone = true;
+    plugin.handlers.set("redo_last_step", () => ({ ok: true, payload: { redone, can_redo: false } }));
+    const redo = () => tools.call(redoLastStep, { confirm: true });
+    await tools.call(undoLastStep, { confirm: true });
+    expect((await redo()).json).toMatchObject({ redone: true, can_redo: false });
+    expect(sent("redo_last_step")).toEqual([{ confirm: true }]);
+    redone = false;
+    expect(String((await redo()).json["note"])).toContain("nothing to redo");
+    await tools.call(setDevelopSettings, { uuids: [lr.uuid], settings: { Exposure2012: 1.25 } });
+    await tools.call(undoLastStep, { confirm: true }); // from the snapshot
+    expect((await redo()).json).toMatchObject({ redone: false, via: "snapshot", reason: expect.stringContaining("AVG pre-set") });
+    redone = true; // the user made and undid a step in Lightroom since (Greptile, PR #439)
+    expect((await redo()).json).toMatchObject({ redone: true });
+    expect(sent("redo_last_step")).toHaveLength(4);
+    vi.spyOn(tools.sessionManager()!, "leftOpen").mockReturnValueOnce(leftOpen("X"));
+    expect((await fails(redo())).code).toBe("SESSION_LEFT_OPEN");
+    await tools.beginSession({ intent_id: "test_plain", return_image: "none" });
+    expect((await fails(redo())).code).toBe("SESSION_ALREADY_ACTIVE");
+    expect(DEVELOP_DEFS.find((d) => d.name === "lr_redo_last_step")?.schema.safeParse({}).success).toBe(false);
   });
 
   it("is refused while a session is open or left open, and without confirm: true", async () => {

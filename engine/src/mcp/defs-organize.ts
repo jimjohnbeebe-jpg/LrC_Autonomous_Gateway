@@ -1,9 +1,9 @@
 // The MCP definitions of issue #218's catalog organisation tools (plugin 1.5.0): lr_create_smart_collection and
 // lr_delete_collection (tools-collections.ts), lr_edit_collection (issue #309, tools-collection-edit.ts), lr_list_folders (tools-catalog.ts), lr_rename_keyword and
-// lr_remove_keyword_subtree (tools-keywords.ts), lr_export_metadata (tools-export-metadata.ts).
+// lr_remove_keyword_subtree (tools-keywords.ts), lr_edit_keyword (issue #376, tools-keyword-edit.ts), lr_export_metadata (tools-export-metadata.ts).
 
 import { z } from "zod";
-import { MAX_KEYWORD_LENGTH, MAX_KEYWORD_PATH_LENGTH, MAX_PAGE, MAX_PHOTOS, keywordKey } from "../library/index.js";
+import { MAX_KEYWORD_LENGTH, MAX_KEYWORD_PATH_LENGTH, MAX_PAGE, MAX_PHOTOS, keywordKey, keywordLevels } from "../library/index.js";
 import { COLLECTION_NAMES, FILTERS, WRITE_RULES, collectionName, datesInOrder, keyword, limit, offset, uuids } from "./defs-catalog.js";
 import { META_WRITE, createArgs } from "./defs-files.js";
 import type { ToolDef } from "./defs-shared.js";
@@ -11,6 +11,7 @@ import { editCollection } from "./tools-collection-edit.js";
 import { createSmartCollection, deleteCollection } from "./tools-collections.js";
 import { listFolders } from "./tools-catalog.js";
 import { exportMetadata } from "./tools-export-metadata.js";
+import { editKeyword } from "./tools-keyword-edit.js";
 import { removeKeywordSubtree, renameKeyword, setKeywordSynonyms } from "./tools-keywords.js";
 
 const smartArgs = createArgs.extend(FILTERS).refine(datesInOrder, "start_date must be on or before end_date");
@@ -38,6 +39,20 @@ const renameArgs = z.object({
   path: keyword.describe('the keyword: a plain name is the top-level keyword, a path ("Places|Europe|Paris") the keyword at that place'),
   new_name: z.string().trim().min(1).max(MAX_KEYWORD_LENGTH).refine((s) => !s.includes("|"), "new_name is one keyword name, not a path").describe("its new name (one level)"),
 });
+const editKeywordArgs = z
+  .object({
+    path: keyword.describe("the keyword: a plain name (top level) or a path"),
+    move_to: z
+      .string()
+      .trim()
+      .max(MAX_KEYWORD_PATH_LENGTH)
+      .refine((k) => k === "" || keywordLevels(k) !== null, 'a keyword path cannot have an empty level ("A||B", "|A", "A|")')
+      .optional()
+      .describe('the keyword to move it under, by path; "/" moves it to the top level; leave out to leave it where it is'),
+    create_parents: z.boolean().optional().describe("true: make the levels of move_to that do not exist; they cannot be deleted again by a tool"),
+    include_on_export: z.boolean().optional().describe("false keeps the keyword out of exported files (a private keyword), true writes it into them"),
+  })
+  .refine((a) => Boolean(a.move_to) || a.include_on_export !== undefined, "give move_to or include_on_export");
 const subtreeArgs = z
   .object({
     path: keyword.describe("the keyword whose subtree comes off: it and every keyword under it (a plain name is the top-level keyword)"),
@@ -133,6 +148,19 @@ export const ORGANIZE_DEFS: ToolDef[] = [
     schema: renameArgs,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     run: (tools, args) => tools.call(renameKeyword, args as z.infer<typeof renameArgs>),
+  },
+  {
+    name: "lr_edit_keyword",
+    groups: ["library"],
+    title: "Move a keyword, or keep it out of exports",
+    description:
+      "Move one keyword under another or to the top level (move_to), with its children, synonyms and photos, and/or set its Include on Export flag " +
+      "(include_on_export; its children keep their own). Refused: a move under itself or a keyword below it, and a name already there, case aside: a " +
+      "move never merges keywords. To sort several keywords under a new one, call it for each, the first with create_parents: true. lr_list_keywords " +
+      `with details reads the flags. \`before\` and \`after\` give path, flag, children and photo_count; \`undo\` says how to put it back. ${META_WRITE}`,
+    schema: editKeywordArgs,
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    run: (tools, args) => tools.call(editKeyword, args as z.infer<typeof editKeywordArgs>),
   },
   {
     name: "lr_set_keyword_synonyms",

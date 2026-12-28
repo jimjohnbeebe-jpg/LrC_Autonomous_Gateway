@@ -24,7 +24,7 @@ local LrDate = import 'LrDate'
 local Develop = require 'Develop'
 local DevelopSession = require 'DevelopSession'
 local DevelopTools = require 'DevelopTools'
-local Gate = require 'Gate'
+local Locks = require 'Locks'
 local Log = require 'Log'
 local Needs = require 'Needs'
 local Snapshots = require 'Snapshots'
@@ -50,7 +50,7 @@ function MaskClean.deleteEmptyMasks(payload)
     local before = Develop.readSettings(catalog, photo)
     local snap, snapErr = Develop.createSnapshot({ photo_uuid = uuid, name = name })
     if not snap then return nil, snapErr end
-    local gated, busy = Gate.write(catalog, "AVG delete empty masks", function() catalog:deleteAllEmptyMasks({ photo }) end)
+    local gated, busy = Locks.write(catalog, photo, "AVG delete empty masks", function() catalog:deleteAllEmptyMasks({ photo }) end)
     if not gated then return nil, busy end
     local after
     local changed = DevelopSession.waitFor(function()
@@ -60,7 +60,7 @@ function MaskClean.deleteEmptyMasks(payload)
     local result = { uuid = uuid, status = "deleted", snapshot = { id = snap.snapshot_id, name = name }, read_back = after }
     if not changed then
         result.status = "unchanged"
-        local gone, delErr = Snapshots.delete({ photo_uuid = uuid, snapshot_id = snap.snapshot_id })
+        local gone, delErr = Snapshots.delete({ photo_uuid = uuid, snapshot_id = snap.snapshot_id, put_back = true })
         if gone then result.snapshot = nil
         else result.reason = "unchanged; the snapshot could not be deleted: " .. tostring(delErr and delErr.message) end
     end

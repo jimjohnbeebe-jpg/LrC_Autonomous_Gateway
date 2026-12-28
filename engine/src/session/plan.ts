@@ -11,8 +11,8 @@ import { CONVERGENCE, CRUSHES_SHADOWS, RAISES_HIGHLIGHTS, baseMaxStep, decayFor,
 /** One setting a step changes. `delta` is set for numeric sliders (after - before), null otherwise. */
 export type Change = { name: string; before: CanonicalValue | null; requested: CanonicalValue; after: CanonicalValue; delta: number | null };
 export type Clamp = { name: string; requested: number; applied: number; reason: string };
-/** `by`: the projected guardrail, or the slider itself (not available, or no room left in its range). */
-export type Refusal = { name: string; reason: string; by: "guardrail" | "slider" };
+/** `by`: the user, who moved the slider in Lightroom (user-moves.ts), the projected guardrail, or the slider itself (not available, or no room left in its range). */
+export type Refusal = { name: string; reason: string; by: "guardrail" | "slider" | "user" };
 export type StepPlan = { changes: Change[]; clamped: Clamp[]; refused: Refusal[]; unchanged: string[] };
 export type Limits = { clipHighPct: number; clipLowPct: number };
 /** Metric change per unit of a slider, from lr_probe. */

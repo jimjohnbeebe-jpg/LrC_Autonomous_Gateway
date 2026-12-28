@@ -10,6 +10,7 @@ const lockArgs = z.object({ uuids });
 export const LOCK_DEFS: ToolDef[] = [
   {
     name: "lr_lock_photos",
+    groups: ["library", "culling", "develop"],
     title: "Lock finished photos against AI edits",
     description:
       "Lock photos or virtual copies named by uuid, so that no LrC-AVG tool edits, resets, syncs to, rotates or removes them (EDIT_PROTECTED). Only when the user asks " +

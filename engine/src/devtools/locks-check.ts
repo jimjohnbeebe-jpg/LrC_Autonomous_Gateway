@@ -3,6 +3,7 @@
 //   (no flag)  makes the copy, locks it, tries the tools and the bare commands on it, copies it, undoes a step;
 //   --undo     after the user locked the copy in the Metadata panel as their last step: lr_undo_last_step must not unlock it;
 //   --after    after the user chose Allowed: the copy can be edited again, and is removed.
+// The test session asks for those two steps itself (parity\session\locks-403.ts).
 // Report: docs\reports\phase11\PHOTO-LOCKS-403.md.
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -17,11 +18,11 @@ const rows = (j: Json, key = "photos"): Json[] => (Array.isArray(j[key]) ? (j[ke
 const codeOf = (j: Json): unknown => j["code"] ?? rows(j, "failed")[0]?.["code"];
 const lastFile = (c: CheckRun): string => path.join(path.dirname(c.outDir), "last.json");
 
-const metadata = async (c: CheckRun, uuid: string): Promise<Json> => (await c.client.request("get_metadata", { photo_uuid: uuid })) as Json;
+const metadata = async (c: Pick<CheckRun, "client">, uuid: string): Promise<Json> => (await c.client.request("get_metadata", { photo_uuid: uuid })) as Json;
 const settingsOf = async (c: CheckRun, uuid: string): Promise<string> => JSON.stringify((await c.client.request("get_settings", { photo_uuid: uuid })).settings);
 
 /** A bare bridge command, as a tool that forgot to look would send it. */
-function direct<N extends CommandName>(c: CheckRun, name: N, payload: CommandPayloads[N]): Promise<string> {
+function direct<N extends CommandName>(c: Pick<CheckRun, "client">, name: N, payload: CommandPayloads[N]): Promise<string> {
   return c.client.request(name, payload, { timeoutMs: 90_000 }).then(() => "written", (err: unknown) => (err instanceof BridgeError ? err.code : String(err)));
 }
 
@@ -110,15 +111,17 @@ export async function lockSteps(c: CheckRun): Promise<void> {
   c.say('The copy named "AVG lock check" stays, locked: only the user can unlock it. The next step is theirs (PHOTO-LOCKS-403.md, "Steps for Jim").');
 }
 
-function lastCopy(c: CheckRun): string {
-  if (!existsSync(lastFile(c))) throw new Error("run npm run locks:check first: no locked copy is known. Nothing was written.");
-  return String((JSON.parse(readFileSync(lastFile(c), "utf8")) as Json)["uuid"]);
+/** The locked copy of the last `locks:check`, or null. */
+export function lastCopy(file: string): string | null {
+  return existsSync(file) ? String((JSON.parse(readFileSync(file, "utf8")) as Json)["uuid"]) : null;
 }
 
+type Live = Pick<CheckRun, "client" | "tools">;
+type RunStep = (name: string, fn: () => Promise<{ checks: Record<string, boolean>; detail: unknown }>) => Promise<void>;
+
 /** The user locked the copy in the Metadata panel as their last step. */
-export async function undoSteps(c: CheckRun): Promise<void> {
-  const uuid = lastCopy(c);
-  await step(c, "an undo does not take off a lock the user set in the panel", async () => {
+export async function undoSteps(c: Live, uuid: string, run: RunStep): Promise<void> {
+  await run("an undo does not take off a lock the user set in the panel", async () => {
     const before = (await metadata(c, uuid))["edit_protected"] === true;
     const undo = await callTool(c.tools, "lr_undo_last_step", { confirm: true });
     return { checks: { "locked by the user": before, "still locked": (await metadata(c, uuid))["edit_protected"] === true }, detail: undo };
@@ -126,12 +129,18 @@ export async function undoSteps(c: CheckRun): Promise<void> {
 }
 
 /** The user chose Allowed in the panel. */
-export async function afterSteps(c: CheckRun): Promise<void> {
-  const uuid = lastCopy(c);
-  await step(c, "after the user chose Allowed, the copy can be edited and removed", async () => {
+export async function afterSteps(c: Live, uuid: string, run: RunStep): Promise<void> {
+  await run("after the user chose Allowed, the copy can be edited and removed", async () => {
     const read = await metadata(c, uuid);
     const written = await direct(c, "create_snapshot", { photo_uuid: uuid, name: "AVG lock check after" });
     const removed = await callTool(c.tools, "lr_remove_photos", { uuids: [uuid], confirm: true });
     return { checks: { "not locked": read["edit_protected"] !== true, "takes a write": written === "written", removed: removed["status"] === "removed" }, detail: { written, removed } };
   });
 }
+
+/** `--undo` and `--after`: the same steps on the copy the last run left. */
+export const onLastCopy = (steps: typeof undoSteps) => async (c: CheckRun): Promise<void> => {
+  const uuid = lastCopy(lastFile(c));
+  if (uuid === null) throw new Error("run npm run locks:check first: no locked copy is known. Nothing was written.");
+  await steps(c, uuid, (name, fn) => step(c, name, fn));
+};

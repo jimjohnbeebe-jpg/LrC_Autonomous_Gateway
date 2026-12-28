@@ -5,7 +5,7 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { expect, it } from "vitest";
 import type { Step } from "../src/devtools/library-check.js";
-import { afterSteps, lockSteps, undoSteps } from "../src/devtools/locks-check.js";
+import { afterSteps, lockSteps, onLastCopy, undoSteps } from "../src/devtools/locks-check.js";
 import { installLocks } from "./helpers/locks-sim.js";
 import { clean, client, lr, plugin, tmp, tools, useSyncHarness } from "./helpers/sync-harness.js";
 
@@ -49,9 +49,9 @@ async function run(broken: boolean): Promise<Step[]> {
   const c = { client, tools, steps, say: () => undefined, catalogPath: "D:\\Checks\\Checks.lrcat", outDir, stamp: "t" };
   await lockSteps(c);
   expect([...locked]).toEqual(["SIM-COPY-1"]);
-  await undoSteps(c);
+  await onLastCopy(undoSteps)(c);
   locked.clear();
-  await afterSteps(c);
+  await onLastCopy(afterSteps)(c);
   return steps;
 }
 

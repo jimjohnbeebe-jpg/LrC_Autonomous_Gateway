@@ -2,6 +2,6 @@
 // Run from the repo root with Lightroom open on a catalog that `npm run catalog:throwaway` marked and that holds a photo.
 
 import { runCheckCli } from "./check-kit.js";
-import { afterSteps, lockSteps, undoSteps } from "./locks-check.js";
+import { afterSteps, lockSteps, onLastCopy, undoSteps } from "./locks-check.js";
 
-runCheckCli("locks-check", process.argv.includes("--undo") ? undoSteps : process.argv.includes("--after") ? afterSteps : lockSteps);
+runCheckCli("locks-check", process.argv.includes("--undo") ? onLastCopy(undoSteps) : process.argv.includes("--after") ? onLastCopy(afterSteps) : lockSteps);

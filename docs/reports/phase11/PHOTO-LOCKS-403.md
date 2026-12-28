@@ -50,23 +50,17 @@ Results: `%TEMP%\LrC-AVG\locks-check\<time>\result.json`.
 
 ## Steps for Jim
 
-For the test session, after `npm run locks:check` has run:
+In the test session, after `npm run parity:auto` (it runs `locks:check`):
 
-1. In Lightroom's Library, select the photo with the copy name **AVG lock check**. In the Metadata panel, open the menu at the top left and choose **LrC-AVG**. **AI edits** reads **Locked**.
-2. Set **AI edits** to **Allowed**, then to **Locked** again. Touch nothing else in Lightroom.
-3. Run `npm run locks:check -- --undo`. The last line but one says WORKED.
-4. Select that copy and two other photos. Set **AI edits** to **Locked** for the three, then to **Allowed**. All three read **Allowed**.
-5. Run `npm run locks:check -- --after`. The last line but one says WORKED.
+1. Run `npm run parity:session`. For this check it selects the copy named **AVG lock check** and says what to do in the **Metadata** panel: read **AI edits**, set it to **Allowed** and back to **Locked**, then set three photos at once.
+2. After each action, answer its question with y or n.
 
-Questions (y/n):
-
-- Was **LrC-AVG** in the Metadata panel's menu, and did the copy read **Locked**?
-- Could you set several photos at once, and did each one take it?
+Between the questions it checks by itself that an undo leaves the lock on, and at the end that the copy can be edited again. Then it removes the copy [handle: `engine\src\devtools\parity\session\locks-403.ts`].
 
 ## If something goes wrong
 
 - If **LrC-AVG** is not in the menu, choose **File > Plug-in Manager**, click **LrC-AVG**, click **Reload Plug-in**, then **Done**, and look again.
-- If `-- --undo` or `-- --after` says no locked copy is known, run `npm run locks:check` first.
+- If the session skips this check ("no locked copy is known"), run `npm run locks:check`, then `npm run parity:session -- --only locks-403`.
 
 ## Observed
 

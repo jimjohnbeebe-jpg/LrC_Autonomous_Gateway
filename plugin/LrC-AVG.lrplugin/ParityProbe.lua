@@ -60,10 +60,11 @@ function ops.metadata(p, catalog, photo)
     for k in pairs(p.values or {}) do keys[#keys + 1] = k end
     for _, k in ipairs(p.clear or {}) do keys[#keys + 1] = k end
     table.sort(keys)
-    -- Most IPTC fields are read as formatted metadata, the position as raw.
+    -- Raw where Lightroom has the key raw (the position), else formatted (most IPTC fields).
     local function read(k)
-        local ok, v = LrTasks.pcall(function() return photo:getFormattedMetadata(k) end)
-        if not ok or v == nil then ok, v = LrTasks.pcall(function() return photo:getRawMetadata(k) end) end
+        local ok, v = LrTasks.pcall(function() return photo:getRawMetadata(k) end)
+        if not ok or v == nil then ok, v = LrTasks.pcall(function() return photo:getFormattedMetadata(k) end) end
+        if ok and v == nil then return nil end
         if ok and (type(v) == "string" or type(v) == "number" or type(v) == "boolean") then return v end
         if ok and type(v) == "table" then return "a table" end
         return nil

@@ -34,14 +34,16 @@ export const check: ParityCheck = {
     };
     await kit.step("altitude and direction", async () => {
       kit.finding("altitude and direction written before any position", await write({ gpsAltitude: 123.5, gpsImgDirection: 271.1234 }));
-      await kit.client.request("set_gps", { photo_uuid: uuid, latitude: 44.65, longitude: -120.25 } as never, { timeoutMs: 60_000 });
+      await kit.client.request("set_gps", { photo_uuid: uuid, latitude: 44.65, longitude: -120.25 }, { timeoutMs: 60_000 });
       const placed = await write({ gpsAltitude: 123.5, gpsImgDirection: 271.1234 });
       kit.finding("with a position", { fields: placed, ...(await now()) });
-      await kit.client.request("set_gps", { photo_uuid: uuid, latitude: 45, longitude: -121 } as never, { timeoutMs: 60_000 });
+      await kit.client.request("set_gps", { photo_uuid: uuid, latitude: 45, longitude: -121 }, { timeoutMs: 60_000 });
       const negative = await write({ gpsAltitude: -12.25, gpsImgDirection: 400 });
       kit.finding("after the position moved (before), then altitude -12.25 and direction 400 (after)", negative);
-      const cleared = await write({}, PLACE);
-      kit.finding("cleared with nil", cleared);
+      kit.finding("cleared with nil", await write({}, PLACE));
+      await write({ gpsAltitude: 10, gpsImgDirection: 90 });
+      await kit.client.request("set_gps", { photo_uuid: uuid, clear: true }, { timeoutMs: 60_000 });
+      kit.finding("after the position was cleared (before), then nil (after)", await write({}, PLACE));
       return { checks: { "altitude is stored": Number(placed["gpsAltitude"]?.after) === 123.5 }, detail: null };
     });
     await kit.step("the IPTC fields", async () => {
@@ -49,8 +51,10 @@ export const check: ParityCheck = {
       const kept = Object.keys(IPTC).filter((k) => String(got[k]?.after) === String(IPTC[k]));
       kit.finding("kept as written", kept);
       kit.finding("not kept as written", Object.fromEntries(Object.keys(IPTC).filter((k) => !kept.includes(k)).map((k) => [k, { wrote: IPTC[k], ...got[k] }])));
-      const back = await write({}, Object.keys(IPTC), other!.uuid);
-      kit.finding("not empty after nil", Object.fromEntries(Object.entries(back).filter(([, v]) => v.error !== undefined || (v.after !== undefined && v.after !== "")).map(([k, v]) => [k, v])));
+      const full = (f: Fields) => Object.fromEntries(Object.entries(f).filter(([, v]) => v.error !== undefined || (v.after !== undefined && v.after !== "")).map(([k, v]) => [k, v.error ?? v.after]));
+      const texts = Object.keys(IPTC).filter((k) => k !== "copyrightState");
+      kit.finding("not empty after nil", full(await write({}, Object.keys(IPTC), other!.uuid)));
+      kit.finding("not empty after an empty text", full(await write(Object.fromEntries(texts.map((k) => [k, ""])), [], other!.uuid)));
       return { checks: { "some fields are kept": kept.length > 0 }, detail: null };
     });
   },

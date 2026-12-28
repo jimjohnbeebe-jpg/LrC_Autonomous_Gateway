@@ -20,6 +20,7 @@ const getArgs = z.object({ uuids });
 export const AI_METADATA_DEFS: ToolDef[] = [
   {
     name: "lr_set_ai_metadata",
+    groups: ["library", "culling"],
     title: "Keep an AI score and reason on photos",
     description:
       "Keep an AI's score (0-100) and reason on photos named by uuid, in LrC-AVG's private plug-in metadata (not IPTC, not shown in " +
@@ -30,6 +31,7 @@ export const AI_METADATA_DEFS: ToolDef[] = [
   },
   {
     name: "lr_get_ai_metadata",
+    groups: ["library", "culling"],
     title: "Read photos' AI score and AVG edit stamp",
     description:
       "Read the AI score and reason lr_set_ai_metadata kept on photos named by uuid (null for none), and avg_edit: the session_id, look " +

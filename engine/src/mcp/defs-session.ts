@@ -141,6 +141,7 @@ const HUD_NOTE =
 export const SESSION_DEFS: ToolDef[] = [
   {
     name: "lr_begin_session",
+    groups: ["develop", "masks"],
     title: "Begin an editing session",
     description:
       "Start an editing session on the photo selected in Lightroom. THE USER'S REQUEST COMES FIRST: put it in `notes` in their " +
@@ -163,6 +164,7 @@ export const SESSION_DEFS: ToolDef[] = [
   },
   {
     name: "lr_step",
+    groups: ["develop", "masks"],
     title: "One editing pass",
     // Decay: SESSION_DEFAULTS.decay [1.0, 0.6, 0.4, 0.25] and decayFor reusing the last value for later passes
     // [handle: engine\src\session\rules.ts:20, :94-97]. `recoverable`: engine\src\mcp\errors.ts:6.
@@ -205,6 +207,7 @@ export const SESSION_DEFS: ToolDef[] = [
   },
   {
     name: "lr_probe",
+    groups: ["develop"],
     title: "Probe slider sensitivity",
     description:
       "Measure how 1-3 numeric sliders move the metrics on this photo: each is changed by `magnitude` × its per-pass maximum, " +
@@ -217,6 +220,7 @@ export const SESSION_DEFS: ToolDef[] = [
   },
   {
     name: "lr_set_regions",
+    groups: ["develop", "masks"],
     title: "Set measured regions",
     description:
       `Name parts of the photo (skin, fur, sky or custom) as boxes in ${FRAME}, as mask geometry is; their metrics appear in every later ` +
@@ -233,6 +237,7 @@ export const SESSION_DEFS: ToolDef[] = [
   },
   {
     name: "lr_crop",
+    groups: ["develop"],
     title: "Crop and straighten",
     description:
       `Crop and straighten the session's photo: \`box\` in ${UPRIGHT}, an \`aspect\`, an \`angle\`, or \`reset\`. Each call sets the whole crop (left out: the whole photo, angle 0); ` +
@@ -247,6 +252,7 @@ export const SESSION_DEFS: ToolDef[] = [
   },
   {
     name: "lr_select_variant",
+    groups: ["develop", "masks"],
     title: "Pick a variant",
     description:
       "Variants mode: continue the session on the copy the user picked (ask the user; do not pick for them). The copy is selected " +
@@ -260,6 +266,7 @@ export const SESSION_DEFS: ToolDef[] = [
   },
   {
     name: "lr_approve_pass",
+    groups: ["develop", "masks"],
     title: "Approve the pass shown",
     description:
       "approve_each_pass mode only: the user approves the pass they last saw, so the next lr_step may go ahead (the same as the " +
@@ -273,6 +280,7 @@ export const SESSION_DEFS: ToolDef[] = [
   },
   {
     name: "lr_end_session",
+    groups: ["develop", "masks"],
     title: "End the editing session",
     description:
       "End the session. \"accept\": keep the edit; the log is finalised and a recipe (the final settings under canonical names) " +
@@ -297,6 +305,7 @@ export const SESSION_DEFS: ToolDef[] = [
   },
   {
     name: "lr_get_session_log",
+    groups: ["develop", "masks"],
     title: "Session log",
     description:
       "Return a session's provenance log (every pass: settings before/after, changes, metrics, preview hash, rationale, " +

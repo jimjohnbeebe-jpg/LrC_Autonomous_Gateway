@@ -237,7 +237,7 @@ function cropUsable(f: CropFrame): void {
 }
 
 const bad = (why: string): MaskError => new MaskError("INVALID_ARGUMENTS", `Nothing was written: ${why}.`, { why });
-function ratioOf(aspect: string, original: number): number {
+export function ratioOf(aspect: string, original: number): number {
   if (aspect === "original") return original;
   const m = /^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/.exec(aspect);
   const r = m ? Number(m[1]) / Number(m[2]) : NaN;
@@ -282,6 +282,18 @@ export function cropSettings(req: CropRequest, f: CropFrame, size: Size): SdkSet
   };
   const [tl, br] = [at(0, 0), at(1, 1)];
   return { [CROP.left]: tl[0], [CROP.top]: tl[1], [CROP.right]: br[0], [CROP.bottom]: br[1], [CROP.angle]: angle };
+}
+
+/** The crop keys for a part `q` of what frame `f` shows now, in 0-1 of the preview; the angle stays (issue #363). */
+export function cropInView(f: CropFrame, q: UprightBox): SdkSettings {
+  cropUsable(f);
+  const corner = (u: number, v: number): Point => {
+    const [px, py] = TURN[f.turn](u, v);
+    const at = toPhoto(f, { x: q.x + px * q.w, y: q.y + py * q.h });
+    return { x: Math.min(1, Math.max(0, at.x)), y: Math.min(1, Math.max(0, at.y)) };
+  };
+  const [tl, br] = [corner(0, 0), corner(1, 1)];
+  return { [CROP.left]: tl.x, [CROP.top]: tl.y, [CROP.right]: br.x, [CROP.bottom]: br.y, [CROP.angle]: f.angle };
 }
 
 const r6 = (v: number): number => Math.round(v * 1e6) / 1e6;

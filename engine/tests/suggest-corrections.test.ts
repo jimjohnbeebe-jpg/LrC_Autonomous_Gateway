@@ -13,40 +13,20 @@ import { DEVELOP_DEFS } from "../src/mcp/defs-develop.js";
 import { SESSION_DEFS } from "../src/mcp/defs-session.js";
 import { Tools, toToolError } from "../src/mcp/index.js";
 import { suggestCorrections } from "../src/mcp/tools-corrections.js";
-import { cropFrame, cropSettings, cropView, toPhoto, uprightWrite, withMirrorMapping, type CropRequest, type UprightGuide } from "../src/params/index.js";
+import { setUprightGuides } from "../src/mcp/tools-upright.js";
+import { cropFrame, cropSettings, uprightWrite, type CropRequest, type UprightGuide } from "../src/params/index.js";
 import { PreviewService } from "../src/preview/index.js";
+import { SIZE, installScene } from "./helpers/scene-sim.js";
 import { client, intent, logDir, lr, map, plugin, tmp, useSessionHarness, userDir } from "./helpers/session-harness.js";
 
 useSessionHarness();
 
-const SIZE = { width: 6000, height: 4000 };
 /** The grey of the stored photo at (x, y), in its pixels / 1000. */
 let stored: (x: number, y: number) => number;
 let tools: Tools;
-let shots = 0;
 
 beforeEach(() => {
-  shots = 0;
-  lr.photoSize = { ...SIZE };
-  plugin.handlers.set("export_preview", async (p) => {
-    const frame = withMirrorMapping(cropFrame(lr.settings, SIZE));
-    const quarter = ["BC", "DA", "CB", "AD"].includes(frame.turn);
-    const { aspect } = cropView({ ...frame, turn: quarter ? "BC" : "AB" }, SIZE);
-    const long = Number(p["long_edge"]);
-    const [width, height] = aspect >= 1 ? [long, Math.round(long / aspect)] : [Math.round(long * aspect), long];
-    const data = new Uint8Array(width * height);
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const at = toPhoto(frame, { x: (x + 0.5) / width, y: (y + 0.5) / height });
-        data[y * width + x] = stored(at.x * 6, at.y * 4);
-      }
-    }
-    const dir = path.join(tmp, "previews", `shot-${++shots}`);
-    mkdirSync(dir, { recursive: true });
-    const file = path.join(dir, "shot.jpg");
-    await sharp(data, { raw: { width, height, channels: 1 } }).toColourspace("srgb").jpeg({ quality: 92 }).toFile(file);
-    return { ok: true, payload: { uuid: String(p["photo_uuid"]), path: file, export_ms: 5 } };
-  });
+  installScene((x, y) => stored(x, y));
   tools = new Tools({
     client,
     map,
@@ -117,6 +97,24 @@ describe("lr_suggest_corrections", () => {
       expect(x1 * 6).toBeCloseTo(wall(y1 * 4), 1);
       expect(x2 * 6).toBeCloseTo(wall(y2 * 4), 1);
     });
+  });
+
+  it("suggests guides for several photos as lr_set_upright_guides' items, writes nothing, and shows the lines (issue #364)", async () => {
+    stored = (x, y) => (x > 1.8 + y / 12 && x < 4.4 - y / 10 ? 60 : 210);
+    const warped = "SIM-COPY-1";
+    lr.copies.set(warped, { uuid: warped, local_id: 101, copy_name: "B", settings: { ...structuredClone(lr.settings), PerspectiveRotate: 2 } });
+    const out = await tools.call(setUprightGuides, { uuids: ["missing", lr.uuid, warped], suggest: true });
+    const { photos, items, failed } = out.json as { photos: Array<{ uuid: string; status: string; reason?: string }>; items: Array<{ uuid: string; guides: UprightGuide[] }>; failed: Array<{ uuid: string }> };
+    expect(failed.map((f) => f.uuid)).toEqual(["missing"]);
+    expect(photos.map((p) => [p.uuid, p.status])).toEqual([[lr.uuid, "suggested"], [warped, "not_usable"]]);
+    expect(photos[1]!.reason).toContain("PerspectiveRotate");
+    expect(items.map((i) => i.uuid)).toEqual([lr.uuid]);
+    expect(accepts(DEVELOP_DEFS, "lr_set_upright_guides", { items })).toBe(true);
+    expect(items[0]!.guides).toEqual((await look()).found.verticals!.lines);
+    expect(out.image).toBeDefined();
+    expect(plugin.received.filter((r) => /^(set_|apply_|create_)/.test(r.name))).toEqual([]);
+    stored = () => 128;
+    expect((await tools.call(setUprightGuides, { uuids: [lr.uuid], suggest: true })).json["photos"]).toEqual([expect.objectContaining({ status: "nothing_found" })]);
   });
 
   it("gives no guides read off a preview Transform already warps, and says why", async () => {

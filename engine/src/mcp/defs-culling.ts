@@ -46,7 +46,7 @@ export const CULLING_DEFS: ToolDef[] = [
       "Look for three things in an exact export of one photo named by uuid, and return it with them marked: dust (pink rings), a tilted horizon (gold) and two leaning verticals (cyan). " +
       `Positions are in ${FRAME}. They are guesses from the pixels: a bird or a repeated pattern such as windows can look like dust, a shoreline or a hill like a horizon. Check each on the image (lr_get_preview with a region) and ` +
       "ask the user before you act on one. `dust`: dark spots on smooth areas, at most 12, `radius` in shares of the long edge; Lightroom gives plug-ins no way to remove dust, so the user does it by hand with " +
-      "the Remove tool. `horizon`: `degrees` it falls to the right, and `lr_crop`, the box and angle that level it and keep the photo's crop, to pass to lr_crop as they are in a session. " +
+      "the Remove tool. `horizon`: `degrees` it falls to the right, and `lr_crop`, the box and angle that level it and keep the photo's crop, to pass to lr_crop as they are, with uuids outside a session. " +
       "`verticals`: `lr_set_upright_guides`, the guides to pass to that tool as they are. Use one of the two, then call this again: each changes the other. `not_usable` in place of either says why " +
       "it cannot be passed on; null: none found. Not while a session is open. Changes nothing.",
     schema: correctionsArgs,

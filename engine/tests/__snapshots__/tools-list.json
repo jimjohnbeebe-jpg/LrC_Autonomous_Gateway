@@ -649,7 +649,7 @@
   {
     "name": "lr_crop",
     "title": "Crop and straighten",
-    "description": "Crop and straighten the session's photo: `box` in 0-1 of the WHOLE photo shown upright and uncropped (not the preview, which is already cropped), from its top-left corner, an `aspect`, an `angle`, or `reset`. Each call sets the whole crop (left out: the whole photo, angle 0); `crop.before` in the result is the crop the photo had, in the same frame, to keep parts of it. ONE pass (it counts against max_passes, approve_each_pass gates it): one History step \"AVG <id> pass n/N crop\", read back (not taken: written back, WRITE_NOT_TAKEN, no pass used), rendered and measured; no clipping guard. NO_CHANGE when the photo already has that crop. The preview, mask geometry and regions then follow the new crop: the session's regions are cleared (`regions_cleared`), so call lr_set_regions again, and lr_probe's slopes are dropped. The recipe and lr_sync_series carry no crop. Variants mode: on the pick only (CROP_AFTER_PICK). Mirrored photos are refused (CROP_FRAME_UNSUPPORTED). Quarter-turned photos, photos whose crop is not constrained to the image, and rendered photos are [unverified].",
+    "description": "Crop and straighten. Outside a session, uuids or items crop up to 20 photos in one call: each is snapshotted first, read back, put back if Lightroom did not take the crop, and answered with its crop before and after; give items a subject so that no head is cut off. choices shows one photo in several shapes and writes nothing; keep then makes the picked shapes virtual copies. The rest is about a session. In a session, crop its photo: `box` in 0-1 of the WHOLE photo shown upright and uncropped (not the preview, which is already cropped), from its top-left corner, an `aspect`, an `angle`, or `reset`. Each call sets the whole crop (left out: the whole photo, angle 0); `crop.before` in the result is the crop the photo had, in the same frame, to keep parts of it. ONE pass (it counts against max_passes, approve_each_pass gates it): one History step \"AVG <id> pass n/N crop\", read back (not taken: written back, WRITE_NOT_TAKEN, no pass used), rendered and measured; no clipping guard. NO_CHANGE when the photo already has that crop. The preview, mask geometry and regions then follow the new crop: the session's regions are cleared (`regions_cleared`), so call lr_set_regions again, and lr_probe's slopes are dropped. The recipe and lr_sync_series carry no crop. Variants mode: on the pick only (CROP_AFTER_PICK). Mirrored photos are refused (CROP_FRAME_UNSUPPORTED). Quarter-turned photos, photos whose crop is not constrained to the image, and rendered photos are [unverified].",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -669,10 +669,10 @@
           ]
         },
         "rationale": {
+          "description": "needed in a session, one line: what you saw and why this crop",
           "type": "string",
           "minLength": 1,
-          "maxLength": 500,
-          "description": "one line: what you saw and why this crop"
+          "maxLength": 500
         },
         "box": {
           "description": "the area to keep, {x, y, w, h} in 0-1 of the WHOLE photo shown upright and uncropped (not the preview, which is already cropped), from its top-left corner; default the whole photo",
@@ -721,8 +721,115 @@
           "description": "true: no crop and no angle (alone, without box, aspect or angle)",
           "type": "boolean"
         },
+        "uuids": {
+          "description": "without a session: the same crop on each of these photos, up to 20",
+          "minItems": 1,
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "items": {
+          "description": "without a session, in place of uuids: photos with their own box or subject",
+          "minItems": 1,
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "uuid": {
+                "type": "string",
+                "minLength": 1
+              },
+              "box": {
+                "description": "this photo's own `box`",
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "w": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "h": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "w",
+                  "h"
+                ]
+              },
+              "subject": {
+                "description": "with aspect or choices: what must stay inside, in 0-1 of the preview you see (the photo as cropped in Lightroom, upright), from its top-left corner. The crop is then the largest of that shape in what the photo shows now, moved off center only as far as the subject needs",
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "w": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "h": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "w",
+                  "h"
+                ]
+              }
+            },
+            "required": [
+              "uuid"
+            ]
+          }
+        },
+        "choices": {
+          "description": "one photo: show it in each of these shapes side by side, such as [\"4:5\", \"1:1\", \"16:9\"]; writes nothing without keep",
+          "minItems": 1,
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(original|\\d+(\\.\\d+)?:\\d+(\\.\\d+)?)$"
+          }
+        },
+        "keep": {
+          "description": "with choices: make each shape a virtual copy with that crop; the photo stays as it is",
+          "type": "boolean",
+          "const": true
+        },
         "return_image": {
-          "description": "\"after\" (default): the new preview; \"before_after\": the previous and the new preview in one labelled image; \"none\": no image",
+          "description": "in a session as for lr_step (\"after\" by default); with uuids or items \"after\" gives one sheet of the cropped photos, which takes a render each, and none is the default",
           "type": "string",
           "enum": [
             "after",
@@ -730,10 +837,7 @@
             "none"
           ]
         }
-      },
-      "required": [
-        "rationale"
-      ]
+      }
     },
     "annotations": {
       "readOnlyHint": false,
@@ -4774,7 +4878,7 @@
   {
     "name": "lr_set_upright_guides",
     "title": "Set Guided Upright guides",
-    "description": "Straighten converging or tilted lines with Lightroom's Guided Upright (Transform panel) on one photo named by uuid, from 2-4 guides read off its preview (lr_get_preview): two verticals fix leaning buildings, two horizontals a wall seen at an angle. Look at a new preview afterwards. Read the guides from a preview with Transform off: with it on, that preview is already warped and the result carries `warnings`, as it does when Lightroom's correction comes out as none. The new guides replace any the photo has, and Lightroom may set the Vertical, Horizontal and Rotate sliders to 0. `status`: set; unchanged (it already has these guides); not_taken when Lightroom did not take a setting or compute the correction (`not_taken` names it), and the photo was then put back from the snapshot (`reason` says if that failed); or failed. To turn it off: lr_set_develop_settings with {\"PerspectiveUpright\": 0}. Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after the last one, and `selection_restored` false means they were not: tell the user. Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is older than this engine reads), with the `snapshot` taken just before, which puts it back; `undo` says how. Not while a session is open, and a photo a stopped session left open is refused.",
+    "description": "Straighten converging or tilted lines with Lightroom's Guided Upright (Transform panel) from 2-4 guides read off each photo's preview (lr_get_preview): one photo with uuid and guides, or up to 20 with items. For many photos start with uuids and suggest: true: it finds leaning verticals, draws them on a sheet and returns items to check and pass on. two verticals fix leaning buildings, two horizontals a wall seen at an angle. Look at a new preview afterwards. Read the guides from a preview with Transform off: with it on, that preview is already warped and the result carries `warnings`, as it does when Lightroom's correction comes out as none. The new guides replace any the photo has, and Lightroom may set the Vertical, Horizontal and Rotate sliders to 0. `status`: set; unchanged (it already has these guides); not_taken when Lightroom did not take a setting or compute the correction (`not_taken` names it), and the photo was then put back from the snapshot (`reason` says if that failed); or failed. To turn it off: lr_set_develop_settings with {\"PerspectiveUpright\": 0}. Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after the last one, and `selection_restored` false means they were not: tell the user. Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is older than this engine reads), with the `snapshot` taken just before, which puts it back; `undo` says how. Not while a session is open, and a photo a stopped session left open is refused.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4819,12 +4923,80 @@
             ]
           },
           "description": "2-4 lines, each from (x1, y1) to (x2, y2) in 0-1 of the preview you see (the photo as cropped in Lightroom, upright), from its top-left corner, along an edge that should be exactly vertical or horizontal; long lines, far apart, work best"
+        },
+        "items": {
+          "description": "several photos, each with its own guides, in place of uuid and guides",
+          "minItems": 1,
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "uuid": {
+                "type": "string",
+                "minLength": 1,
+                "description": "the photo's uuid (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)"
+              },
+              "guides": {
+                "minItems": 2,
+                "maxItems": 4,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "x1": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "y1": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "x2": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "y2": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  },
+                  "required": [
+                    "x1",
+                    "y1",
+                    "x2",
+                    "y2"
+                  ]
+                },
+                "description": "2-4 lines, each from (x1, y1) to (x2, y2) in 0-1 of the preview you see (the photo as cropped in Lightroom, upright), from its top-left corner, along an edge that should be exactly vertical or horizontal; long lines, far apart, work best"
+              }
+            },
+            "required": [
+              "uuid",
+              "guides"
+            ]
+          }
+        },
+        "uuids": {
+          "minItems": 1,
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "the photos' uuids, 1-20 (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)"
+        },
+        "suggest": {
+          "description": "with uuids: find each photo's leaning verticals and return them as `items`, drawn on the photos; writes nothing",
+          "type": "boolean",
+          "const": true
         }
-      },
-      "required": [
-        "uuid",
-        "guides"
-      ]
+      }
     },
     "annotations": {
       "readOnlyHint": false,
@@ -6608,7 +6780,7 @@
   {
     "name": "lr_suggest_corrections",
     "title": "Look for dust, a tilted horizon, leaning lines",
-    "description": "Look for three things in an exact export of one photo named by uuid, and return it with them marked: dust (pink rings), a tilted horizon (gold) and two leaning verticals (cyan). Positions are in 0-1 of the preview you see (the photo as cropped in Lightroom, upright), from its top-left corner. They are guesses from the pixels: a bird or a repeated pattern such as windows can look like dust, a shoreline or a hill like a horizon. Check each on the image (lr_get_preview with a region) and ask the user before you act on one. `dust`: dark spots on smooth areas, at most 12, `radius` in shares of the long edge; Lightroom gives plug-ins no way to remove dust, so the user does it by hand with the Remove tool. `horizon`: `degrees` it falls to the right, and `lr_crop`, the box and angle that level it and keep the photo's crop, to pass to lr_crop as they are in a session. `verticals`: `lr_set_upright_guides`, the guides to pass to that tool as they are. Use one of the two, then call this again: each changes the other. `not_usable` in place of either says why it cannot be passed on; null: none found. Not while a session is open. Changes nothing.",
+    "description": "Look for three things in an exact export of one photo named by uuid, and return it with them marked: dust (pink rings), a tilted horizon (gold) and two leaning verticals (cyan). Positions are in 0-1 of the preview you see (the photo as cropped in Lightroom, upright), from its top-left corner. They are guesses from the pixels: a bird or a repeated pattern such as windows can look like dust, a shoreline or a hill like a horizon. Check each on the image (lr_get_preview with a region) and ask the user before you act on one. `dust`: dark spots on smooth areas, at most 12, `radius` in shares of the long edge; Lightroom gives plug-ins no way to remove dust, so the user does it by hand with the Remove tool. `horizon`: `degrees` it falls to the right, and `lr_crop`, the box and angle that level it and keep the photo's crop, to pass to lr_crop as they are, with uuids outside a session. `verticals`: `lr_set_upright_guides`, the guides to pass to that tool as they are. Use one of the two, then call this again: each changes the other. `not_usable` in place of either says why it cannot be passed on; null: none found. Not while a session is open. Changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {

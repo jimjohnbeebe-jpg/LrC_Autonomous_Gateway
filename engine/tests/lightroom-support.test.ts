@@ -56,6 +56,7 @@ async function lightroom(version: string): Promise<void> {
 /** What Lightroom was sent, but for the handshake and its heartbeat. */
 const commands = (): string[] => plugin.received.map((r) => r.name).filter((n) => n !== "hello" && n !== "ping");
 
+const WHOLE_BOX = { x: 0, y: 0, w: 1, h: 1 };
 const PASS = { rationale: "test" };
 const LINEAR = { ...PASS, kind: "linear", geometry: { zero: { x: 0.5, y: 0.6 }, full: { x: 0.5, y: 0.1 } }, grading: { balance: 10 } };
 /** One call for each tool or argument of the table: [tool, arguments, the version it needs]. */
@@ -63,6 +64,7 @@ const GATED: Array<[string, object, string]> = [
   ["lr_set_iptc", { uuids: ["A"], alt_text: "x" }, "13.2"],
   ["lr_edit_mask", { ...PASS, mask_id: "M", point_colors: { action: "clear" } }, "13.2"],
   ["lr_edit_point_colors", { uuids: ["A"], action: "clear" }, "13.2"],
+  ["lr_match_color", { reference: { uuid: "A", box: WHOLE_BOX }, photos: [{ uuid: "B", box: WHOLE_BOX }] }, "13.2"],
   ["lr_set_lens_blur", { uuids: ["A"], amount: 30 }, "13.3"],
   ["lr_update_ai_settings", { uuids: ["A"] }, "13.3"],
   ["lr_create_mask_batch", { uuids: ["A"], kind: "sky", sliders: { "local.exposure": -1 } }, "13.3"],

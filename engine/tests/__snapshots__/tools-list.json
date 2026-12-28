@@ -5491,6 +5491,133 @@
     }
   },
   {
+    "name": "lr_match_color",
+    "title": "Match one color across photos",
+    "description": "Make one thing the same color in several photos (\"this dress the same red in all of them\"): its color is measured in the reference photo, then in each photo a Point Color swatch is adjusted, rendered and measured again until the difference is small or stops shrinking. Each photo gives `difference` (CIEDE2000) before and after, `renders` and `status`: matched (within tolerance), closer (kept, but not within it), already (nothing to do), put_back (it did not get closer, so the photo is as it was), too_gray (no hue to select), skipped or failed, with `reason`. `elsewhere_changed_pct` is how much of the rest of the picture changed as well: tell the user when there is an `elsewhere_note`. Returns the boxes cut out, reference first, before and after. Name the photos that were not matched. Do the overall exposure and white balance first. For skin, use it only to make the same person consistent between photos, with lightness false; never toward an ideal tone. Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after the last one, and `selection_restored` false means they were not: tell the user. Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is older than this engine reads), with the `snapshot` taken just before, which puts it back; `undo` says how. Not while a session is open, and a photo a stopped session left open is refused. Needs Lightroom Classic 13.2 or later. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "reference": {
+          "type": "object",
+          "properties": {
+            "uuid": {
+              "type": "string",
+              "minLength": 1
+            },
+            "box": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "w": {
+                  "type": "number"
+                },
+                "h": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "w",
+                "h"
+              ],
+              "description": "a box in 0-1 of the preview you see (the photo as cropped in Lightroom, upright), from its top-left corner: {x, y, w, h}"
+            }
+          },
+          "required": [
+            "uuid",
+            "box"
+          ],
+          "description": "the photo whose color the others get, and where the thing is on it"
+        },
+        "photos": {
+          "minItems": 1,
+          "maxItems": 9,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "uuid": {
+                "type": "string",
+                "minLength": 1
+              },
+              "box": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  },
+                  "w": {
+                    "type": "number"
+                  },
+                  "h": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "w",
+                  "h"
+                ],
+                "description": "a box in 0-1 of the preview you see (the photo as cropped in Lightroom, upright), from its top-left corner: {x, y, w, h}"
+              }
+            },
+            "required": [
+              "uuid",
+              "box"
+            ]
+          },
+          "description": "up to 9 photos, each with where the same thing is on it: look at each photo first, a box from another photo is wrong as soon as the thing moved"
+        },
+        "tolerance": {
+          "default": 2,
+          "description": "the CIEDE2000 difference to stop at; 2 is hard to see side by side",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "max_renders": {
+          "default": 6,
+          "description": "the most renders of one photo, the first measurement included",
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 8
+        },
+        "lightness": {
+          "default": true,
+          "description": "false: match hue and saturation and leave lightness alone, for a thing in sun on one photo and in shade on another, and for skin",
+          "type": "boolean"
+        },
+        "range": {
+          "default": 0.5,
+          "description": "how far around the color the change reaches in the photo; smaller spares similar colors",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "reference",
+        "photos"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "lr_spots",
     "title": "List, move, change or delete Remove spots",
     "description": "The Remove tool's spots on one photo. \"list\" gives each spot's index, id, type (heal_patchmatch is Remove, heal, clone), opacity 0-1 and, where Lightroom stores them, fill (\"firefly\" is generative AI) and `at` (x, y of its first brush dab, 0-1). \"set_opacity\" sets one spot's opacity, on type heal only. \"move\" brings a spot to a place on the preview and answers where it and its source are then (it takes a few steps, some 20 s). \"set_type\" makes it Remove, Heal or Clone. \"refresh\" asks for new results of a generative AI spot; lr_spot_variations compares the ones it has. \"delete\" removes one spot and needs confirm: true: ask the user first. Every action but list needs the spot's index and id as listed; a spot at that index with another id is refused, since deleting a spot renumbers the ones after it. An applied change gives `spots`, the new list; otherwise list again. No spot can be added. Every action opens the photo in Develop. `status`: applied, unchanged (it was so already), not_taken (Lightroom did not store it as asked, so the photo was put back from its snapshot; `put_back` says whether that worked), skipped or failed, with `reason`. Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after the last one, and `selection_restored` false means they were not: tell the user. Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is older than this engine reads), with the `snapshot` taken just before, which puts it back; `undo` says how. Not while a session is open, and a photo a stopped session left open is refused. Needs Lightroom Classic 14.1 or later. Move, set_type and refresh are [unverified] in Lightroom. Show the user the result. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",

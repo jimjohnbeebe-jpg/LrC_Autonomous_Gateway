@@ -70,7 +70,7 @@ export type CommandResult<N extends CommandName> = z.infer<(typeof COMMANDS)[N]>
 export type AiWatch = { ids: string[]; table: string; id: string; masks: string; digest: string; error: string; hold?: boolean };
 
 /** A Point Color change as MaskControl.lua makes it: "set" writes `list` back (an undo); `max` refuses an add over it. */
-export type SwatchOp = { param: string; action: "add" | "update" | "delete" | "clear" | "set"; index?: number; swatch?: Record<string, unknown>; list?: unknown[]; max?: number; tolerance?: number };
+export type SwatchOp = { param: string; action: "add" | "update" | "delete" | "clear" | "set"; index?: number; swatch?: Record<string, unknown>; list?: unknown[]; max?: number; tolerance?: number; /** Issue #427: how far off Lightroom may store these fields of an added swatch. */ loose?: Record<string, unknown> };
 
 /** What the plugin checks a photo found by uuid against (Photos.lua); each field optional. */
 export type PhotoExpect = { copy_name?: string; master_local_id?: number; is_virtual_copy?: boolean };
@@ -216,7 +216,7 @@ export type CommandPayloads = {
   set_enhance: { photo_uuid: string; snapshot_name: string; option: "raw_details" | "super_resolution"; active: boolean };
   set_reflection_removal: { photo_uuid: string; snapshot_name: string; active: boolean; amount?: number | undefined; quality?: "preview" | "standard" | "best" | undefined };
   /** Issue #309 (PointColors.lua): the photo's own swatches; refused when Develop does not show `count` of them. */
-  edit_point_colors: { photo_uuid: string; snapshot_name: string; swatches: SwatchOp & { count: number } };
+  edit_point_colors: { photo_uuid: string; snapshot_name: string; /** One this engine took of the photo before: no new one is taken (an older plugin takes one). */ snapshot_id?: string; swatches: SwatchOp & { count: number } };
   /** Issue #309 (Spots.lua). expect: spot `index` as list_spots gave it; set: the fields to change; without it the spot is deleted. */
   list_spots: { photo_uuid: string };
   edit_spot: { photo_uuid: string; snapshot_name: string; index: number; expect: Record<string, unknown>; set?: Record<string, unknown> };

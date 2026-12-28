@@ -117,6 +117,45 @@ describe("Develop panel commands", function()
         assert.are.same({ false, 1, false }, lr.args)
     end)
 
+    it("takes no new snapshot when the engine names the one it holds (issue #427)", function()
+        lr.values.PointColors = { { SrcHue = 1 } }
+        LDC.deletePointColorSwatch = function() lr.values.PointColors = {}; lr.stored = 1; return true end
+        local r = helper.load('PointColors').edit({ photo_uuid = "U1", snapshot_name = "AVG pre-color-match 1", snapshot_id = "S9", swatches = { param = "PointColors", action = "delete", index = 1, max = 8, count = 1 } })
+        assert.are.equal("applied", r.status)
+        assert.are.same({ id = "S9", name = "AVG pre-color-match 1" }, r.snapshot)
+        assert.are.equal(0, lr.snapshots)
+    end)
+
+    describe("a new swatch (issue #427)", function()
+        local function add(stored, late)
+            local at
+            LDC.addPointColorSwatch = function() at = lr.now; lr.stored = 1; return true end
+            LDC.getValue = function(p)
+                if p ~= "PointColors" or not at or lr.deleted then return {} end
+                return { lr.now - at >= (late or 0) and stored or { SrcHue = 0, HueShift = 0 } }
+            end
+            LDC.deletePointColorSwatch = function() lr.deleted = true; return true end
+            return helper.load('PointColors').edit({ photo_uuid = "U1", snapshot_name = "AVG 1", swatches = { param = "PointColors", action = "add", max = 8, count = 0,
+                swatch = { SrcHue = 0.5231, HueShift = 0.25 }, tolerance = 0.001, loose = { SrcHue = 0.05 } } })
+        end
+
+        it("waits for its values, which can come after the swatch itself", function()
+            assert.are.equal("applied", add({ SrcHue = 0.5231, HueShift = 0.25 }, 1).status)
+            assert.is_nil(lr.deleted)
+        end)
+
+        it("takes a source color stored a little differently", function()
+            assert.are.equal("applied", add({ SrcHue = 0.5, HueShift = 0.25 }).status)
+        end)
+
+        it("deletes it again and names what was asked and what Lightroom has, when another field differs", function()
+            local r = add({ SrcHue = 0.5231, HueShift = 0.2 })
+            assert.are.equal("failed", r.status)
+            assert.is_truthy(r.reason:find("(HueShift 0.25, read 0.2)", 1, true))
+            assert.is_true(lr.deleted)
+        end)
+    end)
+
     it("updates no swatch once another photo is active, though it was the right one when the wait began", function()
         lr.values.PointColors = { { SrcHue = 1 } }
         LDC.getSelectedPointColorSwatchIndex = function() return lr.picked end

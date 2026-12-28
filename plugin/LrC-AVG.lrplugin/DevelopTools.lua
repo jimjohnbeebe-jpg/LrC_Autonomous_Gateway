@@ -150,7 +150,7 @@ function DevelopTools.controller(name, payload, what, check, write)
         if refused then return { status = "skipped", reason = refused .. "; nothing was changed" } end
         if asAsked then return { status = "unchanged" } end
         local snap, failed
-        if type(payload.snapshot_id) == "string" then -- a later step of a change whose first step took it (Spots.lua, issue #372)
+        if type(payload.snapshot_id) == "string" then -- a later step of a change whose first step took it (Spots.lua, issue #372; lr_match_color, issue #427)
             snap = { id = payload.snapshot_id, name = snapshotName }
         else
             snap, failed = snapshot(uuid, snapshotName)

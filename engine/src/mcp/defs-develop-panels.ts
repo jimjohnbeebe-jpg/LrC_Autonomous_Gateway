@@ -1,13 +1,14 @@
 // The MCP definitions of GitHub issue #309's Develop panel tools (tools-develop-panels.ts): lr_set_lens_blur and
-// lr_edit_point_colors; and of issue #356's lr_set_reflection_removal.
+// lr_edit_point_colors; of issue #427's lr_match_color (tools-match-color.ts); and of issue #356's lr_set_reflection_removal.
 
 import { z } from "zod";
 import { BOKEH, SDR_NAMES } from "../params/index.js";
 import { DESTRUCTIVE, PER_PHOTO, WRITE, uuid, uuids } from "./defs-develop.js";
 import { swatch } from "./defs-masks.js";
-import { TIMED, type ToolDef } from "./defs-shared.js";
+import { TIMED, box, type ToolDef } from "./defs-shared.js";
 import { setHdr, type SetHdrArgs } from "./tools-hdr.js";
 import { editPointColors, setLensBlur, setReflectionRemoval, type EditPointColorsArgs, type SetLensBlurArgs, type SetReflectionRemovalArgs } from "./tools-develop-panels.js";
+import { MAX_MATCH_PHOTOS, matchColor, type MatchColorArgs } from "./tools-match-color.js";
 
 // Lens Blur's 0-100 and the focus range's 0-100 [upstream claim: Automaat/lightroom-mcp c1cda03, tool-contracts.ts and
 // HandlerLensBlur.lua validate]; the SDK reference gives no range for these parameters.
@@ -33,6 +34,17 @@ const pointColorsArgs = z.object({
   index: z.number().int().min(1).max(8).optional().describe("update, delete: the swatch, 1 = the first in lr_get_metadata raw: true `develop.point_colors`"),
   swatch: swatch.optional(),
 });
+const place = z.object({ uuid: z.string().min(1), box });
+const matchArgs = z
+  .object({
+    reference: place.describe("the photo whose color the others get, and where the thing is on it"),
+    photos: z.array(place).min(1).max(MAX_MATCH_PHOTOS).refine((p) => new Set(p.map((x) => x.uuid)).size === p.length, "one box per photo").describe("up to 9 photos, each with where the same thing is on it: look at each photo first, a box from another photo is wrong as soon as the thing moved"),
+    tolerance: z.number().min(1).max(10).default(2).describe("the CIEDE2000 difference to stop at; 2 is hard to see side by side"),
+    max_renders: z.number().int().min(3).max(8).default(6).describe("the most renders of one photo, the first measurement included"),
+    lightness: z.boolean().default(true).describe("false: match hue and saturation and leave lightness alone, for a thing in sun on one photo and in shade on another, and for skin"),
+    range: z.number().min(0).max(1).default(0.5).describe("how far around the color the change reaches in the photo; smaller spares similar colors"),
+  })
+  .refine((a) => a.photos.every((p) => p.uuid !== a.reference.uuid), { path: ["photos"], message: "the reference photo itself is not changed: leave it out of photos" });
 // The range, the qualities and the defaults [handle: API Reference 16.1, modules\LrDevelopController.html:2683-2695].
 const reflectionArgs = z
   .object({
@@ -109,5 +121,19 @@ export const PANEL_DEFS: ToolDef[] = [
     schema: pointColorsArgs,
     annotations: DESTRUCTIVE,
     run: (tools, args) => tools.call(editPointColors, args as EditPointColorsArgs),
+  },
+  {
+    name: "lr_match_color",
+    groups: ["develop"],
+    title: "Match one color across photos",
+    description:
+      "Make one thing the same color in several photos (\"this dress the same red in all of them\"): its color is measured in the reference photo, then in each photo a Point Color swatch is adjusted, rendered and measured again until the difference is small or stops shrinking. " +
+      "Each photo gives `difference` (CIEDE2000) before and after, `renders` and `status`: matched (within tolerance), closer (kept, but not within it), already (nothing to do), put_back (it did not get closer, so the photo is as it was), too_gray (no hue to select), skipped or failed, with `reason`. " +
+      "`elsewhere_changed_pct` is how much of the rest of the picture changed as well: tell the user when there is an `elsewhere_note`. Returns the boxes cut out, reference first, before and after. Name the photos that were not matched. " +
+      "Do the overall exposure and white balance first. For skin, use it only to make the same person consistent between photos, with lightness false; never toward an ideal tone. " +
+      `${PER_PHOTO} Needs Lightroom Classic 13.2 or later. ${TIMED}`,
+    schema: matchArgs,
+    annotations: WRITE,
+    run: (tools, args) => tools.call(matchColor, args as MatchColorArgs),
   },
 ];

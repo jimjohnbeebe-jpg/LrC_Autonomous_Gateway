@@ -39,7 +39,7 @@ Forty-three new tools, 110 in all. Each group below was checked in Lightroom Cla
 - **Color drift per region.** Claude sees how far the color of skin, sky or another named area moved, for each pass and since the start. It only reports this. Tested without Lightroom only.
 - **Interrupted batches.** After a timeout, a lost connection or a restart, Claude can look up which photos of a batch were done, which are in doubt and which were not started, and go on with the rest.
 - **An older Lightroom.** A tool or option your Lightroom Classic is too old for is refused at once, with the version it needs, and tools it cannot run at all are left out of the AI's tool list. Tested without Lightroom only.
-- **Approved catalogs.** Name the catalogs the AI may change, on the Plug-in Manager page; in any other it can only look. Not yet checked in Lightroom.
+- **Approved catalogs.** Name the catalogs the AI may change, on the Plug-in Manager page; in any other it can only look. Checked on Lightroom 16.1, except the buttons on that page.
 - **Also:** hide one part of a mask, compare Lightroom's slider ranges with LrC-AVG's, and update a photo's AI masks.
 
 Fixed: a RAW+JPEG pair is imported as one photo; a raw keeps its settings files (`.xmp`, `.acr`) when an original is exported to a folder that has one of that name, and when an import copies it; an edit made while Lightroom is still loading a newly imported raw is no longer lost; snapshots can be deleted on Lightroom 16.1; Reset says when it changed nothing; the plugin reconnects by itself more reliably and stops when Lightroom quits.

@@ -50,7 +50,7 @@ Results: `%TEMP%\LrC-AVG\edit-check\review-passes-<time>\edit_check.json`.
 
 ### Run 1 (2026-12-28, on this pull request's own branch, before batch 2 was joined): WORKED
 
-As the PC's session reported it. The run files' names were not passed on; the result is also in the description of #463 ("Each of the 12 worked on its own branch in Lightroom Classic 16.1"). Whether the joined batch 2 was run with this check is not known here [unverified].
+As the PC's session reported it. The run files' names were not passed on; the result is also in the description of #463 ("Each of the 12 worked on its own branch in Lightroom Classic 16.1"). On the joined batch 2 at 0b75295, one commit before the merged code, it WORKED again: run-2026-12-28T17-05-50-800Z. Reported by the parity run's session on Jim's PC; `%TEMP%\LrC-AVG\parity\auto\<run>\results.json` was not opened here.
 
 ## Verdict
 

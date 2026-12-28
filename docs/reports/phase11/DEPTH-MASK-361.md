@@ -1,7 +1,7 @@
 ---
 report: DEPTH-MASK-361
 phase: "11"
-status: template
+status: "automatic check WORKED on 2026-12-28; Jim's part and verdict open"
 authored_by: "Claude (project thread \"Build parity masks and AI tools\"), 2026-12-28: purpose, harness, pre-run findings"
 date: 2026-12-28
 ---
@@ -38,7 +38,7 @@ Results: `%TEMP%\LrC-AVG\depthmask-check\<time>\result.json`.
 
 ## Observed
 
-Not run yet.
+2026-12-28, Lightroom 16.1: **WORKED** for what a script can see on a photo without a depth map of its own, which is the refusal [reported by the parity run's session on Jim's PC]. The depth map Lightroom generates cannot be used. Near, middle and far on a photo that carries depth (`depth-mask` of `npm run parity:session`) is not run yet.
 
 ## Numbers
 

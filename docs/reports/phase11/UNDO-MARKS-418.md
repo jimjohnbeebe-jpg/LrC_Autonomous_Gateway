@@ -1,7 +1,7 @@
 ---
 report: UNDO-MARKS-418
 phase: "11"
-status: built, not yet run in Lightroom
+status: "observed; verdict open"
 authored_by: "Claude Code (Opus 5.6), 2026-12-28: purpose, harness, pre-run findings. Observed and Verdict wait for the run and for Jim."
 date: 2026-12-28
 ---
@@ -45,7 +45,7 @@ None beyond the run: the check asks nothing.
 
 ## Observed
 
-Not run yet.
+2026-12-28, Lightroom 16.1, joined batch 2 at 0b75295, one commit before the merged code: **WORKED**, #418 and #419, run-2026-12-28T17-07-42-282Z. Reported by the parity run's session on Jim's PC; `%TEMP%\LrC-AVG\parity\auto\<run>\results.json` was not opened here.
 
 ## Verdict
 

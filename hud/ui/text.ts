@@ -40,6 +40,9 @@ export const CLIPPING_OK = "Clipping: within limits.";
 export const clickSent = (label: string): string => `${label} sent; waiting for {ai}.`;
 export const clickNoAnswer = (label: string, s: number): string => `${label}: no answer from {ai} within ${s} s; the buttons are on again.`;
 
+/** Issue #403: the selected photo is locked against AI edits. */
+export const lockedLine = (name: string | null): string => `Locked: ${name ?? "this photo"}. Unlock in Lightroom's Metadata panel.`;
+
 /** HudState.targetChangedLine (plugin\LrC-AVG.lrplugin\HudState.lua:251-259), the Deck's to build (row 3 decision 3). */
 export function targetChanged(selected: string | null, variants: boolean, target: string): string {
   const what = selected === null ? "No photo is selected" : `${selected} is selected`;

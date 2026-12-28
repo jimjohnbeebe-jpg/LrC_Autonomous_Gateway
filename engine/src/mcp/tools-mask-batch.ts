@@ -48,7 +48,7 @@ async function takeOut(ctx: ToolContext, uuid: string, id: string, last: SdkSett
 /** A table Lightroom did not take, put back from the snapshot; the settings after, and `left`: why it may not be back. */
 async function putBack(ctx: ToolContext, uuid: string, snapshot_id: string, before: SdkSettings, last: SdkSettings): Promise<{ read_back: SdkSettings; left?: string }> {
   try {
-    const { read_back } = await ctx.deps.client.request("apply_snapshot", { photo_uuid: uuid, snapshot_id, restore_view: true }, timeout);
+    const { read_back } = await ctx.deps.client.request("apply_snapshot", { photo_uuid: uuid, snapshot_id, restore_view: true, put_back: true }, timeout);
     const problems = verifyTable(readTable(before), read_back);
     return problems.length > 0 ? { read_back, left: problems.join("; ") } : { read_back };
   } catch (err) {

@@ -272,7 +272,7 @@ async function applyPlan(ctx: SessionContext, s: Session, t: Target, n: number, 
   historyNames.push(name);
   if (op.op === "create" && plan.kind === "depth_range" && depthMapMissing(readTable(sdk), plan.id)) {
     const back = historyName(s, t, n, "mask depth revert");
-    await writeTable(ctx, s, t, before, back, true);
+    await writeTable(ctx, s, t, before, back, true, true);
     throw noDepthMap(s, "Lightroom read the depth range back without its depth sample", back);
   }
   let id = plan.id;
@@ -306,7 +306,7 @@ async function applyPlan(ctx: SessionContext, s: Session, t: Target, n: number, 
     } else {
       const undoName = historyName(s, t, n, breach.limit === "region" ? "region revert" : "clip revert");
       try {
-        sdk = await writeTable(ctx, s, t, before, undoName, true); // an undo: the table before the pass (an empty one is [unverified])
+        sdk = await writeTable(ctx, s, t, before, undoName, true, true); // an undo: the table before the pass (an empty one is [unverified])
         historyNames.push(undoName);
         view = ctx.deps.map.fromSdk(sdk);
         rendered = await render(ctx, s, t, view);

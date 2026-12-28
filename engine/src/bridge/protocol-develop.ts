@@ -67,7 +67,7 @@ export const DEVELOP_RESULTS = {
   list_spots: z.object({ uuid: z.string(), spots }),
   /** spots: the list after the change, when it was read. */
   edit_spot: z.object({ ...developAnswer, status: panelStatus, spots: spots.optional(), warning: z.string().optional() }),
-  undo_last_step: z.object({ undone: z.boolean(), can_undo: z.boolean() }),
+  undo_last_step: z.object({ undone: z.boolean(), can_undo: z.boolean(), /** Issue #403: photos the undo unlocked, locked again. */ locked_again: z.number().optional() }),
   redo_last_step: z.object({ redone: z.boolean(), can_redo: z.boolean() }),
   // Issue #309 (DevelopRange.lua): per slider asked for, Lightroom's range and value, or why it has none.
   get_develop_range: z.object({
@@ -120,7 +120,7 @@ export const DEVELOP_RESULTS = {
     uuid: z.string(),
     status: z.enum(["copied", "failed", "skipped"]),
     /** The new copy as Photos.describe reads it (create_virtual_copies' copies in protocol-results.ts). */
-    copy: z.looseObject({ local_id: z.number(), uuid: z.string().optional(), copy_name: z.string().optional(), identity_ok: z.boolean() }).optional(),
+    copy: z.looseObject({ local_id: z.number(), uuid: z.string().optional(), copy_name: z.string().optional(), identity_ok: z.boolean(), /** Issue #403: still locked, or its source's lock taken off it. */ edit_protected: z.boolean().optional(), lock_released: z.boolean().optional() }).optional(),
     code: z.string().optional(),
     reason: z.string().optional(),
   }),

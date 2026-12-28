@@ -5884,7 +5884,7 @@
   {
     "name": "lr_get_ai_metadata",
     "title": "Read photos' AI score and AVG edit stamp",
-    "description": "Read the AI score and reason lr_set_ai_metadata kept on photos named by uuid (null for none), and avg_edit: the session_id, look (the intent) and date an accepted LrC-AVG edit left on the photo (null when none did; Lightroom shows these as AVG session, AVG look and AVG edit date in the Metadata panel and can search them). A photo Lightroom could not find is listed in `failed`. Changes nothing.",
+    "description": "Read the AI score and reason lr_set_ai_metadata kept on photos named by uuid (null for none), and avg_edit: the session_id, look (the intent) and date an accepted LrC-AVG edit left on the photo (null when none did; Lightroom shows these as AVG session, AVG look and AVG edit date in the Metadata panel and can search them), and edit_protected (locked against AI edits, lr_lock_photos). A photo Lightroom could not find is listed in `failed`. Changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5938,6 +5938,35 @@
       },
       "required": [
         "operation_ids"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_lock_photos",
+    "title": "Lock finished photos against AI edits",
+    "description": "Lock photos or virtual copies named by uuid, so that no LrC-AVG tool edits, resets, syncs to, rotates or removes them (EDIT_PROTECTED). Only when the user asks for it, or agrees. This tool only locks, and no tool unlocks: never offer to unlock. The user does it in Lightroom's Metadata panel; `note` has the steps to give them. Ratings, keywords, other metadata, exports and the user's own edits still work on a locked photo, and a new virtual copy of it (lr_create_virtual_copies) is not locked. The lock is kept in the catalog, not in the file. Not while a session is open.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuids": {
+          "minItems": 1,
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "the photos' uuids, 1-100 (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)"
+        }
+      },
+      "required": [
+        "uuids"
       ]
     },
     "annotations": {

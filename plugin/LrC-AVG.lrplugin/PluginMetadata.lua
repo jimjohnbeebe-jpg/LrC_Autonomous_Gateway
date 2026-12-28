@@ -12,11 +12,14 @@
 -- catalog:with___AccessDo gates, but must be called from within an asynchronous task" [handle: D:\Developer\LightRoom
 -- Classic Dev Kit\API Reference\modules\LrPhoto.html, setPropertyForPlugin, getPropertyForPlugin]. Writing nil to clear
 -- a field is what upstream does [upstream claim: Automaat/lightroom-mcp@1040453 HandlerAiMetadata.lua:47-56].
+-- lock_photo { photo_uuid } (issue #403): the photo's "AI edits" field set to Locked (Locks.lua). FIELDS leaves that field
+--   out, so set_plugin_metadata cannot write it, and no command here unlocks. `before` and `after`: whether it is locked.
 
 local LrApplication = import 'LrApplication'
 local LrTasks = import 'LrTasks'
 
 local Gate = require 'Gate'
+local Locks = require 'Locks'
 local Photos = require 'Photos'
 
 local PluginMetadata = {}
@@ -44,7 +47,16 @@ function PluginMetadata.get(payload)
     if not photo then return nil, d end
     local fields, err = valuesOf(photo)
     if not fields then return fail("read_failed", "plug-in metadata: " .. err, true) end
-    return { uuid = d.uuid, filename = d.filename, fields = fields }
+    return { uuid = d.uuid, filename = d.filename, fields = fields, edit_protected = d.edit_protected }
+end
+
+function PluginMetadata.lock(payload)
+    local catalog = LrApplication.activeCatalog()
+    local photo, d = Photos.find(catalog, payload.photo_uuid)
+    if not photo then return nil, d end
+    local before, after, writeErr, readErr = Locks.lock(catalog, photo)
+    if before == nil then return fail("read_failed", "AI edits: " .. tostring(readErr), true) end
+    return { uuid = d.uuid, filename = d.filename, before = before, after = after, write_error = writeErr, after_error = readErr }
 end
 
 function PluginMetadata.set(payload)

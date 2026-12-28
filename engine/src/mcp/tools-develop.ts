@@ -86,9 +86,10 @@ async function eachPhoto(ctx: ToolContext, uuids: string[], budget: Budget, send
       ctx.deps.allowQuiet?.();
     }
   });
-  const { failed, locked, json: lockedList } = splitLocked(refused);
+  const { failed, locked, json: lockedList, edit_protected } = splitLocked(refused);
   const counts: Record<string, number> = {};
   if (locked > 0) counts["locked"] = locked;
+  if (edit_protected > 0) counts["edit_protected"] = edit_protected; // issue #403: in `failed` too, which names the photo and the way to unlock it
   for (const p of photos) counts[p.status] = (counts[p.status] ?? 0) + 1;
   if (failed.length > 0) counts["failed"] = (counts["failed"] ?? 0) + failed.length;
   return {
@@ -227,7 +228,7 @@ export function writeDevelop(
     const why = `Lightroom did not take ${not_taken.map((m) => m.sdk_key).join(", ")} as written`;
     let back;
     try {
-      back = await client.request("apply_snapshot", { photo_uuid: uuid, snapshot_id: r.snapshot.id, restore_view: true }, timeout);
+      back = await client.request("apply_snapshot", { photo_uuid: uuid, snapshot_id: r.snapshot.id, restore_view: true, put_back: true }, timeout);
     } catch (err) {
       // Issue #350: a lock that began after the write. The photo was written to, so it is not listed as `locked`.
       if (!(err instanceof BridgeError) || err.code !== "photo_locked") throw err;

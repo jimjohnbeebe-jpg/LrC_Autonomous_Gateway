@@ -345,7 +345,7 @@ function Metadata.getMetadata(payload)
     local photo, d = Photos.find(catalog, payload.photo_uuid)
     if not photo then return nil, d end
     local out = { uuid = d.uuid, filename = d.filename, rating = d.rating or 0, capture_time = d.capture_time,
-        copy_name = d.copy_name, virtual_copy = d.is_virtual_copy == true }
+        copy_name = d.copy_name, virtual_copy = d.is_virtual_copy == true, edit_protected = d.edit_protected }
     local parts, errors = partsBatched(catalog, photo)
     if not parts then
         Log.warn("get_metadata: the batch read failed, reading part by part: " .. tostring(errors))

@@ -1,7 +1,7 @@
 ---
 report: FILTER-KEPT-467
 phase: "11"
-status: "run once in Lightroom: 5 of 6 steps WORKED, the sixth had a wrong key in the check; to be run again"
+status: "WORKED in Lightroom 16.1, all 6 steps, 2026-12-28"
 authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, 2026-12-28. Observed comes from a run in Lightroom. The verdict is Jim's."
 date: 2026-12-28
 ---
@@ -55,25 +55,25 @@ It reads the source, the filter and the selection before and after, and keeps ho
 
 ## Observed
 
-All on 5d8d19e, Lightroom 16.1, 2026-12-28 [reported from the runs on Jim's PC by the parity lead thread; the run files were not opened here].
+Lightroom 16.1, 2026-12-28 [reported from the runs on Jim's PC by the parity lead thread; the run files were not opened here].
 
-- **Run 1, `parity\auto\run-2026-12-28T19-43-30-717Z`: FAILED, 5 of 6 steps WORKED.** After the preview, the Develop command, the batch of two, Denoise and the removal, the source, the filter and the selection were as before; the four that switch source answered `filter_restored: true`. Everything was put back.
+- **Run 1, on 5d8d19e, `parity\auto\run-2026-12-28T19-43-30-717Z`: FAILED, 5 of 6 steps WORKED.** After the preview, the Develop command, the batch of two, Denoise and the removal, the source, the filter and the selection were as before; the four that switch source answered `filter_restored: true`. Everything was put back.
 - The step that failed, "two edits compared on the photo that is open", was refused after 18 ms with `UNKNOWN_PARAMETER`: the check passed `exposure`, and `lr_compare_edits` takes `Exposure2012`. The check was wrong, not the tool; it now passes `Exposure2012`.
-- **The same step by hand with `Exposure2012`, `filter-compare-check\run-2026-12-28T19-48-25-811Z`: WORKED.** `filter_restored: true`, the copies removed, the photo unchanged.
-- The corrected check: to be run again.
+- **The same step by hand on 5d8d19e, with `Exposure2012`, `filter-compare-check\run-2026-12-28T19-48-25-811Z`: WORKED.** `filter_restored: true`, the copies removed, the photo unchanged.
+- **Run 2, the corrected check on 346fd24, `parity\auto\run-2026-12-28T19-58-42-711Z`: WORKED, all 6 steps.** The five that switch source answered `filter_restored: true`. Everything was put back.
 
 ## Numbers
 
 From the same runs, reported the same way; each is one call, the wait for the filter included.
 
-| Step | Time |
-|---|---|
-| Preview | 0.7 s |
-| One Develop command | 9.5 s |
-| Batch of two | 12.1 s |
-| Denoise | 20.6 s |
-| Two edits compared (by hand) | 11.9 s |
-| Removal | 8.1 s |
+| Step | Run 1 | Run 2 |
+|---|---|---|
+| Preview | 0.7 s | 0.7 s |
+| One Develop command | 9.5 s | 9.6 s |
+| Batch of two | 12.1 s | 12.1 s |
+| Denoise | 20.6 s | 20.7 s |
+| Two edits compared | 11.9 s, by hand | 11.8 s |
+| Removal | 8.1 s | 8.2 s |
 
 ## Verdict
 
@@ -81,4 +81,5 @@ _Jim's._
 
 ## Consequences / open questions
 
-- Run the corrected `filter-kept` once more.
+- The go rule is met by run 2 [inference]; the verdict is Jim's.
+- Still open: the two `[unverified]` points and the one not covered, under "Pre-run findings".

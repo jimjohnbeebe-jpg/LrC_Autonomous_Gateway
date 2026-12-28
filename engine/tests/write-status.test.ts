@@ -2,7 +2,7 @@
 
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { beforeEach, expect, it } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { IntentLibrary } from "../src/intents/index.js";
 import { KEEP_OPERATIONS, WriteJournal, foldJournal } from "../src/log/index.js";
 import { TOOL_DEFS, Tools, toToolError } from "../src/mcp/index.js";
@@ -139,6 +139,29 @@ it("sees a call that ends while Lightroom is asked", async () => {
   expect((await call("lr_get_write_status"))["operations"]).toMatchObject([{ state: "finished", counts: { done: 3, check: 0, not_started: 0 } }]);
 });
 
+it("answers within 3 seconds while the plugin is paused, and takes the late answer for the next call", async () => {
+  await rate("A");
+  cut(3); // the blank line, start, A sent
+  let release: (r: never) => void = () => undefined;
+  const request = client.request.bind(client);
+  const spy = vi.spyOn(client, "request").mockImplementation(((name: string, ...rest: unknown[]) =>
+    name === "write_status" ? new Promise((resolve) => (release = resolve)) : (request as (...a: unknown[]) => Promise<unknown>)(name, ...rest)) as never);
+  const started = performance.now();
+  const out = await call("lr_get_write_status");
+  expect(performance.now() - started).toBeLessThan(3000);
+  expect(out).toMatchObject({ operations: [{ counts: { check: 1 } }], notice: expect.stringContaining("within 2 seconds") });
+  release({ commands: [{ id: lastId(), name: "set_rating", state: "answered" }] } as never);
+  await expect.poll(() => foldJournal(readFileSync(file, "utf8"))[0]?.commands[0]?.state).toBe("done");
+  spy.mockRestore();
+});
+
+it("does not wait for a connection that never comes to an end", async () => {
+  engine(() => new Promise(() => undefined));
+  const started = performance.now();
+  expect(await call("lr_get_write_status")).toMatchObject({ ok: true, operations: [] });
+  expect(performance.now() - started).toBeLessThan(3000);
+});
+
 it("answers from the journal when Lightroom cannot be reached", async () => {
   await rate("A", "B");
   cut(3);
@@ -147,7 +170,7 @@ it("answers from the journal when Lightroom cannot be reached", async () => {
 });
 
 it("refuses an unknown operation, and lists nothing before the first write", async () => {
-  expect(await call("lr_get_write_status")).toEqual({ ok: true, operations: [], has_more: false });
+  expect(await call("lr_get_write_status")).toEqual({ ok: true, operations: [], has_more: false, now: { lightroom: "connected", running: [], calls: [] } });
   await expect(call("lr_get_write_status", { operation_id: "x" })).rejects.toMatchObject({ code: "UNKNOWN_OPERATION" });
 });
 

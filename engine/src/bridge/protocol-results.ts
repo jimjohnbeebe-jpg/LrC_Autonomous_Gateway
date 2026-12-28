@@ -51,6 +51,8 @@ export const contextResultSchema = z.looseObject({
   smart_preview: z.boolean().optional(),
   /** Issue #362: whether the catalog records Develop History; absent when this Lightroom (before 16.1) or the plugin cannot say. */
   record_history: z.boolean().optional(),
+  /** Issue #403 (Locks.lua): true when the photo is locked against AI edits; absent otherwise. */
+  edit_protected: z.boolean().optional(),
 });
 
 /**
@@ -84,6 +86,8 @@ const photoIdentity = {
    */
   gps: gpsPosition.optional(),
   path: z.string().optional(),
+  /** Issue #403: true when the photo is locked against AI edits. */
+  edit_protected: z.boolean().optional(),
 };
 
 const keywordsWritten = z.object({
@@ -183,7 +187,13 @@ export const COMMAND_RESULTS = {
   // Plugin 0.10.0 (Library.lua listKeywords): the keyword tree's paths ("Parent|Child"), a parent
   // before its children, siblings by name; `count` matched the query, `keywords` from offset + 1, at
   // most `limit`. `cached` (Library.lua, KeywordTree.paths): whether the paths came from a walk under 120 s old.
-  list_keywords: z.object({ count: z.number(), keywords: z.array(z.string()), cached: z.boolean().optional() }),
+  list_keywords: z.object({
+    count: z.number(),
+    keywords: z.array(z.string()),
+    cached: z.boolean().optional(),
+    // Issue #376 (KeywordMove.lua), with details: true, one per entry of `keywords`; `person`: a face tag.
+    details: z.array(z.object({ include_on_export: z.boolean(), synonyms: z.array(z.string()), person: z.boolean().optional() })).optional(),
+  }),
   // One photo's keywords before and after; not written when nothing would change. As set_rating.
   // Plain names up to plugin 0.9.0; paths ("Parent|Child"; a top-level keyword is its name) from 0.10.0.
   set_keywords: keywordsWritten,
@@ -226,6 +236,8 @@ export const COMMAND_RESULTS = {
   export_photo: z.object({
     uuid: z.string(),
     filename: z.string().optional(),
+    /** Issue #399: a virtual copy's name; absent for a master, and from an older plugin. */
+    copy_name: z.string().optional(),
     dir: z.string().min(1),
     files: z.array(z.string().min(1)).min(1),
     remove_location: z.boolean().optional(),

@@ -32,10 +32,13 @@ local Hud = require 'Hud'
 local Import = require 'Import'
 local Json = require 'Json'
 local KeywordEdit = require 'KeywordEdit'
+local KeywordMove = require 'KeywordMove'
 local LensBlur = require 'LensBlur'
 local Library = require 'Library'
+local Locks = require 'Locks'
 local Log = require 'Log'
 local Marks = require 'Marks'
+local MarksUndo = require 'MarksUndo'
 local MaskClean = require 'MaskClean'
 local MaskControl = require 'MaskControl'
 local Masks = require 'Masks'
@@ -119,6 +122,7 @@ function Dispatch.handlers(hello)
         list_spots = Spots.list,
         edit_spot = Spots.edit,
         undo_last_step = DevelopTools.undoLastStep,
+        redo_last_step = DevelopTools.redoLastStep,
         get_develop_range = DevelopRange.get,
         set_upright_guides = Upright.setGuides,
         remove_photos = Remove.photos,
@@ -131,6 +135,8 @@ function Dispatch.handlers(hello)
         create_checkpoint = Presets.createCheckpoint,
         set_color_label = Metadata.setColorLabel,
         fill_mark = Marks.fill,
+        mark_unmarked = Marks.unmarked,
+        undo_marks = MarksUndo.run,
         list_metadata_presets = MetadataPresets.list,
         apply_metadata_preset = MetadataPresets.apply,
         create_metadata_preset = MetadataPresets.create,
@@ -144,8 +150,10 @@ function Dispatch.handlers(hello)
         list_folders = Folders.list,
         rename_keyword = KeywordEdit.rename,
         keyword_subtree = KeywordEdit.subtree,
+        edit_keyword = KeywordMove.edit,
         set_plugin_metadata = PluginMetadata.set,
         get_plugin_metadata = PluginMetadata.get,
+        lock_photo = PluginMetadata.lock,
         rotate_photo = Rotate.photo,
         smart_preview = SmartPreviews.run,
         get_catalog_info = CatalogInfo.get,
@@ -203,7 +211,12 @@ function Dispatch.handleLine(S, handlers, respond, line)
     end
     -- LrTasks.pcall, not xpcall [upstream claim: PluginInfoProvider.lua:272-275].
     if msg.keep then Writes.begin(msg.id, msg.name) end
-    local okRun, result, handlerErr = LrTasks.pcall(handler, payload)
+    -- A locked photo is refused here, before the handler, whatever the command (issue #403, Locks.lua).
+    local okRun, result, handlerErr = LrTasks.pcall(function()
+        local refused = Locks.refusal(msg.name, payload)
+        if refused then return nil, refused end
+        return handler(payload)
+    end)
     if msg.keep then Writes.finish(msg.id, okRun, result, handlerErr) end
     if not okRun then
         S.failed = S.failed + 1

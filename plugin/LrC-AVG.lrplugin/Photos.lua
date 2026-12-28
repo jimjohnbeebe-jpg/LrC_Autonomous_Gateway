@@ -14,6 +14,7 @@
 local LrFileUtils = import 'LrFileUtils'
 local LrTasks = import 'LrTasks'
 
+local Locks = require 'Locks'
 local Log = require 'Log'
 
 local Photos = {}
@@ -103,6 +104,7 @@ function Photos.describePage(catalog, photos, opts)
             return catalog:batchGetRawMetadata(slice, rawKeys) or {}, catalog:batchGetFormattedMetadata(slice, FORMATTED_KEYS) or {}
         end)
         if not ok then Log.warn("photos: a batch read of " .. #slice .. " failed, reading them one by one: " .. tostring(raw)) end
+        local locked = Locks.among(catalog, slice) -- issue #403
         for _, photo in ipairs(slice) do
             local row = ok and raw[photo] or nil
             if ok and (row == nil or type(row.uuid) ~= "string") then
@@ -114,6 +116,7 @@ function Photos.describePage(catalog, photos, opts)
                 if #out > 0 then LrTasks.yield() end -- PRD NFR-1: the fallback reads photo by photo
                 out[#out + 1] = readOne(catalog, photo, where)
             end
+            out[#out].edit_protected = locked[photo]
         end
     end
     return out
@@ -121,7 +124,9 @@ end
 
 -- One photo, read getter by getter (readOne; the comment above describePage says why it is not batched).
 function Photos.describe(catalog, photo, opts)
-    return readOne(catalog, photo, opts ~= nil and opts.where == true)
+    local d = readOne(catalog, photo, opts ~= nil and opts.where == true)
+    d.edit_protected = Locks.isLocked(photo) or nil -- issue #403
+    return d
 end
 
 -- A GPS table as { latitude, longitude }, or nil for none. getRawMetadata("gps") is "(table) The

@@ -176,6 +176,6 @@ it("reports each feature as available or not, with the version", () => {
   const off = (v?: string) => featureReport(v).filter((f) => !f.available).map((f) => f.feature);
   expect(off("16.1")).toEqual([]);
   expect(off(undefined)).toEqual([]);
-  expect(off("15.6")).toEqual(["Color grading in a mask", "Glow and Reshape", "Copying AI masks to other photos", "The list of AI edits"]);
+  expect(off("15.6")).toEqual(["Color grading in a mask", "Glow in a mask", "Glow and Reshape", "Copying AI masks to other photos", "The list of AI edits"]);
   expect(featureReport("14.2").find((f) => f.feature === "AI Denoise")).toEqual({ feature: "AI Denoise", tools: "lr_apply_denoise", available: false, reason: "needs Lightroom Classic 14.5 or later; this is 14.2" });
 });

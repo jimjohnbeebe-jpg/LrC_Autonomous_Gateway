@@ -24,6 +24,7 @@ describe("Dispatch.handleLine", function()
     before_each(function()
         local stubs = { Log = helper.log(), Json = Json }
         for _, m in ipairs(HANDLER_MODULES) do stubs[m] = {} end
+        stubs.Locks = { refusal = function() end } -- Locks_spec.lua
         stubs.CatalogGuard = { refusal = function(name) return refused[name] end }
         refused = {}
         Dispatch = helper.load('Dispatch', stubs)

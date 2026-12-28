@@ -123,6 +123,15 @@ builds the unsigned `release\LrC-AVG-Setup-<version>.exe` and `release\SHA256SUM
 
 [`.github/workflows/release.yml`](../.github/workflows/release.yml) builds the same setup on GitHub's Windows runner. A tag `v<version>` (or `v<version>-rc.<n>`, a pre-release) that matches `engine/package.json` attaches the setup, `lrc-avg-<version>.mcpb`, `LrC-AVG.lrplugin-<version>.zip` and `SHA256SUMS.txt` (all three listed) to a draft release, which is then published by hand. After publishing, update `server.json` (`version`, the `.mcpb` URL and its `fileSha256` from `SHA256SUMS.txt`) in a PR, then run `mcp-publisher publish` from the repo root to update the MCP Registry entry `io.github.jimjohnbeebe-jpg/lrc-avg` (`mcp-publisher login github` first; install: https://github.com/modelcontextprotocol/registry/blob/main/docs/modelcontextprotocol-io/quickstart.mdx). A pull request that changes `tools/setup/`, `hud/src-tauri/`, the lockfile or the workflow builds the setup without releasing it; its run keeps the files as the `setup` artifact. The setup is not signed: README "Why the setup is not signed", issue #171.
 
+### The plugin's photo fields: no way back to a lower schemaVersion
+
+`plugin/LrC-AVG.lrplugin/MetadataDefinition.lua` has a `schemaVersion`. 1.10.0 has 1; photo locks (issue #403) raise it to 2. Lightroom moves a catalog's plug-in fields up when a build with a higher number opens it, and a build with a lower number then no longer fits that catalog: Lightroom 16.1 said "Could not upgrade your catalog… plug-in metadata" and switched the plugin off for all catalogs until it was enabled by hand in the Plug-in Manager [unverified: seen 2026-12-28 on Jim's PC by the project's PC session, not saved in this repository]. Others have met the same: https://regex.info/blog/2016-09-15/2731 (comment by "Charles", and the reply) [community].
+
+- **Never open a catalog you care about with a build of a higher number until that build is to stay.** The development plugin and the shipped one keep fields of their own [inference: they belong to the plugin's ID], so each counts on its own.
+- **In the checks catalog,** once it is at 2, load only builds at 2 or higher. For an older branch, merge the branch that raised it first, or use a catalog that never saw it.
+- **If it happened:** load a build with the higher number, then enable the plugin in **File > Plug-in Manager**.
+- **Raise the number at most once per release,** with all new fields together, and say so in the release notes: "After this update, LrC-AVG 1.10.0 and earlier no longer work with the catalogs you opened. Your photos and edits are not affected."
+
 ### The npm package and the plugin zip
 
 ```powershell
@@ -145,6 +154,7 @@ writes the two release assets to `release\`: `lrc-avg-<version>.tgz` (the engine
 | `npm run develop:check` | Issue #214: the Develop parity tools (Auto, Reset, process version, snapshots, virtual copies, `lr_get_metadata raw`) on two raw virtual copies selected in Library (`docs\reports\phase11\DEVELOP-PARITY.md`) |
 | `npm run presets:check` | Issue #215: the six Develop preset tools on one selected virtual copy (`docs\reports\phase11\PRESET-PARITY.md`) |
 | `npm run stats:check` | Issue #216: `lr_get_photo_stats` on 2-20 selected photos, fast against exact previews (`docs\reports\phase11\METRICS-PARITY.md`) |
+| `npm run locks:check` | Issue #403: photo locks, unattended, in a throwaway catalog with a photo; `-- --undo` and `-- --after` follow the user's two steps (`docs\reports\phase11\PHOTO-LOCKS-403.md`). The development plugin and the installed one keep separate locks |
 | `npm run catalog:check` | Issue #218: the new catalog and metadata tools on one photo in a throwaway or copied catalog (`docs\reports\phase11\CATALOG-PARITY.md`) |
 | `npm run export-preset:check` | Issue #351: exports with saved export presets in a throwaway catalog, each file measured (`docs\reports\phase11\EXPORT-PRESETS-351.md`) |
 | `npm run catalog-guard:check` | Issue #354: approved catalogs, unattended, in a throwaway catalog with a photo (`docs\reports\phase11\CATALOG-GUARD-354.md`) |

@@ -138,6 +138,12 @@ local function extendedFrom(formatted, raw)
     return out
 end
 
+-- The label's text, for the write journal (issue #418); nil when it cannot be read.
+local function labelTextOf(catalog, photo)
+    local text = readIn(catalog, function() return photo:getFormattedMetadata("label") or "" end)
+    return text
+end
+
 -- The colour label's name ("none" for none; nil and Lightroom's "gray" read as "none", Photos.labelName).
 local function labelOf(catalog, photo)
     return readIn(catalog, function() return Photos.labelName(photo:getRawMetadata("colorNameForLabel")) end)
@@ -156,7 +162,10 @@ function Metadata.setFlag(payload)
     local writeErr
     if before ~= flag then
         writeErr = written(function()
-            Gate.run(catalog, "AVG set flag", function() photo:setRawMetadata("pickStatus", flag) end)
+            Gate.run(catalog, "AVG set flag", function()
+                before = photo:getRawMetadata("pickStatus") or 0 -- again, as Library.setRating (issue #418)
+                if before ~= flag then photo:setRawMetadata("pickStatus", flag) end
+            end)
         end)
     end
     local after, afterErr = flagOf(catalog, photo)
@@ -215,14 +224,20 @@ function Metadata.setColorLabel(payload)
     if not photo then return nil, d end
     local before, err = labelOf(catalog, photo)
     if before == nil then return fail("read_failed", "colorNameForLabel: " .. err, true) end
+    local beforeText = labelTextOf(catalog, photo)
     local writeErr
     if before ~= label then
         writeErr = written(function()
-            Gate.run(catalog, "AVG set color label", function() photo:setRawMetadata("colorNameForLabel", label) end)
+            Gate.run(catalog, "AVG set color label", function()
+                before = Photos.labelName(photo:getRawMetadata("colorNameForLabel")) -- again, as Library.setRating (issue #418)
+                beforeText = photo:getFormattedMetadata("label") or ""
+                if before ~= label then photo:setRawMetadata("colorNameForLabel", label) end
+            end)
         end)
     end
     local after, afterErr = labelOf(catalog, photo)
-    return { uuid = d.uuid, filename = d.filename, before = before, after = after, write_error = writeErr, after_error = afterErr }
+    return { uuid = d.uuid, filename = d.filename, before = before, after = after, before_text = beforeText, after_text = labelTextOf(catalog, photo),
+        write_error = writeErr, after_error = afterErr }
 end
 
 -- The photo's stack: false outside one, else { position, count, collapsed, top_uuid }. The keys are
@@ -330,7 +345,7 @@ function Metadata.getMetadata(payload)
     local photo, d = Photos.find(catalog, payload.photo_uuid)
     if not photo then return nil, d end
     local out = { uuid = d.uuid, filename = d.filename, rating = d.rating or 0, capture_time = d.capture_time,
-        copy_name = d.copy_name, virtual_copy = d.is_virtual_copy == true }
+        copy_name = d.copy_name, virtual_copy = d.is_virtual_copy == true, edit_protected = d.edit_protected }
     local parts, errors = partsBatched(catalog, photo)
     if not parts then
         Log.warn("get_metadata: the batch read failed, reading part by part: " .. tostring(errors))

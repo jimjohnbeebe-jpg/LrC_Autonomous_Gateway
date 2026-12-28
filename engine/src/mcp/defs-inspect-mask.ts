@@ -14,6 +14,7 @@ const inspectArgs = z.object({
 export const INSPECT_MASK_DEFS: ToolDef[] = [
   {
     name: "lr_inspect_mask",
+    groups: ["masks"],
     title: "See a mask's real shape",
     description:
       "Show the real shape of one mask, feather and AI masks included: the mask in black and white beside the photo with the mask in red, as Lightroom's own overlay does. " +

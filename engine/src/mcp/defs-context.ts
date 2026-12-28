@@ -38,6 +38,7 @@ const sheetArgs = z.object({
 export const CONTEXT_DEFS: ToolDef[] = [
   {
     name: "lr_get_active_photo_context",
+    groups: ["core"],
     title: "Active photo context",
     description:
       "Describe the photo selected in Lightroom Classic: file, GPS position (`gps`, null for none), EXIF (ISO, shutter in seconds, aperture, focal length, lens, camera), " +
@@ -56,6 +57,7 @@ export const CONTEXT_DEFS: ToolDef[] = [
   },
   {
     name: "lr_get_preview",
+    groups: ["core"],
     title: "Preview of the active photo",
     description:
       `Render the photo selected in Lightroom with its current Develop settings (a JPEG export, quality ${PREVIEW_QUALITY}, ` +
@@ -74,6 +76,7 @@ export const CONTEXT_DEFS: ToolDef[] = [
   },
   {
     name: "lr_get_metrics",
+    groups: ["culling", "develop"],
     title: "Metrics of the last preview",
     description:
       "Return the full metrics of the last preview (the open session's, of `target` in Variants mode, or else this engine's last render): the metrics " +
@@ -86,6 +89,7 @@ export const CONTEXT_DEFS: ToolDef[] = [
   },
   {
     name: "lr_get_photo_stats",
+    groups: ["culling", "develop"],
     title: "Metrics of several photos",
     description:
       `Measure up to ${MAX_STATS_PHOTOS} photos named by uuid, without a session and without selecting them: each is exported at ${STATS_LONG_EDGE} px ` +
@@ -98,6 +102,7 @@ export const CONTEXT_DEFS: ToolDef[] = [
   },
   {
     name: "lr_get_contact_sheet",
+    groups: ["culling"],
     title: "Contact sheet of several photos",
     description:
       `Show up to ${MAX_SHEET_PHOTOS} photos named by uuid in one image: a grid with cells numbered 1-${MAX_SHEET_PHOTOS} in the order given, ` +

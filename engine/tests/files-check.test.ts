@@ -35,6 +35,11 @@ beforeEach(() => {
     for (const f of files) writeFileSync(f, f.endsWith(".jpg") ? await sharp({ create: { width: 800, height: 533, channels: 3, background: "grey" } }).jpeg().toBuffer() : f.endsWith(".NEF") ? Buffer.alloc(1_000_001) : "x");
     return { ok: true, payload: { uuid: p["photo_uuid"], filename: path.basename(file), dir, files, ...(p["remove_location"] !== undefined ? { remove_location: p["remove_location"] } : {}), export_ms: 1 } };
   });
+  plugin.handlers.set("delete_collection", (p) => {
+    const at = lr.library.collections.findIndex((c) => c.local_id === p["collection_id"]);
+    const [gone] = lr.library.collections.splice(at, 1);
+    return { ok: true, payload: { deleted: true, before: { local_id: p["collection_id"], name: gone?.name, smart: false, photo_count: gone?.photos.length } } };
+  });
   tools = new Tools({ client, map, previews: new PreviewService(client, { previewDir: path.join(tmp, "previews") }), intents: new IntentLibrary({ map, userDir }), sessionLogDir: logDir, exportDir, exportRecordDir: path.join(tmp, "records"), engineVersion: "test", ensureBridge: () => client.waitConnected(2000).then(() => undefined) });
 });
 
@@ -52,7 +57,7 @@ it.each([false, true])("runs to its end; an .acr with every original: %s", async
   acrAlways = always;
   const s = await run();
   expect(s.filter((x) => !x.ok)).toEqual([]);
-  expect(s).toHaveLength(4);
+  expect(s).toHaveLength(5);
 });
 
 it("takes its photos out again and deletes its folder, or keeps it while they may be in the catalog", async () => {

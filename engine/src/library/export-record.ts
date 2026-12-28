@@ -80,6 +80,21 @@ export async function fileRows(placed: readonly Placed[]): Promise<RecordPhoto["
   );
 }
 
+/** Every record in `dir`, and the names of the files there that could not be read as one. No folder yet is no records. */
+export async function readExportRecords(dir: string): Promise<{ records: ExportRecord[]; unreadable: string[] }> {
+  const names = await fs.readdir(dir).catch((err: NodeJS.ErrnoException) => (err.code === "ENOENT" ? [] : Promise.reject(err)));
+  const records: ExportRecord[] = [];
+  const unreadable: string[] = [];
+  for (const name of names.filter((n) => /\.json$/i.test(n)).sort()) {
+    try {
+      records.push(exportRecordSchema.parse(JSON.parse(await fs.readFile(path.join(dir, name), "utf8"))));
+    } catch {
+      unreadable.push(name);
+    }
+  }
+  return { records, unreadable };
+}
+
 /** Write the record into `dir` (made if missing) and return its path. "wx" fails on a file that is there: none is overwritten. */
 export async function writeExportRecord(dir: string, body: Omit<ExportRecord, "format" | "version">): Promise<string> {
   await fs.mkdir(dir, { recursive: true });

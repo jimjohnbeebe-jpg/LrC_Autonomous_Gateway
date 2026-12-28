@@ -1,5 +1,6 @@
 // `npm run files:check`: the file features of the parity run (lane "Files") in Lightroom, one part for each issue; the
-// command line is files-check-cli.ts. Nothing is asked. Parts so far: #346 (export record), #423 (an older .acr).
+// command line is files-check-cli.ts. Nothing is asked. Parts so far: #346 (export record), #423 (an older .acr),
+// #367 (client favorites).
 // Report: docs\reports\phase11\FILES.md.
 
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -121,7 +122,40 @@ async function oldAcr(d: Deps): Promise<void> {
   }
 }
 
-export const PARTS: Record<string, (d: Deps) => Promise<void>> = { "346": exportRecord, "423": oldAcr };
+async function favorites(d: Deps): Promise<void> {
+  await step(d, "#367: a client's list finds a renamed export and makes the collection", async () => {
+    const folder = path.join(d.dir, "favorites");
+    const args = { uuids: [...d.raws], folder, format: "jpeg", long_edge: 400, record: true };
+    await call(d.tools, "lr_export_photos", args);
+    await call(d.tools, "lr_export_photos", args); // "-a-2.jpg": a name no photo of the catalog has
+    const collection = `${d.run} favorites`;
+    const listed = async () => rows((await call(d.tools, "lr_list_collections", { limit: 500 }))["collections"]).filter((c) => c["name"] === collection);
+    const list = `Hi, we love these:\n${d.run}-a-2.jpg, ${d.run}-b.jpg\nand ${d.run}-none.jpg!`;
+    const shown = await call(d.tools, "lr_client_favorites", { list, collection });
+    const before = await listed();
+    const made = await call(d.tools, "lr_client_favorites", { proposal_id: shown["proposal_id"], confirm: true });
+    const again = await call(d.tools, "lr_client_favorites", { proposal_id: shown["proposal_id"], confirm: true });
+    const id = (made["collection"] as Json | undefined)?.["id"];
+    const inside = rows((await call(d.tools, "lr_search_photos", { collection_id: id }))["photos"]).map((p) => p["uuid"]);
+    const full = await call(d.tools, "lr_client_favorites", { list, collection });
+    const deleted = await call(d.tools, "lr_delete_collection", { collection_id: id, confirm: true });
+    const by = Object.fromEntries(rows(shown["matched"]).map((m) => [m["name"], [m["uuid"], m["by"]]]));
+    return {
+      checks: {
+        "both names are matched through the record": JSON.stringify(by) === JSON.stringify({ [`${d.run}-a-2.jpg`]: [d.raws[0], "record"], [`${d.run}-b.jpg`]: [d.raws[1], "record"] }),
+        "the third is missing": JSON.stringify(shown["missing"])?.includes(`${d.run}-none.jpg`) === true,
+        "nothing was made before the yes": before.length === 0,
+        "the collection holds exactly the two": made["created"] === true && JSON.stringify([...inside].sort()) === JSON.stringify([...d.raws].sort()),
+        "a proposal works once": again["code"] === "PROPOSAL_UNKNOWN",
+        "a collection with photos in it is refused": full["code"] === "COLLECTION_EXISTS",
+        "the collection was taken out again": deleted["deleted"] === true && (await listed()).length === 0,
+      },
+      detail: { shown, made, again, inside, full, deleted },
+    };
+  });
+}
+
+export const PARTS: Record<string, (d: Deps) => Promise<void>> = { "346": exportRecord, "423": oldAcr, "367": favorites };
 
 /** The parts asked for (all without `only`); each runs whether the one before worked or not. */
 export async function runFiles(d: Deps, only: readonly string[] = Object.keys(PARTS)): Promise<void> {

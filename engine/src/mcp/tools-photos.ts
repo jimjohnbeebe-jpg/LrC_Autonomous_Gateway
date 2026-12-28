@@ -7,6 +7,7 @@ import { historyNotices, lightroomNotices, updateNotices, type CommandResult } f
 import { CALL_BUDGET_MS, TURNS, catalogRef, writeEach, type Turn } from "../library/index.js";
 import { WRITE_TIMEOUT_MS } from "../sync/target.js";
 import { sourceFields } from "./active-source.js";
+import { describeGuard } from "./catalog-guard.js";
 import { ToolError } from "./errors.js";
 import { featureReport } from "./lightroom-support.js";
 import { written } from "./tools-catalog.js";
@@ -127,6 +128,7 @@ export function getCatalogInfo(ctx: ToolContext, args: Record<string, never>): P
       lightroom_version: hello?.lrc_version ?? null,
       plugin_version: hello?.plugin_version ?? null,
       engine_version: engine,
+      approved_catalogs: describeGuard(r.guard),
       develop_history_recording: r.record_history ?? null,
       notices: [...historyNotices(r.record_history), ...lightroomNotices(hello?.lrc_version), ...updateNotices(hello?.plugin_version, engine)],
       features: featureReport(hello?.lrc_version, r.features),

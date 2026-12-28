@@ -41,6 +41,7 @@ import { checkBegin, openSession, runPass0 } from "./begin.js";
 import { dryRun } from "./dry-run.js";
 import { endSession, readSessionLog } from "./end.js";
 import { abortedNote, userAction, userEnded, type ActionHost, type UserAction, type UserEnded } from "./hud-actions.js";
+import { OpQueue } from "./op-queue.js";
 import { closeNote, endedAlike, endedError, idleStage, withHudActions } from "./hud-notes.js";
 import { abortError, checkAbort, read, render } from "./io.js";
 import { PhotoHistory, activeError } from "./history.js";
@@ -71,10 +72,8 @@ export class SessionManager {
   private readonly endedByUser = new Map<string, UserEnded>();
   /** Sessions the engine ended itself (ai-revert.ts autoRevert), by id: why. */
   private readonly endedByEngine = new Map<string, string>();
-  /** The end of the queue of session operations (exclusive()). */
-  private tail: Promise<unknown> = Promise.resolve();
-  /** Operations of the queue running now (0 or 1). */
-  private running = 0;
+  /** The session operations, one at a time; the HUD's stage follows each. */
+  private readonly queue = new OpQueue((error) => this.afterOperation(error));
   private readonly restartHost: RestartHost;
   /** The sessions that ended on each photo in this engine run (history.ts, issues #163 and #167). */
   private readonly history = new PhotoHistory();
@@ -94,7 +93,7 @@ export class SessionManager {
 
   /** An operation of the session queue runs now (the Deck's selection poll waits for an idle queue, hud\selection.ts). */
   busy(): boolean {
-    return this.running > 0;
+    return this.queue.busy();
   }
 
   /** What the running operation tells the HUD (e.g. that Lightroom computes an AI mask), for MCP progress notifications; null when none runs. */
@@ -189,9 +188,11 @@ export class SessionManager {
   createMask(args: CreateMaskArgs): Promise<SessionOutput> {
     return this.exclusive(() => this.withNotices(args.session_id, (s) => createMask(this.ctx, s, args)));
   }
+
   editMask(args: EditMaskArgs): Promise<SessionOutput> {
     return this.exclusive(() => this.withNotices(args.session_id, (s) => editMask(this.ctx, s, args)));
   }
+
   deleteMask(args: DeleteMaskArgs): Promise<SessionOutput> {
     return this.exclusive(() => this.withNotices(args.session_id, (s) => deleteMask(this.ctx, s, args)));
   }
@@ -200,6 +201,7 @@ export class SessionManager {
     return this.exclusive(() => this.withNotices(args.session_id, (s) => balanceMask(this.ctx, s, args)));
   }
 
+  /** lr_crop (crop.ts, issue #115): one pass. */
   crop(args: CropArgs): Promise<SessionOutput> {
     return this.exclusive(() => this.withNotices(args.session_id, (s) => cropPass(this.ctx, s, args)));
   }
@@ -210,7 +212,7 @@ export class SessionManager {
    * waiting for it"].
    */
   approvePass(args: ApproveArgs): Promise<SessionOutput> {
-    return this.withNotices(args.session_id, async (s) => approvePass(this.ctx, s, args, this.running > 0));
+    return this.withNotices(args.session_id, async (s) => approvePass(this.ctx, s, args, this.queue.busy()));
   }
 
   end(args: EndArgs): Promise<SessionOutput> {
@@ -260,7 +262,7 @@ export class SessionManager {
       ctx: this.ctx,
       session: () => this.session,
       ended: (id) => this.endedByUser.get(id),
-      busy: () => this.running > 0,
+      busy: () => this.queue.busy(),
       queue: (fn) => void this.exclusive(fn).catch(() => undefined),
       close: (s, ended) => this.close(s, ended),
       restarted: (s) => revertIfRestarted(this.restartHost, s),
@@ -364,28 +366,8 @@ export class SessionManager {
     return s;
   }
 
-  /**
-   * Run session operations one at a time, in the order called (Greptile, PR #23: parallel steps
-   * could share a pass number) [handle: tests\session-step.test.ts "runs steps sent at the same time one
-   * after the other, each with its own pass number"].
-   */
   private exclusive<T>(fn: () => Promise<T>): Promise<T> {
-    const task = async (): Promise<T> => {
-      this.running++;
-      let error: unknown = undefined;
-      try {
-        return await fn();
-      } catch (err) {
-        error = err;
-        throw err;
-      } finally {
-        this.running--;
-        this.afterOperation(error);
-      }
-    };
-    const run = this.tail.then(task, task);
-    this.tail = run.catch(() => undefined);
-    return run;
+    return this.queue.run(fn);
   }
 
   /** Once an operation is over, the HUD's stage for the session still open (hud-actions.ts idleStage). */

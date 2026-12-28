@@ -1,7 +1,7 @@
 ---
 report: FILTER-KEPT-467
 phase: "11"
-status: "built, check not run in Lightroom yet"
+status: "run once in Lightroom: 5 of 6 steps WORKED, the sixth had a wrong key in the check; to be run again"
 authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, 2026-12-28. Observed comes from a run in Lightroom. The verdict is Jim's."
 date: 2026-12-28
 ---
@@ -34,7 +34,7 @@ It reads the source, the filter and the selection before and after, and keeps ho
 - **What it costs**: with a filter on and a switch made, 2 s once a call or once a batch, as Lightroom loads a source's own filter late; else nothing is waited for.
 - The answers carry `filter_restored`, only when there was a filter to turn on again, with `filter_note` when that failed.
 - Within an edit session the answers do not carry it: a filter that could not be turned on again is then only in the plugin's `bridge.log` ("restore: the Library filter from before is not on again").
-- In `lr_show_photos` the filter is now turned on before the selection is made, not between two selections, so `show:check` is to be run again.
+- In `lr_show_photos` the filter is now turned on before the selection is made, not between two selections, so `show:check` was run again: WORKED (`docs\reports\phase11\SHOW-358-374.md`).
 - Without Lightroom, on stubs: `plugin\spec\PhotoSource_spec.lua`, `plugin\spec\ViewFilter_spec.lua`, `engine\tests\held-view.test.ts`.
 - [unverified]: that a filter can be turned on while the user's own module is Develop; what the lock of the filter bar changes.
 - Not covered: a photo that the filter hides while All Photographs is open. There is no other source to go to, so a tool that must select it may fail [inference].
@@ -55,11 +55,25 @@ It reads the source, the filter and the selection before and after, and keeps ho
 
 ## Observed
 
-_Not run yet._
+All on 5d8d19e, Lightroom 16.1, 2026-12-28 [reported from the runs on Jim's PC by the parity lead thread; the run files were not opened here].
+
+- **Run 1, `parity\auto\run-2026-12-28T19-43-30-717Z`: FAILED, 5 of 6 steps WORKED.** After the preview, the Develop command, the batch of two, Denoise and the removal, the source, the filter and the selection were as before; the four that switch source answered `filter_restored: true`. Everything was put back.
+- The step that failed, "two edits compared on the photo that is open", was refused after 18 ms with `UNKNOWN_PARAMETER`: the check passed `exposure`, and `lr_compare_edits` takes `Exposure2012`. The check was wrong, not the tool; it now passes `Exposure2012`.
+- **The same step by hand with `Exposure2012`, `filter-compare-check\run-2026-12-28T19-48-25-811Z`: WORKED.** `filter_restored: true`, the copies removed, the photo unchanged.
+- The corrected check: to be run again.
 
 ## Numbers
 
-_Not run yet._
+From the same runs, reported the same way; each is one call, the wait for the filter included.
+
+| Step | Time |
+|---|---|
+| Preview | 0.7 s |
+| One Develop command | 9.5 s |
+| Batch of two | 12.1 s |
+| Denoise | 20.6 s |
+| Two edits compared (by hand) | 11.9 s |
+| Removal | 8.1 s |
 
 ## Verdict
 
@@ -67,4 +81,4 @@ _Jim's._
 
 ## Consequences / open questions
 
-_After the run._
+- Run the corrected `filter-kept` once more.

@@ -30,7 +30,7 @@ async function measure(kit: Kit, id: unknown, mine: string, outside: string[], g
     ["a Develop command on one photo outside", "lr_apply_auto", { uuids: [outside[0]], tone: true }, true],
     ["a batch of two photos outside", "lr_apply_auto", { uuids: outside, white_balance: true }, true],
     ["Denoise on a raw outside", "lr_apply_denoise", { uuids: [raw], amount: 30 }, true],
-    ["two edits compared on the photo that is open", "lr_compare_edits", { uuid: mine, variants: [{ label: "A", settings: { exposure: 0.5 } }, { label: "B", settings: { exposure: -0.5 } }] }, true],
+    ["two edits compared on the photo that is open", "lr_compare_edits", { uuid: mine, variants: [{ label: "A", settings: { Exposure2012: 0.5 } }, { label: "B", settings: { Exposure2012: -0.5 } }] }, true],
     ["a photo outside removed from the catalog", "lr_remove_photos", { uuids: [gone], confirm: true }, true],
   ];
   for (const [what, name, args, moves] of tools) {

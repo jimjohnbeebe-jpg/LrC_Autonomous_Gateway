@@ -106,6 +106,8 @@ end
 
 local function changes(name, payload)
     if name == "smart_preview" then return payload.action ~= "status" end
+    -- lr_list_masks' live_mask_id sends only `read`; these three are what mask_controller writes (MaskControl.lua header).
+    if name == "mask_controller" then return payload.curves ~= nil or payload.values ~= nil or payload.swatches ~= nil end
     return not reads[name]
 end
 

@@ -49,6 +49,14 @@ describe("CatalogGuard", function()
         assert.truthy(Guard.refusal("a_new_command", {}))
     end)
 
+    it("keeps lr_list_masks' live read of a mask, and refuses the same command once it writes", function()
+        prefs.allowedCatalogs = "E:\\Test.lrcat"
+        assert.is_nil(Guard.refusal("mask_controller", { target_uuid = "A", mask_id = "M", read = { "local_Hue" } }))
+        for _, write in ipairs({ "curves", "values", "swatches" }) do
+            assert.truthy(Guard.refusal("mask_controller", { target_uuid = "A", mask_id = "M", read = {}, [write] = {} }), write)
+        end
+    end)
+
     it("refuses every change when the list or the open catalog cannot be read", function()
         for _, list in ipairs({ "Main.lrcat", "|", 7 }) do
             prefs.allowedCatalogs = list

@@ -29,7 +29,7 @@ function pick<T extends { name: string }>(kind: "metadata" | "Develop", all: rea
 }
 
 /** Refuses a plugin that would drop the presets and import without them. It asks with empty ones, so nothing is imported. */
-async function requireImportPresets(client: BridgeClient): Promise<void> {
+export async function requireImportPresets(client: BridgeClient): Promise<void> {
   try {
     await client.request("import_photo", { path: "", metadata_preset: "", develop_preset: "" });
   } catch (err) {

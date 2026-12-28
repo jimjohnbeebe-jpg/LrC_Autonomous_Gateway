@@ -1,0 +1,82 @@
+---
+report: IMPORT-FILES-411-353
+phase: "11"
+status: template
+authored_by: "Claude Code (Opus 5.6), 2026-12-27: purpose, harness, pre-run findings"
+date: 2026-12-27
+---
+
+# A raw and its sidecars, and presets at import (issues #411 and #353)
+
+## Purpose
+
+1. **#411:** do a raw, its `.xmp` and its `.acr` keep one name through an export of the original and an import with `copy_to`? Which sidecars does Lightroom write with an original, and what does a photo look like without its `.acr`?
+2. **#353:** are a metadata preset and a Develop preset on the photos an import adds, and is the Develop preset on as it was saved?
+3. **#353:** does the import compute a Develop preset's AI masks, or does the photo need `lr_update_ai_settings`?
+
+**Go rule** (proposed [inference]; PHASES.md has none for an issue check): **go** when every step is as expected and question 3 has a yes or a no. **No-go** when a sidecar is parted from its raw, a preset is missing from an imported photo, or a photo already in the catalog changes.
+
+## Harness
+
+`npm run import-files:check -- --fixtures <folder>` (`engine\src\devtools\import-files-check.ts`, `import-files-check-cli.ts`). It asks nothing. It refuses a catalog not marked as throwaway and a plugin that does not know presets at import. It works on copies of three fixture raws, removes them from the catalog and deletes them.
+
+1. A raw with `.xmp` and `.acr`, and the same raw without its `.acr`, imported with `copy_to`: the files copied, the AI masks, Lightroom's AI status, and how far the two pictures are apart.
+2. That raw exported as the original four times (rename, rename, skip, overwrite): each name must have the same set of files.
+3. An unknown preset of each kind is refused and copies nothing; a dry run names both presets.
+4. A metadata and a Develop preset on three photos, with `copy_to`, a stack, and a second call with `resume_after`; then an import of the same files with another preset, which must change nothing.
+5. A Develop preset with AI masks: the masks' digests and AI status right after the import and for up to a minute, before anything is exported. Then a picture before and after `lr_update_ai_settings`, and one of the same raw without the preset. The answer is yes or no only when digests and pictures agree.
+
+Results: `%TEMP%\LrC-AVG\import-files-check\<time>\import_files_check.json`.
+
+## Pre-run findings (Claude Code)
+
+- The import call takes a metadata preset and a Develop preset, both as UUIDs, since 12.5 [handle: API Reference 16.1, `modules\LrCatalog.html:547-551`]. It does not say what happens to AI masks.
+- Before the fix, an exported raw renamed to a new name left its `.xmp` under another name, and `copy_to` left the `.acr` behind [handle: `engine\tests\sidecars.test.ts`, 10 of 13 failed on the code before the fix].
+- An export of an original wrote a `.nef` and an `.xmp` in Phase 6 [handle: `docs\reports\phase6\automaat-files-check\check.txt`]. Whether it writes the `.acr` is [unverified].
+- Lightroom once put presets on at the amount last used when none was given [handle: `docs\reports\phase11\SMALL-ITEMS-357.md` "Observed", run 2]. The import call has no amount, so step 4 records whether the preset came on as saved.
+- The steps ran to their end against a made-up Lightroom, for a yes and for a no [handle: `engine\tests\import-files-check.test.ts`]. That shows the harness runs, not what Lightroom does.
+
+## Steps for Jim
+
+1. Quit Claude Desktop: right-click its icon in the taskbar's notification area, then **Quit**.
+2. In Lightroom choose **File > Open Catalog** and open the throwaway catalog.
+3. Choose **File > Plug-in Manager**, click **LrC-AVG**, click **Reload Plug-in**, then **Done**.
+4. In PowerShell, in the repo folder this build is in, run:
+
+   ```powershell
+   npm run import-files:check -- `
+     --fixtures D:\Developer\LrC_Autonomous_Gateway\fixtures
+   ```
+
+5. Do not click in Lightroom until the window says `Import files check: WORKED` or `FAILED`.
+6. Tell Claude Code "done".
+
+## If something goes wrong
+
+- If it says the catalog is not marked as a throwaway catalog, run `npm run catalog:throwaway`, then step 4 again.
+- If it says presets at import need a newer plugin, restart Lightroom, then do step 4 again.
+- If Lightroom asks whether to remove photos, click **Remove**.
+- If it says `put back: NO`, tell Claude Code. Do not delete anything by hand.
+
+## Observed (Jim)
+
+_Not run yet._
+
+## Numbers
+
+| Question | Result |
+|---|---|
+| Files Lightroom writes with an original | |
+| Difference without the `.acr` (0 to 255) | |
+| The Develop preset came on as saved | |
+| AI masks computed by the import | |
+| Difference before and after `lr_update_ai_settings` | |
+
+## Verdict
+
+_Jim's._
+
+## Consequences / open questions
+
+- The tool text of `lr_import_photos` and the README say that AI masks at import, and the preset's strength, are not known yet. Both change with this run's answer.
+- An overwriting export leaves an older `.acr` in the folder when the new export has none.

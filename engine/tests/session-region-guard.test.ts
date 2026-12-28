@@ -61,11 +61,33 @@ describe("a region's patch", () => {
     const t = { id: "master" as const, patchGeometry: geometryOf({ "lens.profile_enable": 0 }) };
     const after = await followGeometry([region], t, null, { metrics, settings: { "lens.profile_enable": 1 }, preview: { jpeg } });
     const now = after.metrics.regions[0]!;
+    expect(after.preview).toMatchObject({ metrics: after.metrics }); // lr_get_preview answers with it (Greptile, PR #453)
     expect(old.x).toBeLessThan(0.5);
     expect(now.patch!.x).toBeGreaterThanOrEqual(0.5);
     expect(region.patches.master).toEqual(now.patch);
     expect(region.lab_baselines.master!.a).toBeCloseTo(now.lab.a - 5, 1);
     expect(await followGeometry([region], t, after, after)).toBe(after); // nothing changed since
+  });
+
+  it("keeps the drift of earlier passes when the new patch happens to look like the baseline (Greptile, PR #450)", async () => {
+    // Left drifted from the right's color; the picture after the switch is uneven on the left, so the patch goes to the right.
+    const picture = (noise: number) => sharp(Buffer.from(Uint8Array.from({ length: 200 * 200 * 3 }, (_, i) => {
+      const x = Math.floor(i / 3) % 200;
+      return x < 100 ? [170, 110, 90][i % 3]! + ((x + Math.floor(i / 600)) % 2 ? noise : -noise) : [150, 120, 90][i % 3]!;
+    })), { raw: { width: 200, height: 200, channels: 3 } }).jpeg({ quality: 95, chromaSubsampling: "4:4:4" }).toBuffer();
+    const box = { x: 0, y: 0, w: 1, h: 1 };
+    const [left, right] = [{ x: 0.2, y: 0.4, w: 0.1, h: 0.1 }, { x: 0.7, y: 0.4, w: 0.1, h: 0.1 }];
+    const [jpeg, after] = [await picture(0), await picture(12)];
+    const measured = (image: Buffer) => measureAgain({ jpeg: image }, [{ label: "r", box, patch: left }]);
+    const metrics = await measured(jpeg);
+    const base = (await measureAgain({ jpeg }, [{ label: "r", box, patch: right }])).regions[0]!.lab;
+    const region = { kind: "custom", label: "r", box, preserve: false, baselines: {}, lab_baselines: { master: base }, patches: { master: left } } as RegionState;
+    const t = { id: "master" as const, patchGeometry: geometryOf({ "lens.profile_enable": 0 }) };
+    const drift = metrics.regions[0]!.lab.a - base.a;
+    const now = (await followGeometry([region], t, { metrics, settings: { "lens.profile_enable": 0 }, preview: { jpeg } }, { metrics: await measured(after), settings: { "lens.profile_enable": 1 }, preview: { jpeg: after } })).metrics.regions[0]!;
+    expect(now.patch!.x).toBeGreaterThanOrEqual(0.5);
+    expect(drift).toBeGreaterThan(5);
+    expect(now.lab.a - region.lab_baselines.master!.a).toBeGreaterThan(drift * 0.8);
   });
 });
 

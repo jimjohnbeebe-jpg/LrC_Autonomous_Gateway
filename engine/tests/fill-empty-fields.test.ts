@@ -68,7 +68,7 @@ describe("fill_empty_fields", () => {
     held.get("A")!.rating = 4;
     for (const args of [{ rating: 2 }, { rating: 3, protection_mode: "overwrite" }]) {
       const j = await call("lr_set_rating", { uuids: ["A"], ...args });
-      expect(Object.keys(j)).toEqual(["rating", "changed", "photos", "failed"]);
+      expect(Object.keys(j)).toEqual(["operation_id", "rating", "undo", "changed", "photos", "failed"]);
       expect(held.get("A")!.rating).toBe(args.rating);
     }
     expect(sent()).toEqual(["set_rating", "set_rating"]);
@@ -100,7 +100,7 @@ describe("fill_empty_fields", () => {
   it("is what the cull prompt asks for, and not for putting back", () => {
     const text = shootPromptText("lrc-avg-cull", undefined)!;
     expect(text).toMatch(/6\. lr_set_flag per flag value with protection_mode fill_empty_fields/);
-    expect(text).toMatch(/before values, without protection_mode/);
+    expect(text).toMatch(/take the flags back with lr_undo_marks/);
   });
 });
 

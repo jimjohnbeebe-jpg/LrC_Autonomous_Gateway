@@ -1,0 +1,299 @@
+{
+ "run": "run-2026-12-28T14-37-50-279Z",
+ "build": "a22a2c03cb+f8d78fd9ac",
+ "title": "a generated depth map for a depth range mask",
+ "findings": {
+  "table": {
+   "near": {
+    "share": 0,
+    "middle_from_top": null
+   },
+   "far": {
+    "share": 0,
+    "middle_from_top": null
+   },
+   "near_far_overlap": 1,
+   "stored": [
+    {
+     "What": "Mask/RangeMask",
+     "MaskValue": 1,
+     "CorrectionRangeMask": {
+      "Type": -1,
+      "Version": 3,
+      "DepthRange": "0.600000 0.700000 1.000000 1.000000",
+      "Invert": false,
+      "SampleType": 0
+     },
+     "MaskInverted": false,
+     "MaskSyncID": "3BFE916EA83C477590420FAA1B8AD829",
+     "MaskBlendMode": 0,
+     "MaskID": "F313BA58-1832-4AE1-B511-AFC1573BF915",
+     "MaskActive": true,
+     "MaskName": "Depth Range 2"
+    }
+   ],
+   "ai_edits": [],
+   "settings_that_moved": [
+    "Look",
+    "MaskGroupBasedCorrections"
+   ]
+  },
+  "createNewMask luminance": {
+   "made": 0,
+   "answer": {
+    "ms": 2023.6079692841,
+    "result": "nil"
+   }
+  },
+  "createNewMask depth": {
+   "made": 0,
+   "answer": {
+    "ms": 15.705585479736,
+    "result": "nil"
+   }
+  },
+  "after createNewMask": {
+   "near": {
+    "share": 0,
+    "middle_from_top": null
+   },
+   "far": {
+    "share": 0,
+    "middle_from_top": null
+   },
+   "near_far_overlap": 1,
+   "stored": [
+    {
+     "What": "Mask/RangeMask",
+     "MaskValue": 1,
+     "CorrectionRangeMask": {
+      "Type": -1,
+      "Version": 3,
+      "DepthRange": "0.600000 0.700000 1.000000 1.000000",
+      "LuminanceDepthSampleInfo": "0 0.487131 0.109078",
+      "Invert": false,
+      "SampleType": 0
+     },
+     "MaskInverted": false,
+     "MaskSyncID": "804947ED06A44783B8C4E30AB45437DE",
+     "MaskBlendMode": 0,
+     "MaskID": "8A3162E8-6790-4541-AD8F-E2F3C222A225",
+     "MaskActive": true,
+     "MaskName": "Depth Range 2"
+    }
+   ],
+   "ai_edits": [],
+   "settings_that_moved": [
+    "FilterList",
+    "Look",
+    "MaskGroupBasedCorrections",
+    "Temperature",
+    "Tint"
+   ]
+  },
+  "lens_blur": {
+   "answer": {
+    "photos": [
+     {
+      "uuid": "A94A52C1-7496-4E0D-A867-89B39B8FD55D",
+      "snapshot": {
+       "id": "44019BE5-9C3D-4BA5-92CA-1DCA8322BDBB",
+       "name": "AVG pre-lens-blur a01660"
+      },
+      "ms": 6176,
+      "status": "applied",
+      "bokeh": "Circle",
+      "lens_blur": {
+       "before": null,
+       "after": {
+        "active": true,
+        "amount": 50,
+        "cat_eye": 0,
+        "highlights_boost": 50,
+        "focal_range": {
+         "near": 0,
+         "far": 28
+        },
+        "bokeh": "Circle",
+        "bokeh_shape": 0
+       }
+      },
+      "names": "canonical",
+      "changed": {
+       "temperature": {
+        "before": null,
+        "after": 4600
+       },
+       "tint": {
+        "before": null,
+        "after": 12
+       },
+       "lens_blur": {
+        "before": null,
+        "after": {
+         "active": true,
+         "amount": 50,
+         "cat_eye": 0,
+         "highlights_boost": 50,
+         "focal_range": {
+          "near": 0,
+          "far": 28
+         },
+         "bokeh": "Circle",
+         "bokeh_shape": 0
+        }
+       }
+      }
+     }
+    ],
+    "counts": {
+     "applied": 1
+    },
+    "failed": [],
+    "undo": "Each photo changed has the snapshot \"AVG pre-lens-blur a01660\" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step.",
+    "selection_restored": true
+   },
+   "settings_that_moved": {
+    "DepthMapInfo": [
+     null,
+     "{\"BaseHighlightGuideTable\":\"14A46A4487833E676521299308584A6A\",\"BaseRawDepthInputDigest\":\"9780D1BCF47899143758D7E0721357A"
+    ],
+    "FilterList": [
+     null,
+     "[]"
+    ],
+    "LensBlur": [
+     "[]",
+     "{\"HighlightsBoost\":50,\"Active\":true,\"BokehAspect\":0,\"BokehRotation\":0,\"BokehShape\":0,\"BlurAmount\":50,\"SphericalAberratio"
+    ],
+    "Look": [
+     "{\"UUID\":\"B952C231111CD8E0ECCF14B86BAA7077\",\"Copyright\":\"© 2018 Adobe Systems, Inc.\",\"Parameters\":{\"ToneCurvePV2012\":[0,0",
+     "{\"UUID\":\"B952C231111CD8E0ECCF14B86BAA7077\",\"Copyright\":\"© 2018 Adobe Systems, Inc.\",\"Parameters\":{\"Version\":\"19.1\",\"Tone"
+    ],
+    "Temperature": [
+     null,
+     4600
+    ],
+    "Tint": [
+     null,
+     12
+    ]
+   }
+  },
+  "after Lens Blur": {
+   "near": {
+    "share": 0,
+    "middle_from_top": null
+   },
+   "far": {
+    "share": 0,
+    "middle_from_top": null
+   },
+   "near_far_overlap": 1,
+   "stored": [
+    {
+     "What": "Mask/RangeMask",
+     "MaskValue": 1,
+     "CorrectionRangeMask": {
+      "Type": -1,
+      "Version": 3,
+      "DepthRange": "0.600000 0.700000 1.000000 1.000000",
+      "Invert": false,
+      "SampleType": 0
+     },
+     "MaskInverted": false,
+     "MaskSyncID": "D49AD95214F1480A8FCF1D6444B39341",
+     "MaskBlendMode": 0,
+     "MaskID": "4AA125FE-0444-40E8-A032-AD29966C366E",
+     "MaskActive": true,
+     "MaskName": "Depth Range 2"
+    }
+   ],
+   "ai_edits": [
+    {
+     "name": "$$$/CRaw/Filter/Title/LensBlur=Lens Blur",
+     "ok": true,
+     "has_update_button": false,
+     "is_supported": true,
+     "needs_internet": false
+    }
+   ],
+   "settings_that_moved": [
+    "DepthMapInfo",
+    "FilterList",
+    "LensBlur",
+    "Look",
+    "MaskGroupBasedCorrections",
+    "Temperature",
+    "Tint"
+   ]
+  },
+  "after Lens Blur: createNewMask depth": {
+   "made": 0,
+   "answer": {
+    "ms": 0,
+    "result": "nil"
+   }
+  },
+  "after Lens Blur, open in Develop": {
+   "near": {
+    "share": 0,
+    "middle_from_top": null
+   },
+   "far": {
+    "share": 0,
+    "middle_from_top": null
+   },
+   "near_far_overlap": 1,
+   "stored": [
+    {
+     "What": "Mask/RangeMask",
+     "MaskValue": 1,
+     "CorrectionRangeMask": {
+      "Type": -1,
+      "Version": 3,
+      "DepthRange": "0.600000 0.700000 1.000000 1.000000",
+      "LuminanceDepthSampleInfo": "0 0.282210 0.109508",
+      "Invert": false,
+      "SampleType": 0
+     },
+     "MaskInverted": false,
+     "MaskSyncID": "BC23D1502A294C62AD79DE31799F5563",
+     "MaskBlendMode": 0,
+     "MaskID": "6300023E-1963-45C1-BABC-8AAE639D6784",
+     "MaskActive": true,
+     "MaskName": "Depth Range 2"
+    }
+   ],
+   "ai_edits": [
+    {
+     "name": "$$$/CRaw/Filter/Title/LensBlur=Lens Blur",
+     "ok": true,
+     "has_update_button": false,
+     "is_supported": true,
+     "needs_internet": false
+    }
+   ],
+   "settings_that_moved": [
+    "DepthMapInfo",
+    "FilterList",
+    "LensBlur",
+    "Look",
+    "MaskGroupBasedCorrections",
+    "Temperature",
+    "Tint"
+   ]
+  },
+  "Lens Blur off again": {
+   "near": {
+    "share": 0,
+    "middle_from_top": null
+   },
+   "far": {
+    "share": 0,
+    "middle_from_top": null
+   },
+   "depth_map_kept": false
+  }
+ }
+}

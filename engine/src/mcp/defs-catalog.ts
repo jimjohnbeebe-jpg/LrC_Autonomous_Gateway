@@ -122,6 +122,7 @@ const keywordListArgs = z.object({
   limit,
   offset,
   refresh: z.boolean().optional().describe("true: read the keyword tree from Lightroom again, not the copy kept for 2 minutes (after keywords were changed by hand in Lightroom)"),
+  details: z.boolean().optional().describe("true: each keyword as {path, include_on_export, synonyms}, with person: true for a face tag, instead of its path alone"),
 });
 const ratingArgs = z.object({ uuids, rating: z.number().int().min(0).max(5).describe("stars, 0-5; 0 removes the rating"), protection_mode: protectionMode });
 const keywordArgs = z
@@ -149,8 +150,11 @@ const gpsArgs = z.object({
       longitude: z.number().min(-180).max(180).describe("decimal degrees, -180 to 180, east positive"),
     })
     .nullable()
-    .describe("the position to set, replacing any the photos have; null removes their position"),
-});
+    .optional()
+    .describe("the position to set, replacing any the photos have; null removes it, with the altitude and direction unless those are given; left out, it stays"),
+  altitude: z.number().min(-100_000).max(100_000).nullable().optional().describe("meters above sea level, negative below; null removes it; left out, it stays"),
+  direction: z.number().min(0).max(360).nullable().optional().describe("where the camera pointed, in degrees: 0 north, 90 east; null removes it; left out, it stays"),
+}).refine((a) => a.position !== undefined || a.altitude !== undefined || a.direction !== undefined, "give position, altitude or direction");
 
 export const WRITE_RULES =
   "Tell the user which photos will change before calling. Ratings, keywords, GPS positions, pick flags, colour labels and text fields are catalog metadata, not Develop settings: " +
@@ -208,7 +212,7 @@ export const CATALOG_DEFS: ToolDef[] = [
     description:
       "List the catalog's keyword tree as paths, the form lr_set_keywords takes: parent first with | between the levels " +
       '("Places|Europe|Paris"; a top-level keyword is its name), a parent before its children, siblings by name. `query` keeps the ' +
-      "paths that contain it, case aside. Paged like lr_search_photos: `count` is how many matched, and when more follow, `has_more` is " +
+      "paths that contain it, case aside; `details` adds the Include on Export flag and the synonyms. Paged like lr_search_photos: `count` is how many matched, and when more follow, `has_more` is " +
       "true and `truncated` says how to get the rest. The plugin keeps the tree it read for 2 minutes, so paging through it is quick, and " +
       "reads it again after every keyword change the tools make (`cached`: whether this answer used the kept copy); keywords changed by hand " +
       "in Lightroom show after at most 2 minutes, or at once with refresh: true: pass it only then. " +
@@ -245,10 +249,11 @@ export const CATALOG_DEFS: ToolDef[] = [
   {
     name: "lr_set_gps",
     groups: ["library"],
-    title: "Set or remove GPS positions",
+    title: "Set or remove GPS position, altitude and direction",
     description:
-      "Set the GPS position of photos named by uuid, in decimal degrees, replacing any position they have; `position` null removes it. " +
-      `This tool neither reads nor writes altitude. The first position in a catalog can make Lightroom ask "Enable address lookup?", and nothing goes on until the user answers. \`before\` and \`after\` give each photo's position ({latitude, longitude}, or null for none). ${WRITE_RULES}`,
+      "Set the GPS position (decimal degrees), altitude (meters) and camera direction (degrees) of photos named by uuid. Each one on its own: a value replaces what the photos have, null removes it, left out it stays, except that removing the position removes the other two as well. " +
+      "A new position does not bring an altitude along: a photo's `note` says when its old altitude or direction stayed, so ask the user or clear them. " +
+      `The first position in a catalog can make Lightroom ask "Enable address lookup?", and nothing goes on until the user answers. \`before\` and \`after\` give each photo's position, altitude and direction, null for none, and \`before\` can be passed back as it is. ${WRITE_RULES}`,
     schema: gpsArgs,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     run: (tools, args) => tools.setGps(args as z.infer<typeof gpsArgs>),

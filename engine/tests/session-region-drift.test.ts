@@ -86,7 +86,7 @@ describe("region colour drift", () => {
     await manager.begin({ max_passes: 4, intent_id: "test_plain" });
     await manager.setRegions({ session_id: ID, regions: [{ ...orange, preserve: true }] });
     await manager.step({ session_id: ID, ...warmer });
-    const added = new Set(["lab", "lab_baselines", "delta_e_00"]);
+    const added = new Set(["lab", "lab_baselines", "delta_e_00", "patch", "patches"]);
     const text = readFileSync(logFile(), "utf8");
     const old: unknown = JSON.parse(text, (key, value: unknown) => (added.has(key) ? undefined : value));
     for (const key of added) {

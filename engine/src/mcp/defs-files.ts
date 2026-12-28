@@ -21,7 +21,7 @@ const folder = z
   .min(1)
   .refine(isAbsoluteFolder, "must be an absolute path, such as C:\\Users\\<name>\\Pictures\\Exports; ~ is the user's home folder");
 const pixels = z.number().int().min(1).max(65000);
-const FORMATS = ["jpeg", "png", "tiff", "original"] as const;
+const FORMATS = ["jpeg", "png", "tiff", "jxl", "avif", "original"] as const;
 
 export const createArgs = z.object({
   name: z.string().trim().min(1).max(255).describe("the collection's name"),
@@ -34,10 +34,11 @@ export const createArgs = z.object({
     .describe('the collection sets to put it in, top level first, as lr_list_collections writes them ("2026 / Trips"); missing sets are created. Omit for the top level'),
 });
 const addArgs = z.object({
-  collection_id: z.number().int().min(0).describe("the collection's id, from lr_list_collections or lr_create_collection"),
+  collection_id: z.number().int().min(0).optional().describe("the collection's id, from lr_list_collections or lr_create_collection"),
+  quick_collection: z.literal(true).optional().describe("true, instead of collection_id: the Quick Collection (Lightroom Classic 16.1)"),
   uuids: uuids(MAX_COLLECTION_PHOTOS),
   remove: z.boolean().optional().describe("true takes the photos out of the collection instead (to undo an add); default false"),
-});
+}).refine((a) => (a.collection_id !== undefined) !== (a.quick_collection === true), "give collection_id or quick_collection: true, one of them");
 const exportArgs = z
   .object({
     uuids: uuids(MAX_EXPORT_PHOTOS),
@@ -45,14 +46,16 @@ const exportArgs = z
     start_number: z.number().int().min(0).max(1_000_000_000).optional().describe("with a preset that numbers the files: the first number of the whole export instead of the preset's"),
     done_before: z.number().int().min(0).max(1_000_000_000).optional().describe("only to go on after a call that ran out of time: the number its `next` gives. Numbered names then count on, and files the earlier call wrote are not overwritten"),
     folder: folder.optional().describe("the folder to write the files into, made if missing; an absolute path, a leading ~ being the user's home folder. Needed unless the preset names one"),
-    format: z.enum(FORMATS).optional().describe("jpeg, png, tiff, or original (the photo's own file, unedited). Needed without a preset"),
-    quality: z.number().int().min(1).max(100).optional().describe("JPEG quality 1-100 (default 90); ignored for the other formats"),
-    bit_depth: z.union([z.literal(8), z.literal(16)]).optional().describe("PNG and TIFF bits per channel, 8 or 16 (default 8); ignored for jpeg and original"),
+    format: z.enum(FORMATS).optional().describe("jpeg, png, tiff, jxl (JPEG XL), avif, or original (the photo's own file, never re-rendered; beside a raw Lightroom writes its edits, a virtual copy's own ones included, as .xmp, and masks as .acr). Needed without a preset"),
+    quality: z.number().int().min(1).max(100).optional().describe("quality 1-100 of a jpeg, jxl or avif (default 90); each format has its own scale; ignored for the other formats and with lossless"),
+    lossless: z.boolean().optional().describe("jxl only: true writes it without loss, several times the size; default false. Refused with jpeg and avif"),
+    bit_depth: z.union([z.literal(8), z.literal(16)]).optional().describe("bits per channel, 8 or 16, of a png or tiff (default 8) or jxl (default 16); ignored for the other formats"),
     long_edge: pixels.optional().describe("resize so the long edge is at most this many pixels; wins over width and height; ignored for original"),
     width: pixels.optional().describe("with height: resize to fit inside width x height pixels, keeping the aspect ratio; ignored with long_edge and for original"),
     height: pixels.optional().describe("with width, as above"),
-    on_existing: z.enum(["rename", "overwrite", "skip"]).optional().describe('a file of that name already in the folder: rename the new one ("name-2.jpg", default), overwrite it, or skip. Photos of one export that get the same name are all kept, the later ones renamed. A raw and its .xmp and .acr sidecars are one: when any of their names is taken, all are renamed, overwritten or skipped'),
+    on_existing: z.enum(["rename", "overwrite", "skip"]).optional().describe('a file of that name already in the folder: rename the new one ("name-2.jpg", default), overwrite it, or skip. Photos of one export that get the same name are all kept, the later ones renamed. A raw and its .xmp and .acr sidecars are one: when any of their names is taken, all are renamed, overwritten or skipped. With overwrite and format original, an older .acr beside the new raw that this export has no file for is renamed to .acr.old'),
     remove_location: z.boolean().optional().describe("the photo's GPS position: true (default) leaves it out of the file, false keeps it; for original it stays, so true is refused there"),
+    record: z.boolean().optional().describe("true: also write a record of which file came from which photo (JSON, in LrC-AVG's own folder in Documents, never beside the exports), to find a photo again from the file name a client sends back; default false"),
   })
   // Without a preset both are needed, refused in the words a required field has.
   .superRefine((a, ctx) => {
@@ -62,6 +65,8 @@ const exportArgs = z
   })
   // Refused, not ignored: the user would believe the position is gone.
   .refine((a) => a.remove_location !== true || a.format !== "original", "remove_location is not for format original, which is the photo's own file")
+  // Refused, not ignored, as the user would believe it; the other formats lose nothing.
+  .refine((a) => a.lossless !== true || (a.format !== "jpeg" && a.format !== "avif"), "lossless is for format jxl; png and tiff always are")
   // Only a lone width or height that would be used is refused. An argument that does not apply is ignored
   // (tools-export.ts exportPayload): a model that fills every optional field could not export while these
   // were refused [handle: docs\reports\phase8.5\clients-probe.json clients[1], OpenCode].
@@ -139,9 +144,9 @@ export const FILE_DEFS: ToolDef[] = [
     groups: ["library", "culling"],
     title: "Add photos to a collection",
     description:
-      "Put photos named by uuid into a collection named by id, or take them out with remove: true. Refused for a smart collection. Returns " +
+      "Put photos named by uuid into a collection named by id, or into the Quick Collection, or take them out with remove: true. Refused for a smart collection. Returns " +
       "the photos `added` (or `removed`), those `unchanged` (already as asked), `not_found` (no photo has that uuid) and `not_taken` (Lightroom " +
-      `read them back unchanged). Only collection membership changes, never the photos. ${META_WRITE}`,
+      `read them back unchanged). Lightroom does not tell what the Quick Collection holds: the answer then lists those sent, not which were there before. Only collection membership changes, never the photos. ${META_WRITE}`,
     schema: addArgs,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     run: (tools, args) => tools.addToCollection(args as z.infer<typeof addArgs>),
@@ -151,9 +156,9 @@ export const FILE_DEFS: ToolDef[] = [
     groups: ["files"],
     title: "Export photos to a folder",
     description:
-      "Export photos named by uuid, with their Lightroom edits, to files in a folder: JPEG, PNG, TIFF (sRGB, no output sharpening) or the " +
-      "original file; full size, or resized by long_edge or to fit width x height. `preset` uses a saved Lightroom export preset: its naming, colour space, output sharpening, metadata options, sizing and watermark as far as the SDK has a setting for them (arguments given win, and the sRGB and no-sharpening above are what applies without one). The result lists `applied`, `overridden` (arguments that beat the preset) and `not_applied`: tell the user what was not applied. The GPS position is left out even if the preset keeps it, and a preset never overwrites a file. Passing a preset's settings on has not yet been tried in Lightroom, a watermark included. The files keep the photo's metadata, but its GPS position only with remove_location: false (or format original): say so when the user wants it kept. Each photo's `files` give the paths written, and whether a " +
-      `name already there was renamed, overwritten or skipped. lr_list_export_presets says what a preset carries: check its privacy_losses first. Writes only into that folder; the catalog and the photos are unchanged. ${TIMED} ${META_WRITE}`,
+      "Export photos named by uuid, with their Lightroom edits, to files in a folder: JPEG, PNG, TIFF, JPEG XL, AVIF (sRGB, no output sharpening) or the " +
+      "original file (for a raw with its Develop settings in an .xmp beside it, so each virtual copy gives a raw with that copy's look; `copy_name` says which); full size, or resized by long_edge or to fit width x height. `preset` uses a saved Lightroom export preset: its naming, colour space, output sharpening, metadata options, sizing and watermark as far as the SDK has a setting for them (arguments given win, and the sRGB and no-sharpening above are what applies without one). The result lists `applied`, `overridden` (arguments that beat the preset) and `not_applied`: tell the user what was not applied. The GPS position is left out even if the preset keeps it, and a preset never overwrites a file. Passing a preset's settings on has not yet been tried in Lightroom, a watermark included. The files keep the photo's metadata, but its GPS position only with remove_location: false (or format original): say so when the user wants it kept. Each photo's `files` give the paths written, and whether a " +
+      `name already there was renamed, overwritten or skipped; \`old_sidecars\` names an older .acr or .xmp found beside a raw it overwrote, with \`renamed_to\` or why it was \`left\`: tell the user. Ask for \`record\` when the files go to a client; its path is in \`record\` (a run continued with done_before writes one file a call). lr_list_export_presets says what a preset carries: check its privacy_losses first. Writes only into that folder; the catalog and the photos are unchanged. ${TIMED} ${META_WRITE}`,
     schema: exportArgs,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     run: (tools, args) => tools.exportPhotos(args as z.infer<typeof exportArgs>),

@@ -1,0 +1,128 @@
+{
+ "run": "run-2026-12-28T14-25-55-300Z",
+ "build": "ef5bc84959",
+ "title": "exports as JPEG XL and AVIF",
+ "findings": {
+  "JXL, nothing else": {
+   "files": 1,
+   "extension": "jxl",
+   "kind": "JPEG XL",
+   "bytes": 284862,
+   "meta": "Error: Input file contains unsupported image format"
+  },
+  "JXL, quality 0.3": {
+   "files": 1,
+   "extension": "jxl",
+   "kind": "JPEG XL",
+   "bytes": 100117,
+   "meta": "Error: Input file contains unsupported image format"
+  },
+  "JXL, quality 0.95": {
+   "files": 1,
+   "extension": "jxl",
+   "kind": "JPEG XL",
+   "bytes": 630511,
+   "meta": "Error: Input file contains unsupported image format"
+  },
+  "JXL, LR_jpeg_quality 0.3": {
+   "files": 1,
+   "extension": "jxl",
+   "kind": "JPEG XL",
+   "bytes": 284862,
+   "meta": "Error: Input file contains unsupported image format"
+  },
+  "JXL, lossless": {
+   "files": 1,
+   "extension": "jxl",
+   "kind": "JPEG XL",
+   "bytes": 6178996,
+   "meta": "Error: Input file contains unsupported image format"
+  },
+  "JXL, 8 bit": {
+   "files": 1,
+   "extension": "jxl",
+   "kind": "JPEG XL",
+   "bytes": 639151,
+   "meta": "Error: Input file contains unsupported image format"
+  },
+  "JXL, 16 bit": {
+   "files": 1,
+   "extension": "jxl",
+   "kind": "JPEG XL",
+   "bytes": 630511,
+   "meta": "Error: Input file contains unsupported image format"
+  },
+  "JXL, Display P3": {
+   "files": 1,
+   "extension": "jxl",
+   "kind": "JPEG XL",
+   "bytes": 284829,
+   "meta": "Error: Input file contains unsupported image format"
+  },
+  "AVIF, nothing else": {
+   "files": 1,
+   "extension": "avif",
+   "kind": "ISO media, avif",
+   "bytes": 367994,
+   "meta": {
+    "format": "heif",
+    "width": 1600,
+    "height": 1067,
+    "bits": 10,
+    "icc": null
+   }
+  },
+  "AVIF, quality 0.3": {
+   "files": 1,
+   "extension": "avif",
+   "kind": "ISO media, avif",
+   "bytes": 111515,
+   "meta": {
+    "format": "heif",
+    "width": 1600,
+    "height": 1067,
+    "bits": 10,
+    "icc": null
+   }
+  },
+  "AVIF, quality 0.95": {
+   "files": 1,
+   "extension": "avif",
+   "kind": "ISO media, avif",
+   "bytes": 687324,
+   "meta": {
+    "format": "heif",
+    "width": 1600,
+    "height": 1067,
+    "bits": 10,
+    "icc": null
+   }
+  },
+  "AVIF, LR_jpeg_quality 0.3": {
+   "files": 1,
+   "extension": "avif",
+   "kind": "ISO media, avif",
+   "bytes": 367994,
+   "meta": {
+    "format": "heif",
+    "width": 1600,
+    "height": 1067,
+    "bits": 10,
+    "icc": null
+   }
+  },
+  "AVIF, Display P3": {
+   "files": 1,
+   "extension": "avif",
+   "kind": "ISO media, avif",
+   "bytes": 363051,
+   "meta": {
+    "format": "heif",
+    "width": 1600,
+    "height": 1067,
+    "bits": 10,
+    "icc": null
+   }
+  }
+ }
+}

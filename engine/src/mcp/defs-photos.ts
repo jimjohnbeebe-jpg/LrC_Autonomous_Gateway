@@ -1,10 +1,12 @@
 // The MCP definitions of GitHub issue #309's photo tools (tools-photos.ts): lr_rotate_photos, lr_smart_previews and
-// lr_get_catalog_info; and lr_set_library_filter (issue #375, view-filter.ts). Upstream's names: rotate_photos, build_smart_previews, remove_smart_previews, get_catalog_info
+// lr_get_catalog_info; lr_show_photos (issue #358, tools-show.ts); and lr_set_library_filter (issue #375, view-filter.ts). Upstream's names: rotate_photos, build_smart_previews, remove_smart_previews, get_catalog_info
 // [upstream claim: Automaat/lightroom-mcp@c1cda03 server/src/tool-contracts.ts:967-1017, 1332-1340].
 
 import { z } from "zod";
-import { uuids } from "./defs-catalog.js";
+import { MAX_COLLECTION_PHOTOS } from "../library/index.js";
+import { collectionName, uuids } from "./defs-catalog.js";
 import { TIMED, noArgs, type ToolDef } from "./defs-shared.js";
+import { SHOW_SOURCES, SHOW_VIEWS, SHOW_ZOOMS, showPhotos } from "./tools-show.js";
 import { getCatalogInfo, rotatePhotos, smartPreviews } from "./tools-photos.js";
 import { FILTER_LABELS, STARS_MATCH, setLibraryFilter } from "./view-filter.js";
 
@@ -28,7 +30,38 @@ const filterArgs = z
   .refine((a) => a.clear === true || Object.entries(a).some(([k, v]) => k !== "clear" && k !== "stars_match" && v !== undefined), "say what to filter by, or clear, restore or show_filter_bar")
   .refine((a) => a.stars_match === undefined || a.stars !== undefined, "stars_match goes with stars");
 
+const showArgs = z
+  .object({
+    uuids: z.array(z.string().min(1)).min(1).max(MAX_COLLECTION_PHOTOS).optional().describe(`the photos to select, 1-${MAX_COLLECTION_PHOTOS}, the first one active`),
+    select_none: z.boolean().optional().describe("true leaves nothing selected; not with uuids"),
+    collection_id: z.number().int().min(0).optional().describe("open this collection, by id"),
+    collection: collectionName.optional().describe('or by name, or by path ("Set / Name")'),
+    folder: z.string().min(1).optional().describe("or open this folder, by its full path as lr_list_folders gives it"),
+    source: z.enum(SHOW_SOURCES).optional().describe("or open one of the Catalog panel's own"),
+    view: z.enum(SHOW_VIEWS).optional().describe("grid, loupe, compare or survey in the Library; develop, or before_after side by side in Develop"),
+    zoom: z.enum(SHOW_ZOOMS).optional().describe('"100" is 1:1; fit and fill need a newer Lightroom'),
+    panel: z.string().min(1).optional().describe('opens Develop on the panel that holds this slider, by a name lr_step takes ("exposure", "hsl.orange.sat")'),
+  })
+  .refine((a) => [a.collection_id, a.collection, a.folder, a.source].filter((v) => v !== undefined).length <= 1, "give one of collection_id, collection, folder and source")
+  .refine((a) => a.select_none !== true || a.uuids === undefined, "give uuids or select_none, not both")
+  .refine((a) => Object.values(a).some((v) => v !== undefined && v !== false), "say what to show")
+  .refine((a) => a.panel === undefined || a.view === undefined || a.view === "develop" || a.view === "before_after", "panel is in Develop: leave view out, or develop or before_after");
+
 export const PHOTO_DEFS: ToolDef[] = [
+  {
+    name: "lr_show_photos",
+    groups: ["library", "culling", "develop"],
+    title: "Show photos on the user's screen",
+    description:
+      "Show the user something in Lightroom: open a collection, a folder, All Photographs, the Quick Collection or the previous import; select photos by uuid; switch the view; zoom; " +
+      "open the Develop panel of a slider (\"show me what you did\": the photo, view before_after, or panel with a slider you changed). It moves what is on their screen, so call it only when the user " +
+      "asks to see something, never to help another tool. Without a source the photos are selected where the user is, else in All Photographs. `hidden` names photos that could not be " +
+      "shown and why: tell the user. When none can be shown, their view is put back. `before` says what was open, and `undo` how to go back. No photo changes. Not while a session is open.",
+    schema: showArgs,
+    // Not a read: a client that asks before a change should ask before it moves the user's screen.
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    run: (tools, args) => tools.call(showPhotos, args as z.infer<typeof showArgs>),
+  },
   {
     name: "lr_set_library_filter",
     groups: ["library", "culling"],
@@ -76,7 +109,7 @@ export const PHOTO_DEFS: ToolDef[] = [
     groups: ["core"],
     title: "The open catalog and this Lightroom",
     description:
-      "Which catalog is open (path, name), the platform, the Lightroom Classic, plugin and engine versions with any `notices`, `develop_history_recording` (whether this catalog records Develop History; null when this Lightroom cannot say, before 16.1), and `features`: those that need a " +
+      "Which catalog is open (path, name), the platform, the Lightroom Classic, plugin and engine versions with any `notices`, `develop_history_recording` (whether this catalog records Develop History; null when this Lightroom cannot say, before 16.1), `approved_catalogs` (whether the user limits which catalogs LrC-AVG may change, and whether this one is approved), and `features`: those that need a " +
       "newer Lightroom Classic, each with the tools it is for, available or not, and the reason when not. `active_sources`: what the user has open in Lightroom now, each with its " +
       "`kind` (collection, smart_collection, collection_set, published_collection, published_collection_set, folder, all_photographs, quick_collection, previous_import, …), name, " +
       "`set` and id (a collection's or smart collection's id is lr_search_photos' collection_id) or a folder's `path`; `selected_count`: how many photos are selected; `library_filter`: whether a Library filter hides photos from the user, what it lets through (`shows_only`) and its `data`. For \"the current collection\" read this first, " +

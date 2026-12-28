@@ -44,6 +44,8 @@ const GATES: Gate[] = [
   fromTable("Point Color", "PointColors.lua", "LrDevelopController"),
   fromTable("The Remove tool's spots", "Spots.lua", "LrDevelopController"),
   fromTable("Copying AI masks to other photos", "Develop.lua", "LrApplication.activeCatalog()"),
+  fromTable("The Quick Collection", "QuickCollection.lua", "catalog"),
+  { feature: "Zooming to fit or fill", version: "16.0", prefix: "LrApplicationView.", object: "LrApplicationView", names: ["zoomToFit", "zoomToFill"], file: "ShowPhotos.lua" },
   // Issue #347, the spike BatchProbe.lua: no tool uses it, so it is not in the table [handle: API Reference\modules\LrCatalog.html and LrPhoto.html of SDK 16.1, each "First supported"].
   { feature: "Asking whether a photo is locked", version: "15.3", prefix: "photo:", object: "photo", names: ["isAvailableForEditing"], file: "BatchProbe.lua" },
   { feature: "Batch develop settings", version: "16.0", prefix: "catalog:", object: "catalog", names: ["applyDevelopSettings"], file: "BatchProbe.lua" },
@@ -128,14 +130,14 @@ describe("plugin: every call newer than 13.0 goes through Needs.check", () => {
     expect(set.indexOf("accessible()")).toBeGreaterThan(0);
     expect(set.indexOf("accessible()")).toBeLessThan(set.indexOf("Gate.run("));
     const text = code.slice(code.indexOf("local function textOf("));
-    expect(text).toMatch(/^local function textOf\(catalog, photo\)\s+local withAccessibility = accessible\(\)[\s\S]*?if withAccessibility then/);
+    expect(text).toMatch(/^local function textOf\(catalog, photo, also\)\s+local withAccessibility = accessible\(\)[\s\S]*?if withAccessibility then/);
     const callers = own.filter((f) => /altTextAccessibility|extDescrAccessibility/.test(readFileSync(f, "utf8"))).map((f) => path.basename(f));
     expect(callers).toEqual(["Metadata.lua"]);
   });
 
   it("checks catalog:deleteAllEmptyMasks before its write gate, and no other file calls it", () => {
     const code = codeOnly(lua("MaskClean.lua"));
-    expect(code.indexOf("Needs.check(")).toBeLessThan(code.indexOf("Gate.write("));
+    expect(code.indexOf("Needs.check(")).toBeLessThan(code.indexOf("Locks.write("));
     const callers = own.filter((f) => /deleteAllEmptyMasks\s*\(/.test(codeOnly(readFileSync(f, "utf8")))).map((f) => path.basename(f));
     expect(callers).toEqual(["MaskClean.lua"]);
   });

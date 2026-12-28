@@ -1,10 +1,10 @@
 // GitHub issue #60 (engine 0.15.0, plugin 0.10.0): keyword paths in lr_set_keywords, lr_list_keywords
-// and lr_set_gps, through the Tools class against the simulated Lightroom (lightroom-sim-library.ts),
-// plus the path and GPS helpers (library\keywords.ts, library\write.ts) and the argument schemas.
+// through the Tools class against the simulated Lightroom (lightroom-sim-library.ts), plus the path helpers
+// (library\keywords.ts) and the argument schemas. lr_set_gps: catalog-gps.test.ts.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { HelloResult } from "../src/bridge/index.js";
-import { gpsNotTaken, keywordLevels, keywordsNotTaken, normalizeKeyword } from "../src/library/index.js";
+import { keywordLevels, keywordsNotTaken, normalizeKeyword } from "../src/library/index.js";
 import { CATALOG_DEFS } from "../src/mcp/defs-catalog.js";
 import { toToolError, type ToolError } from "../src/mcp/index.js";
 import type { ToolOutput } from "../src/mcp/tools-shared.js";
@@ -45,17 +45,6 @@ describe("keyword paths (library\\keywords.ts)", () => {
   });
 });
 
-describe("GPS read-back (library\\write.ts gpsNotTaken)", () => {
-  it("takes a position within 1e-5 degrees, and a removal only when none is left", () => {
-    const at = { latitude: 48.5818, longitude: 7.7509 };
-    expect(gpsNotTaken({ latitude: 48.581804, longitude: 7.750896 }, at)).toBeNull();
-    expect(gpsNotTaken({ latitude: 48.5819, longitude: 7.7509 }, at)).toBe("Lightroom read back (48.5819, 7.7509), not (48.5818, 7.7509).");
-    expect(gpsNotTaken(null, at)).toBe("Lightroom read back no GPS position, not (48.5818, 7.7509).");
-    expect(gpsNotTaken(null, null)).toBeNull();
-    expect(gpsNotTaken(at, null)).toBe("Lightroom read back (48.5818, 7.7509), not no GPS position.");
-  });
-});
-
 describe("the argument schemas", () => {
   it("lr_set_keywords: refuses an empty level, a keyword given twice in two spellings, and one both added and removed, case aside", () => {
     const kw = schema("lr_set_keywords");
@@ -76,22 +65,6 @@ describe("the argument schemas", () => {
     expect(kw.safeParse({ uuids: ["A"], add: [Array(9).fill(level).join("|")] }).success).toBe(true); // 908 characters
     expect(kw.safeParse({ uuids: ["A"], add: [`P|${"x".repeat(101)}`] }).success).toBe(false);
     expect(kw.safeParse({ uuids: ["A"], add: [Array(10).fill(level).join("|")] }).success).toBe(false); // 1009 characters
-  });
-
-  it("lr_set_gps: latitude -90..90, longitude -180..180, finite, or null to remove; 1-100 uuids", () => {
-    const gps = schema("lr_set_gps");
-    const at = (latitude: number, longitude: number) => gps.safeParse({ uuids: ["A"], position: { latitude, longitude } }).success;
-    expect(at(-90, 180)).toBe(true);
-    expect(at(90, -180)).toBe(true);
-    expect(at(90.0001, 0)).toBe(false);
-    expect(at(0, -180.5)).toBe(false);
-    expect(at(Number.NaN, 0)).toBe(false);
-    expect(at(0, Number.POSITIVE_INFINITY)).toBe(false);
-    expect(gps.safeParse({ uuids: ["A"], position: null }).success).toBe(true);
-    expect(gps.safeParse({ uuids: ["A"] }).success).toBe(false);
-    expect(gps.safeParse({ uuids: ["A"], position: { latitude: 1 } }).success).toBe(false);
-    expect(gps.safeParse({ uuids: [], position: null }).success).toBe(false);
-    expect(gps.safeParse({ uuids: Array.from({ length: 101 }, (_, i) => `U${i}`), position: null }).success).toBe(false);
   });
 
   it("lr_list_keywords: a non-empty query, a limit of 1-500", () => {
@@ -249,63 +222,5 @@ describe("lr_list_keywords", () => {
     await tools.listKeywords({ refresh: true });
     await tools.listKeywords({ refresh: false });
     expect(sent("list_keywords")).toEqual([{ refresh: true, offset: 0, limit: 100 }, { offset: 0, limit: 100 }]);
-  });
-});
-
-describe("lr_set_gps", () => {
-  it("sets a position on each photo, with before and after (null for none)", async () => {
-    const out = await tools.setGps({ uuids: ["SIM-UUID", "SIM-LIB-2"], position: { latitude: 48.5818, longitude: 7.7509 } });
-    expect(sent("set_gps")).toEqual([
-      { photo_uuid: "SIM-UUID", latitude: 48.5818, longitude: 7.7509 },
-      { photo_uuid: "SIM-LIB-2", latitude: 48.5818, longitude: 7.7509 },
-    ]);
-    expect(out.json).toMatchObject({ position: { latitude: 48.5818, longitude: 7.7509 }, changed: 2, failed: [] });
-    expect(photos(out).map((p) => [p.before, p.after])).toEqual([
-      [null, { latitude: 48.5818, longitude: 7.7509 }],
-      [{ latitude: 47.6062, longitude: -122.3321 }, { latitude: 48.5818, longitude: 7.7509 }],
-    ]);
-  });
-
-  it("removes a position with null, and writes nothing to a photo that has none", async () => {
-    const out = await tools.setGps({ uuids: ["SIM-LIB-2", "SIM-LIB-3"], position: null });
-    expect(sent("set_gps")).toEqual([
-      { photo_uuid: "SIM-LIB-2", clear: true },
-      { photo_uuid: "SIM-LIB-3", clear: true },
-    ]);
-    expect(photos(out).map((p) => [p.before, p.after, p.changed])).toEqual([
-      [{ latitude: 47.6062, longitude: -122.3321 }, null, true],
-      [null, null, false],
-    ]);
-    expect(lr.library.writes).toBe(1);
-  });
-
-  it("lists a position not taken in failed, and keeps `before` when the write gate or the read-back fails", async () => {
-    lr.library.dropGps = true;
-    const dropped = await tools.setGps({ uuids: ["SIM-LIB-2"], position: null });
-    expect(dropped.json["failed"]).toEqual([
-      {
-        uuid: "SIM-LIB-2",
-        code: "GPS_NOT_TAKEN",
-        message: "Lightroom read back (47.6062, -122.3321), not no GPS position.",
-        before: { latitude: 47.6062, longitude: -122.3321 },
-        after: { latitude: 47.6062, longitude: -122.3321 },
-      },
-    ]);
-    lr.library.dropGps = false;
-    lr.library.readBackError = "getRawMetadata: catalog busy";
-    const lost = (await tools.setGps({ uuids: ["SIM-UUID"], position: { latitude: 1, longitude: 2 } })).json["failed"] as Array<Record<string, unknown>>;
-    expect(lost).toEqual([expect.objectContaining({ uuid: "SIM-UUID", code: "READ_BACK_FAILED", before: null })]);
-    expect(lost[0]?.["message"]).toMatch(/could not read the GPS position back: getRawMetadata: catalog busy/);
-    lr.library.readBackError = null;
-    lr.library.writeError = "blocked by another write access call";
-    const raised = (await tools.setGps({ uuids: ["SIM-LIB-3"], position: { latitude: 1, longitude: 2 } })).json["failed"] as Array<Record<string, unknown>>;
-    expect(raised).toEqual([expect.objectContaining({ uuid: "SIM-LIB-3", code: "WRITE_FAILED", before: null, after: { latitude: 1, longitude: 2 } })]);
-  });
-
-  it("is refused while a session is open, and sends nothing", async () => {
-    await tools.beginSession({ intent_id: "test_plain", return_image: "none" });
-    expect((await fails(tools.setGps({ uuids: ["SIM-LIB-2"], position: null }))).code).toBe("SESSION_ALREADY_ACTIVE");
-    expect(sent("set_gps")).toEqual([]);
-    expect((await tools.listKeywords({ query: "paris" })).json["count"]).toBe(1);
   });
 });

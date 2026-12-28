@@ -58,7 +58,7 @@ export function shootPromptText(name: string, request: string | undefined): stri
       "4. lr_get_metadata on the photos for their current flags. A flag that is already there is mine: propose flags only for the photos without one, unless I asked you to judge the flagged ones again.",
       `5. Show a table (photo, current flag, proposed flag, why) and the counts ("N photos: K picks, R rejects"). ${WAIT}`,
       "6. lr_set_flag per flag value with protection_mode fill_empty_fields, which keeps a flag I set meanwhile; leave the mode out only for flagged photos I agreed to change. Then lr_set_ai_metadata with the reason for each photo you flagged.",
-      `7. Report each photo's \`before\`, the photos in \`passed_over\`, and how to put it back: lr_set_flag with the before values, without protection_mode. ${NO_STACK_WRITE}`,
+      `7. Report each photo's \`before\`, the photos in \`passed_over\`, and that you can take the flags back with lr_undo_marks and the operation_id of each call, keeping what I change since. ${NO_STACK_WRITE}`,
     ].join("\n");
   }
   if (name === KEYWORD_PROMPT) {

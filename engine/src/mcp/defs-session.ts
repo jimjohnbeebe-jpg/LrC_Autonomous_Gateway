@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { TONE_MODES, referencesShape } from "../intents/index.js";
-import { APPROVAL_WAIT_MS, SESSION_DEFAULTS } from "../session/index.js";
+import { APPROVAL_WAIT_MS, MIX_GROUPS, SESSION_DEFAULTS } from "../session/index.js";
 import { FRAME, MEASURED_CORE, box, longEdge, openSessionId, sessionId, target, type ToolDef } from "./defs-shared.js";
 import { DEFAULT_LONG_EDGE, EXPORT_MAX_LONG_EDGE, MAX_LONG_EDGE, MIN_LONG_EDGE } from "./tools-shared.js";
 
@@ -75,7 +75,17 @@ const stepArgs = z.object({
   settings: z
     .record(z.string(), z.union([z.number(), z.boolean(), z.string(), z.array(z.number())]))
     .refine((s) => Object.keys(s).length > 0, "settings must name at least one parameter")
+    .optional()
     .describe("canonical name -> CHANGE for numeric sliders (e.g. {\"exposure\": 0.3, \"highlights\": -20}); the value to set for camera_profile, switches, booleans and curves. Glow (Lightroom Classic 16 or later, else FEATURE_UNAVAILABLE, nothing written): glow.amount, range, spread, directional_softness 0..100, warmth -100..100, direction -180..180, per pass 30 (direction 90); glow.style is a whole-number choice 0-4, not capped, given as a change like the others: 0 Diffusion, 1 Bloom, 2 Halation, 3 Motion, 4 Streak; direction and directional_softness act only on Motion and Streak"),
+  from_passes: z
+    .array(z.object({ pass: z.union([z.number().int().min(0), z.literal("original")]), target: target.describe("Variants mode: the copy that pass belongs to (default: the photo of this step)"), take: z.array(z.enum(MIX_GROUPS)).min(1) }))
+    .min(1)
+    .max(MIX_GROUPS.length)
+    .optional()
+    .describe(
+      "instead of `settings`: mix earlier passes, e.g. [{\"pass\": 3, \"take\": [\"color\"]}, {\"pass\": 5, \"take\": [\"tone\"]}]. color: white balance, saturation, HSL, grading, calibration, channel curves, B&W mixer and the profile; " +
+        "tone: exposure to blacks, texture, clarity, dehaze, tone curve; detail: sharpening, noise; effects: vignette, grain, glow; lens. What no entry takes stays as it is, masks and crop too. For a user who likes parts of different passes (lr_review_renders shows them); one ordinary pass without the per-pass maxima, allowed after a converged one",
+    ),
   rationale: z.string().min(1).max(500).describe("one line: what you saw and why this change"),
   return_image: returnImage,
 });

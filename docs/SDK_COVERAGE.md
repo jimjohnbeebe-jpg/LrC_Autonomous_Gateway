@@ -215,6 +215,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | EDIT-02 | Slider test and protected regions; color drift of each region (CIEDE2000, on one even patch, with an opt-in limit; one color compared across photos; unreleased, 2026-12-28, Lightroom check open) | - | `lr_probe`, `lr_set_regions`, `lr_get_photo_stats` | have | - | P2 | 1.1.0 | 2026-09-26 |
 | EDIT-04 | Approval of each pass | - | `lr_approve_pass` | have | - | - | 1.1.0 | 2026-09-30 |
 | EDIT-05 | Looks | - | `lr_list_intents`, `lr_get_intent`, `lr_save_intent`, `lr_delete_intent` | have | - | - | 1.1.0 | 2026-09-26 |
+| EDIT-09 | Look back through an edit; combine parts of passes | - | `lr_review_renders`, `lr_step` | have | - | - | unreleased | 2026-12-28 |
 | EDIT-06 | Edit log | - | `lr_get_session_log` | have | - | - | 1.1.0 | 2026-09-26 |
 | VIEW-02 | Image measurements | - | `lr_get_metrics`, `lr_get_photo_stats` | have | - | - | 1.1.0 | 2026-09-26 |
 | VIEW-03 | Contact sheet (not interactive) | - | `lr_get_contact_sheet` | partial | [#365](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/365) | P3 | 1.10.0 | 2026-10-29 |

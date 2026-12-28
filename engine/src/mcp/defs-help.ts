@@ -68,6 +68,9 @@ export const HELP_TEXT = [
     "sheet of the copies side by side as the image, and leaves the master as it is. Then one lr_step per copy " +
     "(target \"A\", …), the user picks with lr_select_variant, and the remaining passes go to the pick.",
   "",
+  "Looking back. lr_review_renders shows the original and any passes side by side from the engine's memory, during an edit or after it, " +
+    "without Lightroom. When the user likes the color of one pass and the tone of another, lr_step `from_passes` writes that as one pass.",
+  "",
   "6. Masks. A suggested name style is \"N. Subject - Purpose\", for example \"4. Lone Juniper - Foliage Separation\"; any " +
     "clear name works.",
   "",

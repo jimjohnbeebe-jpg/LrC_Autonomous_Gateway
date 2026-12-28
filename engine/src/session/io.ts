@@ -227,6 +227,8 @@ export function brief(m: Metrics): Record<string, number> {
 
 export function recordPass(s: Session, entry: PassEntry): void {
   s.log.passes.push(entry);
+  const last = [s.master, ...s.variants].find((t) => t.id === entry.target)?.last;
+  if (last?.hash === entry.preview_hash) s.renders.keep(entry.target, entry.n, last); // renders.ts, issue #407
   saveLog(s);
 }
 

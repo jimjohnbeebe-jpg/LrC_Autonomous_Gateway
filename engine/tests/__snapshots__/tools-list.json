@@ -398,6 +398,7 @@
           ]
         },
         "settings": {
+          "description": "canonical name -> CHANGE for numeric sliders (e.g. {\"exposure\": 0.3, \"highlights\": -20}); the value to set for camera_profile, switches, booleans and curves. Glow (Lightroom Classic 16 or later, else FEATURE_UNAVAILABLE, nothing written): glow.amount, range, spread, directional_softness 0..100, warmth -100..100, direction -180..180, per pass 30 (direction 90); glow.style is a whole-number choice 0-4, not capped, given as a change like the others: 0 Diffusion, 1 Bloom, 2 Halation, 3 Motion, 4 Streak; direction and directional_softness act only on Motion and Streak",
           "type": "object",
           "propertyNames": {
             "type": "string"
@@ -420,8 +421,59 @@
                 }
               }
             ]
-          },
-          "description": "canonical name -> CHANGE for numeric sliders (e.g. {\"exposure\": 0.3, \"highlights\": -20}); the value to set for camera_profile, switches, booleans and curves. Glow (Lightroom Classic 16 or later, else FEATURE_UNAVAILABLE, nothing written): glow.amount, range, spread, directional_softness 0..100, warmth -100..100, direction -180..180, per pass 30 (direction 90); glow.style is a whole-number choice 0-4, not capped, given as a change like the others: 0 Diffusion, 1 Bloom, 2 Halation, 3 Motion, 4 Streak; direction and directional_softness act only on Motion and Streak"
+          }
+        },
+        "from_passes": {
+          "description": "instead of `settings`: mix earlier passes, e.g. [{\"pass\": 3, \"take\": [\"color\"]}, {\"pass\": 5, \"take\": [\"tone\"]}]. color: white balance, saturation, HSL, grading, calibration, channel curves, B&W mixer and the profile; tone: exposure to blacks, texture, clarity, dehaze, tone curve; detail: sharpening, noise; effects: vignette, grain, glow; lens. What no entry takes stays as it is, masks and crop too. For a user who likes parts of different passes (lr_review_renders shows them); one ordinary pass without the per-pass maxima, allowed after a converged one",
+          "minItems": 1,
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pass": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "string",
+                    "const": "original"
+                  }
+                ]
+              },
+              "target": {
+                "description": "Variants mode: the copy that pass belongs to (default: the photo of this step)",
+                "type": "string",
+                "enum": [
+                  "master",
+                  "A",
+                  "B",
+                  "C"
+                ]
+              },
+              "take": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "color",
+                    "tone",
+                    "detail",
+                    "effects",
+                    "lens"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "pass",
+              "take"
+            ]
+          }
         },
         "rationale": {
           "type": "string",
@@ -440,7 +492,6 @@
         }
       },
       "required": [
-        "settings",
         "rationale"
       ]
     },
@@ -791,6 +842,101 @@
     },
     "annotations": {
       "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_review_renders",
+    "title": "Look back through an edit",
+    "description": "Show versions of an edit side by side in one numbered image: the original and any passes, of the open session or of the last one after it ended. Use it when the user asks how the edit went, which pass was best, or to go back to an earlier look. The pictures are the ones each pass was judged on, kept in the engine's memory until the next session begins: Lightroom is not touched and no pass is used. `versions` gives each number's pass, rationale and metrics; a pass that was undone or a changed crop is marked, and `missing` names what cannot be shown. To go back or combine, call lr_step with `from_passes`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "session_id": {
+          "description": "the open session, or the last one (default)",
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "description": "Variants mode: the copy to look at (default: the one last worked on)",
+          "type": "string",
+          "enum": [
+            "master",
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        "versions": {
+          "description": "up to 9 versions, in the order to show them. Default: the original and every pass, thinned to 9 when there are more",
+          "minItems": 1,
+          "maxItems": 9,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "target": {
+                "description": "Variants mode: this version's copy, to compare copies",
+                "type": "string",
+                "enum": [
+                  "master",
+                  "A",
+                  "B",
+                  "C"
+                ]
+              },
+              "pass": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "string",
+                    "enum": [
+                      "original",
+                      "latest"
+                    ]
+                  }
+                ],
+                "description": "a pass number, \"original\" (before pass 0) or \"latest\""
+              }
+            },
+            "required": [
+              "pass"
+            ]
+          }
+        },
+        "region": {
+          "description": "cut the same part out of every version, to compare detail: a box in 0-1 of the photo as it is now, {x, y, w, h}; it is found again in versions from before a crop",
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "w": {
+              "type": "number"
+            },
+            "h": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "w",
+            "h"
+          ]
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
       "openWorldHint": false
     }
   },

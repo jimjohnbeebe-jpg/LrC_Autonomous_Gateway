@@ -26,6 +26,7 @@ import { refuseLeftOpen } from "./left-open.js";
 import { lookBrief } from "./look-brief.js";
 import { pass0, pass0Entry, type Pass0 } from "./pass0.js";
 import { gapJson, loadReferences, referencesJson } from "./references.js";
+import { RenderStore } from "./renders.js";
 import { WRITE_TIMEOUT_MS, folderOf, newTarget, type BeginArgs, type Session, type SessionContext, type SessionOutput } from "./types.js";
 
 /**
@@ -153,6 +154,7 @@ export async function openSession(ctx: SessionContext, given: BeginArgs): Promis
     aiTrace: null,
     endedByEngine: null,
     regions: [],
+    renders: new RenderStore(ctx.deps.rendersLimitBytes),
     references,
     files,
     log: {} as SessionLogData,

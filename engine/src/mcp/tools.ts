@@ -28,7 +28,7 @@
 
 import type { Deck, HudPublisher } from "../hud/index.js";
 import type { IntentSummary } from "../intents/index.js";
-import type { ApproveArgs, BalanceMaskArgs, BeginArgs, CreateMaskArgs, CropArgs, DeleteMaskArgs, EditMaskArgs, EndArgs, ListMasksArgs, ProbeArgs, RegionArgs, SelectArgs, SessionManager, StepArgs } from "../session/index.js";
+import type { ApproveArgs, BalanceMaskArgs, BeginArgs, CreateMaskArgs, CropArgs, DeleteMaskArgs, EditMaskArgs, EndArgs, ListMasksArgs, ProbeArgs, RegionArgs, ReviewArgs, SelectArgs, SessionManager, StepArgs } from "../session/index.js";
 import type { ToolLogPendingRecord } from "../log/index.js";
 import { callLogFields } from "./call-context.js";
 import { guardForHelp } from "./catalog-guard.js";
@@ -68,7 +68,7 @@ import { setGps, type SetGpsArgs } from "./tools-gps.js";
 import { getMetadata, setFlag, setIptc, type GetMetadataArgs, type SetFlagArgs, type SetIptcArgs } from "./tools-metadata.js";
 import * as presets from "./tools-presets.js";
 import { createPresetFromActive, syncSeries, type CreatePresetArgs, type SyncSeriesArgs } from "./tools-propagation.js";
-import { approvePass, balanceMask, beginSession, createMask, crop, deleteMask, editMask, endSession, getSessionLog, listMasks, probe, selectVariant, setRegions, step, type OpenArgs } from "./tools-session.js";
+import { approvePass, balanceMask, beginSession, createMask, crop, deleteMask, editMask, endSession, getSessionLog, listMasks, probe, reviewRenders, selectVariant, setRegions, step, type OpenArgs } from "./tools-session.js";
 import { createContext, type LastRender, type ToolContext, type ToolOutput, type ToolsDeps } from "./tools-shared.js";
 import { getPhotoStats, type PhotoStatsArgs } from "./tools-stats.js";
 import { setSettings, type SetSettingsArgs } from "./tools-write.js";
@@ -164,6 +164,10 @@ export class Tools {
 
   selectVariant(args: OpenArgs<SelectArgs>): Promise<ToolOutput> {
     return selectVariant(this.ctx, args);
+  }
+
+  reviewRenders(args: ReviewArgs): Promise<ToolOutput> {
+    return reviewRenders(this.ctx, args);
   }
 
   approvePass(args: OpenArgs<ApproveArgs>): Promise<ToolOutput> {

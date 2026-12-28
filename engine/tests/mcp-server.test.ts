@@ -116,6 +116,7 @@ describe("mcp server", () => {
       "lr_list_presets",
       "lr_list_snapshots",
       "lr_probe",
+      "lr_review_renders",
       "lr_reset",
       "lr_delete_empty_masks",
       "lr_save_intent",
@@ -196,7 +197,7 @@ describe("mcp server", () => {
     expect(del?.inputSchema.required).toEqual(["id", "confirmed"]);
     expect(del?.description).toMatch(/ONLY call this after the user has explicitly approved/);
     const step = tools.find((t) => t.name === "lr_step");
-    expect(step?.inputSchema.required).toEqual(["settings", "rationale"]);
+    expect(step?.inputSchema.required).toEqual(["rationale"]); // `settings` or `from_passes` (issue #407)
     expect(step?.description).toMatch(/CHANGE for numeric sliders/);
     const gps = tools.find((t) => t.name === "lr_set_gps");
     expect(gps?.inputSchema.required).toEqual(["uuids"]);

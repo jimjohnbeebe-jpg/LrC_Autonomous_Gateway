@@ -220,7 +220,9 @@ export const SESSION_DEFS: ToolDef[] = [
     title: "Set measured regions",
     description:
       `Name parts of the photo (skin, fur, sky or custom) as boxes in ${FRAME}, as mask geometry is; their metrics appear in every later ` +
-      "`metrics.regions[]`, starting with the last preview (returned now). `preserve: true` guards a region: a pass that moves " +
+      "`metrics.regions[]`, starting with the last preview (returned now), with `lab`, the box's median color as CIE L*a*b* (D65). A pass's `delta_metrics.regions[].delta_e_00` is " +
+      "how far that color moved (CIEDE2000), for every region: `pass` from before the pass, `baseline` from now; each as `total` and `color` (lightness left out). " +
+      "Reported only: it undoes nothing. `preserve: true` guards a region: a pass that moves " +
       "its mean hue more than 6 degrees or its mean saturation more than 8 points from now is undone. A mask pass's " +
       "converged_by_metrics: every region's change is under the convergence thresholds (mean luma < 1/255, clipping < 0.1 point); " +
       "false without regions or when the pass was undone; a signal only, the session goes on. The list replaces any " +

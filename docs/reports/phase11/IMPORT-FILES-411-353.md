@@ -2,7 +2,7 @@
 report: IMPORT-FILES-411-353
 phase: "11"
 status: observed
-authored_by: "Claude Code (Opus 5.6), 2026-12-27: purpose, harness, pre-run findings; run 1 carried in from the saved results of Jim's run; run 2 not run yet. The verdict is Jim's."
+authored_by: "Claude Code (Opus 5.6), 2026-12-27: purpose, harness, pre-run findings; runs 1 and 2 carried in from the saved results of Jim's runs. The verdict is Jim's."
 date: 2026-12-27
 ---
 
@@ -68,23 +68,30 @@ Results: `%TEMP%\LrC-AVG\import-files-check\<time>\import_files_check.json`.
 - **Presets:** the unknown ones were refused and copied nothing. "AI Dreamy Spring Sunrise" and the metadata preset "AVG check" were on all three photos, the Develop preset with the values it was saved with. The import of files already in the catalog changed nothing.
 - **AI masks at import: not answered.** The step used the preset "Pop" (Adaptive: Subject) on a photo in which Lightroom finds no subject, so there was no mask to compute: `lr_update_ai_settings` answered that the mask found nothing, and the pictures with and without the preset were the same. For 62 s after the import the mask had no digest and Lightroom said it needed an update. After an export it no longer said so.
 
-**Run 2:** _not run yet._ The same command; step 5 now takes a Sky preset, and Lightroom masks a sky on this photo [handle: [DEVELOP-WRITE-394.md](DEVELOP-WRITE-394.md), case "sky"]. The step also counts a mask that the first export computed as one the import did not compute. Expected [inference]: no digest until the export or `lr_update_ai_settings`, so the answer is **no**.
+**Run 2.** The same command; step 5 now takes a Sky preset, and Lightroom masks a sky on this photo [handle: [DEVELOP-WRITE-394.md](DEVELOP-WRITE-394.md), case "sky"]. The step also counts a mask that the first export computed as one the import did not compute. Expected before the run [inference]: no digest until the export or `lr_update_ai_settings`, so the answer is **no**.
+
+Jim ran it on 2026-12-27, 18:10 to 18:13 local, on Lightroom Classic 16.1 with plugin and engine 1.10.0, on the combined test build `b542797` (from the main folder's git reflog; the result file records no commit). **Headline WORKED, 5 of 5 steps YES, put back YES** [handle: `%TEMP%\LrC-AVG\import-files-check\2026-12-28T02-10-24-105Z\import_files_check.json`].
+
+- **Steps 1 to 4:** as in run 1. The raw without its `.acr` again had the same two mask digests and a picture 0.1 of 255 apart.
+- **AI masks at import: no.** The import with "Blue Drama" (Adaptive: Sky) took 1.3 s. In all 31 reads, from 1.3 s to 61.9 s after it, the mask had no digest and Lightroom said it needed an update.
+- **The first export computed the mask:** after it the mask had a digest and nothing needed an update. `lr_update_ai_settings` then answered `unchanged`. It was not tried before an export, so this run does not show it computing the mask.
 
 ## Numbers
 
-| Question | Run 1 |
-|---|---|
-| Files Lightroom writes with an original | `.nef`, `.xmp`, `.acr` |
-| Difference without the `.acr` (0 to 255) | 0.1 |
-| The Develop preset came on as saved | yes, on three photos |
-| AI masks computed by the import | not answered |
-| Difference before and after `lr_update_ai_settings` | 0, nothing to mask |
+| Question | Run 1 | Run 2 |
+|---|---|---|
+| Files Lightroom writes with an original | `.nef`, `.xmp`, `.acr` | the same |
+| Difference without the `.acr` (0 to 255) | 0.1 | 0.1 |
+| The Develop preset came on as saved | yes, on three photos | yes, on three photos |
+| AI masks computed by the import | not answered | no |
+| Difference before and after `lr_update_ai_settings` | 0, nothing to mask | 0, the export had computed it |
+| Difference with and without the preset | 0 | 6.07 |
 
 ## Verdict
 
-_Jim's._ Suggested, by the go rule: #411 go; #353 go for the presets themselves, open for AI masks until run 2.
+_Jim's._ Suggested, by the go rule: #411 go; #353 go.
 
 ## Consequences / open questions
 
-- The tool text of `lr_import_photos` and the README now say that the preset came on as saved. Open: AI masks, until run 2, and whether a strength the preset was last used at carries over. Run 1 did not record how this preset had been used before.
+- The tool text of `lr_import_photos` and the README now say that the preset came on as saved. They also say that an import does not compute a preset's AI masks. Open: whether a strength the preset was last used at carries over. Run 1 did not record how this preset had been used before.
 - An overwriting export leaves an older `.acr` in the folder when the new export has none. Not seen in run 1, where every export had one.

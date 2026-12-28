@@ -20,6 +20,7 @@ import {
   nameKey,
   type LabelName,
 } from "../library/index.js";
+import { protectionMode } from "./fill-mark.js";
 import type { ToolDef } from "./defs-shared.js";
 
 const distinct = (list: readonly unknown[]): boolean => new Set(list).size === list.length;
@@ -116,7 +117,7 @@ const keywordListArgs = z.object({
   offset,
   refresh: z.boolean().optional().describe("true: read the keyword tree from Lightroom again, not the copy kept for 2 minutes (after keywords were changed by hand in Lightroom)"),
 });
-const ratingArgs = z.object({ uuids, rating: z.number().int().min(0).max(5).describe("stars, 0-5; 0 removes the rating") });
+const ratingArgs = z.object({ uuids, rating: z.number().int().min(0).max(5).describe("stars, 0-5; 0 removes the rating"), protection_mode: protectionMode });
 const keywordArgs = z
   .object({
     uuids,

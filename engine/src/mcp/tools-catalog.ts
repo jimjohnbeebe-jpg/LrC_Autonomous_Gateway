@@ -38,6 +38,7 @@ import { movedPhoto, sourceFields } from "./active-source.js";
 import { findCollection } from "./collection-find.js";
 import { oneCollection } from "./tools-collection-edit.js";
 import { ToolError, toToolError } from "./errors.js";
+import { fillMark, modeOf, type ProtectionMode } from "./fill-mark.js";
 import { needPlugin, run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
 type Page = { limit?: number | undefined; offset?: number | undefined };
@@ -45,7 +46,7 @@ export type SearchPhotosArgs = SearchFilters &
   Page & { file_names?: string[] | undefined; ignore_extension?: boolean | undefined; include_virtual_copies?: boolean | undefined; collection_id?: number | undefined; collection?: string | undefined; folder?: string | undefined; include_subfolders?: boolean | undefined };
 export type ListCollectionsArgs = Page & { collection_id?: number | undefined; collection?: string | undefined };
 export type ListKeywordsArgs = Page & { query?: string | undefined; refresh?: boolean | undefined };
-export type SetRatingArgs = { uuids: string[]; rating: number };
+export type SetRatingArgs = { uuids: string[]; rating: number; protection_mode?: ProtectionMode };
 export type SetKeywordsArgs = { uuids: string[]; add?: string[] | undefined; remove?: string[] | undefined; replace?: boolean | undefined; confirm?: boolean | undefined };
 export type SetGpsArgs = { uuids: string[]; position: Gps };
 
@@ -179,7 +180,11 @@ export function written<T>(out: WriteResult<T>, extra: Record<string, unknown>):
     ...out.photos.map((p) => ({ uuid: p.uuid, before: p.before, after: p.after })),
     ...out.failed.filter((f) => "before" in f).map((f) => ({ uuid: f.uuid, before: f.before, ...("after" in f ? { after: f.after } : {}) })),
   ];
-  return { json: { ...extra, changed, photos: out.photos, failed: out.failed }, log: { changed, failed: out.failed.length, writes } };
+  const passed = out.passed_over;
+  return {
+    json: { ...extra, changed, photos: out.photos, ...(passed ? { passed_over: passed } : {}), failed: out.failed },
+    log: { changed, failed: out.failed.length, ...(passed ? { passed_over: passed.length } : {}), writes },
+  };
 }
 
 export async function setRating(ctx: ToolContext, args: SetRatingArgs): Promise<ToolOutput> {
@@ -189,12 +194,12 @@ export async function setRating(ctx: ToolContext, args: SetRatingArgs): Promise<
     return sessions.whenIdle("lr_set_rating", async () => {
       const out = await writeEach(
         args.uuids,
-        (uuid) => ctx.deps.client.request("set_rating", { photo_uuid: uuid, rating: args.rating }, { timeoutMs: WRITE_TIMEOUT_MS }),
+        (uuid) => args.protection_mode === "fill_empty_fields" ? fillMark(ctx, uuid, "rating", args.rating) : ctx.deps.client.request("set_rating", { photo_uuid: uuid, rating: args.rating }, { timeoutMs: WRITE_TIMEOUT_MS }),
         (r) => (r.after === args.rating ? null : `Lightroom read back rating ${r.after}, not ${args.rating}.`),
         "rating",
         "RATING_NOT_TAKEN",
       );
-      return written(out, { rating: args.rating });
+      return written(out, { rating: args.rating, ...modeOf(args.protection_mode) });
     });
   });
 }

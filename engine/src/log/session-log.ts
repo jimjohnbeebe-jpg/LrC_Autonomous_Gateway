@@ -21,7 +21,7 @@ import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { aiTraceSchema, maskPassSchema } from "./mask-log.js";
-import { box, metricsDeltaSchema, metricsSummarySchema, referencesLogSchema } from "./metrics-log.js";
+import { box, labSchema, metricsDeltaSchema, metricsSummarySchema, referencesLogSchema } from "./metrics-log.js";
 
 export { metricsDeltaSchema, metricsSummarySchema };
 
@@ -123,6 +123,8 @@ export const regionEntrySchema = z.strictObject({
   preserve: z.boolean(),
   /** A preserved region's values when it was set, per photo it was measured on. */
   baselines: z.partialRecord(targetIdSchema, regionBaselineSchema),
+  /** Every region's median colour when it was set, per photo (issue #396, the engine after 1.10.0). */
+  lab_baselines: z.partialRecord(targetIdSchema, labSchema).optional(),
 });
 
 export const variantEntrySchema = z.strictObject({

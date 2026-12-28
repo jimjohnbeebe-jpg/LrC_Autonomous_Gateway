@@ -40,7 +40,7 @@ All limits are [inference]: 2 stops, 25 L*, 10 in a*b*, 3 and 60 minutes [handle
 - 5,000 made-up photos are cut in under 3 s, without Lightroom [handle: `engine\tests\scenes.test.ts` "cuts 5,000 photos in under 3 s"].
 - One `get_metadata` took 65 ms at the median [handle: `PERF.md`, run of 2026-10-29]. So 500 photos take about 33 s and 3,000 about 3.3 minutes [inference]: more than one call, hence the file that grows.
 - Names stay at 500 because of the answer, not of Lightroom: a name and its uuid are about 60 characters, so 5,000 would be about 300,000 [inference]. Each search takes 100 names, the number that worked before [handle: `LIBRARY-309.md`].
-- How long Lightroom takes for a cached preview, and that it answers with one for photos never opened, is [unverified]. After 8 photos in a row without one, the tool stops asking and goes by the exposure settings alone.
+- How long Lightroom takes for a cached preview, and that it answers with one for photos never opened, is [unverified]. After 8 photos in a row without one, the tool asks for some of the next photos only, 10 to 200 apart, and reads the ones in between where it finds previews again [handle: `engine\tests\segment-scenes.test.ts`].
 
 ## Steps for Jim
 

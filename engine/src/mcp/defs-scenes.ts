@@ -4,7 +4,7 @@ import { z } from "zod";
 import { COLLECTION_NAMES, collectionName, datesInOrder, day } from "./defs-catalog.js";
 import type { ToolDef } from "./defs-shared.js";
 import { namesSource } from "./photo-source.js";
-import { DEFAULT_GAP_MINUTES } from "./scenes.js";
+import { DEFAULT_GAP_MINUTES, LONG_PAUSE_MINUTES } from "./scenes.js";
 import { DEFAULT_SHOWN, MAX_SCENE_PHOTOS, MAX_SHOWN, ROWS, segmentScenes } from "./tools-scenes.js";
 
 /** Which photos, for the tools that read a long list (photo-source.ts); none of them: the selection. */
@@ -23,7 +23,7 @@ const scenesArgs = z
   .object({
     ...SOURCE,
     scene_id: z.string().min(1).optional().describe("the `scene_id` of an earlier answer: goes on reading, or shows or cuts the same photos again without reading them"),
-    gap_minutes: z.number().min(0.1).max(1440).optional().describe(`a pause longer than this starts a scene when the light after it is another (default ${DEFAULT_GAP_MINUTES}); an hour always does`),
+    gap_minutes: z.number().min(0.1).max(LONG_PAUSE_MINUTES).optional().describe(`a pause longer than this starts a scene when the light after it is another (default ${DEFAULT_GAP_MINUTES}); an hour always does`),
     sensitivity: z.enum(["few", "normal", "many"]).optional().describe("how small a change of light starts a scene: few scenes, or many (default normal)"),
     page: z.number().int().min(1).optional().describe(`the sheet and list of ${ROWS} scenes at a time (default 1)`),
     show: z.number().int().min(1).optional().describe("list the photos of this scene instead, by its number"),

@@ -27,6 +27,7 @@ export class PhotoList {
   readonly photos: ListedPhoto[] = [];
   count: number | null = null;
   private asked = 0;
+  private readonly seen = new Set<string | number>();
   private search: Omit<CommandPayloads["search_photos"], "offset" | "limit"> | null = null;
 
   private readonly client: BridgeClient;
@@ -70,6 +71,12 @@ export class PhotoList {
     if (r.count > this.max) throw tooMany(r.count, this.max, !namesSource(this.args));
     if (this.count !== null && r.count !== this.count) throw new ToolError("LIST_CHANGED", `The list changed while it was read (${this.count} photos, now ${r.count}), so photos could be missed. Start again.`, true);
     if (r.photos.length === 0 && this.asked < r.count) throw new ToolError("SEARCH_INCOMPLETE", "Lightroom answered an empty page before the list ended. Start again.", true);
+    // The selection comes with the active photo first, so another active photo moves the pages. As many different photos as the
+    // count says are all of them; a photo that comes twice means that another one was passed over.
+    for (const p of r.photos) {
+      if (this.seen.has(p.uuid ?? p.local_id)) throw new ToolError("LIST_CHANGED", "The order of the photos changed while they were read (a click on another photo does it), so photos could be missed. Start again.", true);
+      this.seen.add(p.uuid ?? p.local_id);
+    }
     this.count = r.count;
     this.asked += r.photos.length;
     this.photos.push(...r.photos);

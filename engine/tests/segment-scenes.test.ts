@@ -76,12 +76,34 @@ describe("lr_segment_scenes", () => {
     expect(await codeOf(call({ scene_id: "other" }))).toBe("SCENES_EXPIRED");
   });
 
-  it("does without previews, and stops asking for them after eight in a row", async () => {
+  it("does without previews, and asks for fewer after eight in a row", async () => {
     noPreview = new Set(photos.map((p) => String(p["uuid"])));
     const out = await call({ folder: "D:\\Shoot" });
     expect(out.json).toMatchObject({ complete: true, scenes: 2, no_preview: 20 });
     expect(out.image).toBeUndefined();
-    expect(sent("thumbnail_preview")).toHaveLength(8);
+    expect(sent("thumbnail_preview").map((p) => p["photo_uuid"])).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 18, 20].map((n) => `P${n}`));
+  });
+
+  it("finds the previews that come after a stretch without any", async () => {
+    photos = Array.from({ length: 60 }, (_, i) => listed(i + 1));
+    noPreview = new Set(Array.from({ length: 30 }, (_, i) => `P${i + 1}`));
+    const out = await call({ collection_id: 7 });
+    expect(out.json).toMatchObject({ complete: true, no_preview: 30 });
+    expect(out.image).toBeDefined();
+    const asked = sent("thumbnail_preview").map((p) => p["photo_uuid"]);
+    expect(new Set(asked).size).toBe(asked.length);
+    expect(asked).toHaveLength(8 + 2 + 30); // eight, P18, the last one before P31 on the way back, and P31 to P60
+  });
+
+  it("refuses a selection whose order changed between two pages", async () => {
+    const all = Array.from({ length: 620 }, (_, i) => listed(i + 1));
+    let page = 0;
+    plugin.handlers.set("get_selection", (p) => {
+      const offset = (p["offset"] as number | undefined) ?? 0;
+      const order = page++ === 0 ? all : [all[600]!, ...all.filter((_, i) => i !== 600)];
+      return { ok: true as const, payload: { count: 620, offset, photos: order.slice(offset, offset + 500) } };
+    });
+    expect(await codeOf(call({}))).toBe("LIST_CHANGED");
   });
 
   it("refuses a list that changed, too many photos, and an old plugin", async () => {

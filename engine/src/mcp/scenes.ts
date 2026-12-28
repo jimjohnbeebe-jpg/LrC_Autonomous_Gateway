@@ -37,7 +37,7 @@ type Shot = { frames: Frame[]; at: number; ev: number | null; look: Look | null 
 export type Scene = { frames: Frame[]; starts: Why };
 
 export const DEFAULT_GAP_MINUTES = 3;
-const LONG_PAUSE_MINUTES = 60;
+export const LONG_PAUSE_MINUTES = 60;
 const WINDOW = 5;
 const MIN_RUN = 3;
 const STEP = { ev: 2, lightness: 25, tint: 10 } as const;
@@ -141,15 +141,16 @@ function joinSmall(runs: Run[], long: number, limit: number): Run[] {
 export function splitScenes(frames: readonly Frame[], { gap_minutes, sensitivity }: SplitOptions): Scene[] {
   const shots = toShots(frames);
   const limit = FACTOR[sensitivity];
-  const long = Math.max(LONG_PAUSE_MINUTES, gap_minutes) * 60;
+  const long = LONG_PAUSE_MINUTES * 60;
+  const gap = Math.min(gap_minutes, LONG_PAUSE_MINUTES) * 60;
   const runs: Run[] = [];
   let from = 0;
   for (let i = 1; i <= shots.length; i++) {
     const pause = i === shots.length ? Infinity : (shots[i] as Shot).at - (shots[i - 1] as Shot).at;
-    if (pause <= gap_minutes * 60) continue;
+    if (pause <= gap) continue;
     // Held against the frames before the pause, back to the last scene start, and those after it, up to the next pause.
     let end = i + 1;
-    while (end < shots.length && end - i < WINDOW && (shots[end] as Shot).at - (shots[end - 1] as Shot).at <= gap_minutes * 60) end++;
+    while (end < shots.length && end - i < WINDOW && (shots[end] as Shot).at - (shots[end - 1] as Shot).at <= gap) end++;
     const c = pause > long ? null : change(shots.slice(Math.max(from, i - WINDOW), i), shots.slice(i, end));
     if (c && c.size < limit * AFTER_PAUSE) continue;
     runs.push({ shots: shots.slice(from, i), starts: from === 0 ? "start" : "pause" });

@@ -5845,7 +5845,7 @@
           "description": "a pause longer than this starts a scene when the light after it is another (default 3); an hour always does",
           "type": "number",
           "minimum": 0.1,
-          "maximum": 1440
+          "maximum": 60
         },
         "sensitivity": {
           "description": "how small a change of light starts a scene: few scenes, or many (default normal)",

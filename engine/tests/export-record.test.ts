@@ -104,7 +104,12 @@ describe("the export record (issue #346)", () => {
     }) as unknown as typeof client.request);
     mkdirSync(path.join(folder, "20260907-_OZ80099.xmp", "keep"), { recursive: true }); // cannot be replaced
     writeFileSync(path.join(folder, "20260907-_OZ80099.NEF"), "old");
-    const r = load((await run({ uuids: ["SIM-LIB-2"], format: "original", on_existing: "overwrite" }))["record"]);
+    writeFileSync(path.join(folder, "20260907-_OZ80099.acr"), "another photo's masks");
+    const out = await run({ uuids: ["SIM-LIB-2"], format: "original", on_existing: "overwrite" });
+    // The new raw is there, so the older .acr must not attach to it (Greptile, PR #445).
+    expect(readFileSync(path.join(folder, "20260907-_OZ80099.acr.old"), "utf8")).toBe("another photo's masks");
+    expect(JSON.stringify(out["failed"])).toContain(".acr.old");
+    const r = load(out["record"]);
     expect(r.photos[0]).toMatchObject({ status: "failed", code: "MOVE_FAILED", files: [{ path: path.join(folder, "20260907-_OZ80099.NEF"), status: "overwritten" }] });
   });
 

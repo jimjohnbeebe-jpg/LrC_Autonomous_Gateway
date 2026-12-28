@@ -80,22 +80,24 @@ export function listedNames(text: string): { names: ListedName[]; passed_over: n
 export type Recorded = { uuid: string; filename: string | null; file: string; exported: string };
 
 /**
- * The files of the records as photos, by name with and without the extension (a gallery may turn a TIFF into a JPEG). Only
- * records of `catalog` count, as a uuid means nothing in another one, and for each path only the newest export: a later one
- * may have overwritten the file. A skipped file was there before, so its record says nothing about it. `folder`: only exports there.
+ * The files of the records as photos, by name with and without the extension (a gallery may turn a TIFF into a JPEG). For
+ * each path only the newest export counts, as it may have overwritten the file, and only when it was made from `catalog`: a
+ * uuid means nothing in another one, and a file another catalog wrote last holds none of this one's photos (Greptile, PR #445). A skipped file was there before, so its record says nothing about it. `folder`: only exports there.
  */
 export function recordedFiles(records: readonly ExportRecord[], catalog: string, folder?: string): (name: string) => Recorded[] {
   const key = (p: string) => path.normalize(p).toLowerCase();
-  const byPath = new Map<string, Recorded>();
-  const ours = records.filter((r) => r.catalog !== null && key(r.catalog) === key(catalog) && (folder === undefined || key(r.folder) === key(folder)));
-  for (const r of ours.sort((a, b) => a.created.localeCompare(b.created) || a.part - b.part)) {
+  const byPath = new Map<string, Recorded | null>();
+  const there = records.filter((r) => folder === undefined || key(r.folder) === key(folder));
+  for (const r of there.sort((a, b) => a.created.localeCompare(b.created) || a.part - b.part)) {
+    const ours = r.catalog !== null && key(r.catalog) === key(catalog);
     for (const p of r.photos) {
-      for (const f of p.files) if (f.status !== "skipped" && isPhotoName(f.path)) byPath.set(key(f.path), { uuid: p.uuid, filename: p.filename, file: f.path, exported: r.created });
+      for (const f of p.files) if (f.status !== "skipped" && isPhotoName(f.path)) byPath.set(key(f.path), ours ? { uuid: p.uuid, filename: p.filename, file: f.path, exported: r.created } : null);
     }
   }
   const [full, stem] = [new Map<string, Recorded[]>(), new Map<string, Recorded[]>()];
   const put = (map: Map<string, Recorded[]>, name: string, r: Recorded) => map.set(name, [...(map.get(name) ?? []).filter((x) => x.uuid !== r.uuid), r]);
   for (const r of byPath.values()) {
+    if (r === null) continue;
     const name = path.basename(r.file);
     put(full, nameKey(name), r);
     put(stem, nameKey(stripPhotoExtension(name)), r);

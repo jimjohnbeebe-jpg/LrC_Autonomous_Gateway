@@ -128,6 +128,7 @@ export const META_WRITE =
 export const FILE_DEFS: ToolDef[] = [
   {
     name: "lr_create_collection",
+    groups: ["library", "culling"],
     title: "Create a collection",
     description:
       "Create a collection (not a smart collection), at the top level or inside collection sets, which are created when missing. If one of " +
@@ -139,6 +140,7 @@ export const FILE_DEFS: ToolDef[] = [
   },
   {
     name: "lr_add_to_collection",
+    groups: ["library", "culling"],
     title: "Add photos to a collection",
     description:
       "Put photos named by uuid into a collection named by id, or take them out with remove: true. Refused for a smart collection. Returns " +
@@ -150,6 +152,7 @@ export const FILE_DEFS: ToolDef[] = [
   },
   {
     name: "lr_export_photos",
+    groups: ["files"],
     title: "Export photos to a folder",
     description:
       "Export photos named by uuid, with their Lightroom edits, to files in a folder: JPEG, PNG, TIFF, JPEG XL, AVIF (sRGB, no output sharpening) or the " +
@@ -161,6 +164,7 @@ export const FILE_DEFS: ToolDef[] = [
   },
   {
     name: "lr_import_photos",
+    groups: ["files"],
     title: "Import photos into the catalog",
     description:
       "Import a photo file, or the photo files in a folder (raw, DNG, JPEG, TIFF, PNG, HEIC, PSD), into the Lightroom catalog: where they " +
@@ -179,6 +183,7 @@ export const FILE_DEFS: ToolDef[] = [
   },
   {
     name: "lr_apply_denoise",
+    groups: ["develop"],
     title: "Apply AI Denoise",
     description:
       "Turn on Lightroom's AI Denoise (Detail panel) at `amount` on photos named by uuid, or change the amount where it is on; Lightroom Classic 14.5 or later. " +

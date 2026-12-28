@@ -142,13 +142,16 @@ async function exportOne(ctx: ToolContext, uuid: string, payload: ReturnType<typ
   if (settings && r.settings === undefined) {
     throw new ToolError("PLUGIN_TOO_OLD", "Lightroom runs an LrC-AVG plugin that does not take a preset's settings, so the file is not what the preset asks for: it was not put in the folder. Restart Lightroom so it loads the current plugin.", false);
   }
+  const setAside = async (placed: readonly Placed[]) => (payload.format === "original" && onExisting === "overwrite" ? oldSidecars(placed, written) : []);
   try {
     const files = await placeExport(ctx.deps.exportDir ?? defaultExportDir(), r.dir, r.files, folder, onExisting, written);
-    const old = payload.format === "original" && onExisting === "overwrite" ? await oldSidecars(files, written) : [];
+    const old = await setAside(files);
     return { uuid, filename: r.filename ?? null, ...(r.copy_name ? { copy_name: r.copy_name } : {}), files, ...(old.length > 0 ? { old_sidecars: old } : {}) };
   } catch (err) {
     const keptIn = `What was not placed is kept in ${r.dir} until the engine next starts.`;
-    throw new ToolError("MOVE_FAILED", `Lightroom exported ${r.filename ?? uuid}, but moving it into ${folder} failed: ${(err as Error).message} ${keptIn}`, false, err instanceof PlaceError ? { placed: err.placed } : undefined);
+    // A raw that was replaced before the failure must not keep the older .acr either (Greptile, PR #445).
+    const old = err instanceof PlaceError ? (await setAside(err.placed)).flatMap((o) => ("renamed_to" in o ? [` The older ${o.file} was renamed to ${o.renamed_to}.`] : [])) : [];
+    throw new ToolError("MOVE_FAILED", `Lightroom exported ${r.filename ?? uuid}, but moving it into ${folder} failed: ${(err as Error).message} ${keptIn}${old.join("")}`, false, err instanceof PlaceError ? { placed: err.placed } : undefined);
   }
 }
 

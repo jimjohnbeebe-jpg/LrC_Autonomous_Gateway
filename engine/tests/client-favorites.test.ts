@@ -100,8 +100,17 @@ describe("which photo a name is", () => {
     record([{ uuid: "SIM-LIB-2", file: "a.jpg" }]);
     record([{ uuid: "SIM-LIB-3", file: "a.jpg", status: "overwritten" }]);
     record([{ uuid: "SIM-UUID", file: "a.jpg", status: "skipped" }]);
-    record([{ uuid: "SIM-UUID", file: "a.jpg" }], { catalog: "D:\\Other.lrcat" });
-    expect(brief(await ask("a.jpg"))).toEqual([["a.jpg", "SIM-LIB-3", "record"]]);
+    record([{ uuid: "SIM-UUID", file: "b.jpg" }], { catalog: "D:\\Other.lrcat" });
+    const j = await ask("a.jpg, b.jpg");
+    expect(brief(j)).toEqual([["a.jpg", "SIM-LIB-3", "record"]]);
+    expect(j["missing"]).toEqual(["b.jpg"]);
+  });
+
+  it("does not believe a record of this catalog once another one overwrote the file (Greptile, PR #445)", async () => {
+    record([{ uuid: "SIM-LIB-2", file: "a.jpg" }]);
+    record([{ uuid: "SIM-UUID", file: "a.jpg", status: "overwritten" }], { catalog: "D:\\Other.lrcat" });
+    const j = await ask("a.jpg");
+    expect(j).toMatchObject({ matched: [], missing: ["a.jpg"] });
   });
 
   it("believes a newer export of a file that failed after replacing it (Greptile, PR #435)", async () => {

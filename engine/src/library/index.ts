@@ -43,6 +43,7 @@ export {
   defaultExportDir,
   expandHome,
   importFiles,
+  isJpeg,
   isAbsoluteFolder,
   PlaceError,
   placeExport,
@@ -52,10 +53,11 @@ export { FORMAT_NAMES, isCheckedFormat, writtenFormat } from "./export-format.js
 export { MAX_FAVORITES, MAX_LIST_LENGTH, listedNames, recordedFiles, type ListedName, type Recorded } from "./favorites.js";
 export { oldSidecars, type OldSidecar } from "./old-sidecars.js";
 export { exportRecordSchema, fileRows, newRun, readExportRecords, writeExportRecord, type ExportRecord, type RecordPhoto, type RecordRun } from "./export-record.js";
-export { copyForImport, sidecarCopies } from "./import-copy.js";
+export { copyForImport, sidecarCopies, sidecarsOf } from "./import-copy.js";
 export { listForImport } from "./raw-jpeg.js";
+export { MAX_CHOSEN, chosenFiles, relativeName } from "./chosen.js";
 export type { ImportListing } from "./raw-jpeg.js";
-export { TEMPLATE_TOKENS, captureDate, expandTemplate, importDestination, readCaptureDate, templateProblem } from "./capture-date.js";
-export type { CaptureDate, ImportTemplates } from "./capture-date.js";
+export { TEMPLATE_TOKENS, captureDate, expandTemplate, importDestination, readCaptureDate, readExposure, templateProblem } from "./capture-date.js";
+export type { CaptureDate, Exposure, ImportTemplates } from "./capture-date.js";
 export { captureSeconds, datesOnce, joinsPrevious } from "./stack-groups.js";
 export type { DateOf } from "./stack-groups.js";

@@ -218,6 +218,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | VIEW-03 | Contact sheet (not interactive) | - | `lr_get_contact_sheet` | partial | [#365](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/365) | P3 | 1.10.0 | 2026-10-29 |
 | VIEW-04 | Duplicates, bursts and brackets | - | `lr_find_duplicates` | have | - | - | unreleased | 2026-12-25 |
 | VIEW-07 | Client favorites: a pasted list or CSV matched through the export records, then by file name, shown, and made a collection after a yes | - | `lr_client_favorites` | have | [#367](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/367) | P3 | unreleased | 2026-12-28 |
+| VIEW-09 | Look through a card or folder before import, bursts grouped, and import only the chosen photos; raws shown through the camera's own JPEG; works with Lightroom closed | - | `lr_browse_files`, `lr_import_photos` | have | [#405](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/405) | P2 | unreleased | 2026-12-28 |
 | VIEW-08 | Local visual search and tagging | - | none | not planned | - | - | - | - |
 | DEV-03 | Review before a batch write (text only) | - | `lr_set_develop_settings` | partial | [#365](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/365) | P3 | unreleased | 2026-12-25 |
 | DEV-16 | Match a reference photo, in two calls (route added to `lr_help` 2026-12-27) | - | `lr_get_metadata`, `lr_sync_series` | have | [#368](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/368) | P3 | unreleased | 2026-12-27 |

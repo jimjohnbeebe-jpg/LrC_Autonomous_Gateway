@@ -164,6 +164,7 @@ describe("mcp server", () => {
       "lr_compare_edits",
       "lr_summarize_develop_settings",
       // Issue #309 group 3.
+      "lr_browse_files",
       "lr_find_duplicates",
       "lr_suggest_corrections",
       // Issue #309 group 3, part B.

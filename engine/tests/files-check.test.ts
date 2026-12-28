@@ -5,12 +5,13 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { importRaws, putBack, runFiles, SOURCES } from "../src/devtools/files-check.js";
+import { importRaws, PARTS, putBack, runFiles, SOURCES } from "../src/devtools/files-check.js";
 import type { Step } from "../src/devtools/library-check.js";
 import { IntentLibrary } from "../src/intents/index.js";
 import { Tools } from "../src/mcp/index.js";
-import { PreviewService } from "../src/preview/index.js";
+import { PreviewService, type RenderedPreview } from "../src/preview/index.js";
 import { installCompare, openCatalog } from "./helpers/compare-sim.js";
+import { nef, picture } from "./helpers/raw-files.js";
 import { client, logDir, lr, map, plugin, tmp, useSessionHarness, userDir } from "./helpers/session-harness.js";
 
 useSessionHarness();
@@ -64,13 +65,16 @@ beforeEach(() => {
   tools = new Tools({ client, map, previews: new PreviewService(client, { previewDir: path.join(tmp, "previews") }), intents: new IntentLibrary({ map, userDir }), sessionLogDir: logDir, exportDir, exportRecordDir: path.join(tmp, "records"), engineVersion: "test", ensureBridge: () => client.waitConnected(2000).then(() => undefined) });
 });
 
-async function run(only?: string[], broken = false): Promise<Step[]> {
+async function run(only?: string[], broken = false, readable = true): Promise<Step[]> {
   const [fixtures, dir] = [path.join(tmp, "fixtures"), path.join(tmp, "work")];
   mkdirSync(fixtures, { recursive: true });
-  for (const f of SOURCES) writeFileSync(path.join(fixtures, f), f);
+  const shot = await picture(1800, 1200);
+  const raw = nef([shot], { orientation: 1, date: "2026:09:06 11:12:07" });
+  for (const f of SOURCES) writeFileSync(path.join(fixtures, f), readable && f.endsWith(".NEF") ? raw : f);
+  vi.spyOn(PreviewService.prototype, "render").mockResolvedValue({ jpeg: shot } as RenderedPreview); // Lightroom's render of it
   const raws = await importRaws(tools, fixtures, dir, "AVGFC-1");
   const steps: Step[] = [];
-  await runFiles({ tools: broken ? ({} as Tools) : tools, client, say: () => undefined, steps, dir, run: "AVGFC-1", raws }, only);
+  await runFiles({ tools: broken ? ({} as Tools) : tools, client, say: () => undefined, steps, dir, run: "AVGFC-1", raws, many: 12 }, only);
   return steps;
 }
 
@@ -78,7 +82,7 @@ it.each([false, true])("runs to its end; an .acr with every original: %s", async
   acrAlways = always;
   const s = await run();
   expect(s.filter((x) => !x.ok)).toEqual([]);
-  expect(s).toHaveLength(8);
+  expect(s).toHaveLength(13);
 });
 
 it("takes its photos out again and deletes its folder, or keeps it while they may be in the catalog", async () => {
@@ -103,7 +107,13 @@ it("runs only the parts asked for, and refuses one it does not have", async () =
 });
 
 it("passes nothing when every tool fails", async () => {
-  const s = await run(undefined, true);
+  // 405 has tools of its own, for a closed Lightroom: the next test.
+  const s = await run(Object.keys(PARTS).filter((k) => k !== "405"), true);
   expect(s.length).toBeGreaterThan(3);
   expect(s.filter((x) => x.ok)).toEqual([]);
+});
+
+it("#405 passes no picture of a raw it cannot read", async () => {
+  const s = await run(["405"], false, false);
+  expect(s.filter((x) => x.ok).map((x) => x.step)).toEqual(["#405: only the chosen photo is imported"]);
 });

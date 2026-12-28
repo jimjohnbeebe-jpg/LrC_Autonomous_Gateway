@@ -3,7 +3,7 @@
 // lr_apply_denoise (tools-denoise.ts, issue #190), which works through photos the same way.
 
 import { z } from "zod";
-import { MAX_COLLECTION_PHOTOS, MAX_EXPORT_PHOTOS, isAbsoluteFolder, templateProblem } from "../library/index.js";
+import { MAX_CHOSEN, MAX_COLLECTION_PHOTOS, MAX_EXPORT_PHOTOS, isAbsoluteFolder, templateProblem } from "../library/index.js";
 import { setLevels } from "./tools-collections.js";
 import { TIMED, type ToolDef } from "./defs-shared.js";
 
@@ -15,7 +15,7 @@ const uuids = (max: number) =>
     .max(max)
     .refine(distinct, "uuids must differ")
     .describe(`the photos' uuids, 1-${max} (from lr_search_photos, lr_get_selected_photos or lr_import_photos)`);
-const folder = z
+export const folder = z
   .string()
   .trim()
   .min(1)
@@ -87,6 +87,13 @@ const template = (isFolder: boolean) =>
 const importArgs = z
   .object({
     source: folder.describe("a photo file, or a folder of them (an absolute path; ~ is the user's home folder)"),
+    files: z
+      .array(z.string().trim().min(1))
+      .min(1)
+      .max(MAX_CHOSEN)
+      .refine(distinct, "files must differ")
+      .optional()
+      .describe(`import only these photos of the source folder, 1-${MAX_CHOSEN}, named as lr_browse_files names them (the path below the source, with extension); each keeps its sidecars and paired JPEG. One that is not there refuses the call. Omit to import all`),
     copy_to: folder
       .optional()
       .describe("copy the files here first, keeping their folders below the source, each raw with its .xmp and .acr sidecars, and import the copies (never overwrites; a same-size file already there counts as the copy). Omit to import the files where they are"),
@@ -171,7 +178,7 @@ export const FILE_DEFS: ToolDef[] = [
       "are, or copied first into copy_to (do that for a memory card). A file the catalog already holds at that path is not imported again " +
       "(`already_in_catalog`, with its uuid); a photo imported earlier from another path is not recognised. A JPEG beside a raw (not DNG) of exactly the same name is left out: counted in `skipped_sidecar_jpegs`, copied with the raw by copy_to (`sidecar_jpegs_differ`: another JPEG is there, kept), listed with a raw that fails (`sidecar_jpegs`), and refused as `source` (PAIRED_JPEG); separate_jpegs: true imports it. Returns the uuids, each with its source file, its path in the catalog and capture_time, for " +
       "lr_add_to_collection, lr_set_keywords and the other tools. With copy_to, folder_template and name_template sort and rename the copies by capture " +
-      "date, which the engine reads from NEF, DNG and the other TIFF-based raws, TIFF and JPEG; a file it cannot read (CR3, RAF, HEIC, PNG, PSD) fails " +
+      "date, which the engine reads from NEF, CR3, RAF, DNG and the other TIFF-based raws, TIFF and JPEG; a file it cannot read (HEIC, PNG, PSD) fails " +
       "alone with NO_CAPTURE_DATE. stack_gap_seconds stacks each group of frames shot close together (a file with no " +
       "date it can read joins none); a photo the catalog held already is not stacked (`not_stacked`): stacking photos already in the catalog, and " +
       "unstacking, have no plugin call (Photo > Stacking in Lightroom). dry_run: true shows where each file would go and changes nothing. metadata_preset and develop_preset are applied to the photos in `imported` only, never to those in `already_in_catalog`; the answer names them, a dry run's too, and an unknown or ambiguous one is refused before anything is copied. A Develop preset came on as saved in a check on Lightroom 16.1. The import does not compute a preset's AI masks: in that check the first export did, so until then a mask may not show and Lightroom asks for an AI update. Not known yet: whether a strength the preset was last used at carries over, so look at an imported photo before saying so. LrC-AVG's own checkpoints cannot be used here. lr_remove_photos removes photos from " +

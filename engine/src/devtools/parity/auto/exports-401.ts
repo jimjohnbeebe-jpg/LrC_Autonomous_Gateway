@@ -3,6 +3,7 @@
 
 import path from "node:path";
 import type { Json } from "../../library-check.js";
+import { openedSettings } from "../../edit-check.js";
 import { exportAll, toTheEnd } from "../export-all.js";
 import { RAW } from "../lab.js";
 import type { ParityCheck } from "../check.js";
@@ -25,8 +26,12 @@ export const check: ParityCheck = {
     const [photo] = await kit.photos([RAW]);
     const raw = photo!.uuid;
     const read = async (uuid: string) => kit.map.fromSdk(await kit.lab.settings(uuid)).settings;
+    // Lightroom reports no temperature for a raw just imported (run of 2026-12-28), and may give none after this either: then a daylight one.
+    await openedSettings(kit, raw);
     const was = await read(raw);
-    const base = { exposure: Number(was["exposure"]), temperature: Number(was["temperature"]), tint: Number(was["tint"]) };
+    const number = (name: string, none: number): number => (typeof was[name] === "number" ? was[name] : none);
+    kit.finding("start", { exposure: was["exposure"] ?? null, temperature: was["temperature"] ?? null, tint: was["tint"] ?? null });
+    const base = { exposure: number("exposure", 0), temperature: number("temperature", 5200), tint: number("tint", 10) };
     // Every copy gets a white balance of its own, so that they differ in nothing but what is meant.
     await kit.lab.apply(raw, await kit.lab.plain(raw, base));
     const plain = [raw];

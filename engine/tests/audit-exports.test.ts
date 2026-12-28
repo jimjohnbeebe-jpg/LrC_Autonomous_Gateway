@@ -8,6 +8,7 @@ import { writeExportRecord, type RecordPhoto } from "../src/library/index.js";
 import { DEVELOP_DEFS } from "../src/mcp/defs-develop.js";
 import { EXPORT_CHECK_DEFS } from "../src/mcp/defs-export-check.js";
 import { Tools, toToolError } from "../src/mcp/index.js";
+import { NO_KELVIN } from "../src/mcp/export-odd.js";
 import { auditExports, type ExportCheckArgs } from "../src/mcp/tools-export-check.js";
 import { segmentScenes } from "../src/mcp/tools-scenes.js";
 import { IntentLibrary } from "../src/intents/index.js";
@@ -80,6 +81,24 @@ describe("lr_audit_exports", () => {
     expect(list.find((r) => r["uuid"] === "P3")).toMatchObject({ badges: ["EXP+"], no_fix: expect.stringContaining("no longer those of this export") });
     expect(list.find((r) => r["uuid"] === "P5")).toMatchObject({ no_fix: expect.stringContaining("no longer the one") });
     expect(list.find((r) => r["uuid"] === "P7")).toMatchObject({ no_fix: expect.stringContaining("does not say which settings") });
+  });
+
+  it("a raw Lightroom gives no temperature for: exposure is proposed, white balance is not, and a temperature added later is no edit", async () => {
+    const full = structuredClone(lr.settings);
+    const { Temperature, Tint, ...none } = full as Row;
+    lr.settings = { ...none, WhiteBalance: "As Shot", CameraProfile: "Adobe Standard" };
+    await writeExportRecord(path.join(tmp, "records"), { run_id: "s", part: 1, created: new Date(Date.parse(EXPORTED) + 1000).toISOString(), catalog: null, folder: out, requested: { format: "jpeg", preset: null }, engine_version: null, photos: [row(3), row(7)] });
+    const first = (await call({ scene_id: await scenes() })).json;
+    const of = (j: Row, uuid: string) => (j["list"] as Row[]).find((r) => r["uuid"] === uuid) as Row;
+    expect(Object.keys(of(first, "P3")["settings"] as Row)).toEqual(["Exposure2012"]);
+    expect(of(first, "P7")).toMatchObject({ by_hand: [NO_KELVIN] });
+    expect(of(first, "P7")).not.toHaveProperty("settings");
+    // Lightroom has worked the photo out: the same check now has a proposal.
+    Object.assign(lr.settings, { Temperature, Tint });
+    expect(Object.keys(of((await call({ audit_id: first["audit_id"] as string })).json, "P7")["settings"] as Row).sort()).toEqual(["Temperature", "Tint"]);
+    // A temperature the user set is an edit.
+    lr.settings["WhiteBalance"] = "Custom";
+    expect(of((await call({ audit_id: first["audit_id"] as string })).json, "P7")).toMatchObject({ no_fix: expect.stringContaining("no longer those of this export") });
   });
 
   it("keeps the undo of the write before it (Greptile, PR #462)", async () => {

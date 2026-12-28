@@ -19,6 +19,8 @@ import { PREVIEW_QUALITY, type ToolContext, type ToolOutput } from "./tools-shar
 type Place = { uuid: string; box: RegionBox };
 export type MatchColorArgs = { reference: Place; photos: Place[]; tolerance: number; max_renders: number; lightness: boolean; range: number };
 
+/** So that every photo has its before and after beside the reference on the one sheet (Greptile, PR #450). */
+export const MAX_MATCH_PHOTOS = Math.floor((MAX_SHEET_CELLS - 1) / 2);
 /** A color is read at the size lr_get_photo_stats reads it. */
 const LONG_EDGE = 800;
 const SHEET_LONG_EDGE = 1600;
@@ -148,7 +150,7 @@ class Cells {
   }
   async add({ uuid, box }: Place, what: string, preview: RenderedPreview): Promise<void> {
     const n = this.names.get(uuid);
-    if (this.list.length < MAX_SHEET_CELLS) this.list.push({ image: (await cropRegion(preview.jpeg, box, { longEdge: 400, quality: PREVIEW_QUALITY })).jpeg, label: n === undefined ? what : `${n} ${what}` });
+    this.list.push({ image: (await cropRegion(preview.jpeg, box, { longEdge: 400, quality: PREVIEW_QUALITY })).jpeg, label: n === undefined ? what : `${n} ${what}` });
   }
 }
 

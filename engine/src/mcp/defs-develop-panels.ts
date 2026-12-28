@@ -7,7 +7,7 @@ import { DESTRUCTIVE, PER_PHOTO, WRITE, uuid, uuids } from "./defs-develop.js";
 import { swatch } from "./defs-masks.js";
 import { TIMED, box, type ToolDef } from "./defs-shared.js";
 import { editPointColors, setLensBlur, setReflectionRemoval, spots, type EditPointColorsArgs, type SetLensBlurArgs, type SetReflectionRemovalArgs, type SpotsArgs } from "./tools-develop-panels.js";
-import { matchColor, type MatchColorArgs } from "./tools-match-color.js";
+import { MAX_MATCH_PHOTOS, matchColor, type MatchColorArgs } from "./tools-match-color.js";
 
 // Lens Blur's 0-100 and the focus range's 0-100 [upstream claim: Automaat/lightroom-mcp c1cda03, tool-contracts.ts and
 // HandlerLensBlur.lua validate]; the SDK reference gives no range for these parameters.
@@ -37,7 +37,7 @@ const place = z.object({ uuid: z.string().min(1), box });
 const matchArgs = z
   .object({
     reference: place.describe("the photo whose color the others get, and where the thing is on it"),
-    photos: z.array(place).min(1).max(20).refine((p) => new Set(p.map((x) => x.uuid)).size === p.length, "one box per photo").describe("up to 20 photos, each with where the same thing is on it: look at each photo first, a box from another photo is wrong as soon as the thing moved"),
+    photos: z.array(place).min(1).max(MAX_MATCH_PHOTOS).refine((p) => new Set(p.map((x) => x.uuid)).size === p.length, "one box per photo").describe("up to 9 photos, each with where the same thing is on it: look at each photo first, a box from another photo is wrong as soon as the thing moved"),
     tolerance: z.number().min(1).max(10).default(2).describe("the CIEDE2000 difference to stop at; 2 is hard to see side by side"),
     max_renders: z.number().int().min(3).max(8).default(6).describe("the most renders of one photo, the first measurement included"),
     lightness: z.boolean().default(true).describe("false: match hue and saturation and leave lightness alone, for a thing in sun on one photo and in shade on another, and for skin"),

@@ -28,8 +28,9 @@ const labOf = (m: Metrics, label: string): Lab | undefined => m.regions.find((r)
 /**
  * `now`, a render just made, measured with patches chosen again when the lens correction changed since they were chosen;
  * `before` is the photo's render before it. The baseline moves so that the drift from it carries over. At one spot the picture
- * may have moved from skin to hair, which reads as a drift of colour; a real colour change shows at the old spot, at
- * the new one, and from the old even patch to the new one. So the drift is the smallest of the three (Greptile, PR #431).
+ * may have moved from skin to hair, which reads as a change of colour; a real one shows at the old spot, at the new one, and
+ * from the old even patch to the new one. So this render's change is the smallest of the three (Greptile, PR #431), and it is
+ * added to the drift there was: a new patch that happens to look like the baseline does not erase that (Greptile, PR #450).
  */
 export async function followGeometry<R extends Measured>(regions: readonly Placed[], t: Photo, before: Measured | null, now: R): Promise<R> {
   const geometry = geometryOf(now.settings);
@@ -43,10 +44,11 @@ export async function followGeometry<R extends Measured>(regions: readonly Place
     const base = r.lab_baselines[t.id];
     const [oldNow, newNow] = [labOf(now.metrics, r.label), labOf(metrics, r.label)];
     if (!base || !oldNow || !newNow) continue;
-    const drifts = [plus(oldNow, base, -1), plus(newNow, base, -1)];
     const [oldBefore, newBefore] = [earlier && labOf(earlier.metrics, r.label), there && labOf(there, r.label)];
-    if (oldBefore && newBefore) drifts.push(plus(plus(oldBefore, base, -1), plus(newNow, newBefore, -1)));
-    const drift = drifts.reduce((x, y) => (Math.hypot(y.a, y.b) < Math.hypot(x.a, x.b) ? y : x));
+    const from = oldBefore ?? base; // without the render before, the change counts from the baseline
+    const changes = [plus(oldNow, from, -1), plus(newNow, from, -1), ...(newBefore ? [plus(newNow, newBefore, -1)] : [])];
+    const change = changes.reduce((x, y) => (Math.hypot(y.a, y.b) < Math.hypot(x.a, x.b) ? y : x));
+    const drift = plus(plus(from, base, -1), change);
     r.lab_baselines[t.id] = rounded(plus(newNow, drift, -1));
   }
   t.patchGeometry = geometry;

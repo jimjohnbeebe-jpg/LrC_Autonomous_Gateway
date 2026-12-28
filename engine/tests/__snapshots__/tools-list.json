@@ -4838,7 +4838,7 @@
         },
         "photos": {
           "minItems": 1,
-          "maxItems": 20,
+          "maxItems": 9,
           "type": "array",
           "items": {
             "type": "object",
@@ -4877,7 +4877,7 @@
               "box"
             ]
           },
-          "description": "up to 20 photos, each with where the same thing is on it: look at each photo first, a box from another photo is wrong as soon as the thing moved"
+          "description": "up to 9 photos, each with where the same thing is on it: look at each photo first, a box from another photo is wrong as soon as the thing moved"
         },
         "tolerance": {
           "default": 2,

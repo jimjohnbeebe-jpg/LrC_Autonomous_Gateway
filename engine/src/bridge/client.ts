@@ -47,6 +47,7 @@ type Pending = {
   resolve: (payload: unknown) => void;
   reject: (error: BridgeError) => void;
   timer: NodeJS.Timeout;
+  since: number;
   /** The silence this request allows while it waits: its timeout; 0 for hello and ping. */
   allowMs: number;
 };
@@ -162,11 +163,7 @@ export class BridgeClient {
   }
 
   /** Send a command and wait for its validated result. Rejects with BridgeError. */
-  request<N extends CommandName>(
-    name: N,
-    payload: CommandPayloads[N],
-    options: { timeoutMs?: number } = {},
-  ): Promise<CommandResult<N>> {
+  request<N extends CommandName>(name: N, payload: CommandPayloads[N], options: { timeoutMs?: number } = {}): Promise<CommandResult<N>> {
     if (this.state !== "connected") {
       return Promise.reject(new BridgeError("not_connected", `bridge is ${this.state}`, true, name));
     }
@@ -198,7 +195,7 @@ export class BridgeClient {
         this.pending.delete(id);
         reject(new BridgeError("timeout", `${name}: no response within ${timeoutMs} ms`, true, name));
       };
-      const waiter: Pending = { name, resolve, reject, timer: setTimeout(expire, timeoutMs), allowMs: waitOutPause ? timeoutMs : 0 };
+      const waiter: Pending = { name, resolve, reject, since: Date.now(), timer: setTimeout(expire, timeoutMs), allowMs: waitOutPause ? timeoutMs : 0 };
       this.pending.set(id, waiter);
       socket.write(line, (err) => {
         if (!err) return;
@@ -273,12 +270,16 @@ export class BridgeClient {
    * a running plugin answers a ping every beat [inference: pings go every heartbeatMs, a pong took
    * 0.35 ms (median) in Phase 1, docs\reports\phase1\PHASE1.md "Numbers"]. So a request with a
    * timeout shorter than three beats (a HUD update's 5 s) waits on too (Greptile, PR #47) [handle:
-   * tests\bridge-pause.test.ts "waits out a pause with a request whose timeout is shorter than three beats"].
-   * Public for the Deck's "waiting" (hud\extras.ts lightroomState, Phase 7 E10).
+   * tests\bridge-pause.test.ts "waits out a pause with a request whose timeout is shorter than three beats"]. Public for the Deck's "waiting" (hud\extras.ts lightroomState, Phase 7 E10).
    */
   pluginPaused(): boolean {
     const { heartbeatMs, missedBeats } = this.opts;
     return this.allowedSilence() > heartbeatMs * missedBeats && Date.now() - this.lastInbound > heartbeatMs * 1.5;
+  }
+
+  /** The commands sent and not answered yet, oldest first, without the bridge's own hello and ping (issue #402). */
+  running(): Array<{ command: string; ms: number }> {
+    return [...this.pending.values()].filter((w) => w.name !== "hello" && w.name !== "ping").map((w) => ({ command: w.name, ms: Date.now() - w.since }));
   }
 
   private readonly allowedSilence = (): number => Math.max(this.silenceAllowance(), ...[...this.pending.values()].map((w) => w.allowMs));

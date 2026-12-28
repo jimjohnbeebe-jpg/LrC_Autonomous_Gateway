@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 import { pluginVersionAtLeast, type BridgeClient } from "../bridge/index.js";
 import { Deck, DeckMenu, HudEvents, HudFanOut, HudLauncher, HudPublisher, type DeckDeps } from "../hud/index.js";
 import type { IntentLibrary } from "../intents/index.js";
-import type { ToolLog, WriteJournal } from "../log/index.js";
+import type { EngineChange, ToolLog, WriteJournal } from "../log/index.js";
 import type { Metrics, Region } from "../metrics/index.js";
 import type { PresetRoot } from "../library/index.js";
 import type { ParamMap, PresetFormat, SdkSettings } from "../params/index.js";
@@ -16,6 +16,8 @@ import type { PreviewRequest, PreviewService, RenderedPreview } from "../preview
 import { SessionManager, endedError } from "../session/index.js";
 import type { KnownLogFolders, PageSettings } from "../settings/index.js";
 import { callLogFields } from "./call-context.js";
+import { guardedBridge } from "./catalog-guard.js";
+import type { RunningCall } from "./deadline.js";
 import { collectionPhotos } from "./collection-find.js";
 import { ToolError, toToolError } from "./errors.js";
 import { featuresNeeded, refuseUnsupported } from "./lightroom-support.js";
@@ -72,6 +74,8 @@ export type ToolsDeps = {
   logFolders?: KnownLogFolders;
   /** The plugin's export folder (library\files.ts defaultExportDir when absent); lr_export_photos moves files only from inside it. */
   exportDir?: string;
+  /** Where lr_export_photos puts its export records (export-record.ts defaultRecordDir when absent). */
+  exportRecordDir?: string;
   /** Where lr_export_photos looks for export presets (library\export-presets.ts exportPresetRoots when absent). */
   exportPresetRoots?: readonly PresetRoot[];
   /** Lightroom's preset folder (presets\folder.ts defaultPresetDir); lr_create_preset_from_active refuses without it. */
@@ -86,6 +90,8 @@ export type ToolsDeps = {
   log?: ToolLog;
   /** Where the writes of a batch are put down for lr_get_write_status; not at all without it. */
   journal?: WriteJournal;
+  /** What to tell when the engine on disk is another one than this (log\build-on-disk.ts); null when it is the same. */
+  engineChange?: () => EngineChange | null;
   /** History names are "<prefix> set <n>"; they must start with "AVG " (PRD FR-4.4, C-7). */
   historyPrefix?: string;
   /** Called when a tool call begins and ends (the gate's idle release, bridge-gate.ts). */
@@ -110,7 +116,10 @@ export type ToolsDeps = {
 
 /** One engine run's tools: their dependencies and state, passed to every tool function. */
 export type ToolContext = {
+  /** `ensureBridge` also refuses a tool that can change something while a catalog is open that is not approved (catalog-guard.ts). */
   readonly deps: ToolsDeps;
+  /** `ensureBridge` as given, for what only needs the connection. */
+  readonly connect: ToolsDeps["ensureBridge"];
   readonly historyPrefix: string;
   readonly now: () => Date;
   /** Null when the engine was started without intents or a log folder. */
@@ -125,9 +134,16 @@ export type ToolContext = {
   deck: Deck | null;
   /** This engine's last lr_set_develop_settings write, for lr_undo_last_step (tools-develop.ts); `run` drops it on any other call but KEEPS_LAST_WRITE. */
   lastWrite: LastWrite | null;
+  /** How this engine's last lr_undo_last_step undid, for lr_redo_last_step; dropped as `lastWrite` is. */
+  lastUndo: LastUndo | null;
   /** The photos the last call that named any was about (active-source.ts movedPhoto). */
   lastPhotos: readonly string[];
+  /** The tool calls the call deadline keeps now (deadline.ts); server.ts sets it. */
+  calls: () => RunningCall[];
 };
+
+/** `uuid`: the photo the undo ran on (plain Edit > Undo without one). */
+export type LastUndo = { via: "undo"; uuid?: string | undefined } | { via: "snapshot"; uuid: string; name: string };
 
 /** `after`: the write's read-back, so the undo can tell a later edit made in Lightroom (Greptile, PR #253). */
 export type LastWrite = { uuid: string; before: SdkSettings; after: SdkSettings; compare: string[]; snapshot?: { id: string; name: string } | undefined };
@@ -137,14 +153,14 @@ export type LastWrite = { uuid: string; before: SdkSettings; after: SdkSettings;
  * call drops it, so the undo never names a photo a later write changed or removed (Greptile, PR #251); a read not
  * listed only makes the next undo the plain one.
  */
-const KEEPS_LAST_WRITE = new Set(["lr_undo_last_step", "lr_get_preview", "lr_get_metadata", "lr_get_metrics", "lr_get_selected_photos", "lr_get_active_photo_context", "lr_list_snapshots", "lr_get_photo_stats", "lr_get_contact_sheet", "lr_find_duplicates", "lr_suggest_corrections", "lr_audit_catalog", "lr_get_write_status", "lr_summarize_develop_settings", "lr_help"]);
+const KEEPS_LAST_WRITE = new Set(["lr_undo_last_step", "lr_redo_last_step", "lr_get_preview", "lr_get_metadata", "lr_get_metrics", "lr_get_selected_photos", "lr_get_active_photo_context", "lr_list_snapshots", "lr_get_photo_stats", "lr_get_contact_sheet", "lr_find_duplicates", "lr_suggest_corrections", "lr_audit_catalog", "lr_get_write_status", "lr_summarize_develop_settings", "lr_help"]);
 
 export const ms = (since: number): number => Math.round((performance.now() - since) * 10) / 10;
 
 export function createContext(deps: ToolsDeps): ToolContext {
   const historyPrefix = deps.historyPrefix ?? `AVG ${randomUUID().slice(0, 4)}`;
   if (!historyPrefix.startsWith("AVG ")) throw new Error(`history prefix must start with "AVG ": ${historyPrefix}`);
-  const ctx: ToolContext = { deps, historyPrefix, now: deps.now ?? (() => new Date()), sessions: null, writes: 0, last: null, hud: null, deck: null, lastWrite: null, lastPhotos: [] };
+  const ctx: ToolContext = { deps: { ...deps, ensureBridge: guardedBridge(deps.client, deps.ensureBridge) }, connect: deps.ensureBridge, historyPrefix, now: deps.now ?? (() => new Date()), sessions: null, writes: 0, last: null, hud: null, deck: null, lastWrite: null, lastUndo: null, lastPhotos: [], calls: () => [] };
   if (deps.journal) deps.client.observe = observeCommand;
   const settings = deps.settings;
   const withSessions = deps.intents !== undefined && deps.sessionLogDir !== undefined;
@@ -255,7 +271,7 @@ export async function readPageFolders(ctx: ToolContext): Promise<string | null> 
   const kept = (): string => (settings.last() ? "the page's folder as read before" : "no page read yet");
   const deadline = performance.now() + PAGE_WAIT_MS;
   try {
-    await ctx.deps.ensureBridge(PAGE_WAIT_MS);
+    await ctx.connect(PAGE_WAIT_MS);
     const r = await settings.read(Math.max(MIN_PAGE_REQUEST_MS, Math.round(deadline - performance.now())));
     return r.read ? "read now" : `not read (${r.note ?? "no answer"}); ${kept()}`;
   } catch (err) {
@@ -330,7 +346,7 @@ export async function run(
   const fn = typeof optionsOrFn === "function" ? optionsOrFn : (maybeFn as () => Promise<ToolOutput>);
   const usesBridge = typeof optionsOrFn === "function" ? true : optionsOrFn.usesBridge;
   const [ts, started] = [ctx.now().toISOString(), performance.now()];
-  if (!KEEPS_LAST_WRITE.has(tool)) ctx.lastWrite = null;
+  if (!KEEPS_LAST_WRITE.has(tool)) ctx.lastWrite = ctx.lastUndo = null;
   if (usesBridge) ctx.deps.onCallStart?.();
   try {
     const needed = featuresNeeded(tool, args);
@@ -338,7 +354,7 @@ export async function run(
       await ctx.deps.ensureBridge();
       refuseUnsupported(tool, needed, ctx.deps.client.hello());
     }
-    const out = await recordWrites(ctx.deps.journal, tool, args, ctx.now, fn);
+    const out = await recordWrites(ctx.deps.journal, tool, args, ctx.now, fn, () => ctx.deps.client.hello()?.catalog_path);
     ctx.deps.log?.append({ ts, tool, ok: true, duration_ms: ms(started), args, ...callLogFields(), ...out.log });
     const photos = [...photosOf(args), ...photosOf(out.json), ...photosOf({ items: out.json["photos"] }), ...(ctx.sessions?.current()?.photos.map((p) => p.uuid) ?? [])];
     if (photos.length > 0) ctx.lastPhotos = photos;

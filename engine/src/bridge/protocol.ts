@@ -103,7 +103,8 @@ export type CommandPayloads = {
   thumbnail_preview: Target & { long_edge: number };
   create_snapshot: Target & { name: string };
   /** restore_view (issue #214, Snapshots.lua): the photo made active in Develop, then the module, sources and selection put back; else Lightroom stays in Develop. */
-  apply_snapshot: Target & { snapshot_id: string; restore_view?: boolean };
+  /** put_back (issue #403, Locks.lua), here, on delete_snapshot and on mask_controller: the engine takes its own change back, which a lock set meanwhile does not stop. */
+  apply_snapshot: Target & { snapshot_id: string; restore_view?: boolean; put_back?: true };
   /** target_uuid is required here: the selected photo must be the master (PRD section 6.6 step 1). 2-4 names, each "AVG …". */
   create_virtual_copies: { target_uuid: string; names: string[] };
   /** Refused with identity_mismatch when the photo found differs from a field given in `expect`. in_develop (issue #309, DevelopSession.selectPhoto): opened in Develop, through its own folder when the source shown does not hold it; for the checks. */
@@ -119,18 +120,18 @@ export type CommandPayloads = {
   search_photos: { criteria: Array<SearchCriterion | CriteriaUnion>; collection_id?: number; folder?: string; include_subfolders?: boolean; offset: number; limit: number };
   list_collections: Record<string, never>;
   /** query: only paths that contain it, case aside. limit 1-500. refresh: walk the tree again, not the plugin's last walk (kept 120 s). */
-  list_keywords: { query?: string; offset: number; limit: number; refresh?: boolean };
+  list_keywords: { query?: string; offset: number; limit: number; refresh?: boolean; details?: boolean };
   /** rating 0-5, 0 clears it. Refused with unknown_photo when no photo has the uuid. */
   set_rating: { photo_uuid: string; rating: number };
   /** Keyword names or paths (library\keywords.ts); at least one between add and remove. */
   set_keywords: { photo_uuid: string; add: string[]; remove: string[] };
   /** Issue #331 (Library.lua replaceKeywords): the photo ends up with exactly these; an empty list clears it. */
   replace_keywords: { photo_uuid: string; keywords: string[]; confirm: true };
-  /** A position in decimal degrees, or clear: true to remove the photo's position. */
-  set_gps: { photo_uuid: string; latitude: number; longitude: number } | { photo_uuid: string; clear: true };
+  /** A position in decimal degrees, or clear: true to remove it; altitude in meters and direction in degrees (issue #352), or their clear_*; what is left out stays. At least one. */
+  set_gps: { photo_uuid: string; latitude?: number; longitude?: number; clear?: true; altitude?: number; clear_altitude?: true; direction?: number; clear_direction?: true };
   /** Plugin 0.22.0 (Metadata.lua): the pick flag, 1 picked, 0 none, -1 rejected. */
   set_flag: { photo_uuid: string; flag: -1 | 0 | 1 };
-  /** Plugin 0.22.0: at least one field; "" empties it. Plugin 1.5.0: any key of Metadata.lua TEXT_FIELDS and ACCESSIBILITY (library\metadata.ts TEXT_KEYS). */
+  /** Plugin 0.22.0: at least one field; "" empties it. Plugin 1.5.0: any key of Metadata.lua TEXT_FIELDS and ACCESSIBILITY (library\metadata.ts TEXT_KEYS), and since issue #359 of EXTENDED and COPYRIGHT_STATE (EXTENDED_KEYS). */
   set_iptc: { photo_uuid: string } & { [key: string]: string };
   /** Issue #309 (MetadataPresets.lua). */
   list_metadata_presets: Record<string, never>;
@@ -144,11 +145,12 @@ export type CommandPayloads = {
   create_collection: { name: string; set_path: string[] };
   /** 1-500 uuids; remove: true takes them out. Refused with smart_collection for a smart collection. */
   collection_photos: { collection_id: number; uuids: string[]; remove: boolean };
-  /** quality 1-100 (JPEG), bit_depth 8 or 16 (PNG, TIFF); long_edge, or width and height together, or neither (full size). */
+  /** quality 1-100 (JPEG, JPEG XL, AVIF), lossless (JPEG XL), bit_depth 8 or 16 (PNG, TIFF, JPEG XL); long_edge, or width and height together, or neither (full size). */
   export_photo: {
     photo_uuid: string;
-    format: "jpeg" | "png" | "tiff" | "original";
+    format: "jpeg" | "png" | "tiff" | "jxl" | "avif" | "original";
     quality?: number;
+    lossless?: boolean;
     bit_depth?: 8 | 16;
     long_edge?: number;
     width?: number;
@@ -181,6 +183,8 @@ export type CommandPayloads = {
   batch_probe: { route: "photo" | "catalog" | "paste"; photo_uuids: string[]; settings?: Record<string, unknown>; history_name?: string; update_ai: boolean; replace_masks?: boolean; source_uuid?: string };
   /** Issues #355, #356, a spike (EnhanceProbe.lua), for the checks only: at most one call of the Enhance or Reflection Removal panel on the photo active in Develop, and what both panels then say. */
   enhance_probe: { photo_uuid: string; act?: { call: "enhance" | "remove_panel" | "reflection" | "reflection_amount" | "reflection_quality"; name?: "denoise" | "rawDetails" | "superRes"; value?: boolean; amount?: number; quality?: string } };
+  /** The parity run's probes, a spike (ParityProbe.lua), for the checks only: one SDK call the plugin does not make yet, named by `op`, and what came of it. */
+  parity_probe: { op: string; photo_uuid?: string } & Record<string, unknown>;
   /** Issue #350 (AiStatus.lua): what Lightroom says of each photo's AI edits and lock; reads only. 1-100 photos. */
   ai_status: { photo_uuids: string[] };
   /** Plugin 1.1.0 (Denoise.lua): AI Denoise at `amount` 1-100 on the photo with that uuid, after a snapshot named snapshot_name ("AVG …"); switches Lightroom to Develop and selects the photo, then puts both back. */
@@ -193,10 +197,10 @@ export type CommandPayloads = {
   /** Issue #217 row 1 (plugin 1.6.0, MaskClean.lua): catalog:deleteAllEmptyMasks on the photo with that uuid, after a snapshot named snapshot_name ("AVG …"). */
   delete_empty_masks: { photo_uuid: string; snapshot_name: string };
   /** Issue #217 (MaskControl.lua): one mask's local_* values through LrDevelopController on the selected photo, open in Develop (params\mask-controller.ts builds them). values: issue #349, plain numbers; an older plugin ignores them, so `written` must name each. */
-  mask_controller: { target_uuid: string; mask_id: string; curves?: Array<{ param: string; points: number[] }>; values?: Record<string, number>; swatches?: SwatchOp; read?: readonly string[]; expect?: Record<string, unknown> };
+  mask_controller: { target_uuid: string; mask_id: string; curves?: Array<{ param: string; points: number[] }>; values?: Record<string, number>; swatches?: SwatchOp; read?: readonly string[]; expect?: Record<string, unknown>; put_back?: true };
   /** Issue #214 (Snapshots.lua). */
   list_snapshots: { photo_uuid: string };
-  delete_snapshot: { photo_uuid: string; snapshot_id: string };
+  delete_snapshot: { photo_uuid: string; snapshot_id: string; put_back?: true };
   /** Issue #214 (Copies.lua): one virtual copy, named copy_name or by Lightroom; the selection put back. */
   copy_photo: { photo_uuid: string; copy_name?: string };
   /** Decision D1 of epic #207 (DevelopTools.lua): `settings` validated by params\sdk-passthrough.ts, written as history_name ("AVG …") on the photo made active in Develop; with `direct` (issue #394) without opening it, which an older plugin ignores. */
@@ -215,6 +219,8 @@ export type CommandPayloads = {
   edit_spot: { photo_uuid: string; snapshot_name: string; index: number; expect: Record<string, unknown>; set?: Record<string, unknown> };
   /** Decision D2 (DevelopTools.lua): LrUndo.undo() once, when LrUndo.canUndo(); with photo_uuid, while that photo is active in Develop. */
   undo_last_step: { confirm: true; photo_uuid?: string };
+  /** Issue #378 (DevelopTools.lua): LrUndo.redo() once, when LrUndo.canRedo(); photo_uuid as for the undo it takes back. */
+  redo_last_step: { confirm: true; photo_uuid?: string };
   /** Issue #309 (Upright.lua): `settings`, then `mode` through LrDevelopController, then the wait for a fresh `transform` (params\upright.ts uprightWrite). */
   set_upright_guides: { photo_uuid: string; settings: Record<string, string | number>; mode: { param: string; value: number }; transform: string; history_name: string; snapshot_name: string };
   /** Decision D3 (Remove.lua): LrSelection.removeFromCatalog on exactly these photos (LrC 14.3+). */

@@ -1,7 +1,7 @@
 ---
 report: PHOTO-LOCKS-403
 phase: "11"
-status: first run FAILED in two of six steps; to be run again
+status: "automatic check WORKED on 2026-12-28; Jim's part and verdict open"
 authored_by: "Claude Code (Opus 5.6), 2026-12-28: purpose, harness, pre-run findings. Observed and Verdict wait for the run and for Jim."
 date: 2026-12-28
 ---
@@ -74,6 +74,10 @@ Run by the project's PC session on the checks catalog, result `%TEMP%\LrC-AVG\lo
    - The plugin took one reading that matched as proof that the photo was back. It now wants three in a row, and otherwise says that Redo did not bring the photo back [handle: `plugin\spec\Locks_spec.lua` "says so when the photo changes again after a redo had brought it back", against a stand-in].
 2. **"the tools that edit, rotate or remove refuse it"** stopped at the check's own `select_photo`: "Lightroom did not select photo 62623 (active photo nil, 1 selected)". So `lr_begin_session` on a locked photo was not tried. A plain `select_photo` selects nothing when the photo is outside the source Lightroom shows [handle: `docs\reports\phase11\DEVELOP-309.md` "Run 1"]; that this was the cause here is [inference]. The check now opens the copy through its folder (`in_develop`).
    - `lr_begin_session` itself selects nothing: it reads the selected photo and refuses a locked one before the snapshot [handle: `engine\src\session\begin.ts` `checkBegin`, `editProtected`].
+
+### Runs 2 and 3, 2026-12-28, Lightroom 16.1, joined batch 2: WORKED
+
+run-2026-12-28T17-02-39-616Z on 0b75295 and run-2026-12-28T17-10-15-359Z on 07c49c4, the merged code. Reported by the parity run's session on Jim's PC; `%TEMP%\LrC-AVG\parity\auto\<run>\results.json` was not opened here. Unlocking by hand in the Metadata panel (`locks-403` of `npm run parity:session`) is not run yet.
 
 ## Verdict
 

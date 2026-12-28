@@ -1,7 +1,7 @@
 ---
 report: FILES
 phase: "11"
-status: template
+status: "automatic check WORKED on 2026-12-28; Jim's part and verdict open"
 authored_by: "Claude (project thread \"Build parity file and export features\", Opus 5.6): purpose, harness, pre-run findings, 2026-12-28."
 date: 2026-12-28
 ---
@@ -47,9 +47,11 @@ PHASES.md has no rule for an issue check; proposed [inference]: **go** when the 
 
 ## Observed
 
-2026-12-28, Lightroom 16.1, on the lead session's combined build of batch 1: the parts #346 and #423 **WORKED**, photos put back [reported by that session: `%TEMP%\LrC-AVG\files-check\2026-12-28T15-00-31-247Z\files_check.json` on the PC; the file was not read here]. #367, #282, #399 and #405 have not run yet.
+2026-12-28, Lightroom 16.1, on the lead session's combined build of batch 1: the parts #346 and #423 **WORKED**, photos put back [reported by that session: `%TEMP%\LrC-AVG\files-check\2026-12-28T15-00-31-247Z\files_check.json` on the PC; the file was not read here].
 
 2026-12-28, Lightroom 16.1, on 980bd7d (pull request #464): the part #405 **WORKED** [reported from the run on Jim's PC by the parity lead thread; `%TEMP%\LrC-AVG\parity\auto\run-2026-12-28T18-03-39-621Z\results.json` was not opened here]. Jim's look at sharpness (`files-405` of `npm run parity:session`) is not run yet.
+
+2026-12-28, Lightroom 16.1, joined batch 2 at 0b75295, one commit before the merged code: the parts #367 (run-2026-12-28T17-04-30-436Z), #282 (run-2026-12-28T17-07-13-486Z) and #399, virtual copies (run-2026-12-28T17-08-00-911Z) **WORKED**. Reported by the parity run's session on Jim's PC; `%TEMP%\LrC-AVG\parity\auto\<run>\results.json` was not opened here.
 
 ## Numbers
 

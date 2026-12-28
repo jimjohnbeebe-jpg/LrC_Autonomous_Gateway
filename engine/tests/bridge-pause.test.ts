@@ -64,6 +64,9 @@ async function rejection(p: Promise<unknown>): Promise<BridgeError> {
   throw new Error("expected a rejection");
 }
 
+/** A 300 ms wait, timed with Date.now: two times cut to whole milliseconds, and a timer that fires early, make it read a little less (299 in CI on PR #459). */
+const WAITED_300 = 295;
+
 describe("bridge client: a plugin pause", () => {
   it("while allowed, waits out a pause longer than three beats: no drop, and the late answer arrives", async () => {
     allowance = 1000;
@@ -126,7 +129,7 @@ describe("bridge client: a plugin pause", () => {
     const e = await rejection(client.request("ping", { nonce: "late" }, { timeoutMs: 300 }));
     unpause();
     expect(e.code).toBe("disconnected");
-    expect(Date.now() - started).toBeGreaterThanOrEqual(300);
+    expect(Date.now() - started).toBeGreaterThanOrEqual(WAITED_300);
     expect(client.stats.last_drop_reason).toMatch(/heartbeat/);
   });
 
@@ -139,7 +142,7 @@ describe("bridge client: a plugin pause", () => {
     unpause();
     expect(e.code).toBe("disconnected");
     expect(client.stats.last_drop_reason).toMatch(/heartbeat/);
-    expect(waited).toBeGreaterThanOrEqual(300);
+    expect(waited).toBeGreaterThanOrEqual(WAITED_300);
   });
 
   it("a request the plugin leaves unanswered while it still answers pings times out as before", async () => {

@@ -236,6 +236,8 @@ export type CommandPayloads = {
   edit_point_colors: { photo_uuid: string; snapshot_name: string; /** One this engine took of the photo before: no new one is taken (an older plugin takes one). */ snapshot_id?: string; swatches: SwatchOp & { count: number } };
   /** Issue #309 (Spots.lua). expect: spot `index` as list_spots gave it; set: the fields to change; without it the spot is deleted. */
   list_spots: { photo_uuid: string };
+  /** Issue #373 (People.lua): found, removed and the Remove tool closed again, all in one command. */
+  remove_people: { photo_uuid: string; snapshot_name: string };
   edit_spot: { photo_uuid: string; snapshot_name: string; index: number; expect: Record<string, unknown>; set?: Record<string, unknown> };
   /** Issue #372: a command of its own, because edit_spot without `set` deletes, which a plugin from before `act` would do. */
   act_on_spot: { photo_uuid: string; snapshot_name: string; index: number; expect: Record<string, unknown>; act: SpotAct; snapshot_id?: string };

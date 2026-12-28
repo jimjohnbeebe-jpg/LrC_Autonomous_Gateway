@@ -19,6 +19,7 @@ export type { CheckResult, LookCheck } from "./reference-gap.js";
 export type { GapEntry, RefRange, ReferenceAggregate } from "./reference-gap.js";
 export { CHANGE_THRESHOLD, changeMap } from "./change-map.js";
 export type { ChangeMap } from "./change-map.js";
+export { changedInside } from "./change-inside.js";
 export { sampleColor } from "./pixel.js";
 export { LUMA_WEIGHTS, SHARPNESS_LONG_EDGE } from "./sharpness.js";
 export { boxProblem, boxToRect } from "./regions.js";

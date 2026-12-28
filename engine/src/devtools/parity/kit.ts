@@ -18,7 +18,7 @@ import { call, step, type Json, type Step } from "../library-check.js";
 import { ask } from "../mask-carry-probe.js";
 import { describeError } from "../phase1-check.js";
 import { loadedPluginProblem } from "./build.js";
-import { Skip, type Kit, type Outcome, type ParityCheck, type Photo } from "./check.js";
+import { RestartNeeded, Skip, type Kit, type Outcome, type ParityCheck, type Photo } from "./check.js";
 
 export const NAME = "AVGparity";
 // "-Edit", "-Edit-2": what Lightroom makes of ours for Photoshop.
@@ -136,19 +136,22 @@ export async function attempt(run: (kit: Kit) => Promise<void>, place: Place, gu
     const { kit, steps, findings, answers } = makeKit(lr, place);
     const bad: string[] = [];
     let skipped: string | null = null;
+    let restart = false;
     try {
       await run(kit);
     } catch (err) {
       if (err instanceof Skip) skipped = err.message;
       else bad.push(describeError(err));
+      restart = err instanceof RestartNeeded;
     }
     // Lightroom may have been restarted into another catalog meanwhile: nothing is removed there.
-    const back = refused() ?? (await removePhotos(lr.tools, place.root).then(() => null, describeError));
+    // Nor in one that may hang: the next run takes the photos out.
+    const back = restart ? "the photos stay in the catalog until the next run" : refused() ?? (await removePhotos(lr.tools, place.root).then(() => null, describeError));
     if (back) bad.push(`not put back: ${back}`);
     bad.unshift(...steps.filter((s) => !s.ok).map((s) => s.step));
     if (skipped === null && steps.length === 0 && Object.keys(findings).length === 0 && !Object.values(answers).some((a) => a === "y" || a === "n") && bad.length === 0) bad.push("the check looked at nothing");
     const result = { steps, findings, answers, put_back: back === null };
-    if (bad.length > 0) return { status: "FAILED", why: bad.join("; "), result };
+    if (bad.length > 0) return { status: "FAILED", why: bad.join("; "), result, ...(restart ? { then_stop: "Restart Lightroom." } : {}) };
     return skipped === null ? { status: "WORKED", result } : { status: "SKIPPED", why: skipped, result };
   } finally {
     await lr.gate.release();

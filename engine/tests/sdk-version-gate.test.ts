@@ -44,6 +44,7 @@ const GATES: Gate[] = [
   fromTable("Removing photos from the catalog", "Remove.lua", "LrSelection"),
   fromTable("Lens Blur", "LensBlur.lua", "LrDevelopController"),
   fromTable("Point Color", "PointColors.lua", "LrDevelopController"),
+  fromTable("Distracting people removal", "People.lua", "LrDevelopController"),
   fromTable("The Remove tool's spots", "Spots.lua", "LrDevelopController"),
   fromTable("Copying AI masks to other photos", "Develop.lua", "LrApplication.activeCatalog()"),
   fromTable("The Quick Collection", "QuickCollection.lua", "catalog"),

@@ -104,8 +104,8 @@ export const check: ParityCheck = {
 };
 ```
 
-- `kit.step` says what must hold; `kit.finding` keeps an answer; `throw new Skip("why")` when the PC has no suitable photo. A check that asks Jim something sets `asks: true` and uses `kit.ask`.
-- A step that fails, or a check that breaks, does not stop the others. Results are written after every check to `%TEMP%\LrC-AVG\parity\<stage>\run-<time>\results.json`. The same command goes on with an unfinished run of the same build; `-- --new` starts over and `-- --only <id>` runs one.
+- `kit.step` says what must hold; `kit.finding` keeps an answer; `throw new Skip("why")` when the PC has no suitable photo. A check that asks Jim something sets `asks: true` and uses `kit.ask`. `throw new RestartNeeded("why")` when Lightroom may hang after what the check did: its photos stay until the next run, and the run ends there.
+- A step that fails, or a check that breaks, does not stop the others (`RestartNeeded` does). Results are written after every check to `%TEMP%\LrC-AVG\parity\<stage>\run-<time>\results.json`. The same command goes on with an unfinished run of the same build; `-- --new` starts over and `-- --only <id>` runs one.
 - Nothing is written unless `D:\LrC-AVG-Checks-16\LrC-AVG-Checks-16.lrcat` is open, carries the throwaway mark, and Lightroom runs this build's plugin. Lightroom loads the plugin from the main folder, so that folder must be on the same build.
 - `npm run parity:restart` loads a new plugin build without mouse control: it closes Lightroom normally, opens the checks catalog again and waits for the plugin. It took 26 s, 13 of them to close [handle: `npm run parity:restart`, 2026-12-28, "Restart: WORKED", plugin loaded 14:09:38Z].
 

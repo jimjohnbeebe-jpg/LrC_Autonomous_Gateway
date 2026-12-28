@@ -34,11 +34,11 @@ The session script shows them one at a time.
 
 **Run 1**, 2026-12-28, Lightroom 16.1 [reported by the parity lead thread from `run-2026-12-28T16-32-29-588Z`]: four of five steps passed; the spot moved alone and all three types were taken. The spot with its source failed: "it stays where it was", and the photo was put back. So `moveSelectedSpot` with its last argument true does not move the spot; that it moves the source alone is an [inference]. The tool now brings the source to its place with calls of its own, then the spot, and an answer that fails says where both went (`tried`).
 
-Run 2, with this change: not run yet.
+**Run 2**, 2026-12-28, Lightroom 16.1, 980bd7d (batch 3, PR #464) [reported by the parity lead thread from `run-2026-12-28T18-04-09-247Z`]: WORKED, all steps. A spot moved alone from 0.1364, 0.1068 to 0.3497, 0.2995 and its source stayed at 0.141, 0.0984; moved together, the source goes the same distance.
 
 ## Numbers
 
-Not run yet.
+Run 2 above.
 
 ## Verdict
 

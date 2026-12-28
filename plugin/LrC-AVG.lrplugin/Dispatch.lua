@@ -61,6 +61,7 @@ local ShowPhotos = require 'ShowPhotos'
 local SmartPreviews = require 'SmartPreviews'
 local Snapshots = require 'Snapshots'
 local Sources = require 'Sources'
+local People = require 'People'
 local Spots = require 'Spots'
 local Transfer = require 'Transfer'
 local Upright = require 'Upright'
@@ -131,6 +132,7 @@ function Dispatch.handlers(hello)
         edit_point_colors = PointColors.edit,
         list_spots = Spots.list,
         edit_spot = Spots.edit,
+        remove_people = People.remove,
         act_on_spot = Spots.act,
         undo_last_step = DevelopTools.undoLastStep,
         redo_last_step = DevelopTools.redoLastStep,

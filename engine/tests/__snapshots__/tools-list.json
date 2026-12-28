@@ -5876,6 +5876,85 @@
     }
   },
   {
+    "name": "lr_remove_people",
+    "title": "Remove distracting people",
+    "description": "Lightroom's Distracting People: strangers in the background found and removed with generative AI, in one go. Lightroom does not tell a plug-in whom it found or how many, so they cannot be shown before: tell the user that and ask; confirm: true is their yes. Look at lr_get_preview first and box the subjects that must stay in `protect`. It takes a snapshot, removes everybody Lightroom takes for distracting (single ones cannot be chosen) and returns a picture: in red exactly what was altered, beside the photo now. `protected.touched` and `warning` say when that reaches a protected box: show the user and ask whether to keep it. `status`: applied, nothing_removed (nobody was found, or generative AI is off in Lightroom's Preferences, or there is no internet), skipped or failed, with `reason`. `restart_lightroom`: Lightroom did not recover; stop and ask the user to restart it. It can take two minutes. Runs between sessions only. Needs Lightroom Classic 14.5 or later and generative AI allowed in its Preferences. [unverified] in Lightroom on a photo with people. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string",
+          "minLength": 1,
+          "description": "the photo's uuid (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)"
+        },
+        "confirm": {
+          "description": "must be true: the user was told that Lightroom does not say whom it will remove, and agreed",
+          "type": "boolean",
+          "const": true
+        },
+        "protect": {
+          "description": "The people and things that must stay as they are, each boxed in 0-1 of the preview from its top left; [] when there are none",
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "box": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "w": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1
+                  },
+                  "h": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "w",
+                  "h"
+                ]
+              }
+            },
+            "required": [
+              "label",
+              "box"
+            ]
+          }
+        }
+      },
+      "required": [
+        "uuid"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "lr_create_smart_collection",
     "title": "Create a smart collection",
     "description": "Create a smart collection whose rules are lr_search_photos' filters (all must match; at least one; no folder or collection rule), at the top level or inside collection sets, which are created when missing. A collection of that name already there is refused (ALREADY_EXISTS): nothing is replaced. Returns its id, photo_count and the rules; Lightroom keeps it filled. Tell the user what will change before calling. Runs only between editing sessions. If Lightroom stops answering, the call stops and the error lists what was done.",

@@ -10,9 +10,10 @@ Built and tested on one Windows 11 PC with Lightroom Classic 15.5.1, 15.6 and 16
 
 ### Next release (in this repository, not in the download yet)
 
-Forty-three new tools, 110 in all. Each group below was checked in Lightroom Classic 16.1 in December 2026, except where it says otherwise.
+Forty-four new tools, 111 in all. Each group below was checked in Lightroom Classic 16.1 in December 2026, except where it says otherwise.
 
 - **Lens Blur, Point Color and Remove spots.** Turn on Lens Blur with a bokeh shape and the range of distances that stays sharp; shift one colour of the whole photo; list, move, fade or delete the spots you removed, and see all the results of a generative one side by side.
+- **Distracting people.** Have Lightroom find the strangers in the background and remove them; the answer shows in red exactly what was altered and warns when that reaches somebody you wanted to keep. Checked on Lightroom 16.1 with a photo without strangers only; a removal is not yet checked there.
 - **HDR that keeps your edit.** Turn HDR editing on, and Claude tunes the version ordinary screens show until it looks like your edit without HDR. Checked on Lightroom 16.1.
 - **Match a color across photos.** "Make this dress the same red in all of them": Claude measures the color, adjusts Point Color and measures again until it is close, and puts back a photo that does not get closer. Checked on Lightroom 16.1.
 - **Reflection Removal.** Turn Lightroom's own Reflection Removal on or off on photos taken through glass, with its amount and quality. Checked on Lightroom 16.1.
@@ -183,7 +184,7 @@ LrC-AVG is a standard MCP server, so other MCP clients can start it as well: Cla
 
 ## Tool profiles
 
-LrC-AVG has 110 tools. A long tool list costs the AI context and makes a wrong pick likelier, above all for smaller models (issue #165). So the engine offers two profiles, and groups in between:
+LrC-AVG has 111 tools. A long tool list costs the AI context and makes a wrong pick likelier, above all for smaller models (issue #165). So the engine offers two profiles, and groups in between:
 
 | Profile | Tools the AI sees |
 |---|---|
@@ -599,7 +600,7 @@ The evidence behind the behaviour this page describes. Paths are in this reposit
 | Known limitations | A call still working at 50 s answers `pending` and hands the result to the same call made again | [handle: `engine/src/mcp/deadline.ts` `CALL_DEADLINE_MS`, `createDeadline`; `engine/tests/mcp-deadline.test.ts`, against the simulated plugin]; that every client's model calls again [unverified] until `npm run clients:check` |
 | Known limitations | Undo line after a disconnect; Tab, Space and Enter; a long note cut with "..." | [handle: `HudText.lua:72-73`; `HudView.lua:76-81`]; all three in Lightroom 15.6 [handle: `docs/reports/phase6/hud-p1-check/check.txt` section 3] |
 | Tool profiles, What's new | What a Lightroom version is too old for: refused before anything is sent, whole tools not listed | [handle: `engine/src/mcp/lightroom-support.ts`; `engine/tests/lightroom-support.test.ts`, versions 13.1 to 16.1, simulated]; which AI apps ask for the list again when told it changed is [unverified] |
-| Tool profiles | 110 tools, 17 under `edit` | [handle: `engine/tests/mcp-v1-client.test.ts` pins 110; `EDIT_TOOLS` in `engine/src/mcp/profiles.ts` lists 17] |
+| Tool profiles | 111 tools, 17 under `edit` | [handle: `engine/tests/mcp-v1-client.test.ts` pins 111; `EDIT_TOOLS` in `engine/src/mcp/profiles.ts` lists 17] |
 | Tool profiles | The five groups, alone or combined, each with the tools every group needs; `edit` alone unchanged | [handle: `TOOL_GROUPS` in `engine/src/mcp/defs-shared.ts`; `engine/tests/tool-profiles.test.ts` "the groups (issue #366)"]; in Claude Desktop [unverified] |
 | Tool profiles | `full` by default, `edit` the 17 named tools, LRC_AVG_TOOLS, the setup's `--tools` kept on a rerun, the .mcpb setting | [handle: `engine/src/mcp/profiles.ts`, `engine/src/mcp/server.ts` `createServer`, `engine/src/setup/desktop-config.ts` `keepProfile`, `engine/src/devtools/mcpb-manifest.ts`; `engine/tests/tool-profiles.test.ts`; the setup-cli.js path: `hud/src-tauri/windows/hooks.nsh:26`]; in Claude Desktop [unverified] |
 | What LrC-AVG covers | Each SDK 16.1 feature with its tool or its issue | [handle: `docs/SDK_COVERAGE.md`, checked against `docs/sdk/sdk-16.1.json` and `TOOL_DEFS` by `engine/tests/sdk-coverage.test.ts`]; "have" there means in the code, not run in Lightroom |

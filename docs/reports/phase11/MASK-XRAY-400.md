@@ -62,11 +62,11 @@ Results: `%TEMP%\LrC-AVG\maskxray-check\<time>\` (`result.json`, `ramp.jpg`, `ha
 - A pixel now counts as measured by how far apart its known levels lie. When more than 0.5 % of the picture is not measured by the push down, a push up of 3 stops measures it, which lifts the dark places. That takes five renders more, about 8.5 s at 1.7 s each [inference from the P10 figure above].
 - The check now fails on such patches.
 
-Run 4, with these changes: not run yet.
+**Run 4**, 2026-12-28, Lightroom 16.1, 980bd7d (batch 3, PR #464) [reported by the parity lead thread from `run-2026-12-28T17-57-15-915Z`]: WORKED, the new point on patches included. `ramp.jpg` is a smooth ramp over the dark slope too, `oval.jpg` a clean soft oval. `unsure_pct` was 0, once 0.1.
 
 ## Numbers
 
-Not run yet.
+Run 4 above.
 
 ## Verdict
 

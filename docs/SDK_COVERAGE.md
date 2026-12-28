@@ -32,6 +32,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | Removing photos from the catalog | 14.3 | lr_remove_photos; lr_compare_edits; lr_inspect_mask |
 | AI Denoise | 14.5 | lr_apply_denoise |
 | Reflection removal | 14.5 | lr_set_reflection_removal |
+| Distracting people removal | 14.5 | lr_remove_people |
 | Raw Details and Super Resolution | 15.3 | lr_set_enhance |
 | Color grading in a mask | 16.0 | lr_create_mask grading; lr_edit_mask grading |
 | Glow in a mask | 16.0 | local.glow of lr_create_mask, lr_edit_mask and lr_create_mask_batch |
@@ -134,7 +135,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | AI-05 | Remove tool spots | `LrDevelopController.getAllSpots`, `LrDevelopController.deleteSelectedSpot`, `LrDevelopController.setSelectedSpotParams` | `lr_spots` | have | - | - | unreleased | 2026-12-24 |
 | AI-06 | Move spots, change type, new results, and all generated results in one picture to pick from | `LrDevelopController.moveSelectedSpot`, `LrDevelopController.setSelectedSpotType`, `LrDevelopController.gotoNextVariation`, `LrDevelopController.refreshSelectedSpot` | `lr_spots`, `lr_spot_variations` | have | - | - | unreleased | 2026-12-28 |
 | AI-07 | Reflection removal | `LrDevelopController.toggleReflectionRemoval`, `LrDevelopController.changeReflectionRemovalAmount`, `LrDevelopController.changeReflectionRemovalQuality`, `LrDevelopController.getReflectionRemovalPanelState` | `lr_set_reflection_removal` | have | - | - | unreleased | 2026-12-27 |
-| AI-08 | Distracting people removal | `LrDevelopController.detectDistractingPeople`, `LrDevelopController.applyRemovalOnDetectedDistractingPeople` | none | planned #373 | [#373](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/373) | P3 | - | - |
+| AI-08 | Distracting people found and removed, with a picture of exactly what was altered | `LrDevelopController.detectDistractingPeople`, `LrDevelopController.applyRemovalOnDetectedDistractingPeople` | `lr_remove_people` | have | - | - | unreleased | 2026-12-28 |
 
 ### Masking
 

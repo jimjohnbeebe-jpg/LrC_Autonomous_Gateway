@@ -3,7 +3,7 @@
 // (Phase 4); approve_each_pass mode's lr_approve_pass (Phase 5); the mask tools lr_list_masks,
 // lr_create_mask, lr_edit_mask and lr_delete_mask (engine 0.16.0, GitHub issue #59); lr_crop (issue #115).
 
-import { endedAlike, endedError, type SessionManager, type ApproveArgs, type BeginArgs, type CreateMaskArgs, type CropArgs, type DeleteMaskArgs, type EditMaskArgs, type EndArgs, type ListMasksArgs, type ProbeArgs, type RegionArgs, type SelectArgs, type StepArgs } from "../session/index.js";
+import { endedAlike, endedError, type SessionManager, type ApproveArgs, type BalanceMaskArgs, type BeginArgs, type CreateMaskArgs, type CropArgs, type DeleteMaskArgs, type EditMaskArgs, type EndArgs, type ListMasksArgs, type ProbeArgs, type RegionArgs, type SelectArgs, type StepArgs } from "../session/index.js";
 import { callClient } from "./call-context.js";
 import { ToolError } from "./errors.js";
 import { pageBridgeUse, readPageFolders, run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
@@ -139,6 +139,14 @@ export async function deleteMask(ctx: ToolContext, args: OpenArgs<DeleteMaskArgs
     const sessions = sessionTools(ctx);
     await ctx.deps.ensureBridge();
     return sessions.deleteMask(withOpen(sessions, args));
+  });
+}
+
+export async function balanceMask(ctx: ToolContext, args: OpenArgs<BalanceMaskArgs>): Promise<ToolOutput> {
+  return run(ctx, "lr_balance_mask", args, async () => {
+    const sessions = sessionTools(ctx);
+    await ctx.deps.ensureBridge();
+    return sessions.balanceMask(withOpen(sessions, args));
   });
 }
 

@@ -114,7 +114,7 @@ export async function write(ctx: SessionContext, s: Session, t: Target, values: 
 /**
  * Write the whole mask table as one History step and check it read back (params\mask-table.ts
  * verifyTable: every correction written there with its fields, matched by id). `emptyOk`: params\mask-ops.ts
- * tableSettings. Returns the read-back.
+ * tableSettings. `putBack`: as in write(). Returns the read-back.
  * Automaat's #343 (a slider moved through LrDevelopController.setValue is saved about 2 s later and overwrites a
  * mask table written meanwhile, after its read-back passed [upstream claim: `git show 9085a71`, LrC 15.6]) does not
  * reach this path through an engine slider: local sliders go into the table itself. Mask curves and color grading do
@@ -122,8 +122,8 @@ export async function write(ctx: SessionContext, s: Session, t: Target, values: 
  * write may follow (lr_create_mask's grade take-out); whether that wait is enough is [unverified]. A slider the user drags in Lightroom just before a
  * pass could still be saved over it; `npm run masks:verify` does not test that [unverified].
  */
-export async function writeTable(ctx: SessionContext, s: Session, t: Target, entries: readonly Correction[], historyName: string, emptyOk: boolean): Promise<SdkSettings> {
-  const readBack = await writeSdk(ctx, s, t, tableSettings(entries, emptyOk), historyName);
+export async function writeTable(ctx: SessionContext, s: Session, t: Target, entries: readonly Correction[], historyName: string, emptyOk: boolean, putBack = false): Promise<SdkSettings> {
+  const readBack = await writeSdk(ctx, s, t, tableSettings(entries, emptyOk), historyName, putBack);
   const problems = verifyTable(entries, readBack);
   if (problems.length > 0) throw new ToolError("WRITE_NOT_TAKEN", `Lightroom did not take the mask table as written in "${historyName}": ${problems.join("; ")}.`, false, { history_name: historyName, problems });
   return readBack;

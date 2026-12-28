@@ -104,7 +104,7 @@ const recomputed = new Set(RECOMPUTED);
 const settling = new Set<string>(["ReferencePoint", "ErrorReason", "CorrectionReferenceX", "CorrectionReferenceY", RANGE.sampleInfo]);
 
 /** A local slider: its stored field, the panel's scale (panel = scale x stored) and the panel's range. */
-export type LocalParam = { field: string; scale: number; min: number; max: number };
+export type LocalParam = { field: string; scale: number; min: number; max: number; /** The Lightroom that has it, when newer than the others: written only when asked for. */ since?: string };
 const local = (field: string, scale: number, min = -100, max = 100): LocalParam => ({ field, scale, min, max });
 
 /** Canonical local names -> the stored field; never the same names as CANONICAL_PARAMS (a test checks it). */
@@ -129,6 +129,9 @@ export const LOCAL_PARAMS: ReadonlyMap<string, LocalParam> = new Map([
   ["local.toning_hue", local("LocalToningHue", 1, 0, 360)],
   ["local.toning_saturation", local("LocalToningSaturation", 100, 0, 100)],
   ["local.grain", local("LocalGrain", 100)],
+  // A mask's own Glow (issue #426): the field from a 16.1 dump, 0 there [handle: docs\reports\phase11\SDK16-BASELINE\run2\sdk16_raw-mask.json:271];
+  // -100 to 100 on the panel [stated: Jim, 2026-12-27, docs\reports\phase11\GLOW-348.md]; the scale is the other sliders' [inference], checked by `npm run maskamount:check`.
+  ["local.glow", { ...local("LocalGlow", 100), since: "16.0" }],
 ]);
 
 const componentSchema = z.looseObject({ [M.what]: z.string() });
@@ -331,3 +334,13 @@ export function aiError(m: Component): number | null {
 export const components = (e: Correction): Component[] => e[C.masks] as Component[];
 /** A correction's Amount (CorrectionAmount), 1 when absent [inference: lr_create_mask writes 1, mask-ops.ts newCorrection]; Lightroom stores amounts below 1 [handle: docs\reports\phase8\probes\kinds.json `"CorrectionAmount": 0.66`]. */
 export const amountOf = (e: Correction): number => Number(e[C.amount] ?? 1);
+/**
+ * The Amount slider as the tools take it, in % of the mask's sliders: 100 is Lightroom's default (stored 1 [handle:
+ * docs\reports\phase6\masks-capture\3_dump-1.json]). That the slider goes to 200 is [unverified]; a value Lightroom
+ * does not keep is refused by the read-back.
+ */
+export const AMOUNT_RANGE = { min: 0, max: 200 } as const;
+export const amountPct = (e: Correction): number => Math.round(amountOf(e) * 10_000) / 100;
+/** The local sliders of `sliders` that need a newer Lightroom than the others. */
+export const newerSliders = (sliders: Readonly<Record<string, number>> | undefined): Array<{ name: string; since: string }> =>
+  Object.keys(sliders ?? {}).flatMap((name) => { const since = LOCAL_PARAMS.get(name)?.since; return since ? [{ name, since }] : []; });

@@ -1140,7 +1140,13 @@
           "additionalProperties": {
             "type": "number"
           },
-          "description": "local slider -> the value to SET (not a change), in the Masking panel's units: local.temperature -100..100, local.tint -100..100, local.exposure -4..4, local.contrast -100..100, local.highlights -100..100, local.shadows -100..100, local.whites -100..100, local.blacks -100..100, local.texture -100..100, local.clarity -100..100, local.dehaze -100..100, local.hue -180..180, local.saturation -100..100, local.sharpness -100..100, local.noise -100..100, local.moire -100..100, local.defringe -100..100, local.toning_hue 0..360, local.toning_saturation 0..100, local.grain -100..100"
+          "description": "local slider -> the value to SET (not a change), in the Masking panel's units: local.temperature -100..100, local.tint -100..100, local.exposure -4..4, local.contrast -100..100, local.highlights -100..100, local.shadows -100..100, local.whites -100..100, local.blacks -100..100, local.texture -100..100, local.clarity -100..100, local.dehaze -100..100, local.hue -180..180, local.saturation -100..100, local.sharpness -100..100, local.noise -100..100, local.moire -100..100, local.defringe -100..100, local.toning_hue 0..360, local.toning_saturation 0..100, local.grain -100..100, local.glow -100..100 (Lightroom Classic 16.0 or later)"
+        },
+        "amount": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200,
+          "description": "the mask's Amount slider in %, 0-200, 100 = its sliders as they stand: fades or strengthens the whole mask at once and leaves its sliders alone. To choose one by eye: lr_balance_mask"
         },
         "grading": {
           "type": "object",
@@ -1543,7 +1549,13 @@
           "additionalProperties": {
             "type": "number"
           },
-          "description": "local slider -> the value to SET (not a change), in the Masking panel's units: local.temperature -100..100, local.tint -100..100, local.exposure -4..4, local.contrast -100..100, local.highlights -100..100, local.shadows -100..100, local.whites -100..100, local.blacks -100..100, local.texture -100..100, local.clarity -100..100, local.dehaze -100..100, local.hue -180..180, local.saturation -100..100, local.sharpness -100..100, local.noise -100..100, local.moire -100..100, local.defringe -100..100, local.toning_hue 0..360, local.toning_saturation 0..100, local.grain -100..100"
+          "description": "local slider -> the value to SET (not a change), in the Masking panel's units: local.temperature -100..100, local.tint -100..100, local.exposure -4..4, local.contrast -100..100, local.highlights -100..100, local.shadows -100..100, local.whites -100..100, local.blacks -100..100, local.texture -100..100, local.clarity -100..100, local.dehaze -100..100, local.hue -180..180, local.saturation -100..100, local.sharpness -100..100, local.noise -100..100, local.moire -100..100, local.defringe -100..100, local.toning_hue 0..360, local.toning_saturation 0..100, local.grain -100..100, local.glow -100..100 (Lightroom Classic 16.0 or later)"
+        },
+        "amount": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200,
+          "description": "the mask's Amount slider in %, 0-200, 100 = its sliders as they stand: fades or strengthens the whole mask at once and leaves its sliders alone. To choose one by eye: lr_balance_mask"
         },
         "combine": {
           "description": "without part: add a part of kind (with its geometry; AI kinds take none) to the mask in mode add, subtract or intersect. With part: that part's new mode (mode only)",
@@ -2091,6 +2103,55 @@
       },
       "required": [
         "rationale",
+        "mask_id"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_balance_mask",
+    "title": "One mask at several strengths, on one sheet",
+    "description": "Show the photo with one mask at two to six Amounts on one labelled sheet, the current one always included, so the strength can be picked by eye; then the photo is put back as it was. Then set the pick with lr_edit_mask `amount`. Uses no pass. Each Amount other than the current one is written, rendered (about 3.5 s each) and measured: `amounts[]` has its metrics, and `over_limit` when it would go over a clipping limit or move a preserved region, so that lr_edit_mask would undo it. History shows \"AVG <id> mask balance <n> %\" steps and \"mask balance revert\". The other masks stay as they are. A hidden mask is refused: show it first. If the masks change in Lightroom meanwhile: MASKS_CHANGED, and the change made there is left alone.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "session_id": {
+          "description": "the session_id from lr_begin_session; may be left out while a session is open (it then names that one)",
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "description": "Variants mode: the pick only (after lr_select_variant). Converge mode: \"master\" or left out",
+          "type": "string",
+          "enum": [
+            "master",
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        "mask_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "the mask's id from lr_list_masks or a mask tool's result (`masks[].id`)"
+        },
+        "amounts": {
+          "description": "the Amounts to show, in %, up to 5; default 0, 50, 100, 150",
+          "minItems": 1,
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 200
+          }
+        }
+      },
+      "required": [
         "mask_id"
       ]
     },
@@ -5896,7 +5957,7 @@
           "additionalProperties": {
             "type": "number"
           },
-          "description": "the mask's local sliders -> the value to SET, in the Masking panel's units: local.temperature -100..100, local.tint -100..100, local.exposure -4..4, local.contrast -100..100, local.highlights -100..100, local.shadows -100..100, local.whites -100..100, local.blacks -100..100, local.texture -100..100, local.clarity -100..100, local.dehaze -100..100, local.hue -180..180, local.saturation -100..100, local.sharpness -100..100, local.noise -100..100, local.moire -100..100, local.defringe -100..100, local.toning_hue 0..360, local.toning_saturation 0..100, local.grain -100..100"
+          "description": "the mask's local sliders -> the value to SET, in the Masking panel's units: local.temperature -100..100, local.tint -100..100, local.exposure -4..4, local.contrast -100..100, local.highlights -100..100, local.shadows -100..100, local.whites -100..100, local.blacks -100..100, local.texture -100..100, local.clarity -100..100, local.dehaze -100..100, local.hue -180..180, local.saturation -100..100, local.sharpness -100..100, local.noise -100..100, local.moire -100..100, local.defringe -100..100, local.toning_hue 0..360, local.toning_saturation 0..100, local.grain -100..100, local.glow -100..100 (Lightroom Classic 16.0 or later)"
         }
       },
       "required": [

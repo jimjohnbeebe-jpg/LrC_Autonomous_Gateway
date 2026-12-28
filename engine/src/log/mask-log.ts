@@ -14,6 +14,8 @@ const summary = z.strictObject({
   inverted: z.boolean(),
   components: z.number().int(),
   sliders: z.record(z.string(), z.number()),
+  /** Issue #426: the mask's Amount in %, when it is not 100. */
+  amount: z.number().optional(),
   geometry: z.record(z.string(), z.unknown()).optional(),
   computed: z.boolean().optional(),
   /** PR C step 2c: one person's mask, its person and every person's box Lightroom found (params\mask-summary.ts). */

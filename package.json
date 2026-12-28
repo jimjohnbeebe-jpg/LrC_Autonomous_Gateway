@@ -36,6 +36,7 @@
     "sdk16:dump": "npm run build && node engine/dist/devtools/sdk16-dump-cli.js",
     "maskgrade:check": "npm run build && node engine/dist/devtools/maskgrade-check-cli.js",
     "changemap:check": "npm run build && node engine/dist/devtools/changemap-check-cli.js",
+    "maskamount:check": "npm run build && node engine/dist/devtools/maskamount-check-cli.js",
     "syncmasks:check": "npm run build && node engine/dist/devtools/syncmasks-check-cli.js",
     "edit:check": "npm run build && node engine/dist/devtools/edit-check-cli.js",
     "glow:check": "npm run build && node engine/dist/devtools/glow-check-cli.js",

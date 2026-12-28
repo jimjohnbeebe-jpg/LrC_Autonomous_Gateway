@@ -87,6 +87,7 @@ const exportArgs = z.object({
 export const ORGANIZE_DEFS: ToolDef[] = [
   {
     name: "lr_create_smart_collection",
+    groups: ["library"],
     title: "Create a smart collection",
     description:
       "Create a smart collection whose rules are lr_search_photos' filters (all must match; at least one; no folder or collection rule), at " +
@@ -98,6 +99,7 @@ export const ORGANIZE_DEFS: ToolDef[] = [
   },
   {
     name: "lr_edit_collection",
+    groups: ["library"],
     title: "Rename, move or re-rule a collection",
     description:
       "Rename a collection (new_name), move it into an existing collection set or to the top level (move_to), and/or replace a smart collection's " +
@@ -111,6 +113,7 @@ export const ORGANIZE_DEFS: ToolDef[] = [
   },
   {
     name: "lr_delete_collection",
+    groups: ["library"],
     title: "Delete a collection or collection set",
     description:
       "Delete a collection or smart collection, named by id or by name, or a collection set by its path; the photos stay in the catalog. Needs " +
@@ -124,6 +127,7 @@ export const ORGANIZE_DEFS: ToolDef[] = [
   },
   {
     name: "lr_list_folders",
+    groups: ["library"],
     title: "The catalog's folders",
     description:
       "List the catalog's folders as a tree in order, a parent before its children: path (the full path lr_search_photos' folder takes), name, " +
@@ -135,6 +139,7 @@ export const ORGANIZE_DEFS: ToolDef[] = [
   },
   {
     name: "lr_rename_keyword",
+    groups: ["library"],
     title: "Rename a keyword",
     description:
       "Rename one keyword in place: every photo that holds it shows the new name; its parent, children and synonyms stay. A sibling of the new " +
@@ -146,6 +151,7 @@ export const ORGANIZE_DEFS: ToolDef[] = [
   },
   {
     name: "lr_edit_keyword",
+    groups: ["library"],
     title: "Move a keyword, or keep it out of exports",
     description:
       "Move one keyword under another or to the top level (move_to), with its children, synonyms and photos, and/or set its Include on Export flag " +
@@ -158,6 +164,7 @@ export const ORGANIZE_DEFS: ToolDef[] = [
   },
   {
     name: "lr_set_keyword_synonyms",
+    groups: ["library"],
     title: "Set a keyword's synonyms",
     description:
       "Replace one keyword's synonyms (`synonyms`), or `add` and/or `remove` some, case aside; its name, place and photos stay. `before` and " +
@@ -168,6 +175,7 @@ export const ORGANIZE_DEFS: ToolDef[] = [
   },
   {
     name: "lr_remove_keyword_subtree",
+    groups: ["library"],
     title: "Take a keyword and its children off photos",
     description:
       "Take a keyword and every keyword under it off photos: those named by uuid, else those selected in Lightroom, or with catalog_wide and " +
@@ -179,6 +187,7 @@ export const ORGANIZE_DEFS: ToolDef[] = [
   },
   {
     name: "lr_export_metadata",
+    groups: ["library", "files"],
     title: "Export photos' metadata to a JSON file",
     description:
       `Write the catalog metadata of photos (named by uuid, else the selection; at most ${MAX_PAGE}) to a new JSON file: per photo what ` +

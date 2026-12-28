@@ -1,0 +1,135 @@
+// The parity runner (engine\src\devtools\parity\): order, going on after a failure and after a stop, the summary, the
+// guards (catalog, plugin build), and a check against the simulated Lightroom, whose photos are taken out again.
+
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { pluginProblem, type PluginFiles } from "../src/devtools/parity/build.js";
+import { Skip, type Kit, type Outcome } from "../src/devtools/parity/check.js";
+import { attempt, type Lightroom } from "../src/devtools/parity/kit.js";
+import { register, runAll, save, STAGES, summary, unfinished, type Registered, type RunState } from "../src/devtools/parity/run.js";
+import { IntentLibrary } from "../src/intents/index.js";
+import { Tools, type BridgeGate } from "../src/mcp/index.js";
+import { PreviewService } from "../src/preview/index.js";
+import { client, lr, map, plugin, tmp, userDir, useSessionHarness } from "./helpers/session-harness.js";
+
+useSessionHarness();
+const quiet = (): void => undefined;
+const checks = (...ids: string[]): Registered[] => ids.map((id) => ({ id, check: { title: id, issues: [1], run: () => Promise.resolve() } }));
+const fresh = (...planned: string[]): RunState => ({ stage: "auto", build: "b1", started: "t", planned, checks: {} });
+
+describe("the checks of each stage", () => {
+  const src = path.resolve("src/devtools/parity");
+  it("are the files of its folder, by name, with a title; what asks Jim waits for the session", async () => {
+    // Vitest loads the sources, so the folder of sources stands in for dist here.
+    const lists = await Promise.all(STAGES.map((s) => register(src, src, s).catch((err: unknown) => String(err))));
+    for (const list of lists) {
+      if (typeof list === "string") throw new Error(list);
+      expect(list.every((r) => r.check.title !== "")).toBe(true);
+    }
+    const [probes, auto, session] = lists as Registered[][];
+    expect(probes!.some((r) => r.check.asks)).toBe(false);
+    expect(auto!.map((r) => r.id)).toEqual(readdirSync(path.join(src, "auto")).map((f) => f.slice(0, -3)).sort());
+    expect(session!.every((r) => r.check.asks)).toBe(true);
+  });
+});
+
+describe("a run", () => {
+  it("goes on after a check that fails or throws, in order, and says FAILED", async () => {
+    const state = fresh("a", "b", "c");
+    const ran: string[] = [];
+    const stop = await runAll({ dir: tmp, state, checks: checks("a", "b", "c"), say: quiet, attempt: (r) => {
+      ran.push(r.id);
+      return r.id === "a" ? Promise.reject(new Error("broke")) : Promise.resolve({ status: "WORKED" });
+    } });
+    expect([stop, ran]).toEqual([null, ["a", "b", "c"]]);
+    expect(state.checks["a"]).toMatchObject({ status: "FAILED", why: "Error: broke" });
+    expect(summary(state)).toMatchObject({ headline: "FAILED" });
+    expect(unfinished(path.dirname(tmp), "b1")).toBeNull();
+  });
+
+  it("stops when Lightroom is not there, and the next one does what is left, a check that was cut off again", async () => {
+    const stage = path.join(tmp, "auto");
+    const dir = path.join(stage, "run-1");
+    const state = fresh("a", "b", "c");
+    const out = (r: Registered): Promise<Outcome> => Promise.resolve(r.id === "b" ? { stop: "closed" } : { status: "WORKED" });
+    expect(await runAll({ dir, state, checks: checks("a", "b", "c"), say: quiet, attempt: out })).toBe("closed");
+    expect(summary(state).headline).toBe("NOT FINISHED");
+    // The computer went off during b.
+    save(dir, { ...state, checks: { ...state.checks, b: { title: "b", issues: [1], status: "running", started: "t" } } });
+    expect(unfinished(stage, "another build")).toBeNull();
+    const before = unfinished(stage, "b1");
+    const ran: string[] = [];
+    await runAll({ dir: before!.dir, state: before!.state, checks: checks("a", "b", "c"), say: quiet, attempt: (r) => (ran.push(r.id), Promise.resolve({ status: "WORKED" })) });
+    expect(ran).toEqual(["b", "c"]);
+    expect(before!.state.checks["b"]).toMatchObject({ status: "WORKED", interrupted_before: true });
+    expect(summary(before!.state).headline).toBe("WORKED");
+    expect(unfinished(stage, "b1")).toBeNull();
+    expect((JSON.parse(readFileSync(path.join(dir, "results.json"), "utf8")) as RunState).finished).toBeDefined();
+  });
+
+  it("does not call a run of skipped checks WORKED", async () => {
+    const state = fresh("a");
+    await runAll({ dir: tmp, state, checks: checks("a"), say: quiet, attempt: () => Promise.resolve({ status: "SKIPPED", why: "no photo" }) });
+    expect(summary(state).headline).toBe("FAILED");
+  });
+});
+
+describe("the plugin that Lightroom loaded", () => {
+  const files = (text: string, newest = 1_000_000): PluginFiles => ({ text: new Map([["Info.lua", text]]), newest });
+  it("is refused when the main folder has another build, or its files changed since it was loaded", () => {
+    const loadedAt = (ms: number): string => new Date(ms).toISOString();
+    expect(pluginProblem(files("a"), files("a"), loadedAt(2_000_000))).toBeNull();
+    expect(pluginProblem(files("a"), files("b"), loadedAt(2_000_000))).toContain("Info.lua");
+    expect(pluginProblem(files("a"), files("a"), loadedAt(500_000))).toContain("before its files last changed");
+    expect(pluginProblem(files("a"), files("a"), undefined)).toContain("before its files last changed");
+  });
+});
+
+describe("a check in the simulated Lightroom", () => {
+  let place: { root: string; out: string; fixtures: string; say: () => void };
+  const open = (): Lightroom => {
+    const previews = new PreviewService(client, { previewDir: path.join(tmp, "previews") });
+    const tools = new Tools({ client, map, previews, intents: new IntentLibrary({ map, userDir }), sessionLogDir: tmp, engineVersion: "test", ensureBridge: () => client.waitConnected(2000).then(() => undefined) });
+    return { client, map, previews, tools, gate: { ready: () => Promise.resolve(), release: () => Promise.resolve() } as unknown as BridgeGate };
+  };
+  /** One photo of a run that was cut off, in the catalog and on disk. */
+  const leftover = (): { file: string; removed: () => number } => {
+    const root = mkdtempSync(path.join(tmp, "root-"));
+    place = { root, out: path.join(root, "out"), fixtures: tmp, say: quiet };
+    const dir = path.join(root, "photos-20261228T140000");
+    mkdirSync(dir);
+    const file = path.join(dir, "AVGparity-20261228T140000-1.NEF");
+    writeFileSync(file, "raw");
+    let there = true;
+    let calls = 0;
+    plugin.handlers.set("search_photos", () => ({ ok: true, payload: { count: there ? 1 : 0, photos: there ? [{ uuid: lr.uuid, local_id: 1, filename: path.basename(file), rating: 0, is_virtual_copy: false, path: file }] : [] } }));
+    plugin.handlers.set("remove_photos", (p) => {
+      calls++;
+      there = false;
+      return { ok: true, payload: { status: "removed", removed: p["photo_uuids"], not_removed: [], missing: [], count: 1, ms: 1 } };
+    });
+    return { file, removed: () => calls };
+  };
+  const run = (fn: (kit: Kit) => Promise<void>, why: string | null = null): Promise<Outcome> => attempt(fn, place, () => why, open);
+
+  it("touches nothing in a Lightroom the guard refuses", async () => {
+    const left = leftover();
+    expect(await run(() => Promise.reject(new Error("ran")), "another catalog")).toEqual({ stop: "another catalog" });
+    expect(left.removed()).toBe(0);
+  });
+
+  it("takes out what a run that was cut off left, and reports steps, a skip and a check that looked at nothing", async () => {
+    const left = leftover();
+    const out = await run(async (kit) => {
+      kit.finding("answer", 42);
+      await kit.step("holds", () => Promise.resolve({ checks: { yes: true }, detail: null }));
+    });
+    expect(out).toMatchObject({ status: "WORKED", result: { findings: { answer: 42 }, put_back: true } });
+    expect(left.removed()).toBe(1);
+    expect(readdirSync(place.root)).toEqual(["out"]);
+    expect(await run(async (kit) => kit.step("does not", () => Promise.resolve({ checks: { no: false }, detail: null })))).toMatchObject({ status: "FAILED", why: "does not" });
+    expect(await run(() => Promise.reject(new Skip("no photo")))).toMatchObject({ status: "SKIPPED", why: "no photo" });
+    expect(await run(() => Promise.resolve())).toMatchObject({ status: "FAILED", why: "the check looked at nothing" });
+  });
+});

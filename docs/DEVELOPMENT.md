@@ -76,6 +76,39 @@ npm run lua:test     # busted; says so when it is not on PATH (CI runs it)
 
 The checks that write to photos (`masks:carry`, `masks:combine`, `masks:kinds`, `masks:crop`, `masks:verify`, `masks:parity`, `denoise:check`, `phase2:check` to `phase5:check`, `phase8:check`) refuse to run unless the catalog open in Lightroom is marked as a throwaway one (issue #213). Mark it once with `npm run catalog:throwaway`: it shows the open catalog's path, asks y/n, and writes `lrc-avg-throwaway.json` beside the `.lrcat`. To run a check on an unmarked catalog anyway, add `-- --i-know` (`npm run masks:verify -- --i-know`). The path comes from the plugin's hello (`catalog:getPath()`, `plugin/LrC-AVG.lrplugin/Bridge.lua`), so a plugin loaded before this change is refused until it is reloaded. Report: [`reports/phase11/THROWAWAY.md`](reports/phase11/THROWAWAY.md).
 
+## The parity runner
+
+Each feature of the parity run brings its own Lightroom check, as one file, and three commands run them (`engine/src/devtools/parity/`):
+
+| Command | Runs | Who |
+|---|---|---|
+| `npm run parity:probes` | `parity/probes/*.ts` that ask nothing | Claude Code |
+| `npm run parity:auto` | `parity/auto/*.ts` | Claude Code |
+| `npm run parity:session` | the probes that ask something, then `parity/session/*.ts` | Jim |
+
+**Add a check:** add one file to the folder. Its name is its id, and the names give the order. There is no list to edit, so two pull requests do not collide.
+
+```ts
+import type { ParityCheck } from "../check.js";
+
+export const check: ParityCheck = {
+  title: "a mask's Amount is written and read back",
+  issues: [400],
+  run: async (kit) => {
+    const [photo] = await kit.photos(["20260907-_OZ80093.NEF"]); // a copy, imported and removed by the runner
+    await kit.step("the value is kept", async () => {
+      const detail = await kit.call("lr_get_metadata", { uuids: [photo!.uuid] });
+      return { checks: { "no refusal": detail["code"] === undefined }, detail };
+    });
+  },
+};
+```
+
+- `kit.step` says what must hold; `kit.finding` keeps an answer; `throw new Skip("why")` when the PC has no suitable photo. A check that asks Jim something sets `asks: true` and uses `kit.ask`.
+- A step that fails, or a check that breaks, does not stop the others. Results are written after every check to `%TEMP%\LrC-AVG\parity\<stage>\run-<time>\results.json`. The same command goes on with an unfinished run of the same build; `-- --new` starts over and `-- --only <id>` runs one.
+- Nothing is written unless `D:\LrC-AVG-Checks-16\LrC-AVG-Checks-16.lrcat` is open, carries the throwaway mark, and Lightroom runs this build's plugin. Lightroom loads the plugin from the main folder, so that folder must be on the same build.
+- `npm run parity:restart` loads a new plugin build without mouse control: it closes Lightroom normally, opens the checks catalog again and waits for the plugin. It took 26 s, 13 of them to close [handle: `npm run parity:restart`, 2026-12-28, "Restart: WORKED", plugin loaded 14:09:38Z].
+
 ## Packaging
 
 ### The setup

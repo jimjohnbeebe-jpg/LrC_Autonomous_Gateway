@@ -11,13 +11,13 @@ import { Tools, toToolError } from "../src/mcp/index.js";
 import { auditExports, type ExportCheckArgs } from "../src/mcp/tools-export-check.js";
 import { segmentScenes } from "../src/mcp/tools-scenes.js";
 import { IntentLibrary } from "../src/intents/index.js";
+import { settingsHash } from "../src/params/index.js";
 import { PreviewService } from "../src/preview/index.js";
 import { client, logDir, lr, map, plugin, tmp, useSyncHarness } from "./helpers/sync-harness.js";
 
 useSyncHarness();
 type Row = Record<string, unknown>;
 const EXPORTED = new Date(Date.UTC(2026, 11, 28, 12)).toISOString();
-const LR_EPOCH = Date.UTC(2001, 0, 1) / 1000;
 let tools: Tools;
 let out: string;
 let edited: Set<string>;
@@ -29,7 +29,7 @@ const draw = (file: string, gray = 128, warm = 0) =>
     .jpeg({ quality: 95 })
     .toFile(file);
 const fileOf = (n: number): string => path.join(out, `P${n}.jpg`);
-const row = (n: number, bytes: number | null = null): RecordPhoto => ({ uuid: `P${n}`, filename: `P${n}.NEF`, status: "exported", files: [{ path: fileOf(n), status: "written", format: "jpg", width: 300, height: 200, bytes }] });
+const row = (n: number, bytes: number | null = null): RecordPhoto => ({ uuid: `P${n}`, filename: `P${n}.NEF`, status: "exported", files: [{ path: fileOf(n), status: "written", format: "jpg", width: 300, height: 200, bytes }], settings_hash: settingsHash(lr.settings) });
 
 beforeEach(async () => {
   out = path.join(tmp, "out");
@@ -43,8 +43,7 @@ beforeEach(async () => {
   }));
   plugin.handlers.set("search_photos", (p) => ({ ok: true as const, payload: { count: photos.length, photos: photos.slice(p["offset"] as number, (p["offset"] as number) + (p["limit"] as number)) } }));
   plugin.handlers.set("thumbnail_preview", () => ({ ok: false as const, error: { code: "thumbnail_failed", message: "none", recoverable: true } }));
-  plugin.handlers.set("get_metadata", (p) => ({ ok: true as const, payload: { uuid: p["photo_uuid"], last_edit: Date.parse(EXPORTED) / 1000 - LR_EPOCH + (edited.has(String(p["photo_uuid"])) ? 60 : -60) } }));
-  plugin.handlers.set("get_settings", (p) => ({ ok: true as const, payload: { uuid: String(p["photo_uuid"]), settings: structuredClone(lr.settings) } }));
+  plugin.handlers.set("get_settings", (p) => ({ ok: true as const, payload: { uuid: String(p["photo_uuid"]), settings: { ...structuredClone(lr.settings), ...(edited.has(String(p["photo_uuid"])) ? { Contrast2012: 33 } : {}) } } }));
   for (let n = 1; n <= 12; n++) await draw(fileOf(n), n === 3 ? 180 : n === 5 ? 80 : 128, n === 7 ? 25 : 0);
   await writeExportRecord(records, { run_id: "r", part: 1, created: EXPORTED, catalog: null, folder: out, requested: { format: "jpeg", preset: null }, engine_version: null, photos: Array.from({ length: 13 }, (_, i) => row(i + 1)) });
 });
@@ -76,11 +75,23 @@ describe("lr_audit_exports", () => {
   it("gives no settings for a photo changed since its export, nor for a file that was", async () => {
     const scene_id = await scenes();
     edited.add("P3");
-    await writeExportRecord(path.join(tmp, "records"), { run_id: "s", part: 1, created: new Date(Date.parse(EXPORTED) + 1000).toISOString(), catalog: null, folder: out, requested: { format: "jpeg", preset: null }, engine_version: null, photos: [row(5, 1)] });
+    await writeExportRecord(path.join(tmp, "records"), { run_id: "s", part: 1, created: new Date(Date.parse(EXPORTED) + 1000).toISOString(), catalog: null, folder: out, requested: { format: "jpeg", preset: null }, engine_version: null, photos: [row(5, 1), { ...row(7), settings_hash: undefined }] });
     const list = (await call({ scene_id })).json["list"] as Row[];
-    expect(list.find((r) => r["uuid"] === "P3")).toMatchObject({ badges: ["EXP+"], no_fix: expect.stringContaining("after this export") });
+    expect(list.find((r) => r["uuid"] === "P3")).toMatchObject({ badges: ["EXP+"], no_fix: expect.stringContaining("no longer those of this export") });
     expect(list.find((r) => r["uuid"] === "P5")).toMatchObject({ no_fix: expect.stringContaining("no longer the one") });
-    expect(list.find((r) => r["uuid"] === "P7")).toHaveProperty("settings");
+    expect(list.find((r) => r["uuid"] === "P7")).toMatchObject({ no_fix: expect.stringContaining("does not say which settings") });
+  });
+
+  it("keeps the undo of the write before it (Greptile, PR #462)", async () => {
+    const scene_id = await scenes();
+    const write = { uuid: "P1", before: {}, after: {}, compare: [] };
+    const held = (change?: typeof write) => tools.call(async (ctx, _a: object) => {
+      if (change) ctx.lastWrite = change;
+      return { json: { write: ctx.lastWrite } };
+    }, {});
+    await held(write);
+    await call({ scene_id });
+    expect((await held()).json["write"]).toBe(write);
   });
 
   it("goes on where a call stopped, and shows a page again without reading", async () => {

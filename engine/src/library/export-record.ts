@@ -37,6 +37,8 @@ const photoRow = z.object({
   code: z.string().optional(),
   message: z.string().optional(),
   files: z.array(fileRow),
+  /** params\fingerprint.ts settingsHash of the photo's Develop settings, read just before its export; absent when they could not be read. */
+  settings_hash: z.string().optional(),
 });
 export const exportRecordSchema = z.object({
   format: z.literal(RECORD_FORMAT),

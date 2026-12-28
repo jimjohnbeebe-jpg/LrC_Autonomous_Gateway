@@ -21,7 +21,7 @@ date: 2026-12-28
 - **What is measured**, at 1024 px in sRGB: mean lightness, the colour of the greys, the share of blown and of crushed pixels.
 - **Odd** means further from the scene's median than a least step, and further than 3 times the scene's own spread. In a scene whose light drifts, the median is that of the 11 files around it in time. Under 5 files, a scene is not judged.
 - **The proposed values** go to the median: exposure by the ratio of light, white balance in mired and Tint, or a step of 30 on Highlights or Shadows. White balance is proposed for raw photos only.
-- **No values** are given when the photo was changed in Lightroom after its export, or the file is no longer the one exported. Otherwise a second check of old files would correct a photo twice.
+- **No values** are given when the photo's settings are not those it was exported with (the record keeps a fingerprint of them), or the file is no longer the one exported. Otherwise a second check of old files would correct a photo twice.
 
 All limits are [inference]: 8 L*, 4 in a* or b*, 1 % blown, 3 % crushed [handle: `engine\src\mcp\export-odd.ts` `LEAST`]. The method is our own; nothing was taken from the project the issue names.
 

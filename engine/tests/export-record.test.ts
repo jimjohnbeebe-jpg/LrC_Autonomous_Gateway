@@ -136,6 +136,14 @@ describe("the export record (issue #346)", () => {
     rmSync(records);
   });
 
+  it("keeps a fingerprint of the settings each photo was exported with, read before its export (Greptile, PR #462)", async () => {
+    plugin.handlers.set("get_settings", (p) => ({ ok: true as const, payload: { uuid: String(p["photo_uuid"]), settings: { Exposure2012: 1 } } }));
+    const r = load((await run())["record"]);
+    expect(r.photos.map((p) => p.settings_hash)).toEqual([expect.stringMatching(/^[0-9a-f]{64}$/), expect.stringMatching(/^[0-9a-f]{64}$/)]);
+    const names = plugin.received.map((c) => c.name).filter((n) => n === "get_settings" || n === "export_photo");
+    expect(names).toEqual(["get_settings", "export_photo", "get_settings", "export_photo"]);
+  });
+
   it("never overwrites a record", async () => {
     const [first] = [await run()];
     const text = readFileSync(String(first["record"]), "utf8");

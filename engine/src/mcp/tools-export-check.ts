@@ -6,8 +6,9 @@
 
 import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
-import { CALL_BUDGET_MS, lastEditTime, newestExports, type ExportedFile, type FoundExports } from "../library/index.js";
+import { CALL_BUDGET_MS, newestExports, type ExportedFile, type FoundExports } from "../library/index.js";
 import { deliveredThumb, measureDelivered, type Delivered } from "../metrics/index.js";
+import { settingsHash } from "../params/index.js";
 import { contactSheet, type Panel } from "../preview/index.js";
 import { UNANSWERED } from "../sync/target.js";
 import { callCancelled } from "./call-context.js";
@@ -83,12 +84,10 @@ async function fixOf(ctx: ToolContext, o: OddFile, file: Read): Promise<Record<s
   const { client, map } = ctx.deps;
   try {
     const uuid = o.frame.uuid;
-    const { last_edit } = await client.request("get_metadata", { photo_uuid: uuid });
-    const edited = lastEditTime(last_edit);
-    if (edited !== null && Date.parse(edited) > Date.parse(file.created)) {
-      return { no_fix: "The photo was changed in Lightroom after this export: export it again, then check again." };
-    }
-    const now = map.fromSdk((await client.request("get_settings", { photo_uuid: uuid })).settings);
+    const raw = (await client.request("get_settings", { photo_uuid: uuid })).settings;
+    if (file.settings_hash === undefined) return { no_fix: "The export record does not say which settings this file was made with: export the photo again, then check again." };
+    if (settingsHash(raw) !== file.settings_hash) return { no_fix: "The photo's settings are no longer those of this export: export it again, then check again." };
+    const now = map.fromSdk(raw);
     const { settings, not } = correction(o, now.settings, now.pipeline === "raw");
     const sdk = map.toSdk(settings, { processVersion: now.process_version, pipeline: now.pipeline, hdr: now.hdr });
     // Without the white balance mode, a text: lr_set_develop_settings sets it with the temperature.

@@ -24,6 +24,7 @@ A photo's row:
 | `uuid`, `filename` | The photo in the catalog, and its own file name (`null` when Lightroom did not give it) |
 | `status` | `exported`, `skipped` (each of its names was taken and kept), `failed` (with `code` and `message`), `not_started` (time was up), `unknown` (Lightroom did not answer, so a file may exist) |
 | `files` | `path`, `status` (written, renamed, overwritten, skipped), `format` (the extension), `width`, `height` (as shown, after rotation) and `bytes` |
+| `settings_hash` | A fingerprint of the photo's Develop settings, read just before its export (absent when they could not be read). Another one now means the photo was edited since |
 
 `width` and `height` are `null` for a raw and its sidecars. A skipped file has no size at all: it was there before and need not hold this photo.
 

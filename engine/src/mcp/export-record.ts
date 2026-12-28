@@ -23,6 +23,8 @@ export type Outcome = {
   failed: ReadonlyArray<{ item: string; code: string; message: string }>;
   /** The photo Lightroom did not answer for: the call stopped there. */
   unanswered?: string | undefined;
+  /** settingsHash of each photo as it was exported. */
+  hashes?: ReadonlyMap<string, string> | undefined;
 };
 export type RecordHead = { run: RecordRun; folder: string; format: string; preset: string | null };
 
@@ -51,7 +53,7 @@ async function rowsOf(ctx: ToolContext, uuids: readonly string[], o: Outcome): P
   const rows = new Map<string, RecordPhoto>();
   for (const e of o.exported) {
     const status = e.files.length > 0 && e.files.every((f) => f.status === "skipped") ? "skipped" : "exported";
-    rows.set(e.uuid, { uuid: e.uuid, filename: e.filename, status, files: await fileRows(e.files) });
+    rows.set(e.uuid, { uuid: e.uuid, filename: e.filename, status, files: await fileRows(e.files), ...(o.hashes?.has(e.uuid) ? { settings_hash: o.hashes.get(e.uuid) } : {}) });
   }
   // After an unanswered command Lightroom is not asked again.
   const known = o.unanswered === undefined ? o.failed.filter((f) => f.code !== "UNKNOWN_PHOTO").map((f) => f.item) : [];

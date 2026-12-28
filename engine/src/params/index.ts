@@ -74,6 +74,8 @@ export function loadDefaultPresetFormat(): PresetFormat {
   return parsePresetFormat(presetFormatJson as unknown);
 }
 
+export { settingsHash } from "./fingerprint.js";
+
 /** Each pipeline's pinned key dump: sdk-keys.lrc15.json (raw) and sdk-keys.lrc15.rendered.json (S10). */
 export function loadDefaultSdkKeys(): { raw: SdkKeyMap; rendered: SdkKeyMap } {
   return { raw: loadSdkKeys(sdkKeysJson as unknown), rendered: loadSdkKeys(renderedSdkKeysJson as unknown) };

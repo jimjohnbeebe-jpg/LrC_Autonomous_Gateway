@@ -127,6 +127,10 @@ describe("newestExports", () => {
     const f = await newestExports(records, all, "d:\\a.LRCAT");
     expect(Object.fromEntries([...f.files].map(([k, v]) => [k, v.path]))).toEqual({ A: "D:\\Web\\a.jpg", B: "D:\\Out\\b.jpg", E: "d:\\out\\C.JPG" });
     expect([[...f.replaced], [...f.other_format], f.records, f.unreadable]).toEqual([["C"], ["D"], 2, 1]);
+    await put(4, [row("B", "D:\\Originals\\b.nef")]); // the newest export decides, though it cannot be measured
+    const later = await newestExports(records, all, "D:\\A.lrcat");
+    expect([later.files.has("B"), later.other_format.has("B")]).toEqual([false, true]);
+    expect((await newestExports(records, all, "D:\\A.lrcat", "D:\\Out")).files.get("B")?.path).toBe("D:\\Out\\b.jpg");
     const inOut = await newestExports(records, all, "D:\\A.lrcat", "D:/Out/");
     expect(inOut.files.get("A")?.path).toBe("D:\\Out\\a.jpg");
   });

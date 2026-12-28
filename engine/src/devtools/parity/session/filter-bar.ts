@@ -2,6 +2,7 @@
 // condition the user clicked on, which the engine asks for with the text "<nil>" [unverified until this has run] (GitHub issue #375).
 
 import type { Json } from "../../library-check.js";
+import { undoShow } from "../../show-undo.js";
 import type { Kit, ParityCheck } from "../check.js";
 
 const yes = (answer: string): boolean => /^y/i.test(answer);
@@ -11,7 +12,7 @@ async function flagByHand(kit: Kit): Promise<void> {
   const [flagged, starred] = await kit.photos(["20260907-_OZ80093.jpg", "20260907-_OZ80093.jpg"]);
   await kit.call("lr_set_flag", { uuids: [flagged?.uuid], flag: "pick" });
   await kit.call("lr_set_rating", { uuids: [starred?.uuid], rating: 5 });
-  await kit.call("lr_show_photos", { source: "all_photographs", view: "grid" });
+  const opened = await kit.call("lr_show_photos", { source: "all_photographs", view: "grid" });
   const { filter: was } = await kit.client.request("get_active_sources", {});
   if (was === undefined) throw new Error("the Library filter could not be read, so it was not changed");
   try {
@@ -33,7 +34,9 @@ async function flagByHand(kit: Kit): Promise<void> {
     });
   } finally {
     const back = await kit.call("lr_set_library_filter", { restore: was });
-    if (back["code"] !== undefined) throw new Error(`the Library filter was not put back: ${JSON.stringify(back).slice(0, 300)}`);
+    // Then what was open before, with the filter it had.
+    const open = await undoShow(kit.tools, opened["undo"]);
+    for (const j of [back, open]) if (j["code"] !== undefined) throw new Error(`the Library filter was not put back: ${JSON.stringify(j).slice(0, 300)}`);
   }
 }
 

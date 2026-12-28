@@ -56,10 +56,15 @@ describe("ShowPhotos.show", function()
         end
         catalog.getCurrentViewFilter = function()
             if lr.filterFails then error("closed", 0) end
-            return { filtersActive = next(lr.hidden) ~= nil, over = lr.sources[1] == "ALL" and "ALL" or lr.sources[1].path }
+            return { filtersActive = next(lr.hidden) ~= nil or lr.on == true, minRating = lr.on ~= nil and 4 or nil, over = lr.sources[1] == "ALL" and "ALL" or lr.sources[1].path }
         end
+        -- lr.on: the user's own filter; another source opens with it off, and so does the way back.
+        catalog.setViewFilter = function(_, f) if not lr.refuses then lr.on = f.filtersActive end end
         catalog.getActiveSources = function() return lr.sources end
-        catalog.setActiveSources = function(_, s) lr.sources, lr.selected = s, {} end
+        catalog.setActiveSources = function(_, s)
+            if lr.on ~= nil and s[1] ~= lr.sources[1] then lr.on = false end
+            lr.sources, lr.selected = s, {}
+        end
         import("LrApplication").activeCatalog = function() return catalog end
         local stubs = {
             Log = helper.log(), Folders = {},
@@ -146,6 +151,33 @@ describe("ShowPhotos.show", function()
         r = ShowPhotos.show({ uuids = { "U3" } })
         assert.is_nil(r.filter)
         assert.are.equal("closed", r.filter_error)
+    end)
+
+    it("turns the user's filter on again when it goes back, and names it off when it stays elsewhere", function()
+        lr.on = true
+        local r = ShowPhotos.show({ uuids = { "U1" }, source = { kind = "folder", path = "B" } })
+        assert.are.same({}, r.shown)
+        assert.is_true(r.put_back)
+        assert.is_true(r.filter_back)
+        assert.is_true(lr.on)
+        assert.are.same({ a }, lr.selected)
+        r = ShowPhotos.show({ uuids = { "U3" } })
+        assert.are.same({ "U3" }, r.shown)
+        assert.is_true(r.before.filter.filtersActive)
+        assert.is_false(r.after.filter.filtersActive)
+        assert.is_nil(r.filter_back)
+        lr.sources, lr.on, lr.refuses = { { path = "A" } }, true, true
+        r = ShowPhotos.show({ uuids = { "U1" }, source = { kind = "folder", path = "B" } })
+        assert.is_false(r.filter_back)
+    end)
+
+    it("stays in All Photographs when that is open, so that the filter there stays on", function()
+        lr.sources, lr.on, lr.hidden = { "ALL" }, true, { U3 = true }
+        local r = ShowPhotos.show({ uuids = { "U3" } })
+        assert.is_true(r.searched_all)
+        assert.is_true(r.filter.filtersActive)
+        assert.is_true(lr.on)
+        assert.is_true(r.put_back)
     end)
 
     it("puts the view back when none of the photos can be shown", function()

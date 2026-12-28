@@ -98,8 +98,9 @@ export type AuditRead = "original" | "path" | "smart_preview" | "rights" | "alt_
 
 /** One thing open in Lightroom's panels (Sources.lua describe). */
 const openSource = z.object({ kind: z.string(), id: z.number().optional(), name: z.string().optional(), set_path: z.string().optional(), smart: z.boolean().optional(), path: z.string().optional(), error: z.string().optional() });
-/** Issue #358: what is on the user's screen; `uuids`, at most 500 of the selected ones. */
-const viewState = z.object({ module: z.string().optional(), sources: z.array(openSource), active: z.string().optional(), uuids: z.array(z.string()), selected_count: z.number() });
+const viewFilter = z.record(z.string(), z.unknown());
+/** Issue #358: what is on the user's screen; `uuids`, at most 500 of the selected ones; `filter`, the Library filter over it. */
+const viewState = z.object({ module: z.string().optional(), sources: z.array(openSource), active: z.string().optional(), uuids: z.array(z.string()), selected_count: z.number(), filter: viewFilter.optional() });
 const fact = z.boolean().optional();
 /** CatalogGuard.lua state(): `limited`, a list is in force; `allowed`, the open catalog may be changed; `problem`, why the list cannot be used (nothing may be changed then). */
 const catalogGuard = z.object({ path: z.string().optional(), limited: z.boolean(), allowed: z.boolean(), catalogs: z.array(z.string()), problem: z.string().optional() });
@@ -131,7 +132,6 @@ const smartPreviewState = z.enum(["present", "absent", "unknown", "unsupported_v
 const keywordState = z.object({ path: z.string(), include_on_export: z.boolean(), children: z.number(), photo_count: z.number() });
 const pluginFields = z.object({ aiScore: z.string(), aiReason: z.string(), avgSession: z.string(), avgLook: z.string(), avgDate: z.string() });
 
-const viewFilter = z.record(z.string(), z.unknown());
 
 export const CATALOG_RESULTS = {
   // Whether the photo was locked before, and is now.
@@ -261,6 +261,9 @@ export const CATALOG_RESULTS = {
     filter: viewFilter.optional(),
     filter_error: z.string().optional(),
     searched_all: z.boolean().optional(),
+    // The user's source was opened again, which turned their filter off: whether it is on again.
+    filter_back: z.boolean().optional(),
+    filter_back_error: z.string().optional(),
     selected: z.boolean().optional(),
     put_back: z.boolean().optional(),
     // The Library was put in the grid first; without a view of its own it stays there.

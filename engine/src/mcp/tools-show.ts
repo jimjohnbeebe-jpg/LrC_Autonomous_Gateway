@@ -54,7 +54,14 @@ function reopen(sources: Open["sources"]): Record<string, unknown> | null {
   return SHOW_SOURCES.some((s) => s === one.kind) ? { source: one.kind } : null;
 }
 
-function undoOf(before: Open): string {
+/** Whether what the call left on show no longer has the filter the user had on: Lightroom keeps one for each source. */
+function filterLost(before: Open, after: Open): boolean {
+  const had = filterWords(before.filter ?? {});
+  return had.length > 0 && (JSON.stringify(before.sources) !== JSON.stringify(after.sources) || JSON.stringify(filterWords(after.filter ?? {})) !== JSON.stringify(had));
+}
+const restoreFilter = (before: Open): string => `lr_set_library_filter with ${JSON.stringify({ restore: before.filter })}`;
+
+function undoOf(before: Open, after: Open): string {
   const source = reopen(before.sources);
   const back = {
     ...source,
@@ -63,14 +70,20 @@ function undoOf(before: Open): string {
   };
   const some = before.selected_count > before.uuids.length ? ` Only the first ${before.uuids.length} of ${before.selected_count} selected photos are named.` : "";
   const names = before.sources.map((s) => s.name ?? s.kind).join(", ") || "something Lightroom does not name";
-  return `To go back, call lr_show_photos with ${JSON.stringify(back)}.${source === null ? ` What was open (${names}) can only be opened by the user.` : ""}${some}`;
+  return `To go back, call lr_show_photos with ${JSON.stringify(back)}.${source === null ? ` What was open (${names}) can only be opened by the user.` : ""}${some}${filterLost(before, after) ? ` Then call ${restoreFilter(before)}, which turns the Library filter they had on again.` : ""}`;
 }
 
-const opened = (o: Open) => ({ module: o.module ?? null, sources: o.sources.map(({ set_path, ...s }) => ({ ...s, ...(set_path !== undefined ? { set: set_path } : {}) })), active: o.active ?? null, selected_count: o.selected_count });
+const opened = (o: Open) => ({ module: o.module ?? null, sources: o.sources.map(({ set_path, ...s }) => ({ ...s, ...(set_path !== undefined ? { set: set_path } : {}) })), active: o.active ?? null, selected_count: o.selected_count, ...(o.filter !== undefined ? { filter_shows_only: filterWords(o.filter) } : {}) });
+
+/** Said when the user's filter could not be turned on again after their source was opened again. */
+const notBack = (r: Shown): string | undefined =>
+  r.filter_back === false ? `The Library filter they had on (${filterWords(r.before.filter ?? {}).join("; ")}) went off and could not be turned on again${r.filter_back_error !== undefined ? ` (${r.filter_back_error})` : ""}: call ${restoreFilter(r.before)}.` : undefined;
 
 /** What did not go as asked, for the user. */
 function problems(r: Shown): string[] {
+  const filter = notBack(r);
   return [
+    ...(filter !== undefined ? [filter] : filterLost(r.before, r.after) ? [`The Library filter they had on (${filterWords(r.before.filter ?? {}).join("; ")}) is not on what is open now: Lightroom keeps one for each source. Tell the user; \`undo\` turns it on again.`] : []),
     ...(r.selected === false ? ["Lightroom did not hold the selection: look at `after`."] : []),
     ...(r.view_error !== undefined ? [`The view was not changed: ${r.view_error}.`] : []),
     ...(r.zoom_error !== undefined ? [`The zoom was not changed: ${r.zoom_error}.`] : []),
@@ -116,8 +129,9 @@ export async function showPhotos(ctx: ToolContext, args: ShowPhotosArgs): Promis
       const detail = { hidden, ...why.filter, before: opened(r.before), after: opened(r.after) };
       if (args.uuids !== undefined && (r.shown ?? []).length === 0) {
         const back = r.put_back === true ? "What they had open and selected was put back." : "What they had open could not be put back.";
+        const lost = notBack(r);
         const grid = r.to_grid === true ? " The Library now shows the grid." : "";
-        throw new ToolError("NOT_SHOWING", `None of these photos can be shown there. ${why.note} ${back}${grid} Tell the user${r.searched_all === true ? "." : "; without collection, folder or source the photos are looked for in All Photographs too."}`, false, detail);
+        throw new ToolError("NOT_SHOWING", `None of these photos can be shown there. ${why.note} ${back}${grid}${lost === undefined ? "" : ` ${lost}`} Tell the user${r.searched_all === true ? "." : "; without collection, folder or source the photos are looked for in All Photographs too."}`, false, detail);
       }
       const warnings = problems(r);
       const json = {
@@ -126,7 +140,7 @@ export async function showPhotos(ctx: ToolContext, args: ShowPhotosArgs): Promis
         ...(warnings.length > 0 ? { warnings } : {}),
         before: detail.before,
         after: detail.after,
-        undo: undoOf(r.before),
+        undo: undoOf(r.before, r.after),
       };
       return { json, log: { shown: r.shown?.length, hidden: hidden.length, switched: r.switched, revealed: r.revealed, warnings } };
     });

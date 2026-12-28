@@ -39,6 +39,7 @@ const deleteIntentArgs = z.object({
 export const INTENT_DEFS: ToolDef[] = [
   {
     name: "lr_list_intents",
+    groups: ["develop", "masks"],
     title: "List editing intents",
     description:
       "List the editing intents: optional starting points for a session, never rules over the user's request (id, label, category, and whether it is bundled with the engine " +
@@ -51,6 +52,7 @@ export const INTENT_DEFS: ToolDef[] = [
   },
   {
     name: "lr_get_intent",
+    groups: ["develop"],
     title: "Get an editing intent",
     description:
       "Return one intent in full (schema v3, or v2): `brief` (instructions for the edit), `profile` (the profile pass 0 sets on a raw " +
@@ -69,6 +71,7 @@ export const INTENT_DEFS: ToolDef[] = [
   },
   {
     name: "lr_save_intent",
+    groups: ["develop"],
     title: "Save an editing intent",
     description:
       "Save a new or changed intent as <id>.json in the user's intents folder. ONLY call this after the user has explicitly " +
@@ -88,6 +91,7 @@ export const INTENT_DEFS: ToolDef[] = [
   },
   {
     name: "lr_delete_intent",
+    groups: ["develop"],
     title: "Delete an editing intent",
     description:
       "Delete one of the user's own intents (<id>.json in the user's intents folder, also one that failed validation). ONLY call " +

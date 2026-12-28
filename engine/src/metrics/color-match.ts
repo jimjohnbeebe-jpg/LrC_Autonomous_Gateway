@@ -124,5 +124,6 @@ export function swatchSource(lab: Lab): { src_hue: number; src_sat: number; src_
   const span = max - min;
   const hue = span === 0 ? 0 : max === r ? ((g - b) / span + 6) % 6 : max === g ? (b - r) / span + 2 : (r - g) / span + 4;
   const digits = (v: number): number => Math.round(v * 1e4) / 1e4;
-  return { src_hue: digits(hue), src_sat: max === 0 ? 0 : digits(span / max), src_lum: digits(max) };
+  // % 6: a hue of 5.99999 rounds to 6, which is 0.
+  return { src_hue: digits(hue) % 6, src_sat: max === 0 ? 0 : digits(span / max), src_lum: digits(max) };
 }

@@ -88,6 +88,19 @@ describe("lr_match_color (issue #427)", () => {
     expect(s).toMatchObject({ uuid: b, status: "matched" });
   });
 
+  it("goes on when Lightroom stores the swatch's own color a little differently, and gives both (issue #427, run 1)", async () => {
+    const real = plugin.handlers.get("edit_point_colors")!;
+    plugin.handlers.set("edit_point_colors", (p, id) => {
+      const op = p["swatches"] as { action: string; swatch: Record<string, number> };
+      return real(op.action === "add" ? { ...p, swatches: { ...op, swatch: { ...op.swatch, SrcHue: Math.round(op.swatch["SrcHue"]! * 20) / 20 } } } : p, id);
+    });
+    const [r] = rows(await match([photo(1, [10, 55, 45])]));
+    expect(r!.status).toBe("matched");
+    const { asked, stored } = (r!["swatch"] as { source: Record<string, Record<string, number>> }).source;
+    expect(stored!["src_hue"]).not.toBe(asked!["src_hue"]);
+    expect(sent("edit_point_colors").map((p) => (p["swatches"] as { loose?: unknown }).loose !== undefined)).toEqual(sent("edit_point_colors").map((_, i) => i === 0));
+  });
+
   it("says when the change reached other parts of the picture", async () => {
     const [r] = rows(await match([photo(1, [40, 60, 45])]));
     expect(r!["elsewhere_changed_pct"]).toBeGreaterThan(5); // the thing is larger than the box

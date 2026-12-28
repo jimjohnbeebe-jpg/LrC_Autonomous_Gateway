@@ -16,15 +16,15 @@ In Lightroom: does `lr_match_color` bring one color of a photo closer to the sam
 
 ## Harness
 
-`npm run edit:check -- color-match --fixtures D:\Developer\LrC_Autonomous_Gateway\fixtures` (`engine\src\devtools\edit-check-cli.ts`, steps in `edit-check-color-match.ts`). It asks nothing, needs Lightroom 16 with this build's plugin on a catalog marked by `npm run catalog:throwaway`, imports copies of one raw and its camera JPEG and leaves them there.
+`npm run edit:check -- color-match --fixtures D:\Developer\LrC_Autonomous_Gateway\fixtures` (`engine\src\devtools\edit-check-cli.ts`, steps in `edit-check-color-match.ts`). It asks nothing, needs Lightroom 16 with this build's plugin on a catalog marked by `npm run catalog:throwaway`, imports copies of one raw, its camera JPEG and the same raw once more and leaves them there.
 
 | Step | ok when |
 |---|---|
 | Nine places of the raw are measured, the most colorful one is taken | its chroma is at least 15 |
-| The JPEG, with Saturation at -35, is matched to the raw there | status matched or closer, the difference shrank, at most 6 renders, one swatch stored |
+| The JPEG, then the second raw, each with Saturation at -35, is matched to the first raw there | status matched or closer, the difference shrank, at most 6 renders, one swatch stored |
 | The match's snapshot is applied | there is one snapshot, and every setting is as before the match |
 
-Results: `%TEMP%\LrC-AVG\edit-check\color-match-<time>\edit_check.json`. The second step's `detail` has the colors, the shifts and the renders, which say how strongly Lightroom answers one shift.
+Results: `%TEMP%\LrC-AVG\edit-check\color-match-<time>\edit_check.json`. The match steps' `detail` has the colors, the shifts and the renders, which say how strongly Lightroom answers one shift, and the swatch's own color as asked and as stored (`swatch.source`).
 
 **For the test session** (question 6): three photos with the same colorful object. "Do the objects look the same color?"
 
@@ -46,7 +46,11 @@ Results: `%TEMP%\LrC-AVG\edit-check\color-match-<time>\edit_check.json`. The sec
 
 ## Observed
 
-Not run yet.
+### Run 1 (2026-12-28, at b99fe68): FAILED
+
+As the PC's session reported it (`edit-check\color-match-2026-12-28T16-21-36-834Z`): on the JPEG, "Lightroom did not keep the new swatch's values; the swatch was deleted again; the photo was put back from the snapshot"; the difference stayed at 5. The snapshot step passed. That run matched no raw: the raw was only the reference.
+
+The plugin judged the values within one second of the write (its log: 08:22:05.769 to 08:22:06.747, from the same session). Which value differed was not saved, so the cause is [unverified]. Two are possible in the code: the plugin compared the values as soon as the list had grown, without waiting for them, and it allowed 0.001 on the swatch's own color, sent with four decimals. Changed since: the plugin waits up to 3 s for the values; the swatch's own color may then be off by 0.05 of 6 (hue) and 0.02 (saturation, luminance), while the shifts must hold; a refusal names each value as asked and as read; the check matches a raw too.
 
 ## Verdict
 

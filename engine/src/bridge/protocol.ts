@@ -70,7 +70,7 @@ export type CommandResult<N extends CommandName> = z.infer<(typeof COMMANDS)[N]>
 export type AiWatch = { ids: string[]; table: string; id: string; masks: string; digest: string; error: string; hold?: boolean };
 
 /** A Point Color change as MaskControl.lua makes it: "set" writes `list` back (an undo); `max` refuses an add over it. */
-export type SwatchOp = { param: string; action: "add" | "update" | "delete" | "clear" | "set"; index?: number; swatch?: Record<string, unknown>; list?: unknown[]; max?: number; tolerance?: number };
+export type SwatchOp = { param: string; action: "add" | "update" | "delete" | "clear" | "set"; index?: number; swatch?: Record<string, unknown>; list?: unknown[]; max?: number; tolerance?: number; /** Issue #427: how far off Lightroom may store these fields of an added swatch. */ loose?: Record<string, unknown> };
 
 /** What the plugin checks a photo found by uuid against (Photos.lua); each field optional. */
 export type PhotoExpect = { copy_name?: string; master_local_id?: number; is_virtual_copy?: boolean };

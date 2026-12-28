@@ -7,7 +7,7 @@
 
 import { CALL_BUDGET_MS } from "../library/index.js";
 import { ColorSearch, GRAY_CHROMA, changedElsewhere, swatchSource, type Lab, type Patch, type RegionBox, type Shifts } from "../metrics/index.js";
-import { GLOBAL_POINT_COLORS_KEY, globalPointColorsOf, globalSwatchRequest, pointColorsTook, type PointColorsOp, type SdkSettings } from "../params/index.js";
+import { GLOBAL_POINT_COLORS_KEY, addedSwatch, globalPointColorsOf, globalSwatchRequest, pointColorsTook, type PointColorsOp, type SdkSettings } from "../params/index.js";
 import { MAX_SHEET_CELLS, choosePatches, contactSheet, cropRegion, measureAgain, type RenderedPreview } from "../preview/index.js";
 import { callCancelled } from "./call-context.js";
 import { ToolError, toToolError } from "./errors.js";
@@ -29,8 +29,17 @@ const WORTH_IT = 1;
 /** Above this % of the rest of the picture changed, the answer says so. */
 const ELSEWHERE_PCT = 5;
 
+/**
+ * How far off Lightroom may store the swatch's own color (issue #427). It only centers the range the swatch acts on, and the
+ * render judges the result. The first Lightroom run found "the new swatch's values" not kept, without saying which
+ * [handle: docs\reports\phase11\COLOR-MATCH-427.md "Run 1"]; the shifts are in the sliders' own steps of 0.01 and must hold.
+ */
+const SOURCE_OFF = { src_hue: 0.05, src_sat: 0.02, src_lum: 0.02 };
+
 type Reading = { preview: RenderedPreview; patch: Patch; lab: Lab };
-type Written = { r: Answer; index: number };
+type Source = ReturnType<typeof swatchSource>;
+/** `asked`, `stored`: the swatch's own color, as sent and as Lightroom has it. */
+type Written = { r: Answer; index: number; asked?: Source; stored?: Partial<Source> };
 
 async function readPlace(ctx: ToolContext, { uuid, box }: Place, known?: Patch): Promise<Reading> {
   const preview = await ctx.deps.previews.render({ longEdge: LONG_EDGE, quality: PREVIEW_QUALITY, photoUuid: uuid });
@@ -50,18 +59,15 @@ async function writeShifts(ctx: ToolContext, uuid: string, name: string, had: Sd
   const op: PointColorsOp = last ? { action: "update", index: last.index, swatch: shown(shifts) } : { action: "add", swatch: { ...source, ...shown(shifts), range_amount: range } };
   const before = globalPointColorsOf(had);
   const snapshot_id = last?.r.snapshot?.id;
-  const r = await ctx.deps.client.request("edit_point_colors", { photo_uuid: uuid, snapshot_name: name, ...(snapshot_id ? { snapshot_id } : {}), swatches: globalSwatchRequest(op, before) }, timeout);
+  const r = await ctx.deps.client.request("edit_point_colors", { photo_uuid: uuid, snapshot_name: name, ...(snapshot_id ? { snapshot_id } : {}), swatches: globalSwatchRequest(op, before, last ? undefined : SOURCE_OFF) }, timeout);
   const after = globalPointColorsOf(r.read_back);
   const kept = { ...r, snapshot: last?.r.snapshot ?? r.snapshot };
-  if (r.status === "failed" || r.status === "skipped" || !pointColorsTook(before, after, op)) throw new NotStored(kept, r.reason ?? "Lightroom did not store the Point Color change as asked");
-  // Lightroom keeps one swatch per source color [handle: plugin\LrC-AVG.lrplugin\MaskSwatches.lua addSwatch], so its source finds the new one.
-  const index = last?.index ?? after.findIndex((s) => holdsSource(s, source)) + 1;
-  if (index < 1) throw new NotStored(kept, "the new swatch was not found again in the photo's list");
-  return { r: kept, index };
+  if (r.status === "failed" || r.status === "skipped" || !pointColorsTook(before, after, op, SOURCE_OFF)) throw new NotStored(kept, r.reason ?? `Lightroom did not store the Point Color change as asked: ${JSON.stringify({ asked: op, stored: after })}`);
+  const index = last?.index ?? addedSwatch(before, after, op.swatch ?? {}, SOURCE_OFF);
+  return { r: kept, index, asked: last?.asked ?? source, stored: sourceOf(after[index - 1]) };
 }
 
-const holdsSource = (s: ReturnType<typeof globalPointColorsOf>[number] | undefined, source: ReturnType<typeof swatchSource>): boolean =>
-  (["src_hue", "src_sat", "src_lum"] as const).every((k) => Math.abs((s?.[k] ?? -1) - source[k]) <= 0.001);
+const sourceOf = (s: ReturnType<typeof globalPointColorsOf>[number] | undefined): Partial<Source> => ({ ...(s?.src_hue !== undefined ? { src_hue: s.src_hue } : {}), ...(s?.src_sat !== undefined ? { src_sat: s.src_sat } : {}), ...(s?.src_lum !== undefined ? { src_lum: s.src_lum } : {}) });
 
 class NotStored extends Error {
   readonly answer: Answer;
@@ -134,7 +140,7 @@ async function matchOne(ctx: ToolContext, args: MatchColorArgs, place: Place, re
     status: after <= args.tolerance ? "matched" : "closer",
     ...(after <= args.tolerance ? {} : { reason: `Not within ${args.tolerance}: ${stopped}.` }),
     ...numbers,
-    swatch: { index: last.index, ...shown(search.best.shifts) },
+    swatch: { index: last.index, ...shown(search.best.shifts), source: { asked: last.asked, stored: last.stored } },
     elsewhere_changed_pct: elsewhere,
     ...(elsewhere > ELSEWHERE_PCT ? { elsewhere_note: `${elsewhere}% of the picture outside the box changed too, since Point Color works on every place with this color. Look at skin and other things of that color; a smaller \`range\`, or lr_edit_mask \`point_colors\` on a mask of the object, keeps it there.` } : {}),
     decoded: { point_colors: { before: globalPointColorsOf(before), after: globalPointColorsOf(last.r.read_back) } },

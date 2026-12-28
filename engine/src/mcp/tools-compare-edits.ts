@@ -187,7 +187,7 @@ async function variant(job: Job, plan: Plan, n: number): Promise<{ row: Row; pre
 }
 
 /** The selected photos as one string to compare: how many, the active one, then the others in any order (100 read); "none" without a selection, null when it cannot be read. */
-async function selected(ctx: ToolContext): Promise<string | null> {
+export async function selected(ctx: ToolContext): Promise<string | null> {
   try {
     const r = await ctx.deps.client.request("get_selection", { max: 100 });
     const [active, ...others] = r.photos.map((p) => p.uuid ?? "?");

@@ -1,0 +1,74 @@
+---
+report: SCENES-401
+phase: "11"
+status: ready for the test session
+authored_by: "Claude Code (Opus 5.6), 2026-12-28: purpose, harness, pre-run findings. Observed: not run yet."
+date: 2026-12-28
+---
+
+# Scenes (issue #401, first part) and larger batches (issue #369)
+
+## Purpose
+
+1. **Scenes.** `lr_segment_scenes` cuts a shoot of up to 5,000 photos where its light changes, names the photo to edit first in each scene, and shows one sheet with a row per scene. It writes nothing.
+2. **Larger batches.** `lr_search_photos` takes up to 500 file names (100 before). `lr_export_metadata` writes up to 5,000 photos into one file over several calls (500 before), and takes a collection, a folder or days.
+
+The other parts of #401 are the sync of each scene with the light ramp and the check of exported files ([EXPORTS-401.md](EXPORTS-401.md)). The command line version (`lrc-avg scene`) that the issue asks for is not planned here.
+
+**Go rule** (proposed [inference]): **go** when the drawn shoot is cut into its five parts, no ping fails during the long calls, and Jim would split his own shoot in about the same places. **No-go** when 500 photos would take over 5 minutes, reckoned from the time per photo, or the bridge stops answering.
+
+## How a shoot is cut
+
+- **By the exposure settings first.** They say how bright the scene was, whether the camera or the photographer set them. Exposure compensation is taken out.
+- **A pause** of over 3 minutes starts a scene when the light after it is another; an hour always does.
+- **Without a pause**, 5 frames before a place are held against 5 after it, by their medians. One odd frame or a slow sunset splits nothing.
+- **The picture refines this:** its lightness when the exposure did not change, and the colour of its greys. The greys are the least colourful third of the midtones, so a red dress does not count as warm light.
+
+All limits are [inference]: 2 stops, 25 L*, 10 in a*b*, 3 and 60 minutes [handle: `engine\src\mcp\scenes.ts` `STEP`, `DEFAULT_GAP_MINUTES`, `LONG_PAUSE_MINUTES`]. They were chosen on made-up shoots. The method is our own; nothing was taken from the project the issue names.
+
+## Harness
+
+| Command | Asks | What it does |
+|---|---|---|
+| `npm run parity:auto` (`scenes-401`) | nothing | Draws 150 small JPEGs of a shoot with five known parts, imports them, cuts them, looks up their names and exports their metadata, with a ping every second. Removes them again |
+| `npm run parity:session` (`scenes-401`) | 3 questions | Cuts a shoot Jim selects and opens the sheet |
+| `npm run perf:check -- --batches` | nothing | 100, 1,000 and 5,000 file names and the metadata of 500 and 3,000 photos, with a ping every second. It only reads, so it can run on the large catalog |
+
+The automatic check first drew 500 photos and never got past its own import: a call stops after about 30 s, and each JPEG took about 1.25 s, so 25 of 50 came in [unverified: reported by the project's test session, 2026-12-28; its run files are not in the repo]. It now goes on where a call stopped, and draws 150, about 3 minutes of import [inference: 150 x 1.25 s]. Its calls are cut short at 2 s, so that stopping and going on is still tested. The times for 500 photos and more come from `perf:check -- --batches`.
+
+## Pre-run findings (Claude Code)
+
+- The drawn shoot is cut into its five parts when its settings and pictures are given to the same code without Lightroom [handle: `engine\tests\drawn-shoot.test.ts`].
+- 5,000 made-up photos are cut in under 3 s, without Lightroom [handle: `engine\tests\scenes.test.ts` "cuts 5,000 photos in under 3 s"].
+- One `get_metadata` took 65 ms at the median [handle: `PERF.md`, run of 2026-10-29]. So 500 photos take about 33 s and 3,000 about 3.3 minutes [inference]: more than one call, hence the file that grows.
+- Names stay at 500 because of the answer, not of Lightroom: a name and its uuid are about 60 characters, so 5,000 would be about 300,000 [inference]. Each search takes 100 names, the number that worked before [handle: `LIBRARY-309.md`].
+- How long Lightroom takes for a cached preview, and that it answers with one for photos never opened, is [unverified]. After 8 photos in a row without one, the tool asks for some of the next photos only, 10 to 200 apart, and reads the ones in between where it finds previews again [handle: `engine\tests\segment-scenes.test.ts`].
+
+## Steps for Jim
+
+1. Run `npm run parity:session`. For this check it asks you to select the photos of one real shoot in Library, then opens the sheet.
+2. Answer its questions with y or n: is the shoot split where you would split it, and is each KEY photo a good one to edit first?
+
+Claude Code runs the other two commands.
+
+## If something goes wrong
+
+- If the sheet does not open, it is in the run's folder, whose path the last line shows. Claude Code reads it from there.
+- If it says `TOO_MANY_PHOTOS`, select fewer than 5,000 photos and run it again.
+
+## Observed
+
+Not run yet.
+
+| What | Asked | Time | Calls | Longest ping |
+|---|---|---|---|---|
+| File names | 100 | | | |
+| File names | 1,000 | | | |
+| File names | 5,000 | | | |
+| Metadata | 500 | | | |
+| Metadata | 3,000 | | | |
+| Scenes | 150 | | | |
+
+## Verdict
+
+Jim's.

@@ -115,6 +115,7 @@ describe("mcp server", () => {
       "lr_list_masks",
       "lr_list_presets",
       "lr_list_snapshots",
+      "lr_match_color",
       "lr_probe",
       "lr_review_renders",
       "lr_redo_last_step",
@@ -152,10 +153,14 @@ describe("mcp server", () => {
       "lr_create_metadata_preset",
       "lr_apply_metadata_preset",
       "lr_set_keyword_synonyms",
+      // Issue #358.
+      "lr_show_photos",
       // Issue #376.
       "lr_edit_keyword",
       // Issues #111, #112.
       "lr_get_contact_sheet",
+      // Issue #375.
+      "lr_set_library_filter",
       // Issue #309 group 1.
       "lr_get_catalog_info",
       "lr_rotate_photos",
@@ -165,26 +170,38 @@ describe("mcp server", () => {
       "lr_set_lens_blur",
       "lr_spots",
       "lr_remove_people",
+      "lr_spot_variations",
       "lr_set_upright_guides",
       "lr_create_mask_batch",
       "lr_compare_edits",
+      "lr_inspect_mask",
       "lr_summarize_develop_settings",
       // Issue #309 group 3.
+      "lr_browse_files",
       "lr_find_duplicates",
       "lr_suggest_corrections",
+      "lr_segment_scenes",
+      "lr_sync_scenes",
+      "lr_audit_exports",
       // Issue #309 group 3, part B.
       "lr_client_favorites",
       "lr_list_export_presets",
       "lr_get_publish_status",
+      "lr_publish_collection",
       // Issue #309 group 4.
       "lr_audit_catalog",
       "lr_get_write_status",
       // Issue #356.
       "lr_set_reflection_removal",
+      // Issue #422.
+      "lr_set_enhance",
+      "lr_check_print_size",
       // Issue #418.
       "lr_undo_marks",
       // Issue #403.
       "lr_lock_photos",
+      // Issue #360.
+      "lr_set_hdr",
     ].sort());
     const sync = tools.find((t) => t.name === "lr_sync_series");
     expect(sync?.inputSchema.required).toEqual(["source", "targets", "adaptive_exposure"]);

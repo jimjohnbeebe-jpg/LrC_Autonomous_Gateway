@@ -22,6 +22,14 @@ body:
       description: Drag `status.txt` here, or paste its text. If the Status menu item is missing, say so.
     validations:
       required: true
+  - type: textarea
+    id: system
+    attributes:
+      label: system-info.txt (optional)
+      description: >-
+        From Lightroom Classic 16.1 on, the same menu item saves Lightroom's own system report beside status.txt. It helps
+        most when Lightroom hangs or is slow. It lists your computer, graphics card, folders and plug-ins, and this page is
+        public: read it, and take out what you do not want to share.
   - type: input
     id: lightroom
     attributes:

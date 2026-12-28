@@ -122,7 +122,9 @@ local function photoRows(catalog, members)
     return rows
 end
 
-local function photosOf(catalog, serviceId, collectionId, offset, limit)
+-- The published collection and its service, or nil and why not. Both ids must be whole numbers.
+function Publish.find(catalog, serviceId, collectionId)
+    if not wholeNumber(serviceId, 1) or not wholeNumber(collectionId, 1) then return fail("bad_request", "service_id and collection_id must be whole numbers") end
     local ok, collection = LrTasks.pcall(function() return catalog:getPublishedCollectionByLocalIdentifier(collectionId) end)
     if not ok then return fail("read_failed", "Lightroom could not look up published collection " .. collectionId, true) end
     local okService, service = LrTasks.pcall(function() return collection:getService() end)
@@ -130,6 +132,19 @@ local function photosOf(catalog, serviceId, collectionId, offset, limit)
         return fail("unknown_collection", "publish service " .. serviceId .. " has no published collection with id " .. collectionId)
     end
     if not okService then return fail("read_failed", "Lightroom could not read which service published collection " .. collectionId .. " is in", true) end
+    return collection, service
+end
+
+-- For PublishNow.lua: a value read without passing a provider's error on, and whether a photo waits to be published.
+Publish.read = read
+function Publish.waits(member)
+    local status = statusOf(read("number", function() return member:getPublishCount() end), read("boolean", function() return member:getEditedFlag() end))
+    return status == "never_published" or status == "edited"
+end
+
+local function photosOf(catalog, serviceId, collectionId, offset, limit)
+    local collection, err = Publish.find(catalog, serviceId, collectionId)
+    if not collection then return nil, err end
     local members = read("table", function() return collection:getPublishedPhotos() end)
     if not members then
         return fail("read_failed", "Lightroom could not read the photos of published collection " .. collectionId .. " (a collection set has none of its own)", true)

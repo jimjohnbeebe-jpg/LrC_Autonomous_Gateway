@@ -45,7 +45,10 @@ function levelled(frame: CropFrame, size: Size | null, degrees: number): Record<
   });
 }
 
-function upright(frame: CropFrame, sdk: SdkSettings, found: NonNullable<Corrections["verticals"]>): Record<string, unknown> {
+export type Guides = { lines: Line[]; confidence: number; lr_set_upright_guides?: { guides: Line[] }; not_usable?: string };
+
+/** The verticals as lr_set_upright_guides takes them, or why it would not. Also its own `suggest` (tools-upright-suggest.ts). */
+export function uprightGuides(frame: CropFrame, sdk: SdkSettings, found: NonNullable<Corrections["verticals"]>): Guides {
   const guides = found.lines.map(rounded);
   const on = transformOn(sdk);
   const usable =
@@ -73,7 +76,7 @@ export function suggestCorrections(ctx: ToolContext, args: SuggestCorrectionsArg
         ...describe(preview),
         dust,
         horizon: horizon ? { line: rounded(horizon.line), degrees: horizon.degrees, confidence: horizon.confidence, ...levelled(frame, size.success ? size.data : null, horizon.degrees) } : null,
-        verticals: verticals ? upright(frame, sdk, verticals) : null,
+        verticals: verticals ? uprightGuides(frame, sdk, verticals) : null,
         timings: { total_ms: ms(started) },
       };
       const image = await markCorrections(preview.jpeg, found, { width: preview.width, height: preview.height, quality: PREVIEW_QUALITY });

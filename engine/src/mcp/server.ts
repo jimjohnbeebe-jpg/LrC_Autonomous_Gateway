@@ -51,7 +51,7 @@ import { SESSION_DEFS } from "./defs-session.js";
 import type { ToolDef } from "./defs-shared.js";
 import { ToolError, toToolError } from "./errors.js";
 import { getPrompt, listPrompts } from "./prompts.js";
-import { PROFILE_ENV, READ_ONLY_ENV, isReadOnly, profileDefs, readOnlyMode, toolProfile } from "./profiles.js";
+import { PROFILE_ENV, READ_ONLY_ENV, isReadOnly, profileDefs, profileWith, readOnlyMode, toolProfile } from "./profiles.js";
 import { capImage } from "./image-cap.js";
 import { hiddenTools } from "./lightroom-support.js";
 import type { Tools } from "./tools.js";
@@ -170,7 +170,7 @@ export function createServer(tools: Tools, options: { progressMs?: number; deadl
           tools.recordRejected(name, args, error);
           return errorResult(error);
         }
-        const hidden = known ? ` ${name} is in the full profile, not in "${profile}": ${PROFILE_ENV}=full in this server's config turns it on.` : "";
+        const hidden = known ? ` ${name} is in the full profile, not in "${profile}": ${PROFILE_ENV}=full in this server's config turns it on, or ${PROFILE_ENV}=${profileWith(known, profile)} to add its group.` : "";
         const error = new ToolError("UNKNOWN_TOOL", `There is no tool named "${name}" (tools: ${[...byName.keys()].join(", ")}).${hidden}`, false);
         tools.recordRejected(name, args, error);
         return errorResult(error);

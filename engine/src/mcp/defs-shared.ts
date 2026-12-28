@@ -6,8 +6,17 @@ import { z } from "zod";
 import type { Tools } from "./tools.js";
 import { DEFAULT_LONG_EDGE, MAX_LONG_EDGE, MIN_LONG_EDGE, type ToolOutput } from "./tools-shared.js";
 
+/**
+ * The groups LRC_AVG_TOOLS can name (issue #366, profiles.ts). "core" is not named there: its tools come with every group,
+ * since each kind of work needs them (find a photo, look at it, see what an interrupted write did).
+ */
+export const TOOL_GROUPS = ["library", "culling", "develop", "masks", "files"] as const;
+export type ToolGroup = (typeof TOOL_GROUPS)[number] | "core";
+
 export type ToolDef = {
   name: string;
+  /** The tool profiles that list it, at least one: a tool without a group does not compile. */
+  groups: readonly [ToolGroup, ...ToolGroup[]];
   title: string;
   description: string;
   schema: z.ZodObject;

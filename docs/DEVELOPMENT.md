@@ -45,7 +45,7 @@ npm run typecheck    # engine src + tests, spikes
 
 All four pass before every commit (rule 04).
 
-**Tool profiles** (issue #165, `engine/src/mcp/profiles.ts`): the server lists the tools of the profile `LRC_AVG_TOOLS` names, `full` (default) or `edit`. `full` is `TOOL_DEFS` (`engine/src/mcp/server.ts`), so a new tool is in it with nothing else to change; to put a tool in `edit` as well, add its name to `EDIT_TOOLS` (`engine/tests/tool-profiles.test.ts` fails on a name that is not registered) and update the list in the README "Tool profiles". The setup keeps a copy of the variable and values (`TOOLS_ENV`, `TOOL_PROFILES` in `engine/src/setup/desktop-config.ts`, since `setup` imports no other module); the same test compares them.
+**Tool profiles** (issue #165, `engine/src/mcp/profiles.ts`): the server lists the tools of the profile `LRC_AVG_TOOLS` names: `full` (default), `edit`, or groups with commas between (issue #366, `TOOL_GROUPS` in `engine/src/mcp/defs-shared.ts`). **A new tool names its `groups`**, or it does not compile; `core` is for the few tools every group needs. `full` is `TOOL_DEFS` (`engine/src/mcp/server.ts`), so a new tool is in it with nothing else to change; to put a tool in `edit` as well, add its name to `EDIT_TOOLS` (`engine/tests/tool-profiles.test.ts` fails on a name that is not registered) and update the list in the README "Tool profiles". The setup keeps a copy of the variable and values (`TOOLS_ENV`, `TOOL_PROFILES` in `engine/src/setup/desktop-config.ts`, since `setup` imports no other module); the same test compares them.
 
 ## Development install
 

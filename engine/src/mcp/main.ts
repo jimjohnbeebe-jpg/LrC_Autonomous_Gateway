@@ -8,7 +8,7 @@
 // Claude Desktop kept a second engine that it never called, and that one must not hold the bridge
 // [handle: Jim's Phase 2 run, 2026-09-26, PIDs 2304 and 12632; the details are in bridge-gate.ts;
 // why Desktop keeps two engines is unverified]. A call waits up to 15 s for the connection, about 4 s when Lightroom is closed
-// (bridge-gate.ts). Old previews are purged when this engine takes
+// (bridge-gate.ts). Old previews, and logs past their time (log\tidy-logs.ts), are purged when this engine takes
 // the lock (PRD NFR-6), and again at shutdown if it holds it: an engine without the lock never
 // touches the shared previews folder, where the engine that holds it may have a preview waiting.
 // The plugin's exports folder (lr_export_photos) is purged at the same two points, but for a folder a
@@ -33,7 +33,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { RetryingBridgeClient, readStatusLrcVersion } from "../bridge/index.js";
 import { IntentLibrary } from "../intents/index.js";
 import { purgeExports } from "../library/files.js";
-import { ToolLog, WriteJournal, defaultLogDir } from "../log/index.js";
+import { ToolLog, WriteJournal, defaultLogDir, tidyLogs } from "../log/index.js";
 import { writeLastStart } from "../log/last-start.js";
 import { loadDefaultParamMap } from "../params/index.js";
 import { defaultPresetDir } from "../presets/index.js";
@@ -86,6 +86,7 @@ const gate = new BridgeGate(client, () => acquireInstanceLock(dev.lockPort), {
     say("took the Lightroom bridge lock");
     previews.purge();
     purgeExports();
+    tidyLogs();
     journal.tidy();
     tools
       .deck()

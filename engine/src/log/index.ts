@@ -1,6 +1,7 @@
 // Entry point of the log module.
 
 export { ToolLog, defaultLogDir } from "./tool-log.js";
+export { KEEP_DECK_LOG_DAYS, KEEP_TOOL_LOG_DAYS, tidyLogs } from "./tidy-logs.js";
 export type { ToolLogPendingRecord, ToolLogRecord } from "./tool-log.js";
 export {
   RECIPE_SCHEMA_ID,

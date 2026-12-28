@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { FRAME, MEASURED, TIMED, box, longEdge, noArgs, sessionId, target, type ToolDef } from "./defs-shared.js";
-import { PREVIEW_QUALITY } from "./tools-shared.js";
+import { DEFAULT_LONG_EDGE, MAX_LONG_EDGE, MIN_LONG_EDGE } from "./tools-shared.js";
 import { MAX_SHEET_PHOTOS, SHARPNESS_NOTE, SHEET_CELL_LONG_EDGE, getContactSheet } from "./tools-sheet.js";
 import { MAX_STATS_PHOTOS, STATS_LONG_EDGE } from "./tools-stats.js";
 
@@ -10,7 +10,7 @@ const sessionTarget = target.describe(
   'with session_id, in Variants mode: the photo, "A", "B", "C" or "master" (default: the photo the last session call worked on, the pick once there is one)',
 );
 const previewArgs = z.object({
-  long_edge: longEdge,
+  long_edge: longEdge.describe(`Preview long edge in pixels, ${MIN_LONG_EDGE}-${MAX_LONG_EDGE} (default: the open session's, else the preview size of the Plug-in Manager page, else ${DEFAULT_LONG_EDGE}).`),
   session_id: sessionId.optional().describe("render the session's photo, with its region metrics; refused if another photo is selected; ignored when no session is open"),
   target: sessionTarget,
   region: box.optional().describe(`return a crop of this box {x, y, w, h} in ${FRAME}, exported large enough to show it at up to 100 %; see effective_scale`),
@@ -60,7 +60,7 @@ export const CONTEXT_DEFS: ToolDef[] = [
     groups: ["core"],
     title: "Preview of the active photo",
     description:
-      `Render the photo selected in Lightroom with its current Develop settings (a JPEG export, quality ${PREVIEW_QUALITY}, ` +
+      `Render the photo selected in Lightroom with its current Develop settings (a JPEG export, in the session's or the settings page's quality, ` +
       "which takes about 3 seconds) and return it as an image, with its uuid, SHA-256 hash, size, metrics and timings. " +
         "With `uuid`: that photo instead, without selecting it (to look through a shoot, for culling or keywording). " +
       "With `session_id`: the session's photo (refused with TARGET_CHANGED if another photo is selected) and its region metrics; " +

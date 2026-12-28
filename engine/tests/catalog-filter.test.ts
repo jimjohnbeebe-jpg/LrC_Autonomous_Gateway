@@ -2,7 +2,7 @@
 // against a simulated filter, and the steps of `npm run filter:check` on it. The plugin's side is plugin\spec\ViewFilter_spec.lua.
 
 import { beforeEach, describe, expect, it } from "vitest";
-import { FILTER_CHECK } from "../src/devtools/filter-check.js";
+import { FILTER_CHECK, setLaterMs } from "../src/devtools/filter-check.js";
 import type { Step } from "../src/devtools/library-check.js";
 import { toToolError, type ToolError } from "../src/mcp/errors.js";
 import { PHOTO_DEFS } from "../src/mcp/defs-photos.js";
@@ -44,6 +44,9 @@ beforeEach(async () => {
     filter = { ...filter, ...(p["filter"] as object | undefined) };
     return ok({ before, after: filter });
   });
+  // lr_show_photos (issue #358) opens All Photographs for the check, in a build that has it.
+  const screen = { module: "library", sources: [{ kind: "all_photographs" }], uuids: [], selected_count: 0 };
+  plugin.handlers.set("show_photos", () => ok({ before: screen, after: screen }));
   plugin.handlers.set("get_filmstrip", (p) => {
     if (selectedCount > 1) return ok({ selected_count: selectedCount });
     const all = Object.entries(marks).filter(([, m]) => passes(m));
@@ -106,6 +109,18 @@ describe("lr_set_library_filter", () => {
     expect((await fails(set({ clear: true }))).message).toMatch(/did not set the filter: no/);
   });
 
+  it("says how many photos are on show, and when Lightroom has not changed them", async () => {
+    const answer = (more: object) => plugin.handlers.set("set_view_filter", (p) => ok({ before: NONE, after: { ...NONE, ...(p["filter"] as object) }, ...more }));
+    answer({ list: "changed", on_show: 2 });
+    const j = await set({ stars: 4 });
+    expect(j).toMatchObject({ on_show: 2 });
+    expect(j).not.toHaveProperty("on_show_note");
+    answer({ list: "unchanged", on_show: 5 });
+    expect((await set({ stars: 4 }))["on_show_note"]).toMatch(/did not change/);
+    answer({ list: "moving", on_show: 5 });
+    expect((await set({ stars: 4 }))["on_show_note"]).toMatch(/still changing/);
+  });
+
   it("is refused while a session is open, with nothing sent", async () => {
     await tools.beginSession({ intent_id: "test_plain", return_image: "none" });
     expect((await fails(set({ clear: true }))).code).toBe("SESSION_ALREADY_ACTIVE");
@@ -127,6 +142,11 @@ describe("lr_get_selected_photos scope filmstrip", () => {
     expect((await tools.getSelectedPhotos({ scope: "filmstrip" })).json).toMatchObject({ count: 1, has_more: false, photos: [{ uuid: "SIM-LIB-2" }], library_filter: { on: true } });
     expect(sent("get_selection")).toEqual([]);
     expect((await tools.getSelectedPhotos({})).json).not.toHaveProperty("scope");
+  });
+
+  it("says when the list did not come to rest", async () => {
+    plugin.handlers.set("get_filmstrip", () => ok({ selected_count: 1, count: 0, photos: [], unsettled: true }));
+    expect((await tools.getSelectedPhotos({ scope: "filmstrip" })).json["filmstrip_note"]).toMatch(/may be wrong/);
   });
 
   it("says it cannot be read with several photos selected", async () => {
@@ -177,6 +197,7 @@ describe("npm run filter:check", () => {
   });
 
   it("fails when a color is another one than the filter's field says", async () => {
+    setLaterMs(1);
     COLORS.reverse();
     const wrong = await check();
     COLORS.reverse();

@@ -114,11 +114,11 @@ describe("plugin: every call newer than 13.0 goes through Needs.check", () => {
     expect(callers).toEqual([ENHANCE_PROBE, REFLECTION.file]);
   });
 
-  it("gives setViewFilter its showFilterBar (16.1, issue #375) only after Needs.release, in one file", () => {
+  it("gives setViewFilter its showFilterBar (16.1, issue #375) only after Needs.release, in one file but for the probe", () => {
     const text = lua("ViewFilter.lua");
     expect(text).toContain('Needs.release("Showing or hiding the filter bar", 16, 1)');
     expect(text.indexOf("if not present then return nil, unavailable end")).toBeLessThan(text.lastIndexOf("return set(catalog, payload)"));
-    expect(own.filter((f) => /[.:]setViewFilter\(/.test(readFileSync(f, "utf8"))).map((f) => path.basename(f))).toEqual(["ViewFilter.lua"]);
+    expect(own.filter((f) => path.basename(f) !== "ParityProbe.lua" && /[.:]setViewFilter\(/.test(readFileSync(f, "utf8"))).map((f) => path.basename(f))).toEqual(["ViewFilter.lua"]);
   });
 
   it("reads and writes the accessibility keys (13.2, issue #218) only after Needs.release, and names them in no other file", () => {

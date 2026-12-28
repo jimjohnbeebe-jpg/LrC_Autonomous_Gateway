@@ -10,6 +10,8 @@ const rows = (j: Json, key: string): Json[] => (Array.isArray(j[key]) ? (j[key] 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 const COLORS: FilterLabel[] = ["red", "yellow", "green", "blue", "purple"];
 const PAGE = 200;
+let LATER_MS = 1500;
+export const setLaterMs = (ms: number): void => void (LATER_MS = ms); // the tests do not wait
 
 const setFilter = (c: PhotoCheck, args: Json): Promise<Json> => call(c.tools, "lr_set_library_filter", args);
 const on = (j: Json): unknown => (j["library_filter"] as Json | undefined)?.["on"];
@@ -33,10 +35,20 @@ async function onShow(c: PhotoCheck): Promise<{ ours: number[]; last: Json }> {
 
 /** Sets a filter and compares what is on show with `want`. */
 async function shows(c: PhotoCheck, args: Json, want: number[]): Promise<{ ok: boolean; detail: Json }> {
+  const start = performance.now();
   const j = await setFilter(c, args);
+  const set_ms = Math.round(performance.now() - start);
   const { ours, last } = await onShow(c);
+  const ok = same(ours, want);
+  // The tool must be right at once; how long Lightroom took is kept for whoever reads a failure.
+  const late: Json[] = [];
+  for (let i = 0; !ok && i < 5; i++) {
+    await new Promise((r) => setTimeout(r, LATER_MS));
+    late.push({ ms: Math.round(performance.now() - start), ours: (await onShow(c)).ours });
+    if (same(late.at(-1)?.["ours"], want)) break;
+  }
   const said = (last["library_filter"] as Json | undefined)?.["on"];
-  return { ok: j["code"] === undefined && same(ours, want) && said === (args["clear"] !== true), detail: { args, j, ours, want, last } };
+  return { ok: j["code"] === undefined && ok && said === (args["clear"] !== true), detail: { args, j, set_ms, ours, want, last, ...(late.length > 0 ? { late } : {}) } };
 }
 
 /** The filter there was and how to open again what was open, per run, for the cleanup. */

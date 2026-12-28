@@ -1,10 +1,11 @@
 -- The Library filter and the photos on show in the filmstrip (GitHub issues #375, #370).
 --
 -- ViewFilter.read(catalog): catalog:getCurrentViewFilter() as plain data, for get_active_sources; nil plus the error text.
--- set_view_filter { filter, show_bar } -> { before, after, write_error }: filter is what catalog:setViewFilter takes; without it
+-- set_view_filter { filter, show_bar } -> { before, after, write_error, list, on_show }: filter is what catalog:setViewFilter takes; without it
 --   the present one is set again (to show or hide the bar alone). `before` and `after` are read. The engine sends it only
 --   for lr_set_library_filter: it changes what the user sees, no photo.
--- get_filmstrip { offset, limit } -> { selected_count, count, photos }: every photo on show, described as get_selection does.
+--   list: "changed", "unchanged" or "moving" (settle); on_show: how many photos are.
+-- get_filmstrip { offset, limit } -> { selected_count, count, photos, unsettled }: every photo on show, described as get_selection does.
 --   With several photos selected Lightroom answers those instead (catalog:getMultipleSelectedOrAllPhotos [handle: GitHub issue
 --   #370, "SDK reference"]), so only selected_count is answered then, and the selection is left alone.
 --
@@ -14,6 +15,7 @@
 -- setViewFilter's showFilterBar is new in 16.1 [handle: GitHub issue #375, "SDK reference"].
 
 local LrApplication = import 'LrApplication'
+local LrDate = import 'LrDate'
 local LrTasks = import 'LrTasks'
 
 local Catalog = require 'Catalog'
@@ -25,6 +27,9 @@ local ViewFilter = {}
 
 ViewFilter.MAX_PAGE = 500
 local MAX_DEPTH = 5
+-- How long the photos on show may take to change after a new filter, how long they must stay the same, and how long all of
+-- that may take [inference: the figures].
+local CHANGE_SECONDS, SAME_SECONDS, STEADY_SECONDS, SETTLE_SECONDS = 5, 1, 0.3, 12
 local READ_BACK_SECONDS = 2 -- how long the filter may take to read back as set [inference: the figure]
 
 local function fail(code, message, recoverable)
@@ -59,10 +64,51 @@ local function holds(now, want)
     return true
 end
 
+-- Every photo on show and a mark of the list, to tell one list from another; or nil plus the error text.
+local function listed(catalog)
+    local ok, all = LrTasks.pcall(function() return catalog:getMultipleSelectedOrAllPhotos() end)
+    if not ok or type(all) ~= "table" then return nil, tostring(all) end
+    local sum = 0
+    for i, photo in ipairs(all) do sum = (sum * 31 + (tonumber(photo.localIdentifier) or i)) % 2147483647 end
+    return all, #all .. ":" .. sum
+end
+
+local function selectedCount(catalog)
+    return catalog:getTargetPhoto() and #(catalog:getTargetPhotos() or {}) or 0
+end
+
+-- Lightroom stores a filter at once and changes the photos on show later [handle: docs\reports\phase11\FILTER-375-370.md
+-- "Observed"]. Waits until the list differs from `was` and then stays the same for SAME_SECONDS: "changed", or "unchanged" when
+-- it did not differ in CHANGE_SECONDS (the new filter may let the same photos through), or "moving" when it does not
+-- come to rest; and how many photos are on show. nil with several selected, when Lightroom lists those.
+local function settle(catalog, was)
+    if not was or selectedCount(catalog) > 1 then return nil end
+    local start = LrDate.currentTime()
+    local all, mark = listed(catalog)
+    local since, state = start, nil
+    DevelopSession.waitFor(function()
+        local photos, now = listed(catalog)
+        local t = LrDate.currentTime()
+        if photos and now ~= mark then all, mark, since = photos, now, t end
+        if mark ~= was then
+            if t - since >= SAME_SECONDS then state = "changed" end
+        elseif t - start >= CHANGE_SECONDS then
+            state = "unchanged"
+        end
+        return state ~= nil
+    end, SETTLE_SECONDS)
+    return state or "moving", all and #all or nil
+end
+
 local function set(catalog, payload)
     local before, why = ViewFilter.read(catalog)
     if not before then return fail("read_failed", "the Library filter could not be read, so it was not changed: " .. why, true) end
     local want = payload.filter
+    local was
+    if want and not holds(before, want) and selectedCount(catalog) <= 1 then
+        local all, mark = listed(catalog)
+        was = all and mark
+    end
     local ok, err = LrTasks.pcall(function()
         local filter = want or catalog:getCurrentViewFilter()
         if payload.show_bar == nil then return catalog:setViewFilter(filter) end
@@ -73,7 +119,10 @@ local function set(catalog, payload)
         after, why = ViewFilter.read(catalog)
         return not ok or (after ~= nil and holds(after, want or {}))
     end, READ_BACK_SECONDS)
-    return { before = before, after = after, after_error = after == nil and why or nil, write_error = (not ok) and tostring(err) or nil }
+    local list, count
+    if ok and after then list, count = settle(catalog, was) end
+    return { before = before, after = after, after_error = after == nil and why or nil, write_error = (not ok) and tostring(err) or nil,
+        list = list, on_show = count }
 end
 
 function ViewFilter.set(payload)
@@ -92,6 +141,28 @@ local function wholeFrom(value, least, most)
     return type(value) == "number" and value == math.floor(value) and value >= least and value <= most
 end
 
+local function pageOf(all, offset, limit)
+    local page = {}
+    for i = offset + 1, math.min(offset + limit, #all) do page[#page + 1] = all[i] end
+    return page
+end
+
+-- Whether the page's photos have the stars the filter asks for: a list read too early does not. Only the stars, whose
+-- fields are known (P13); a filter that cannot be read does not count against the list.
+local function agrees(catalog, all, offset, limit)
+    local filter = ViewFilter.read(catalog)
+    if not filter or filter.filtersActive ~= true or type(filter.minRating) ~= "number" then return true end
+    local page, stars, op = pageOf(all, offset, limit), filter.minRating, filter.ratingOp
+    if #page == 0 then return true end
+    local ok, raw = LrTasks.pcall(function() return catalog:batchGetRawMetadata(page, { "rating" }) end)
+    if not ok or type(raw) ~= "table" then return true end
+    for _, photo in ipairs(page) do
+        local has = raw[photo] and raw[photo].rating or 0
+        if (op == ">=" and has < stars) or (op == "<=" and has > stars) or (op == "==" and has ~= stars) then return false end
+    end
+    return true
+end
+
 function ViewFilter.filmstrip(payload)
     local offset, limit = payload.offset or 0, payload.limit or 100
     if not wholeFrom(offset, 0, math.huge) or not wholeFrom(limit, 1, ViewFilter.MAX_PAGE) then
@@ -100,13 +171,18 @@ function ViewFilter.filmstrip(payload)
     local catalog = LrApplication.activeCatalog()
     return Catalog.exclusive("get_filmstrip", function()
         if Catalog.heldView() then return fail("busy", "LrC-AVG has the view while it works on photos: ask again when that call has ended", true) end
-        local selected = catalog:getTargetPhoto() and #(catalog:getTargetPhotos() or {}) or 0
+        local selected = selectedCount(catalog)
         if selected > 1 then return { selected_count = selected } end
-        local ok, all = LrTasks.pcall(function() return catalog:getMultipleSelectedOrAllPhotos() end)
-        if not ok or type(all) ~= "table" then return fail("read_failed", "Lightroom did not list the photos on show: " .. tostring(all), true) end
-        local page = {}
-        for i = offset + 1, math.min(offset + limit, #all) do page[#page + 1] = all[i] end
-        return { selected_count = selected, count = #all, photos = Photos.describePage(catalog, page, { where = true }) }
+        local all, mark = listed(catalog)
+        local since = LrDate.currentTime()
+        local steady = DevelopSession.waitFor(function()
+            local photos, now = listed(catalog)
+            if now ~= mark then all, mark, since = photos, now, LrDate.currentTime() end
+            return all ~= nil and LrDate.currentTime() - since >= STEADY_SECONDS and agrees(catalog, all, offset, limit)
+        end, SETTLE_SECONDS)
+        if not all then return fail("read_failed", "Lightroom did not list the photos on show: " .. tostring(mark), true) end
+        local page = pageOf(all, offset, limit)
+        return { selected_count = selected, count = #all, photos = Photos.describePage(catalog, page, { where = true }), unsettled = not steady or nil }
     end)
 end
 

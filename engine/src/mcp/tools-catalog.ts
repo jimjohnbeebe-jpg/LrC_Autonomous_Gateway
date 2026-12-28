@@ -118,6 +118,8 @@ export async function searchPhotos(ctx: ToolContext, args: SearchPhotosArgs): Pr
 
 export type SelectedPhotosArgs = Page & { scope?: "selection" | "filmstrip" | undefined };
 
+const UNSETTLED = "Lightroom was still changing the photos on show, or they do not match the Library filter: this list may be wrong. Read it again before you name photos or numbers.";
+
 /** Issue #370 (ViewFilter.lua): the photos on show. Lightroom lists them only while at most one photo is selected. */
 async function filmstrip(ctx: ToolContext, args: Page): Promise<ToolOutput> {
   const offset = args.offset ?? 0;
@@ -129,7 +131,7 @@ async function filmstrip(ctx: ToolContext, args: Page): Promise<ToolOutput> {
   const w = where(ctx);
   const photos = res.photos.map((p) => listing(p, w.where));
   const more = offset + photos.length < res.count;
-  return { json: { scope: "filmstrip", count: res.count, offset, returned: photos.length, has_more: more, selected_count: res.selected_count, ...source, photos, ...(w.notice !== undefined ? { notice: w.notice } : {}) }, log: { count: res.count, selected: selected_count } };
+  return { json: { scope: "filmstrip", count: res.count, offset, returned: photos.length, has_more: more, selected_count: res.selected_count, ...source, photos, ...(res.unsettled === true ? { filmstrip_note: UNSETTLED } : {}), ...(w.notice !== undefined ? { notice: w.notice } : {}) }, log: { count: res.count, selected: selected_count, unsettled: res.unsettled } };
 }
 
 export async function getSelectedPhotos(ctx: ToolContext, args: SelectedPhotosArgs): Promise<ToolOutput> {

@@ -96,6 +96,13 @@ function filterOf(args: SetFilterArgs): FilterData | undefined {
 /** The fields Lightroom did not take. */
 const refused = (want: FilterData, after: FilterData): string[] => Object.keys(want).filter((k) => JSON.stringify(after[k]) !== JSON.stringify(want[k]));
 
+/** Lightroom stores a filter at once and changes the photos on show later; the plugin waits for that (ViewFilter.lua settle). */
+const LIST_NOTES = {
+  changed: undefined,
+  unchanged: "The photos on show did not change: the filter lets the same ones through, or Lightroom has not applied it yet. Look with lr_get_selected_photos, scope filmstrip, before you name photos or numbers.",
+  moving: "Lightroom was still changing the photos on show: look again with lr_get_selected_photos, scope filmstrip, before you name photos or numbers.",
+} as const;
+
 export async function setLibraryFilter(ctx: ToolContext, args: SetFilterArgs): Promise<ToolOutput> {
   return run(ctx, "lr_set_library_filter", args, async () => {
     const sessions = sessionTools(ctx);
@@ -110,8 +117,9 @@ export async function setLibraryFilter(ctx: ToolContext, args: SetFilterArgs): P
       const kept = filter === undefined ? [] : refused(filter, r.after);
       if (kept.length > 0) throw new ToolError("FILTER_NOT_SET", `Lightroom did not take ${kept.join(", ")}: \`after\` is the filter now. ${undo}`, false, { before: r.before, after: r.after });
       const before = filterWords(r.before);
-      const json = { ...filterFields({ filter: r.after }), before: { on: before.length > 0, shows_only: before }, undo };
-      return { json, log: { before: r.before, after: r.after } };
+      const note = r.list === undefined ? undefined : LIST_NOTES[r.list];
+      const json = { ...filterFields({ filter: r.after }), before: { on: before.length > 0, shows_only: before }, ...(r.on_show !== undefined ? { on_show: r.on_show } : {}), ...(note !== undefined ? { on_show_note: note } : {}), undo };
+      return { json, log: { before: r.before, after: r.after, list: r.list, on_show: r.on_show } };
     });
   });
 }

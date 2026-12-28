@@ -186,7 +186,7 @@ export const CATALOG_RESULTS = {
     filter: viewFilter.optional(),
     filter_error: z.string().optional(),
   }),
-  set_view_filter: z.object({ before: viewFilter, after: viewFilter.optional(), after_error: z.string().optional(), write_error: z.string().optional() }),
+  set_view_filter: z.object({ before: viewFilter, after: viewFilter.optional(), after_error: z.string().optional(), write_error: z.string().optional(), list: z.enum(["changed", "unchanged", "moving"]).optional(), on_show: z.number().optional() }),
   get_catalog_info: z.object({
     path: z.string().min(1),
     platform: z.string(),

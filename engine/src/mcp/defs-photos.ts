@@ -36,7 +36,7 @@ export const PHOTO_DEFS: ToolDef[] = [
     description:
       "Set the filter bar over what is open in Lightroom, so the user sees only photos with these stars, color labels or text; clear it; or put an earlier one back. The conditions replace the filter there was. " +
       "It changes what is on the user's screen, so call it only when they ask to see a part of their photos, or to see all of them again; to find photos for yourself use lr_search_photos. " +
-      "`library_filter` is the filter as read back, `before` what the earlier one let through, `undo` how to put it back: tell the user what they now see. Whether a selected photo it hides stays selected is [unverified]. No photo changes. Not while a session is open.",
+      "`on_show` counts the photos the user now sees, when at most one is selected. `library_filter` is the filter as read back, `before` what the earlier one let through, `undo` how to put it back: tell the user what they now see. Whether a selected photo it hides stays selected is [unverified]. No photo changes. Not while a session is open.",
     schema: filterArgs,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     run: (tools, args) => tools.call(setLibraryFilter, args as z.infer<typeof filterArgs>),

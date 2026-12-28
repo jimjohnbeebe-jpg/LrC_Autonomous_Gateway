@@ -9,8 +9,12 @@
 // Each half of the push has its own curve through its three levels, g(s) = s (1 - m) / (s (1 - 2m) + m), s the share of the pixel's change in that
 // half and m that share at its middle: it runs through (0, 0), (m, 1/2) and (1, 1) and only rises.
 //
-// A pixel that hardly moves (black, or blown out) says nothing; it takes the average of the pixels around it that do,
-// and `unsure_pct` counts them.
+// A pixel that hardly moves (black, or blown out) says nothing. One that reaches black before the whole push says only that
+// the mask is at least so strong there: noise of one level then reads as anything up to full, which showed as white patches
+// in the soft zone over a dark red place [reported by the parity lead thread from maskxray-check 2026-12-28T16-16-16-116Z;
+// the cause is an inference from tests\mask-matte.test.ts, where a black point does the same]. So each pixel has a lowest and
+// a highest strength its level allows. Where they lie apart it takes the average of the measured pixels around it, kept
+// between the two; `sure` is 0 there and `unsure_pct` counts them.
 
 import sharp from "sharp";
 import { boxBlur } from "./box-blur.js";
@@ -25,6 +29,8 @@ export type MaskMatte = {
   height: number;
   /** Each pixel's share of the mask's effect, 0-1. */
   alpha: Float32Array;
+  /** 1 where the strength was measured, 0 where it was filled in from around it. */
+  sure: Uint8Array;
   /** The % of the picture the mask reaches (over 5 %), where it is at full strength (95 % and up), and where it is in between. */
   covered_pct: number;
   full_pct: number;
@@ -37,6 +43,10 @@ export type MaskMatte = {
 
 /** 8-bit levels a pixel must move by between no push and all of it to be measured [inference: several times the JPEG noise left after the averaging]. */
 const MIN_RANGE = 12;
+/** 8-bit levels the averaged picture may be off by [inference]. */
+const NOISE = 1;
+/** A pixel is measured when the strengths its level allows, NOISE either way, lie no further apart than this [inference]. */
+const MAX_SPREAD = 0.25;
 const REACHED = 0.05;
 const FULL = 0.95;
 /** Under this share of the picture the mask counts as empty: stray pixels, not a shape [inference]. */
@@ -54,10 +64,11 @@ async function luma(jpeg: Buffer): Promise<Plane> {
   return { width: info.width, height: info.height, plane: boxBlur(plane, info.width, info.height, 1) };
 }
 
-/** Fill the pixels with weight 0 from the measured ones around them, in ever wider boxes. */
-function fill(alpha: Float32Array, weight: Float32Array, width: number, height: number): void {
+type Range = { lowest: Float32Array; highest: Float32Array };
+/** Fill the pixels with weight 0 from the measured ones around them, in ever wider boxes, within what each one's own level allows. */
+function fill(alpha: Float32Array, weight: Float32Array, range: Range, width: number, height: number): void {
   let missing = weight.reduce((n, w) => n + (w === 0 ? 1 : 0), 0);
-  if (missing === weight.length) return void alpha.fill(0);
+  if (missing === weight.length) return void alpha.set(range.lowest);
   const weighted = alpha.map((a, i) => a * (weight[i] as number));
   const done = weight.map((w) => (w > 0 ? 1 : 0));
   for (let r = 2; missing > 0; r *= 2) {
@@ -65,7 +76,8 @@ function fill(alpha: Float32Array, weight: Float32Array, width: number, height: 
     const total = boxBlur(weight, width, height, r);
     for (let i = 0; i < alpha.length; i++) {
       if (done[i] === 1 || ((total[i] as number) < 0.02 && r < Math.max(width, height))) continue;
-      alpha[i] = (total[i] as number) > 1e-6 ? Math.min(1, Math.max(0, (sum[i] as number) / (total[i] as number))) : 0;
+      const around = (total[i] as number) > 1e-6 ? (sum[i] as number) / (total[i] as number) : 0;
+      alpha[i] = Math.min(range.highest[i] as number, Math.max(range.lowest[i] as number, around));
       done[i] = 1;
       missing--;
     }
@@ -101,6 +113,8 @@ export async function maskMatte(renders: MatteRenders): Promise<MaskMatte | null
   if ([masked, ...whole].some((p) => p.width !== width || p.height !== height)) return null;
   const alpha = new Float32Array(width * height);
   const weight = new Float32Array(width * height);
+  const sure = new Uint8Array(width * height);
+  const allowed: Range = { lowest: new Float32Array(width * height), highest: new Float32Array(width * height).fill(1) };
   let unsure = 0;
   for (let i = 0; i < alpha.length; i++) {
     const known = [off, ...whole].map((p) => p.plane[i] as number);
@@ -109,11 +123,22 @@ export async function maskMatte(renders: MatteRenders): Promise<MaskMatte | null
       unsure++;
       continue;
     }
-    alpha[i] = shareAt(masked.plane[i] as number, known);
+    // More push never turns the change round; what looks so is noise, or a color at the edge of what a JPEG holds.
+    for (let k = 1; k < known.length; k++) known[k] = range < 0 ? Math.min(known[k] as number, known[k - 1] as number) : Math.max(known[k] as number, known[k - 1] as number);
+    const v = masked.plane[i] as number;
+    const less = shareAt(v - Math.sign(range) * NOISE, known);
+    const more = shareAt(v + Math.sign(range) * NOISE, known);
+    if (more - less > MAX_SPREAD) {
+      [allowed.lowest[i], allowed.highest[i]] = [less, more];
+      unsure++;
+      continue;
+    }
+    alpha[i] = shareAt(v, known);
     weight[i] = Math.abs(range);
+    sure[i] = 1;
   }
-  if (unsure > 0) fill(alpha, weight, width, height);
-  return { width, height, alpha, ...measure(alpha, width, height), unsure_pct: round((unsure / alpha.length) * 100, 1) };
+  if (unsure > 0) fill(alpha, weight, allowed, width, height);
+  return { width, height, alpha, sure, ...measure(alpha, width, height), unsure_pct: round((unsure / alpha.length) * 100, 1) };
 }
 
 function measure(alpha: Float32Array, width: number, height: number): Pick<MaskMatte, "covered_pct" | "full_pct" | "soft_pct" | "box"> {

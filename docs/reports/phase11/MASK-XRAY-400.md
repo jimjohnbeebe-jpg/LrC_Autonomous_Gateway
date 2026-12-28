@@ -25,7 +25,7 @@ Does `lr_inspect_mask` show in Lightroom the shape the mask really has, feather 
 5. The sky mask at -1.5 EV: its shape and what the edge check says.
 6. The same at -0.3 EV: the same shape, and no more to see at the edge.
 
-Each look also checks that the photo's settings are the same before and after and that the temporary copy is gone, and records its seconds.
+Each look also checks that the photo's settings are the same before and after (`changed` lists any that are not) and that the temporary copy is gone, and records its seconds.
 
 Results: `%TEMP%\LrC-AVG\maskxray-check\<time>\` (`result.json`, `ramp.jpg`, `hard-oval.jpg`, `oval.jpg`, `brush.jpg`, `sky.jpg`, `sky-weak.jpg`).
 
@@ -50,7 +50,12 @@ Results: `%TEMP%\LrC-AVG\maskxray-check\<time>\` (`result.json`, `ramp.jpg`, `ha
 - Linear: covered 62.9 % and full on 42.2 %. In `ramp.jpg` the hills showed through a gradient that should be smooth, so the strength followed the photo's brightness. The mask's exposure slider and the photo's act differently [inference], so the known levels now come from a mask too. The shares expected then, 68 and 32 %, took the gradient to rise evenly, which nothing shows; the step now judges what follows from its geometry alone.
 - Radial, feather 50: its box reached 0.040 further left, 0.029 further right, 0.040 further up and 0.045 further down than the oval. How far a feather reaches is Lightroom's own, so the box is now judged on a hard oval.
 
-Run 2, with the change: not run yet.
+**Run 2**, 2026-12-28, Lightroom 16.1, commit 9a48aca [reported by the parity lead thread from `maskxray-check\2026-12-28T16-16-16-116Z\result.json`]: the strengths passed: half at 0.518, spread 0.036; at y 0.28 the strength was 0, at 0.5 it was 0.443, at 0.72 it was 1. The linear and the feathered radial step failed on one point, "the photo's settings are unchanged". Two things followed:
+
+- The check compared the settings as text and did not save what differed. The plugin writes a table's keys in no fixed order, so equal settings can give different texts [handle: header of `engine\src\devtools\photo-settings.ts`], and Lightroom fills some settings in on a photo's first change. Which of the two it was, or a real change, is [unverified]. The check now makes a first change, waits until the settings hold, compares value by value and saves each changed setting with both values (`changed`). A real change still fails it.
+- `ramp.jpg` and `oval.jpg` showed blocky patches of full white inside the soft zone, where the photo is dark red. On made-up renders a place that the push drives to black before its end does the same [handle: `engine\tests\mask-matte.test.ts` "shows no full strength in the soft zone …", 381 such pixels before the change, 0 after]; that this is the cause in Lightroom is an [inference]. Such pixels now count as not measured: they take the strength around them, within what their own level allows, and the edge check leaves them out.
+
+Run 3, with these changes: not run yet.
 
 ## Numbers
 

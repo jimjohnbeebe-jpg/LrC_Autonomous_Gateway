@@ -3,6 +3,7 @@
 
 import sharp from "sharp";
 import { call, step, type Json } from "./library-check.js";
+import { changedSettings, firstChange, settledSettings } from "./photo-settings.js";
 import { callShown, runPhotoCheck, type PhotoCheck } from "./photo-check.js";
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -33,7 +34,7 @@ async function rowsOf(image: Buffer, json: Json): Promise<Rows> {
 
 async function run(c: PhotoCheck): Promise<void> {
   const uuid = c.uuids[0] as string;
-  const settings = async (): Promise<string> => JSON.stringify((await c.client.request("get_settings", { photo_uuid: uuid })).settings);
+  await firstChange(c.client, uuid);
   /** Masks made or changed in a session of their own, which is kept: lr_inspect_mask runs between sessions. */
   const edit = async (passes: Array<[string, Json]>): Promise<{ ids: string[]; answers: Json[] }> => {
     await c.client.request("select_photo", { uuid, in_develop: true }, { timeoutMs: 60_000 });
@@ -43,18 +44,19 @@ async function run(c: PhotoCheck): Promise<void> {
     answers.push(await call(c.tools, "lr_end_session", { session_id: begun["session_id"], outcome: "accept" }));
     return { ids: answers.map((a) => String((a["mask"] as Json | undefined)?.["id"] ?? "")).filter((id) => id !== ""), answers };
   };
-  const look = async (file: string, mask_id: string): Promise<{ json: Json; rows: Rows | null; shape: Shape; edge: Edge; checks: Record<string, boolean>; seconds: number }> => {
-    const before = await settings();
+  const look = async (file: string, mask_id: string): Promise<{ json: Json; rows: Rows | null; shape: Shape; edge: Edge; changed: Json; checks: Record<string, boolean>; seconds: number }> => {
+    const before = await settledSettings(c.client, uuid);
     const started = performance.now();
     const { json, image } = await callShown(c.tools, "lr_inspect_mask", { uuid, mask_id });
     const seconds = Math.round((performance.now() - started) / 100) / 10;
     if (image) c.save(file, image);
+    const changed = changedSettings(before, await settledSettings(c.client, uuid));
     return {
-      json, seconds,
+      json, seconds, changed,
       rows: image && json["image"] ? await rowsOf(image, json) : null,
       shape: (json["shape"] as Shape | undefined) ?? {},
       edge: (json["edge"] as Edge | undefined) ?? {},
-      checks: { "a picture came back": image !== null, "the temporary copy is gone": json["left_behind"] === undefined && Array.isArray(json["copies_removed"]) && json["copies_removed"].length === 1, "the photo's settings are unchanged": (await settings()) === before },
+      checks: { "a picture came back": image !== null, "the temporary copy is gone": json["left_behind"] === undefined && Array.isArray(json["copies_removed"]) && json["copies_removed"].length === 1, "the photo's settings are unchanged": Object.keys(changed).length === 0 },
     };
   };
   const ids: Record<string, string> = {};

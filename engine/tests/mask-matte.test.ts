@@ -70,6 +70,21 @@ describe("maskMatte", () => {
     expect(error(m, oval, (x, y) => holed(x, y) === 0)).toBeLessThan(0.1);
   });
 
+  it("shows no full strength in the soft zone where the push drives a dark place to black before its end", async () => {
+    // A black point: everything under level 28 is 0, as a dark saturated place in a photo.
+    const crushed = async (ev: Shape): Promise<Buffer> => sharp(await render(dark, ev)).linear(1, -28).jpeg({ quality: 75 }).toBuffer();
+    const inside = (x: number): boolean => x > 220 && x < 420;
+    const dark: Shape = (x, y) => (inside(x) ? 50 : hills(x, y));
+    const ramp: Shape = (_x, y) => clamp((y / H - 0.3) / 0.4);
+    const [off, masked, ...whole] = await Promise.all([crushed(() => 0), crushed((x, y) => -4 * ramp(x, y)), ...[0.25, 0.5, 0.75, 1].map((s) => crushed(() => -4 * s))]);
+    const m = (await maskMatte({ off: off!, whole: whole as [Buffer, Buffer, Buffer, Buffer], masked: masked! }))!;
+    let full = 0;
+    m.alpha.forEach((a, i) => void (a > 0.95 && inside(i % W) && ramp(0, Math.floor(i / W)) < 0.75 && full++));
+    expect(full).toBe(0);
+    expect(m.unsure_pct).toBeGreaterThan(5);
+    expect(m.sure.reduce((n, v) => n + v, 0) / m.sure.length).toBeCloseTo(1 - m.unsure_pct / 100, 2);
+  });
+
   it("says when a mask is empty, and when it is everywhere", async () => {
     expect(await matte(hills, () => 0)).toMatchObject({ covered_pct: 0, box: null });
     expect(await matte(hills, () => 1)).toMatchObject({ covered_pct: 100, full_pct: expect.closeTo(100, 0), unsure_pct: 0 });
@@ -125,6 +140,12 @@ describe("maskEdges", () => {
     const ring: Shape = (x, y) => Math.max(disc(100)(x, y) * (1 - disc(94)(x, y)), disc(90)(x, y));
     const e = await check(ring);
     for (const f of [e.halo, e.spill]) if (f) expect(f.visible).toBeLessThan(40);
+  });
+
+  it("does not check an edge whose strength was filled in, not measured", async () => {
+    const m = await matte(scene, disc(95));
+    m.sure.fill(0);
+    expect(await maskEdges(m, await render(scene, () => 0), await render(scene, disc(95)))).toMatchObject({ checked_pct: 0, halo: null, spill: null });
   });
 
   it("does not check a feathered mask, and calls an edit nobody can see neither", async () => {

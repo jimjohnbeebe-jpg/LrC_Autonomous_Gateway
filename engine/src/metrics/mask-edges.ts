@@ -5,7 +5,7 @@
 // is read across: the photo without the mask has its strongest step in colour somewhere in that band, and up to that
 // step the mask should be full, after it nothing. What differs from that, times what the edit does there, is what
 // one sees: a rim or a spill counts where it reaches VISIBLE. A soft edge (a gradient, a wide feather) is not checked, nor a
-// place where the photo has no clear step.
+// place where the photo has no clear step or the mask's strength was filled in, not measured (mask-matte.ts).
 
 import sharp from "sharp";
 import { boxBlur } from "./box-blur.js";
@@ -144,7 +144,7 @@ function fault(cells: Cell[], width: "halo" | "spill", shown: "haloShown" | "spi
 
 /** Compare the mask's edge with the photo's. `without`: the photo with this mask hidden; `now`: as it is. Null when the sizes differ. */
 export async function maskEdges(matte: MaskMatte, without: Buffer, now: Buffer): Promise<EdgeCheck | null> {
-  const { width, height, alpha } = matte;
+  const { width, height, alpha, sure } = matte;
   const [a, b] = await Promise.all([lab(without), lab(now)]);
   if ([a, b].some((p) => p.width !== width || p.height !== height)) return null;
   const reach = Math.max(6, Math.round(Math.max(width, height) * REACH_SHARE));
@@ -165,9 +165,11 @@ export async function maskEdges(matte: MaskMatte, without: Buffer, now: Buffer):
       if (g < 1e-6) continue;
       edge++;
       const p: Profile = { alpha: [], before: [], change: [] };
+      let measured = true;
       for (let t = -reach; t <= reach; t++) {
         const j = at(Math.round(x - (gx / g) * t), Math.round(y - (gy / g) * t));
         const old: [number, number, number] = [a.planes[0][j] as number, a.planes[1][j] as number, a.planes[2][j] as number];
+        measured &&= sure[j] === 1;
         p.alpha.push(alpha[j] as number);
         p.before.push(old);
         p.change.push(distance(old, [b.planes[0][j] as number, b.planes[1][j] as number, b.planes[2][j] as number]));
@@ -176,7 +178,7 @@ export async function maskEdges(matte: MaskMatte, without: Buffer, now: Buffer):
         soft++;
         continue;
       }
-      const reading = read(p);
+      const reading = measured ? read(p) : null;
       if (!reading) continue;
       checked++;
       const key = { x: Math.floor(x / CELL), y: Math.floor(y / CELL) };

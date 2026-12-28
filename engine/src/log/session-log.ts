@@ -41,7 +41,7 @@ const change = z.strictObject({
   delta: z.number().nullable(),
 });
 const clamp = z.strictObject({ name: z.string(), requested: z.number(), applied: z.number(), reason: z.string() });
-const refusal = z.strictObject({ name: z.string(), reason: z.string(), by: z.enum(["guardrail", "slider"]) });
+const refusal = z.strictObject({ name: z.string(), reason: z.string(), by: z.enum(["guardrail", "slider", "user"]) }); // "user": issue #379, session\user-moves.ts
 
 export const guardrailActionSchema = z.strictObject({
   kind: z.enum(["corrected", "unmet", "reverted", "advisory"]),
@@ -125,6 +125,10 @@ export const regionEntrySchema = z.strictObject({
   baselines: z.partialRecord(targetIdSchema, regionBaselineSchema),
   /** Every region's median colour when it was set, per photo (issue #396, the engine after 1.10.0). */
   lab_baselines: z.partialRecord(targetIdSchema, labSchema).optional(),
+  /** Where in the box that colour is measured, per photo (issue #420); null: the whole box, too small for a patch. */
+  patches: z.partialRecord(targetIdSchema, box.nullable()).optional(),
+  /** The colour drift that undoes a pass (issue #421); absent: no such limit. */
+  max_delta_e: z.number().optional(),
 });
 
 export const variantEntrySchema = z.strictObject({
@@ -211,6 +215,8 @@ export const sessionLogSchema = z
     /** Engine 0.34.0 (issue #155 R1): the MCP client, and the model the AI named at lr_begin_session. */
     client: clientIdentitySchema.optional(),
     model: z.string().optional(),
+    /** Issue #379: the sliders the user moved in Lightroom during the edit (session\user-moves.ts). */
+    user_moves: z.array(z.strictObject({ at: z.string(), target: targetIdSchema, name: z.string(), label: z.string(), before: canonicalValueSchema, after: canonicalValueSchema })).optional(),
     started: z.string(),
     ended: z.string().nullable(),
     /**

@@ -211,7 +211,7 @@ describe("lr_export_photos with a preset", () => {
   it("asks for format and folder without a preset, in the words of a required field", () => {
     const schema = FILE_DEFS.find((d) => d.name === "lr_export_photos")!.schema;
     const issues = schema.safeParse({ uuids: ["a"] }).error?.issues.map((i) => [i.path[0], i.message]);
-    expect(issues).toEqual([["folder", "Invalid input: expected string, received undefined"], ["format", 'Invalid option: expected one of "jpeg"|"png"|"tiff"|"original"']]);
+    expect(issues).toEqual([["folder", "Invalid input: expected string, received undefined"], ["format", 'Invalid option: expected one of "jpeg"|"png"|"tiff"|"jxl"|"avif"|"original"']]);
     expect(schema.safeParse({ uuids: ["a"], preset: "x" }).success).toBe(true);
     expect(schema.safeParse({ uuids: ["a"], preset: "" }).success).toBe(false);
   });

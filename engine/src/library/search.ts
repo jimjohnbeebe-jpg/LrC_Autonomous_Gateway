@@ -120,6 +120,7 @@ export function listing(p: ListedPhoto, where: boolean): Record<string, unknown>
     capture_time: p.capture_time ?? null,
     virtual_copy: p.is_virtual_copy ?? null,
     ...(p.copy_name !== undefined ? { copy_name: p.copy_name } : {}),
+    ...(p.edit_protected ? { edit_protected: true } : {}), // issue #403
     ...(where ? { gps: p.gps ?? null, path: p.path ?? null } : {}),
   };
 }

@@ -29,7 +29,7 @@ it("lets an MCP SDK v1 client initialize, list the tools and call tools on the v
 
     const pinned = JSON.parse(readFileSync(fileURLToPath(new URL("./__snapshots__/tools-list.json", import.meta.url)), "utf8")) as Array<{ name: string }>;
     const { tools: listed } = await client.listTools();
-    expect(pinned).toHaveLength(91); // 37, issue #214's eight, issue #215's six, issue #216's one, issue #218's nine, issue #217's lr_delete_empty_masks and the three of decisions D1-D3, issue #115's lr_crop, lr_get_contact_sheet; issue #330 lr_create_metadata_preset; issue #356 lr_set_reflection_removal; issue #358 lr_show_photos
+    expect(pinned).toHaveLength(98); // issue #407's lr_review_renders; issue #378's lr_redo_last_step; issue #418's lr_undo_marks; issue #403's lr_lock_photos; 37, issue #214's eight, issue #215's six, issue #216's one, issue #218's nine, issue #217's lr_delete_empty_masks and the three of decisions D1-D3, issue #115's lr_crop, lr_get_contact_sheet; issue #330 lr_create_metadata_preset; issue #356 lr_set_reflection_removal; issue #367 lr_client_favorites; issue #426 lr_balance_mask; issue #376 lr_edit_keyword; issue #358 lr_show_photos
     expect(listed.map((t) => t.name)).toEqual(pinned.map((t) => t.name));
     expect(listed.every((t) => t.inputSchema.type === "object")).toBe(true);
 

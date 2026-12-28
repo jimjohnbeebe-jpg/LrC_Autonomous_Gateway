@@ -9,7 +9,7 @@
 //   --brackets-presets: copies of ten of Jim's own photos instead, and the steps of brackets-presets-steps.ts (issues #336,
 //   #330); it asks for one Lightroom restart when Lightroom does not list a new metadata preset by itself, and deletes the
 //   two preset files it made.
-//   --marks: three photos it draws instead, and the steps of marks-steps.ts (issue #404).
+//   --marks: three photos it draws instead, and the steps of marks-steps.ts (issue #404) and undo-marks-steps.ts (issues #418, #419).
 //   --read-only: any catalog, the audit and five keyword listings (issue #325) only. It sends only commands that read, and keeps counts and times, no photo's name.
 
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -28,6 +28,7 @@ import { BRACKET_FILES, runBracketsPresets } from "./brackets-presets-steps.js";
 import { requireBuild } from "./develop-panels-probe.js";
 import { keywordReads, runFixSteps } from "./fix-steps.js";
 import { call, verdict, type StepLog } from "./library-check.js";
+import { runUndoSteps } from "./undo-marks-steps.js";
 import { MARK_PHOTOS, drawMarkPhotos, runMarksSteps } from "./marks-steps.js";
 import { ask } from "./mask-carry-probe.js";
 import { describeError } from "./phase1-check.js";
@@ -123,9 +124,9 @@ async function needPlugin(client: BridgeClient): Promise<void> {
   if (code === "unknown_command") throw new Error("Lightroom still runs the older plugin. Quit Lightroom, start it again, then run this again. Nothing was written.");
 }
 
-/** As needPlugin, for fill_mark: this build's plugin refuses a field it does not know, before it writes. */
+/** As needPlugin, for the newest marks command: this build's plugin refuses a field it does not know, before it writes. */
 async function needMarks(client: BridgeClient): Promise<void> {
-  const code = await client.request("fill_mark", { photo_uuid: "none", field: "none" as "rating", value: 0 }).then(() => "", (err: unknown) => String((err as { code?: unknown }).code));
+  const code = await client.request("mark_unmarked", { photo_uuid: "none", field: "none" as "rating", value: 0 }).then(() => "", (err: unknown) => String((err as { code?: unknown }).code));
   if (code !== "bad_request") throw new Error("Lightroom still runs the older plugin. Quit Lightroom, start it again, then run this again. Nothing was written.");
 }
 
@@ -134,7 +135,12 @@ async function marksRun(client: BridgeClient, c: StepLog, uuids: string[]): Prom
   const race = async (uuid: string): Promise<void> => {
     await Promise.all([client.request("fill_mark", { photo_uuid: uuid, field: "rating", value: 2 }), client.request("set_rating", { photo_uuid: uuid, rating: 5 })]);
   };
-  await runMarksSteps({ ...c, photos: { marked: photo("marked.JPG"), fresh: photo("fresh.JPG"), custom: photo("custom.JPG") }, race });
+  const check = { ...c, photos: { marked: photo("marked.JPG"), fresh: photo("fresh.JPG"), custom: photo("custom.JPG") }, race };
+  await runMarksSteps(check);
+  const asUser = async (uuid: string, rating: number): Promise<void> => void (await client.request("set_rating", { photo_uuid: uuid, rating }));
+  const elsewhere = (uuid: string): Promise<string> =>
+    client.request("undo_marks", { photo_uuid: uuid, catalog: "C:\\AVG no such folder\\other.lrcat", marks: [{ field: "rating", left: 4, to: 0 }] }).then(() => "written", (err: unknown) => String((err as { code?: unknown }).code));
+  await runUndoSteps({ ...check, asUser, elsewhere });
 }
 
 async function main(say: (l: string) => void): Promise<number> {

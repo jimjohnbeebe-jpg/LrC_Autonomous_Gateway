@@ -15,8 +15,11 @@
 -- can never reach the engine unchecked.
 
 local LrPrefs = import 'LrPrefs'
+local LrTasks = import 'LrTasks'
 local LrView = import 'LrView'
 
+local CatalogGuard = require 'CatalogGuard'
+local Locks = require 'Locks'
 local Prefs = require 'Prefs'
 
 local Provider = {}
@@ -100,6 +103,22 @@ local function bridgeBox(f, prefs)
     })
 end
 
+-- Approved catalogs (issue #354, CatalogGuard.lua). The button fills in the open catalog, so no path has to be typed; it
+-- works in a task because getPath may yield [inference].
+local function catalogBox(f, prefs)
+    return box(f, prefs, "Approved catalogs (blank: LrC-AVG may change any catalog)", {
+        row(f, prefs, "May change only:", f:edit_field { value = LrView.bind(CatalogGuard.KEY), width_in_chars = 45 }),
+        f:static_text { title = "Catalog files (.lrcat) or folders, separated by |. In any other catalog the AI can look, but change nothing." },
+        f:row {
+            f:push_button { title = "Add the open catalog", action = function()
+                LrTasks.startAsyncTask(function() prefs[CatalogGuard.KEY] = CatalogGuard.withOpen(prefs[CatalogGuard.KEY]) end)
+            end },
+            f:push_button { title = "Clear the list", action = function() prefs[CatalogGuard.KEY] = "" end },
+        },
+        f:static_text { title = "When this page opened: " .. CatalogGuard.line() },
+    })
+end
+
 -- What was not valid when the page opened (Prefs.read), so a value that is not used does not pass
 -- silently.
 local function invalidLines(f, prefs)
@@ -117,15 +136,18 @@ function Provider.sectionsForTopOfDialog(f, _propertyTable)
     local prefs = LrPrefs.prefsForPlugin()
     Prefs.migrate(prefs)
     Prefs.fillDefaults(prefs)
+    if prefs[CatalogGuard.KEY] == nil then prefs[CatalogGuard.KEY] = "" end
     return {
         {
             title = "LrC-AVG settings",
             f:static_text { title = "Saved as you change them. The AI's next session reads them; a session already open keeps its own." },
             sessionBox(f, prefs),
             guardrailBox(f, prefs),
+            catalogBox(f, prefs),
             previewBox(f, prefs),
             folderBox(f, prefs),
             bridgeBox(f, prefs),
+            f:static_text { title = "Photos you locked against AI edits: only you can unlock them.\n" .. Locks.STEPS, width_in_chars = 70, height_in_lines = 3 },
             invalidLines(f, prefs),
         },
     }

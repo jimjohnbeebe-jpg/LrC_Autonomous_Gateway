@@ -1,0 +1,128 @@
+{
+ "run": "run-2026-12-28T14-28-26-624Z",
+ "build": "a742352f86",
+ "title": "GPS altitude and direction, and the IPTC fields Lightroom keeps",
+ "findings": {
+  "altitude and direction written before any position": {
+   "gpsImgDirection": {
+    "after": 271.1234
+   },
+   "gpsAltitude": {
+    "after": 123.5
+   }
+  },
+  "with a position": {
+   "fields": {
+    "gpsImgDirection": {
+     "before": 271.1234,
+     "after": 271.1234
+    },
+    "gpsAltitude": {
+     "before": 123.5,
+     "after": 123.5
+    }
+   },
+   "tool_gps": {
+    "latitude": 44.65,
+    "longitude": -120.25
+   }
+  },
+  "after the position moved (before), then altitude -12.25 and direction 400 (after)": {
+   "gpsImgDirection": {
+    "before": 271.1234,
+    "after": 400
+   },
+   "gpsAltitude": {
+    "before": 123.5,
+    "after": -12.25
+   }
+  },
+  "cleared with nil": {
+   "gpsImgDirection": {
+    "before": 400
+   },
+   "gpsAltitude": {
+    "before": -12.25
+   }
+  },
+  "after the position was cleared (before), then nil (after)": {
+   "gpsImgDirection": {
+    "before": 90
+   },
+   "gpsAltitude": {
+    "before": 10
+   }
+  },
+  "kept as written": [
+   "creatorJobTitle",
+   "creatorAddress",
+   "creatorCity",
+   "creatorStateProvince",
+   "creatorPostalCode",
+   "creatorCountry",
+   "creatorPhone",
+   "creatorEmail",
+   "creatorUrl",
+   "jobIdentifier",
+   "instructions",
+   "provider",
+   "source",
+   "descriptionWriter",
+   "event",
+   "personShown",
+   "nameOfOrgShown",
+   "codeOfOrgShown",
+   "scene",
+   "iptcSubjectCode",
+   "intellectualGenre",
+   "modelReleaseStatus",
+   "modelReleaseID",
+   "propertyReleaseStatus",
+   "propertyReleaseID",
+   "modelAge",
+   "minorModelAge",
+   "additionalModelInfo",
+   "copyrightState"
+  ],
+  "not kept as written": {
+   "dateCreated": {
+    "wrote": "2020-02-03T04:05:06Z",
+    "before": "2026-09-07T10:10:33.320-07:00",
+    "after": "2020-02-03T04:05:06.000Z"
+   }
+  },
+  "not empty after nil": {
+   "additionalModelInfo": "nil",
+   "source": "nil",
+   "descriptionWriter": "nil",
+   "instructions": "nil",
+   "creatorAddress": "nil",
+   "scene": "nil",
+   "creatorUrl": "nil",
+   "creatorPhone": "nil",
+   "propertyReleaseStatus": "nil",
+   "creatorCity": "nil",
+   "provider": "nil",
+   "propertyReleaseID": "nil",
+   "codeOfOrgShown": "nil",
+   "personShown": "nil",
+   "iptcSubjectCode": "nil",
+   "modelReleaseStatus": "nil",
+   "creatorJobTitle": "nil",
+   "nameOfOrgShown": "nil",
+   "dateCreated": "nil",
+   "modelAge": "nil",
+   "event": "nil",
+   "modelReleaseID": "nil",
+   "copyrightState": "copyrightState: illegal value nil",
+   "creatorCountry": "nil",
+   "creatorStateProvince": "nil",
+   "jobIdentifier": "nil",
+   "creatorPostalCode": "nil",
+   "minorModelAge": "nil",
+   "intellectualGenre": "nil",
+   "creatorEmail": "nil"
+  },
+  "not empty after an empty text": {}
+ }
+}

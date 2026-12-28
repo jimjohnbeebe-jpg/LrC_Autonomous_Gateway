@@ -27,6 +27,7 @@ local LrTasks = import 'LrTasks'
 
 local Develop = require 'Develop'
 local DevelopSession = require 'DevelopSession'
+local Locks = require 'Locks'
 local Log = require 'Log'
 local Needs = require 'Needs'
 local Photos = require 'Photos'
@@ -71,12 +72,14 @@ local function denoiseSelected(catalog, photo, amount, snapshotName, uuid)
     if has and panel.denoiseAmount == amount then return { status = "unchanged" } end
     local snap, snapErr = Develop.createSnapshot({ photo_uuid = uuid, name = snapshotName })
     if not snap then
-        -- A locked photo (issue #350): nothing was written, so it is the command's error, not a failed Denoise.
-        if snapErr and snapErr.code == "photo_locked" then return { refused = snapErr } end
+        -- A locked photo (issues #350, #403): nothing was written, so it is the command's error, not a failed Denoise.
+        if snapErr and (snapErr.code == "photo_locked" or snapErr.code == "edit_protected") then return { refused = snapErr } end
         return { status = "failed", reason = "the snapshot before Denoise failed: " .. tostring(snapErr and snapErr.message) }
     end
     local snapshot = { id = snap.snapshot_id, name = snapshotName }
     if catalog:getTargetPhoto() ~= photo then return { status = "failed", reason = "another photo became active before Denoise was applied", snapshot = snapshot } end
+    local late = Locks.late(catalog, { photo })
+    if late then return { refused = late } end
     local ok, err = LrTasks.pcall(function()
         if has then LrDevelopController.changeDenoiseAmount(amount) else LrDevelopController.setEnhance("denoise", true, amount) end
     end)

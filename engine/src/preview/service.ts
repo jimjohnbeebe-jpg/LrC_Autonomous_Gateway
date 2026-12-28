@@ -25,7 +25,7 @@ import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 import type { BridgeClient, CommandPayloads } from "../bridge/index.js";
-import { computeMetrics, measureImage, type Metrics, type Region } from "../metrics/index.js";
+import { choosePatch, computeMetrics, measureImage, type Metrics, type Patch, type Region, type RegionBox } from "../metrics/index.js";
 
 export const PREVIEW_SOURCE = "export";
 /** An export took ~2.6 s at 1600 px in S1 [handle: docs\reports\phase0\S1.md]; allow for a slow first one. */
@@ -104,6 +104,13 @@ async function measureUpright(file: Buffer, regions: readonly Region[]): Promise
 /** Measure a render again with other regions (lr_set_regions), on the pixels its metrics came from. */
 export function measureAgain(preview: Pick<RenderedPreview, "jpeg" | "measured_from">, regions: readonly Region[]): Promise<Metrics> {
   return preview.measured_from ? measureUpright(preview.measured_from, regions) : measureImage(preview.jpeg, regions);
+}
+
+/** The even patch of each box (metrics\patch.ts, issue #420), on the pixels the render's metrics came from; null for a box too small for one. */
+export async function choosePatches(preview: Pick<RenderedPreview, "jpeg" | "measured_from">, boxes: readonly RegionBox[]): Promise<Array<Patch | null>> {
+  if (boxes.length === 0) return [];
+  const { data, info } = await sharp(preview.measured_from ?? preview.jpeg).rotate().removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  return boxes.map((box) => choosePatch(data, info.width, info.height, info.channels, box));
 }
 
 const ms = (since: number): number => Math.round((performance.now() - since) * 10) / 10;

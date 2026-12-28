@@ -36,7 +36,7 @@ export const AI_METADATA_DEFS: ToolDef[] = [
     description:
       "Read the AI score and reason lr_set_ai_metadata kept on photos named by uuid (null for none), and avg_edit: the session_id, look " +
       "(the intent) and date an accepted LrC-AVG edit left on the photo (null when none did; Lightroom shows these as AVG session, AVG look " +
-      "and AVG edit date in the Metadata panel and can search them). A photo Lightroom could not find is listed in `failed`. Changes nothing.",
+      "and AVG edit date in the Metadata panel and can search them), and edit_protected (locked against AI edits, lr_lock_photos). A photo Lightroom could not find is listed in `failed`. Changes nothing.",
     schema: getArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (tools, args) => tools.call(getAiMetadata, args as z.infer<typeof getArgs>),

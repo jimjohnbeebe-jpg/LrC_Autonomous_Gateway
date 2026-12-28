@@ -12,14 +12,26 @@
 -- Values are written with photo:setPropertyForPlugin(_PLUGIN, id, value) in a write gate (PluginMetadata.lua).
 -- The development plugin (com.lrcavg.gateway.dev) and the shipped one (com.lrcavg.gateway) keep separate values,
 -- since the values belong to the plugin's identifier [inference: setPropertyForPlugin takes the plug-in object].
+--
+-- Schema 2 (issue #403): editLock, "AI edits". Locks.lua reads it; only its value "locked" locks. The menu has a value of
+-- its own for Allowed, not nil as the issue has it: with a nil value the panel shows that entry's title when the selected
+-- photos differ, and it cannot be chosen for them all [community: C.Cella and johnrellis,
+-- https://community.adobe.com/t5/lightroom-classic-discussions/custom-metadata-datatype-enum-value-does-not-appear-as-lt-mixed-gt-for-current-selection/m-p/15208713].
+-- A photo nobody touched holds no value, and the panel shows a blank. No updateFromEarlierSchemaVersion: no field changed.
+-- There is no way back: a build with a lower schemaVersion is switched off by Lightroom (docs\DEVELOPMENT.md "The plugin's photo fields").
 
 return {
-    schemaVersion = 1,
+    schemaVersion = 2,
     metadataFieldsForPhotos = {
         { id = 'aiScore', dataType = 'string', version = 1 },
         { id = 'aiReason', dataType = 'string', version = 1 },
         { id = 'avgSession', title = LOC "$$$/LrCAVG/Fields/Session=AVG session", dataType = 'string', searchable = true, browsable = true, version = 1 },
         { id = 'avgLook', title = LOC "$$$/LrCAVG/Fields/Look=AVG look", dataType = 'string', searchable = true, browsable = true, version = 1 },
         { id = 'avgDate', title = LOC "$$$/LrCAVG/Fields/Date=AVG edit date", dataType = 'string', searchable = true, browsable = true, version = 1 },
+        { id = 'editLock', title = LOC "$$$/LrCAVG/Fields/EditLock=AI edits", dataType = 'enum', searchable = true, browsable = true, version = 1,
+            values = {
+                { value = 'allowed', title = LOC "$$$/LrCAVG/Fields/EditLock/Allowed=Allowed" },
+                { value = 'locked', title = LOC "$$$/LrCAVG/Fields/EditLock/Locked=Locked" },
+            } },
     },
 }

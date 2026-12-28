@@ -16,6 +16,7 @@ import { brushPin } from "./mask-brush.js";
 import { aiPart, editParts, precheckParts, type Combine } from "./mask-combine.js";
 import {
   AI_KINDS,
+  AMOUNT_RANGE,
   C,
   CARRIED,
   CORRECTION,
@@ -55,6 +56,8 @@ export type EditOp = {
   inverted?: boolean | undefined;
   geometry?: Geometry | undefined;
   sliders?: Record<string, number> | undefined;
+  /** The mask's Amount slider, in % (mask-table.ts AMOUNT_RANGE, issue #426). */
+  amount?: number | undefined;
   combine?: Combine | undefined;
   part?: number | undefined;
   remove_part?: true | undefined;
@@ -68,7 +71,7 @@ export type EditOp = {
   grading?: Grading | undefined;
 };
 /** A new mask; a colour range's `copy_sample_from` is resolved to its sample and point (withCopiedSample) before applyOp. */
-export type CreateOp = { op: "create"; kind: string; name?: string | undefined; geometry?: Geometry | undefined; point?: Point | undefined; sliders?: Record<string, number> | undefined; copy_sample_from?: CopySample | undefined; grading?: Grading | undefined };
+export type CreateOp = { op: "create"; kind: string; name?: string | undefined; geometry?: Geometry | undefined; point?: Point | undefined; sliders?: Record<string, number> | undefined; amount?: number | undefined; copy_sample_from?: CopySample | undefined; grading?: Grading | undefined };
 export type MaskOp = CreateOp | EditOp | { op: "delete"; mask_id: string };
 
 /** `ai`: an added part of an AI kind, which Lightroom must compute (session\mask-parts.ts). */
@@ -85,6 +88,16 @@ export function storedSliders(sliders: Readonly<Record<string, number>>): Record
   }
   return out;
 }
+
+/** The Amount asked for as the table stores it; nothing when it is not named. */
+function storedAmount(amount: number | undefined): Record<string, number> {
+  if (amount === undefined) return {};
+  if (!Number.isFinite(amount) || amount < AMOUNT_RANGE.min || amount > AMOUNT_RANGE.max) throw new MaskError("OUT_OF_RANGE", `amount = ${amount} is outside ${AMOUNT_RANGE.min}..${AMOUNT_RANGE.max} (%).`, { parameter: "amount" });
+  return { [C.amount]: amount / 100 };
+}
+
+/** A create's or an edit's sliders and Amount as the table stores them. */
+export const storedValues = (op: { sliders?: Record<string, number> | undefined; amount?: number | undefined }): Record<string, number> => ({ ...storedSliders(op.sliders ?? {}), ...storedAmount(op.amount) });
 
 /**
  * Where the panel's pin goes, in the photo: the written geometry's centre (as on every captured gradient; a
@@ -107,7 +120,7 @@ export function newCorrection(kind: MaskKind, name: string, g: Geometry, point: 
   const at = pin(m, point);
   const out: Record<string, unknown> = { [C.what]: CORRECTION, [C.id]: newMaskId(), [C.syncId]: newSyncId(), [C.name]: name, [C.active]: true, [C.amount]: 1, [C.refX]: at.x, [C.refY]: at.y, [C.refineSaturation]: 100 };
   for (const f of CARRIED) out[f] = 0;
-  for (const p of LOCAL_PARAMS.values()) out[p.field] = 0;
+  for (const p of LOCAL_PARAMS.values()) if (!p.since) out[p.field] = 0;
   Object.assign(out, stored, { [C.masks]: [m] });
   return out as Correction;
 }
@@ -147,11 +160,11 @@ export function precheck(op: MaskOp): void {
   if (op.copy) precheckCopy(op);
   if (op.point_colors) precheckPointColors(op.point_colors);
   if (op.curves) checkCurves(op.curves);
-  const fields = [op.name, op.active, op.inverted, op.geometry, op.sliders, op.combine, op.remove_part, op.point_colors, op.curves, op.grading];
-  if (fields.every((f) => f === undefined)) throw new MaskError("INVALID_ARGUMENTS", "Name at least one change: name, active, inverted, geometry, sliders, point_colors, curves, grading, combine or remove_part.");
-  const table = (["name", "active", "inverted", "geometry", "sliders", "combine", "part", "remove_part", "copy"] as const).filter((k) => op[k] !== undefined);
+  const fields = [op.name, op.active, op.inverted, op.geometry, op.sliders, op.amount, op.combine, op.remove_part, op.point_colors, op.curves, op.grading];
+  if (fields.every((f) => f === undefined)) throw new MaskError("INVALID_ARGUMENTS", "Name at least one change: name, active, inverted, geometry, sliders, amount, point_colors, curves, grading, combine or remove_part.");
+  const table = (["name", "active", "inverted", "geometry", "sliders", "amount", "combine", "part", "remove_part", "copy"] as const).filter((k) => op[k] !== undefined);
   if (controllerEdit(op) && table.length > 0) throw new MaskError("INVALID_ARGUMENTS", `curves, point_colors and grading go through Lightroom's Develop module, not with ${table.join(", ")}: make that change in its own lr_edit_mask call.`);
-  if (op.sliders) storedSliders(op.sliders);
+  storedValues(op);
 }
 
 /** An edit of curves, Point Color or color grading, written through LrDevelopController (session\mask-controller.ts), not to the table. */
@@ -161,7 +174,7 @@ export const controllerEdit = (op: MaskOp): op is EditOp => op.op === "edit" && 
 function precheckCopy(op: EditOp): void {
   if (op.inverted !== true) throw new MaskError("INVALID_ARGUMENTS", "copy: true makes an inverted copy: give inverted: true with it.");
   const other = (["active", "geometry", "combine", "part", "remove_part", "point_colors"] as const).filter((k) => op[k] !== undefined);
-  if (other.length > 0) throw new MaskError("INVALID_ARGUMENTS", `copy: true takes only inverted, name and sliders (for the copy), not ${other.join(", ")}.`);
+  if (other.length > 0) throw new MaskError("INVALID_ARGUMENTS", `copy: true takes only inverted, name, sliders and amount (for the copy), not ${other.join(", ")}.`);
 }
 
 function edit(entries: Correction[], op: EditOp, frame: CropFrame): OpResult {
@@ -170,7 +183,7 @@ function edit(entries: Correction[], op: EditOp, frame: CropFrame): OpResult {
   const before = summarize(e, frame);
   precheck(op);
   if (op.copy) {
-    const c = invertedCopy(e, op.name, storedSliders(op.sliders ?? {}));
+    const c = invertedCopy(e, op.name, storedValues(op));
     entries.push(c.entry);
     return { entries, id: String(c.entry[C.id]), kind: before.kind, before: null, after: summarize(c.entry, frame), ...(c.ai ? { ai: c.ai } : {}) };
   }
@@ -186,7 +199,7 @@ function edit(entries: Correction[], op: EditOp, frame: CropFrame): OpResult {
   // s10__DSC0103.NEF__Copy 1.json "AVG vignette"], so write that form (issue #79); Flipped true when un-inverted is [inference].
   if (!byPart && only && op.inverted !== undefined) Object.assign(only, { [M.inverted]: op.inverted }, only[M.what] === WHAT.radial ? { [RADIAL.flipped]: !op.inverted } : {});
   if (!byPart && only && op.geometry) Object.assign(only, geometryFields(String(componentKind(only)), op.geometry, only, frame));
-  if (op.sliders) Object.assign(e, storedSliders(op.sliders));
+  Object.assign(e, storedValues(op));
   return { entries, id: op.mask_id, kind: before.kind, before, after: summarize(e, frame), ...(ai ? { ai } : {}) };
 }
 
@@ -208,7 +221,7 @@ export function applyOp(current: readonly Correction[], op: MaskOp, frame: CropF
   if (op.copy_sample_from) throw new MaskError("INTERNAL_ERROR", "copy_sample_from is resolved (withCopiedSample) before the mask is built.");
   if (isAiKind(kind) && op.geometry) throw new MaskError("INVALID_ARGUMENTS", `A ${kind} mask is found by Lightroom's AI; it takes no geometry.`);
   if (kind === "color_range" && !op.geometry?.sample) throw new MaskError("INVALID_ARGUMENTS", COLOR_SAMPLE_NEEDED);
-  const entry = newCorrection(kind, op.name ?? `AVG ${KIND_LABELS[kind]}`, op.geometry ?? {}, pointFor(kind, op.point, frame), storedSliders(op.sliders ?? {}), entries, frame);
+  const entry = newCorrection(kind, op.name ?? `AVG ${KIND_LABELS[kind]}`, op.geometry ?? {}, pointFor(kind, op.point, frame), storedValues(op), entries, frame);
   entries.push(entry);
   return { entries, id: String(entry[C.id]), kind, before: null, after: summarize(entry, frame) };
 }

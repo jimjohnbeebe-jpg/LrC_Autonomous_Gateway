@@ -1,0 +1,95 @@
+{
+ "run": "run-2026-12-28T14-31-13-375Z",
+ "build": "a742352f86",
+ "title": "whether the filmstrip list leaves out filtered photos",
+ "findings": {
+  "the filter as it was": {
+   "export": "<nil>",
+   "ratingOp": ">=",
+   "whichCopies": "<nil>",
+   "comments": "<nil>",
+   "label5": false,
+   "label2": false,
+   "searchStringActive": false,
+   "label1": false,
+   "minRating": 0,
+   "likes": "<nil>",
+   "columnBrowserActive": false,
+   "edit": "<nil>",
+   "filtersActive": false,
+   "label3": false,
+   "labelOp": "any",
+   "searchTarget": "all",
+   "searchString": "AVGEP",
+   "noLabel": false,
+   "customLabel": false,
+   "label4": false,
+   "searchOp": "all",
+   "stack": "<nil>",
+   "gpsLocation": false,
+   "pick": "<nil>"
+  },
+  "no filter, one selected": {
+   "opened": "opened",
+   "list": {
+    "count": 5,
+    "ours": [
+     "copy",
+     "photo 1",
+     "photo 2",
+     "photo 3",
+     "photo 4"
+    ],
+    "ms": 152.08315849304
+   }
+  },
+  "four stars or more, one selected": {
+   "set": {
+    "export": "<nil>",
+    "ratingOp": ">=",
+    "whichCopies": "<nil>",
+    "comments": "<nil>",
+    "label5": false,
+    "label2": false,
+    "searchStringActive": false,
+    "label1": false,
+    "minRating": 4,
+    "likes": "<nil>",
+    "columnBrowserActive": false,
+    "edit": "<nil>",
+    "filtersActive": true,
+    "label3": false,
+    "labelOp": "any",
+    "searchTarget": "all",
+    "searchString": "AVGEP",
+    "noLabel": false,
+    "customLabel": false,
+    "label4": false,
+    "searchOp": "all",
+    "stack": "<nil>",
+    "gpsLocation": false,
+    "pick": "<nil>"
+   },
+   "list": {
+    "count": 2,
+    "ours": [
+     "photo 1",
+     "photo 2"
+    ],
+    "ms": 0
+   }
+  },
+  "filter put back": true,
+  "after the filter was put back": {
+   "count": 5,
+   "ours": [
+    "copy",
+    "photo 1",
+    "photo 2",
+    "photo 3",
+    "photo 4"
+   ],
+   "ms": 0
+  }
+ }
+}

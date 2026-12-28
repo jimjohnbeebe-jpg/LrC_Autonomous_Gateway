@@ -84,7 +84,8 @@ async function quickCollection(ctx: ToolContext, uuids: string[], remove: boolea
   return { json, log: { sent: r.sent.length, not_found: r.not_found.length, returned: r.returned } };
 }
 
-export async function addToCollection(ctx: ToolContext, args: AddToCollectionArgs): Promise<ToolOutput> {
+/** `queued`: the caller holds the session queue already (tools-favorites.ts). */
+export async function addToCollection(ctx: ToolContext, args: AddToCollectionArgs, queued = false): Promise<ToolOutput> {
   return run(ctx, "lr_add_to_collection", args, async () => {
     const remove = args.remove === true;
     if (args.uuids.length > MAX_COLLECTION_PHOTOS) throw new ToolError("BAD_ARGUMENTS", `At most ${MAX_COLLECTION_PHOTOS} photos per call.`, false);
@@ -92,8 +93,8 @@ export async function addToCollection(ctx: ToolContext, args: AddToCollectionArg
     await ctx.deps.ensureBridge();
     needPlugin(ctx, "lr_add_to_collection", TRANSFER_PLUGIN, "it changes collections");
     const id = args.collection_id;
-    if (id === undefined) return sessions.whenIdle("lr_add_to_collection", () => quickCollection(ctx, args.uuids, remove));
-    return sessions.whenIdle("lr_add_to_collection", async () => {
+    const add = async (): Promise<ToolOutput> => {
+      if (id === undefined) return quickCollection(ctx, args.uuids, remove);
       const r = await answered(
         ctx.deps.client.request("collection_photos", { collection_id: id, uuids: args.uuids, remove }, { timeoutMs: WRITE_TIMEOUT_MS }),
         "Lightroom may still change the collection: list it again (lr_search_photos with collection_id) to see.",
@@ -112,7 +113,8 @@ export async function addToCollection(ctx: ToolContext, args: AddToCollectionArg
         ...(doubt.length > 0 ? { warning: `${doubt.join(" ")} \`unchanged\` lists the photos already as asked before the call; the others may or may not have changed.` } : {}),
       };
       return { json, log: { changed: o.changed.length, not_found: r.not_found.length, not_taken: o.not_taken.length } };
-    });
+    };
+    return queued ? add() : sessions.whenIdle("lr_add_to_collection", add);
   });
 }
 

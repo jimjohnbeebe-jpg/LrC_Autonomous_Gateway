@@ -13,7 +13,9 @@ import type { Metrics } from "../metrics/index.js";
 import { KIND_LABELS, differingSettings, tableSettings, verifyTable, type CanonicalValue, type Correction, type FromSdkResult, type SdkSettings } from "../params/index.js";
 import { composite } from "../preview/index.js";
 import { settlePending } from "./ai-update.js";
+import { followGeometry, regionsOf } from "./patches.js";
 import { WRITE_TIMEOUT_MS, type Rendered, type ReturnImage, type Session, type SessionContext, type Target } from "./types.js";
+import { noticeDuringWrite, noticeMoves } from "./user-moves.js";
 
 export const ms = (since: number): number => Math.round((performance.now() - since) * 10) / 10;
 export const text = (v: unknown): string | null => (typeof v === "string" ? v : null);
@@ -48,6 +50,7 @@ export async function read(ctx: SessionContext, s: Session, t: Target): Promise<
 export async function readSdk(ctx: SessionContext, s: Session, t: Target): Promise<{ sdk: SdkSettings; view: FromSdkResult }> {
   const res = await bridge(s, t, () => ctx.deps.client.request("get_settings", { target_uuid: t.uuid }));
   const view = ctx.deps.map.fromSdk(res.settings);
+  noticeMoves(s, t, view.settings, ctx.now());
   t.hdr = view.hdr; // HDR edit mode is a switch the user may flip between steps: the next write follows the photo
   return { sdk: res.settings, view };
 }
@@ -136,8 +139,12 @@ export async function writeSdk(ctx: SessionContext, s: Session, t: Target, sdk: 
   const res = await bridge(s, t, () =>
     ctx.deps.client
       .request("apply_settings", { target_uuid: t.uuid, settings: sdk, history_name: historyName, ...(putBack ? { put_back: true } : {}) }, { timeoutMs: WRITE_TIMEOUT_MS })
-      .catch((err: unknown) => Promise.reject(maybeWritten(err, historyName))),
+      .catch((err: unknown) => {
+        if (t.known !== null) t.known = "unread"; // it may have been written: the next read is no move of the user's
+        return Promise.reject(maybeWritten(err, historyName));
+      }),
   );
+  noticeDuringWrite(s, t, sdk, ctx.deps.map.fromSdk(res.read_back), ctx.deps.map, ctx.now());
   return res.read_back;
 }
 
@@ -155,7 +162,7 @@ export async function render(ctx: SessionContext, s: Session, t: Target, view: P
       longEdge,
       quality: s.quality,
       targetUuid: t.uuid,
-      regions: s.regions.map((r) => ({ label: r.label, box: r.box })),
+      regions: regionsOf(s.regions, t),
       measureEdge: s.measureEdge,
     }),
   );
@@ -173,8 +180,8 @@ export async function render(ctx: SessionContext, s: Session, t: Target, view: P
     longEdge,
     preview,
   };
-  if (options.keep !== false) t.last = rendered;
-  return rendered;
+  if (options.keep === false) return rendered;
+  return (t.last = await followGeometry(s.regions, t, t.last, rendered));
 }
 
 /**
@@ -191,8 +198,8 @@ export async function render(ctx: SessionContext, s: Session, t: Target, view: P
  */
 export async function fresh(ctx: SessionContext, s: Session, t: Target, view: FromSdkResult): Promise<{ last: Rendered; refreshed: boolean }> {
   const last = t.last;
-  if (last && last.longEdge === s.longEdge && last.masks === view.masks.fingerprint && differingSettings(last.settings, view.settings).length === 0) return { last, refreshed: false };
-  return { last: await render(ctx, s, t, view), refreshed: true };
+  const current = last !== null && last.longEdge === s.longEdge && last.masks === view.masks.fingerprint && differingSettings(last.settings, view.settings).length === 0;
+  return { last: current ? last : await render(ctx, s, t, view), refreshed: !current };
 }
 
 /** "AVG <id> pass n/N" (PRD FR-4.4); a copy's steps name the copy, "AVG <id> A pass n/N" [inference: the letter is this engine's addition]. */
@@ -226,6 +233,10 @@ export function brief(m: Metrics): Record<string, number> {
 
 export function recordPass(s: Session, entry: PassEntry): void {
   s.log.passes.push(entry);
+  const last = [s.master, ...s.variants].find((t) => t.id === entry.target)?.last;
+  if (last?.hash === entry.preview_hash) s.renders.keep(entry.target, entry.n, last); // renders.ts, issue #407
+  const t = [s.master, ...s.variants].find((x) => x.id === entry.target);
+  if (t) t.known ??= entry.settings_after; // from pass 0 on, a change the engine did not make is the user's (user-moves.ts)
   saveLog(s);
 }
 
@@ -239,7 +250,7 @@ export function reopenLog(s: Session): void {
 }
 
 export function saveLog(s: Session): void {
-  s.log.regions = s.regions.map((r) => ({ ...r, box: { ...r.box }, baselines: { ...r.baselines } }));
+  s.log.regions = s.regions.map((r) => ({ ...r, box: { ...r.box }, baselines: { ...r.baselines }, patches: { ...r.patches } }));
   s.files.writeLog(s.log);
 }
 

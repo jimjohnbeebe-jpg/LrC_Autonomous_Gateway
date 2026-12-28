@@ -121,7 +121,7 @@ describe("plugin: every call newer than 13.0 goes through Needs.check", () => {
     expect(set.indexOf("accessible()")).toBeGreaterThan(0);
     expect(set.indexOf("accessible()")).toBeLessThan(set.indexOf("Gate.run("));
     const text = code.slice(code.indexOf("local function textOf("));
-    expect(text).toMatch(/^local function textOf\(catalog, photo\)\s+local withAccessibility = accessible\(\)[\s\S]*?if withAccessibility then/);
+    expect(text).toMatch(/^local function textOf\(catalog, photo, also\)\s+local withAccessibility = accessible\(\)[\s\S]*?if withAccessibility then/);
     const callers = own.filter((f) => /altTextAccessibility|extDescrAccessibility/.test(readFileSync(f, "utf8"))).map((f) => path.basename(f));
     expect(callers).toEqual(["Metadata.lua"]);
   });

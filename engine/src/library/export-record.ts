@@ -32,6 +32,8 @@ const photoRow = z.object({
   uuid: z.string(),
   /** The photo's own file name in the catalog; null when Lightroom did not give it. */
   filename: z.string().nullable(),
+  /** A virtual copy's name (issue #399). */
+  copy_name: z.string().optional(),
   /** unknown: Lightroom did not answer, so the export may still have been made. */
   status: z.enum(["exported", "skipped", "failed", "not_started", "unknown"]),
   code: z.string().optional(),
@@ -59,7 +61,7 @@ export const newRun = (): RecordRun => ({ run_id: randomUUID(), part: 1 });
 
 /** The size of a picture sharp opens; a raw's would be that of a small picture inside it, so it is not asked. */
 async function sizeOf(file: string): Promise<{ width: number | null; height: number | null }> {
-  if (!isJpeg(file) && !/\.(png|tiff?)$/i.test(file)) return { width: null, height: null };
+  if (!isJpeg(file) && !/\.(png|tiff?|avif)$/i.test(file)) return { width: null, height: null };
   try {
     const { autoOrient } = await sharp(file, { limitInputPixels: false }).metadata();
     return { width: autoOrient.width, height: autoOrient.height };
@@ -78,6 +80,21 @@ export async function fileRows(placed: readonly Placed[]): Promise<RecordPhoto["
       return { path: file, status, format: path.extname(file).slice(1).toLowerCase(), ...size, bytes };
     }),
   );
+}
+
+/** Every record in `dir`, and the names of the files there that could not be read as one. No folder yet is no records. */
+export async function readExportRecords(dir: string): Promise<{ records: ExportRecord[]; unreadable: string[] }> {
+  const names = await fs.readdir(dir).catch((err: NodeJS.ErrnoException) => (err.code === "ENOENT" ? [] : Promise.reject(err)));
+  const records: ExportRecord[] = [];
+  const unreadable: string[] = [];
+  for (const name of names.filter((n) => /\.json$/i.test(n)).sort()) {
+    try {
+      records.push(exportRecordSchema.parse(JSON.parse(await fs.readFile(path.join(dir, name), "utf8"))));
+    } catch {
+      unreadable.push(name);
+    }
+  }
+  return { records, unreadable };
 }
 
 /** Write the record into `dir` (made if missing) and return its path. "wx" fails on a file that is there: none is overwritten. */

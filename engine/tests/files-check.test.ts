@@ -10,7 +10,7 @@ import type { Step } from "../src/devtools/library-check.js";
 import { IntentLibrary } from "../src/intents/index.js";
 import { Tools } from "../src/mcp/index.js";
 import { PreviewService } from "../src/preview/index.js";
-import { openCatalog } from "./helpers/compare-sim.js";
+import { installCompare, openCatalog } from "./helpers/compare-sim.js";
 import { client, logDir, lr, map, plugin, tmp, useSessionHarness, userDir } from "./helpers/session-harness.js";
 
 useSessionHarness();
@@ -20,20 +20,46 @@ afterEach(() => vi.restoreAllMocks());
 let tools: Tools;
 /** Whether Lightroom writes an .acr with a photo without masks. */
 let acrAlways: boolean;
+/** The photo each virtual copy is of. */
+const masterOf = new Map<string, string>();
 beforeEach(() => {
+  const search = plugin.handlers.get("search_photos")!;
+  installCompare(plugin, lr);
+  plugin.handlers.set("search_photos", search); // the library's, not the copies'
+  const master = plugin.handlers.get("copy_photo")!;
+  plugin.handlers.set("copy_photo", async (p, id) => {
+    const r = (await master(p, id)) as { payload: { copy: { uuid: string } } };
+    masterOf.set(r.payload.copy.uuid, String(p["photo_uuid"]));
+    return r as never;
+  });
   acrAlways = false;
   openCatalog(client, "D:\\Checks.lrcat");
   const exportDir = path.join(tmp, "exports");
   let n = 0;
   plugin.handlers.set("export_photo", async (p) => {
-    const file = [...lr.files.byPath].find(([, uuid]) => uuid === p["photo_uuid"])?.[0];
+    const copy = lr.copies.get(String(p["photo_uuid"]));
+    const file = [...lr.files.byPath].find(([, uuid]) => uuid === (copy ? masterOf.get(copy.uuid) : p["photo_uuid"]))?.[0];
     if (file === undefined) return { ok: false, error: { code: "unknown_photo", message: "no photo has that uuid", recoverable: false } };
     const dir = path.join(exportDir, `req-${++n}`);
     mkdirSync(dir, { recursive: true });
     const base = path.join(dir, path.basename(file, ".NEF"));
+    const format = String(p["format"]);
+    if (format === "jxl" || format === "avif") {
+      const file = `${base}.${format}`;
+      // Larger with the quality; an AVIF sharp can read.
+      const size = 1000 * (p["lossless"] === true ? 200 : Number(p["quality"])) + Number(p["bit_depth"] ?? 16);
+      const head = format === "jxl" ? Buffer.from([0xff, 0x0a]) : await sharp({ create: { width: 1600, height: 1067, channels: 3, background: "grey" } }).avif({ effort: 0 }).toBuffer();
+      writeFileSync(file, Buffer.concat([head, Buffer.alloc(size)]));
+      return { ok: true, payload: { uuid: p["photo_uuid"], filename: path.basename(file), dir, files: [file], export_ms: 1 } };
+    }
     const files = p["format"] === "original" ? [`${base}.NEF`, `${base}.xmp`, ...(acrAlways || base.endsWith("-a") ? [`${base}.acr`] : [])] : [`${base}.jpg`];
-    for (const f of files) writeFileSync(f, f.endsWith(".jpg") ? await sharp({ create: { width: 800, height: 533, channels: 3, background: "grey" } }).jpeg().toBuffer() : f.endsWith(".NEF") ? Buffer.alloc(1_000_001) : "x");
-    return { ok: true, payload: { uuid: p["photo_uuid"], filename: path.basename(file), dir, files, ...(p["remove_location"] !== undefined ? { remove_location: p["remove_location"] } : {}), export_ms: 1 } };
+    for (const f of files) writeFileSync(f, f.endsWith(".xmp") ? `<x crs:LocalExposure2012="9" crs:Exposure2012="${String(copy?.settings["Exposure2012"] ?? "+0.10")}"/>` : f.endsWith(".jpg") ? await sharp({ create: { width: 800, height: 533, channels: 3, background: "grey" } }).jpeg().toBuffer() : f.endsWith(".NEF") ? Buffer.alloc(1_000_001) : "x");
+    return { ok: true, payload: { uuid: p["photo_uuid"], filename: path.basename(file), ...(copy ? { copy_name: copy.copy_name } : {}), dir, files, ...(p["remove_location"] !== undefined ? { remove_location: p["remove_location"] } : {}), export_ms: 1 } };
+  });
+  plugin.handlers.set("delete_collection", (p) => {
+    const at = lr.library.collections.findIndex((c) => c.local_id === p["collection_id"]);
+    const [gone] = lr.library.collections.splice(at, 1);
+    return { ok: true, payload: { deleted: true, before: { local_id: p["collection_id"], name: gone?.name, smart: false, photo_count: gone?.photos.length } } };
   });
   tools = new Tools({ client, map, previews: new PreviewService(client, { previewDir: path.join(tmp, "previews") }), intents: new IntentLibrary({ map, userDir }), sessionLogDir: logDir, exportDir, exportRecordDir: path.join(tmp, "records"), engineVersion: "test", ensureBridge: () => client.waitConnected(2000).then(() => undefined) });
 });
@@ -52,7 +78,7 @@ it.each([false, true])("runs to its end; an .acr with every original: %s", async
   acrAlways = always;
   const s = await run();
   expect(s.filter((x) => !x.ok)).toEqual([]);
-  expect(s).toHaveLength(4);
+  expect(s).toHaveLength(8);
 });
 
 it("takes its photos out again and deletes its folder, or keeps it while they may be in the catalog", async () => {

@@ -24,6 +24,7 @@ import { labBaselines } from "./regions.js";
 import { sharpnessAdvisory } from "./sharpness-advice.js";
 import { focus, resolveTarget } from "./targets.js";
 import type { Rendered, Session, SessionContext, SessionOutput, StepArgs, Target } from "./types.js";
+import { holdBack } from "./user-moves.js";
 
 /** What a step wrote and measured, for its log entry and its result. */
 type Applied = { view: FromSdkResult; rendered: Rendered; actions: GuardrailAction[]; historyNames: string[] };
@@ -44,6 +45,7 @@ export async function step(ctx: SessionContext, s: Session, args: StepArgs): Pro
   const beforeView = await read(ctx, s, t);
   requireSettings(Object.keys(args.settings ?? {}), beforeView.settings, ctx.deps.client.hello()); // issue #348: nothing written
   const { plan, mixed } = planOf(ctx, s, t, n, args, beforeView.settings); // ParamError or ToolError: nothing written
+  holdBack(plan, t, args.release);
   let baseline: { last: Rendered; refreshed: boolean };
   try {
     baseline = await fresh(ctx, s, t, beforeView);

@@ -117,6 +117,7 @@ describe("mcp server", () => {
       "lr_list_snapshots",
       "lr_probe",
       "lr_review_renders",
+      "lr_redo_last_step",
       "lr_reset",
       "lr_delete_empty_masks",
       "lr_save_intent",

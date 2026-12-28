@@ -131,9 +131,14 @@ export type ToolContext = {
   deck: Deck | null;
   /** This engine's last lr_set_develop_settings write, for lr_undo_last_step (tools-develop.ts); `run` drops it on any other call but KEEPS_LAST_WRITE. */
   lastWrite: LastWrite | null;
+  /** How this engine's last lr_undo_last_step undid, for lr_redo_last_step; dropped as `lastWrite` is. */
+  lastUndo: LastUndo | null;
   /** The photos the last call that named any was about (active-source.ts movedPhoto). */
   lastPhotos: readonly string[];
 };
+
+/** `uuid`: the photo the undo ran on (plain Edit > Undo without one). */
+export type LastUndo = { via: "undo"; uuid?: string | undefined } | { via: "snapshot"; uuid: string; name: string };
 
 /** `after`: the write's read-back, so the undo can tell a later edit made in Lightroom (Greptile, PR #253). */
 export type LastWrite = { uuid: string; before: SdkSettings; after: SdkSettings; compare: string[]; snapshot?: { id: string; name: string } | undefined };
@@ -143,14 +148,14 @@ export type LastWrite = { uuid: string; before: SdkSettings; after: SdkSettings;
  * call drops it, so the undo never names a photo a later write changed or removed (Greptile, PR #251); a read not
  * listed only makes the next undo the plain one.
  */
-const KEEPS_LAST_WRITE = new Set(["lr_undo_last_step", "lr_get_preview", "lr_get_metadata", "lr_get_metrics", "lr_get_selected_photos", "lr_get_active_photo_context", "lr_list_snapshots", "lr_get_photo_stats", "lr_get_contact_sheet", "lr_find_duplicates", "lr_suggest_corrections", "lr_audit_catalog", "lr_get_write_status", "lr_summarize_develop_settings", "lr_help"]);
+const KEEPS_LAST_WRITE = new Set(["lr_undo_last_step", "lr_redo_last_step", "lr_get_preview", "lr_get_metadata", "lr_get_metrics", "lr_get_selected_photos", "lr_get_active_photo_context", "lr_list_snapshots", "lr_get_photo_stats", "lr_get_contact_sheet", "lr_find_duplicates", "lr_suggest_corrections", "lr_audit_catalog", "lr_get_write_status", "lr_summarize_develop_settings", "lr_help"]);
 
 export const ms = (since: number): number => Math.round((performance.now() - since) * 10) / 10;
 
 export function createContext(deps: ToolsDeps): ToolContext {
   const historyPrefix = deps.historyPrefix ?? `AVG ${randomUUID().slice(0, 4)}`;
   if (!historyPrefix.startsWith("AVG ")) throw new Error(`history prefix must start with "AVG ": ${historyPrefix}`);
-  const ctx: ToolContext = { deps: { ...deps, ensureBridge: guardedBridge(deps.client, deps.ensureBridge) }, connect: deps.ensureBridge, historyPrefix, now: deps.now ?? (() => new Date()), sessions: null, writes: 0, last: null, hud: null, deck: null, lastWrite: null, lastPhotos: [] };
+  const ctx: ToolContext = { deps: { ...deps, ensureBridge: guardedBridge(deps.client, deps.ensureBridge) }, connect: deps.ensureBridge, historyPrefix, now: deps.now ?? (() => new Date()), sessions: null, writes: 0, last: null, hud: null, deck: null, lastWrite: null, lastUndo: null, lastPhotos: [] };
   if (deps.journal) deps.client.observe = observeCommand;
   const settings = deps.settings;
   const withSessions = deps.intents !== undefined && deps.sessionLogDir !== undefined;
@@ -336,7 +341,7 @@ export async function run(
   const fn = typeof optionsOrFn === "function" ? optionsOrFn : (maybeFn as () => Promise<ToolOutput>);
   const usesBridge = typeof optionsOrFn === "function" ? true : optionsOrFn.usesBridge;
   const [ts, started] = [ctx.now().toISOString(), performance.now()];
-  if (!KEEPS_LAST_WRITE.has(tool)) ctx.lastWrite = null;
+  if (!KEEPS_LAST_WRITE.has(tool)) ctx.lastWrite = ctx.lastUndo = null;
   if (usesBridge) ctx.deps.onCallStart?.();
   try {
     const needed = featuresNeeded(tool, args);

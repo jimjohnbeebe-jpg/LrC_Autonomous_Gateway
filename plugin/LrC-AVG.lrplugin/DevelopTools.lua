@@ -309,37 +309,46 @@ end
 -- run right after the write in the view it put back, the undo left the write in place [handle:
 -- docs\reports\phase11\DEVELOP-CATALOG-D123\run1\, "copy A after the undo": differs]. Whether it reaches the write
 -- this way is [unverified]; the engine reads the photo back and says.
-local function undoOnce()
-    local could = LrUndo.canUndo() == true
+local function once(can, act)
+    local could = LrUndo[can]() == true
     if could then
-        local ok, err = LrTasks.pcall(LrUndo.undo)
-        if not ok then return nil, "LrUndo.undo: " .. tostring(err) end
+        local ok, err = LrTasks.pcall(LrUndo[act])
+        if not ok then return nil, "LrUndo." .. act .. ": " .. tostring(err) end
     end
     return could
 end
 
-function DevelopTools.undoLastStep(payload)
+-- One step of Lightroom's history, back or forward. `word`: "undo" or "redo"; `done`: "undone" or "redone".
+local function historyStep(command, payload, word, done, feature)
+    local can = word == "undo" and "canUndo" or "canRedo"
     if payload.confirm ~= true then return fail("bad_request", "confirm must be true: Lightroom's undo history is shared with the user and other plug-ins") end
-    local present, unavailable = Needs.check("Undo", "6.0", "LrUndo.", LrUndo, { "canUndo", "undo" })
+    local present, unavailable = Needs.check(feature, "6.0", "LrUndo.", LrUndo, { can, word })
     if not present then return nil, unavailable end
     local could, err
     if payload.photo_uuid ~= nil then
         local catalog, photo, _, bad = Develop.writeTarget(payload)
         if bad then return nil, bad end
-        local result, busy = DevelopSession.withPhoto("undo_last_step", catalog, photo, function()
+        local result, busy = DevelopSession.withPhoto(command, catalog, photo, function()
             LrTasks.sleep(SETTLE_SECONDS)
-            if catalog:getTargetPhoto() ~= photo then return { status = "failed", reason = "another photo became active in Develop; nothing was undone" } end
-            could, err = undoOnce()
+            if catalog:getTargetPhoto() ~= photo then return { status = "failed", reason = "another photo became active in Develop; nothing was " .. done } end
+            could, err = once(can, word)
             return { status = "done" }
         end)
         if not result then return nil, busy end
-        if result.status ~= "done" then return fail("undo_failed", tostring(result.reason)) end
+        if result.status ~= "done" then return fail(word .. "_failed", tostring(result.reason)) end
     else
-        could, err = undoOnce()
+        could, err = once(can, word)
     end
-    if err then return fail("undo_failed", err) end
-    Log.info("undo_last_step: " .. (could and "undone" or "nothing to undo") .. (payload.photo_uuid and (" on " .. tostring(payload.photo_uuid)) or ""))
-    return { undone = could, can_undo = LrUndo.canUndo() == true }
+    if err then return fail(word .. "_failed", err) end
+    Log.info(command .. ": " .. (could and done or "nothing to " .. word) .. (payload.photo_uuid and (" on " .. tostring(payload.photo_uuid)) or ""))
+    return { [done] = could, [word == "undo" and "can_undo" or "can_redo"] = LrUndo[can]() == true }
 end
+
+function DevelopTools.undoLastStep(payload) return historyStep("undo_last_step", payload, "undo", "undone", "Undo") end
+
+-- redo_last_step { confirm = true } (issue #378): Lightroom's Edit > Redo, once. LrUndo.canRedo and LrUndo.redo [handle:
+-- API Reference\modules\LrUndo.html:352, :382]. With photo_uuid, as the undo it takes back ran. Whether the selection
+-- and view put back after that undo leave Lightroom a step to redo is [unverified] until `npm run edit:check -- user-moves`.
+function DevelopTools.redoLastStep(payload) return historyStep("redo_last_step", payload, "redo", "redone", "Redo") end
 
 return DevelopTools

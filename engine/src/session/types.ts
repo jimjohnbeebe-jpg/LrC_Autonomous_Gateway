@@ -5,7 +5,7 @@ import type { BridgeClient, HudStage } from "../bridge/index.js";
 import type { IntentLibrary, LoadedIntent, ToneMode } from "../intents/index.js";
 import type { AiTrace, ClientIdentity, SessionLogData, SessionLogFiles } from "../log/index.js";
 import type { Lab, Metrics, Region, RegionBox } from "../metrics/index.js";
-import type { CanonicalSettings, CopySample, CropRequest, EditOp, Geometry, ParamMap, Pipeline } from "../params/index.js";
+import type { CanonicalSettings, CanonicalValue, CopySample, CropRequest, EditOp, Geometry, ParamMap, Pipeline } from "../params/index.js";
 import type { RenderedPreview } from "../preview/index.js";
 import type { KnownLogFolders, PageRead } from "../settings/index.js";
 import type { AiJob } from "./ai-masks.js";
@@ -14,6 +14,7 @@ import type { MixPart } from "./mix.js";
 import type { Limits, Slope } from "./plan.js";
 import type { ReferenceSet, ReferenceSize, ReferenceSpec } from "./reference-types.js";
 import type { RenderStore } from "./renders.js";
+import type { UserMove } from "./user-moves.js";
 
 export type SessionOutput = { json: Record<string, unknown>; image?: Buffer; log?: Record<string, unknown> };
 /** `measureEdge`: the session's measure_long_edge (preview\service.ts PreviewRequest), null when off. */
@@ -65,6 +66,8 @@ export type StepArgs = {
   /** Exactly one of `settings` and `from_passes` (mix.ts, issue #407). */
   settings?: Record<string, unknown> | undefined;
   from_passes?: MixPart[] | undefined;
+  /** Sliders the user moved and now lets the AI change again (user-moves.ts). */
+  release?: string[] | undefined;
   rationale: string;
   return_image?: ReturnImage | undefined;
 };
@@ -225,6 +228,9 @@ export type Target = {
   last: Rendered | null;
   /** The lens settings the regions' patches were chosen under (patches.ts); null before lr_set_regions measured this photo. */
   patchGeometry: string | null;
+  /** The settings after the engine's last write, and the sliders the user moved since pass 0 (user-moves.ts, issue #379). */
+  known: CanonicalSettings | "unread" | null;
+  held: Map<string, CanonicalValue>;
   slopes: Map<string, Slope>;
 };
 
@@ -279,6 +285,8 @@ export type Session = {
   regions: RegionState[];
   /** Each pass's render, in memory (renders.ts, issue #407). */
   renders: RenderStore;
+  /** The user's slider moves the AI has not been told of yet (user-moves.ts). */
+  moves: UserMove[];
   /** Phase 10 row 8: the reference photos measured at begin (references.ts), or null. */
   references: ReferenceSet | null;
   files: SessionLogFiles;
@@ -332,6 +340,6 @@ export function folderOf(dir: string | (() => string)): string {
 }
 
 /** A new target record, with nothing rendered or stepped yet. */
-export function newTarget(fields: Omit<Target, "passes" | "endReason" | "last" | "patchGeometry" | "slopes">): Target {
-  return { ...fields, passes: 0, endReason: null, last: null, patchGeometry: null, slopes: new Map() };
+export function newTarget(fields: Omit<Target, "passes" | "endReason" | "last" | "patchGeometry" | "known" | "held" | "slopes">): Target {
+  return { ...fields, passes: 0, endReason: null, last: null, patchGeometry: null, known: null, held: new Map(), slopes: new Map() };
 }

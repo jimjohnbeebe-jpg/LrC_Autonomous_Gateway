@@ -43,6 +43,32 @@ describe("DevelopTools", function()
         assert.are.equal(1, lr.snapshots)
     end)
 
+    -- issue #378
+    it("undoes and redoes one step, says when there is none, and needs confirm", function()
+        local LrUndo, calls = import("LrUndo"), {}
+        lr.undone = 0
+        LrUndo.canUndo = function() return lr.undone < 1 end
+        LrUndo.canRedo = function() return lr.undone > 0 end
+        LrUndo.undo = function() calls[#calls + 1] = "undo"; lr.undone = lr.undone + 1 end
+        LrUndo.redo = function() calls[#calls + 1] = "redo"; lr.undone = lr.undone - 1 end
+        assert.are.same({ redone = false, can_redo = false }, DevelopTools.redoLastStep({ confirm = true }))
+        assert.are.same({ undone = true, can_undo = false }, DevelopTools.undoLastStep({ confirm = true }))
+        assert.are.same({ redone = true, can_redo = false }, DevelopTools.redoLastStep({ confirm = true, photo_uuid = "U1" }))
+        assert.are.same({ "undo", "redo" }, calls)
+        assert.are.equal(1, lr.opened) -- with a photo: on that photo, in Develop
+        local r, err = DevelopTools.redoLastStep({})
+        assert.is_nil(r)
+        assert.are.equal("bad_request", err.code)
+    end)
+
+    it("redo names Lightroom's own error", function()
+        import("LrUndo").canRedo = function() return true end
+        import("LrUndo").redo = function() error("busy") end
+        local r, err = DevelopTools.redoLastStep({ confirm = true })
+        assert.is_nil(r)
+        assert.are.equal("redo_failed", err.code)
+    end)
+
     it("reset answers reset when the change lands too late to hold", function()
         LDC.resetAllDevelopAdjustments = function() lr.after, lr.due = { Exposure2012 = 0 }, lr.now + 4.5 end
         assert.are.equal("reset", reset().status)

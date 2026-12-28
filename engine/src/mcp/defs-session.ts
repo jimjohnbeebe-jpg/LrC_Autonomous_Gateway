@@ -86,6 +86,7 @@ const stepArgs = z.object({
       "instead of `settings`: mix earlier passes, e.g. [{\"pass\": 3, \"take\": [\"color\"]}, {\"pass\": 5, \"take\": [\"tone\"]}]. color: white balance, saturation, HSL, grading, calibration, channel curves, B&W mixer and the profile; " +
         "tone: exposure to blacks, texture, clarity, dehaze, tone curve; detail: sharpening, noise; effects: vignette, grain, glow; lens. What no entry takes stays as it is, masks and crop too. For a user who likes parts of different passes (lr_review_renders shows them); one ordinary pass without the per-pass maxima, allowed after a converged one",
     ),
+  release: z.array(z.string().min(1)).max(50).optional().describe("canonical names of sliders to let go of. A slider the user moves in Lightroom during the edit is reported in the next result (`user_moves`) and held where they put it: later steps leave it out (`refused`, by \"user\") until it is named here, only when the user asks you to change it"),
   rationale: z.string().min(1).max(500).describe("one line: what you saw and why this change"),
   return_image: returnImage,
 });

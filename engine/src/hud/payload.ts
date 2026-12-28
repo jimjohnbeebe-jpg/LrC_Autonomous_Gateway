@@ -201,6 +201,7 @@ const pct = (n: number): string => String(round(n, 2));
  * the end of its range; otherwise the change rounded to nothing (session\plan.ts planStep).
  */
 function refusedWhy(r: PassEntry["refused"][number], clamped: PassEntry["clamped"]): string {
+  if (r.by === "user") return "not changed, you set it yourself";
   if (r.by === "guardrail") return "not changed, it would push clipping over the limit";
   if (r.reason.includes("not available")) return "not available on this photo, not changed";
   const atEnd = clamped.some((c) => c.name === r.name && c.reason.startsWith("the slider's range"));

@@ -68,6 +68,7 @@ export const DEVELOP_RESULTS = {
   /** spots: the list after the change, when it was read. */
   edit_spot: z.object({ ...developAnswer, status: panelStatus, spots: spots.optional(), warning: z.string().optional() }),
   undo_last_step: z.object({ undone: z.boolean(), can_undo: z.boolean() }),
+  redo_last_step: z.object({ redone: z.boolean(), can_redo: z.boolean() }),
   // Issue #309 (DevelopRange.lua): per slider asked for, Lightroom's range and value, or why it has none.
   get_develop_range: z.object({
     uuid: z.string(),

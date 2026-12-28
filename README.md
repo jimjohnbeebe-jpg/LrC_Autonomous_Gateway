@@ -21,6 +21,7 @@ Twenty-four new tools, 91 in all. Each group below was checked in Lightroom Clas
 - **Library.** Rotate photos, build and remove Smart Previews, find photos by a list of file names, see which catalog is open.
 - **Compare edits, review a batch.** See up to four versions of a photo and a reference JPEG side by side before you pick one; see what a change would do to many photos before anything is written.
 - **Look back through an edit.** See the original and any passes of an edit side by side, during it or after it, then combine them: "the color from pass 3 and the tone from pass 5". Tested without Lightroom only.
+- **Your own slider moves, and redo.** Move a slider yourself during an edit: Claude names it at the next pass and leaves it where you put it. Claude can also redo a step it undid. Tested without Lightroom only.
 - **Culling and checking.** Find near-identical frames with a suggested keeper, marked on a contact sheet of up to 20 photos; look for dust, a tilted horizon and leaning walls.
 - **Export and delivery.** See your export presets as settings Claude can export with, what is published and what changed since, and paste a client's list of favourites to get a collection of them, shown to you first. Ask for a record of an export, and Claude writes down which file came from which photo, in `Documents\LrC-AVG\export-records`. The publish part was tried only in a catalog with nothing published.
 - **Catalog audit.** Look through the whole catalog for missing originals, missing Smart Previews, unfinished AI masks, shared file names, missing copyright and edits not published yet.
@@ -388,7 +389,8 @@ In testing, Claude also asked in the chat before each pass on its own.
 - **During a session:** Abort, in the HUD or the menu.
 - **Afterwards:** in Develop, the **Snapshots** panel has **AVG pre-session …** for each session and **AVG pre-sync …** for each synced photo; the **History** panel has every pass as its own step.
 - **Virtual copies** from Variants mode stay in the catalog, including the ones you did not pick. After the session, ask Claude to remove the ones you do not want: it asks you first, and needs Lightroom Classic 14.3 or later. Or select them in Library, choose **Photo > Remove Photos…**, then **Remove**.
-- **Lightroom's own undo.** Between sessions, Claude can undo Lightroom's last step (Edit > Undo) after you agree. It undoes whatever was last, which may be your own change.
+- **Lightroom's own undo.** Between sessions, Claude can undo Lightroom's last step (Edit > Undo) after you agree. It undoes whatever was last, which may be your own change. It can redo that step as well, unless the undo came from a snapshot.
+- **Sliders you move yourself** during an edit stay where you put them, also when Claude takes a pass back. Ending the edit with a revert puts back everything, your moves included.
 
 ## Where files go
 
@@ -558,6 +560,7 @@ The evidence behind the behaviour this page describes. Paths are in this reposit
 | What LrC-AVG covers | Each SDK 16.1 feature with its tool or its issue | [handle: `docs/SDK_COVERAGE.md`, checked against `docs/sdk/sdk-16.1.json` and `TOOL_DEFS` by `engine/tests/sdk-coverage.test.ts`]; "have" there means in the code, not run in Lightroom |
 | What else you can ask | Collections renamed and moved, metadata presets, rights, synonyms, rotate, Smart Previews, exact file names | [handle: `docs/reports/phase11/LIBRARY-309.md`, WORKED on Lightroom 16.1, 2026-12-24; its "Consequences" lists what stays [unverified]] |
 | What else you can ask, What's new | Look back through an edit; combine passes | [handle: `engine/src/session/review.ts`, `renders.ts`, `mix.ts`; `engine/tests/session-review.test.ts`, against the simulated Lightroom]; in Lightroom [unverified] |
+| Undoing an edit, What's new | Your own slider moves held during an edit; redo | [handle: `engine/src/session/user-moves.ts`, `engine/src/mcp/tools-develop.ts` `redoLastStep`; `engine/tests/session-user-moves.test.ts`, `develop-catalog-decisions.test.ts`, against the simulated Lightroom]; in Lightroom [unverified] |
 | What else you can ask | Compare edits; review a batch | [handle: `engine/src/mcp/tools-compare-edits.ts`, `compare-copies.ts`, `tools-develop-review.ts`; `engine/tests/compare-edits.test.ts`, `develop-review.test.ts`, against the simulated plugin]; in Lightroom [unverified] |
 | What else you can ask | Reflection Removal | [handle: `engine/tests/reflection.test.ts`, against the simulated plugin; the calls, the range and 14.5: SDK 16.1 API Reference, `LrDevelopController.html` lines 758, 781, 1195, 2683]; on Lightroom 16.1 [handle: `docs/reports/phase11/AI-PANELS-356.md`, run 2]; a photo taken through a window, a negative amount and Lightroom 14.5 to 15.2 [unverified] |
 | What else you can ask | Lens Blur, Point Color and Remove spots | [handle: `engine/src/mcp/defs-develop-panels.ts`; `engine/tests/develop-panels.test.ts`, against the simulated plugin]; Heal only [upstream claim: Automaat `HandlerSpots.lua` at `c1cda03`]; in Lightroom 16.1 [handle: `docs/reports/phase11/DEVELOP-309.md`, runs 3 and 4] |

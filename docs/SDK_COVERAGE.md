@@ -162,7 +162,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | PRE-06 | Develop settings to a file | `photo:getDevelopSettings` | `lr_export_metadata` | have | [#369](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/369) | P3 | 1.10.0 | 2026-10-27 |
 | PRE-07 | Snapshots | `photo:createDevelopSnapshot`, `photo:applyDevelopSnapshot`, `photo:deleteDevelopSnapshot`, `photo:getDevelopSnapshots` | `lr_list_snapshots`, `lr_create_snapshot`, `lr_apply_snapshot`, `lr_delete_snapshot` | have | - | - | 1.10.0 | 2026-10-27 |
 | PRE-08 | Undo | `LrUndo.undo` | `lr_undo_last_step` | have | - | - | 1.10.0 | 2026-10-28 |
-| PRE-09 | Redo | `LrUndo.redo` | none | planned #378 | [#378](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/378) | P3 | - | - |
+| PRE-09 | Redo | `LrUndo.redo` | `lr_redo_last_step` | have | [#378](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/378) | P3 | unreleased | 2026-12-28 |
 | PRE-10 | Develop History recording: read, and a warning when it is off (no tool changes it) | `catalog:getRecordDevelopHistory`, `catalog:recordDevelopHistory` | `lr_get_catalog_info`, `lr_begin_session` | have | [#362](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/362) | P2 | unreleased | 2026-12-27 |
 
 ### Previews, comparison and on screen
@@ -174,7 +174,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | VIEW-06 | Summary of past edits | `photo:getDevelopSettings` | `lr_summarize_develop_settings` | have | - | - | unreleased | 2026-12-24 |
 | EDIT-03 | Variants A, B, C | `catalog:createVirtualCopies` | `lr_select_variant`, `lr_begin_session` | have | - | - | 1.1.0 | 2026-09-27 |
 | EDIT-07 | On-screen HUD and Deck | `LrDialogs.presentFloatingDialog` | `lr_begin_session` | have | - | - | 1.1.0 | 2026-09-29 |
-| EDIT-08 | Watch the user's own slider moves | `LrDevelopController.addAdjustmentChangeObserver` | none | planned #379 | [#379](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/379) | P3 | - | - |
+| EDIT-08 | Notice the user's own slider moves in an edit and leave them alone (compares the settings at each pass; the observer does not say what changed) | `LrDevelopController.addAdjustmentChangeObserver` | `lr_step`, `lr_end_session` | have | [#379](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/379) | P3 | unreleased | 2026-12-28 |
 | SAFE-01 | Link to Lightroom (one engine at a time) | `LrSocket.bind` | `lr_get_active_photo_context` | partial | [#260](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/260) | P2 | 1.1.0 | 2026-09-26 |
 | SAFE-04 | Approved catalogs: a list on the Plug-in Manager page; changes to any other catalog are refused (not yet checked in Lightroom) | `catalog:getPath` | `lr_get_catalog_info`, `lr_help` | have | [#354](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/354) | P2 | unreleased | 2026-12-28 |
 | SAFE-07 | System report | `LrSystemInfo.getAll` | none | planned #382 | [#382](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/382) | P3 | - | - |

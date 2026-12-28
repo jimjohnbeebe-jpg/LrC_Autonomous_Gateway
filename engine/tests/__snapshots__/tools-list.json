@@ -475,6 +475,15 @@
             ]
           }
         },
+        "release": {
+          "description": "canonical names of sliders to let go of. A slider the user moves in Lightroom during the edit is reported in the next result (`user_moves`) and held where they put it: later steps leave it out (`refused`, by \"user\") until it is named here, only when the user asks you to change it",
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
         "rationale": {
           "type": "string",
           "minLength": 1,
@@ -4828,6 +4837,30 @@
           "type": "boolean",
           "const": true,
           "description": "must be true: the user agreed to undo whatever Lightroom's last step is"
+        }
+      },
+      "required": [
+        "confirm"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_redo_last_step",
+    "title": "Redo the step just undone",
+    "description": "Take back one undo of Lightroom's own history (Edit > Redo), for example when lr_undo_last_step undid the wrong thing. As with the undo, the history is shared with the user and other plug-ins. Ask the user first and pass confirm: true. Refused while an edit session is open or one was left open. `redone` false: there was nothing to redo, or the last undo put the photo back from a snapshot (`via`: \"snapshot\"), which a redo does not reach; the answer says which. `can_redo`: whether Lightroom has another step to redo.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "confirm": {
+          "type": "boolean",
+          "const": true,
+          "description": "must be true: the user agreed to redo the step Lightroom undid last"
         }
       },
       "required": [

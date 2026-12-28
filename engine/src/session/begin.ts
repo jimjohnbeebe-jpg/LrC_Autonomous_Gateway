@@ -155,6 +155,7 @@ export async function openSession(ctx: SessionContext, given: BeginArgs): Promis
     endedByEngine: null,
     regions: [],
     renders: new RenderStore(ctx.deps.rendersLimitBytes),
+    moves: [],
     references,
     files,
     log: {} as SessionLogData,

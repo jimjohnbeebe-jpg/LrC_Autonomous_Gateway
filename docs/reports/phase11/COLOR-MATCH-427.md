@@ -1,8 +1,8 @@
 ---
 report: COLOR-MATCH-427
 phase: "11"
-status: template
-authored_by: "Claude (project thread \"Build parity color and editing\"): purpose, harness, pre-run findings, 2026-12-28."
+status: observed
+authored_by: "Claude (project thread \"Build parity color and editing\"): purpose, harness, pre-run findings; Observed as the PC's session reported it, 2026-12-28."
 date: 2026-12-28
 ---
 
@@ -54,7 +54,7 @@ The plugin judged the values within one second of the write (its log: 08:22:05.7
 
 ### Run 2 (2026-12-28, after the fix for run 1): WORKED
 
-As the PC's session reported it (it did not name the commit). The JPEG's difference went from 5 to 1.2, the raw's from 2.7 to 2.
+As the PC's session reported it, on a local joined build, f5266394, that held 450 as it was before batch 2 was merged in (`parity\auto\run-2026-12-28T17-20-22-900Z`). The JPEG's difference went from 5 to 1.2, the raw's from 2.7 to 2.
 
 Lightroom keeps two decimals of the swatch's own color:
 
@@ -64,8 +64,19 @@ Lightroom keeps two decimals of the swatch's own color:
 | saturation | 0.3432 | 0.34 |
 | luminance | 0.8751 | 0.88 |
 
-So the plugin's limit of 0.001 on these three explains run 1 [inference: that run saved no values]. Changed since: `lr_match_color` and `lr_edit_point_colors` send them with two decimals (`roundedSource` in `engine\src\params\develop-panels.ts`). `lr_edit_point_colors` had the same limit without the leniency, so a finer source color would have been refused there [inference]; in Lightroom that change is [unverified].
+So the plugin's limit of 0.001 on these three explains run 1 [inference: that run saved no values]. Changed since: `lr_match_color` and `lr_edit_point_colors` send them with two decimals (`roundedSource` in `engine\src\params\develop-panels.ts`). `lr_edit_point_colors` had the same limit without the leniency, so a finer source color would have been refused there [inference]. The change was then seen in Lightroom (runs 3 and 4).
+
+### Runs 3 and 4 (2026-12-28, batch 3 joined, PR #464): WORKED
+
+As the PC's session reported them, at 980bd7d (`parity\auto\run-2026-12-28T18-01-20-312Z`) and, after the review's change to `tools-match-color.ts`, at ab57d06 (`run-2026-12-28T18-21-50-083Z`), with the same figures:
+
+| photo | the swatch's color, measured | stored | difference before | after |
+|---|---|---|---|---|
+| JPEG | 3.801 / 0.3432 / 0.8751 | 3.8 / 0.34 / 0.88 | 5 | 1.2 |
+| second raw | 3.8702 / 0.2044 / 0.8881 | 3.87 / 0.2 / 0.89 | 2.7 | 2 |
+
+At 980bd7d the same session also added a swatch with `lr_edit_point_colors`, source 3.801 / 0.3432 / 0.8751: applied, stored 3.8 / 0.34 / 0.88.
 
 ## Verdict
 
-The Lightroom steps passed in run 2. Open: Jim's answer to the session question.
+The Lightroom steps passed in runs 2 to 4. Open: Jim's answer to the session question.

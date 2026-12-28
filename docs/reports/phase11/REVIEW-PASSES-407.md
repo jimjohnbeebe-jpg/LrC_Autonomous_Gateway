@@ -1,8 +1,8 @@
 ---
 report: REVIEW-PASSES-407
 phase: "11"
-status: template
-authored_by: "Claude (project thread \"Build parity color and editing\"): purpose, harness, pre-run findings, 2026-12-28."
+status: observed
+authored_by: "Claude (project thread \"Build parity color and editing\"): purpose, harness, pre-run findings; Observed as the PC's session reported it, 2026-12-28."
 date: 2026-12-28
 ---
 
@@ -48,8 +48,10 @@ Results: `%TEMP%\LrC-AVG\edit-check\review-passes-<time>\edit_check.json`.
 
 ## Observed
 
-Not run yet.
+### Run 1 (2026-12-28, on this pull request's own branch, before batch 2 was joined): WORKED
+
+As the PC's session reported it. The run files' names were not passed on; the result is also in the description of #463 ("Each of the 12 worked on its own branch in Lightroom Classic 16.1"). Whether the joined batch 2 was run with this check is not known here [unverified].
 
 ## Verdict
 
-Open.
+The Lightroom steps passed. Open: Jim's verdict.

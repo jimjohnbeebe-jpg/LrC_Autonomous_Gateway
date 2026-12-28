@@ -1,14 +1,15 @@
 // lr_inspect_mask (GitHub issue #400): the real shape of one mask, feather included, and whether its edge sits on the
 // photo's. Lightroom gives no picture of a mask, so it is measured (metrics\mask-matte.ts): on a temporary virtual copy
 // every mask is hidden and the photo rendered as it is and with a mask over all of it moving its exposure in four steps,
-// then with this mask alone moving its area by the whole push. A mask keeps its shape on a virtual copy, the ten kinds tried
+// then with this mask alone moving its area by the whole push. Where one push leaves places it cannot measure, as dark ones
+// that a push down drives to black, the same is done the other way. A mask keeps its shape on a virtual copy, the ten kinds tried
 // (linear, radial, luminance, color range, brush, sky, landscape sky, mountains, ground, vegetation) [handle: docs\reports\
 // phase11\PARITY-PROBES.md P10, on PR #442, Lightroom 16.1]; other kinds are [unverified].
 // The photo itself is only read and rendered. Everything that can be refused is refused before the copy; from the copy
 // on, a failure still removes it (compare-copies.ts) and names it when that fails.
 
 import { randomUUID } from "node:crypto";
-import { VISIBLE, maskEdges, maskMatte, type EdgeCheck, type EdgeFault, type MaskMatte } from "../metrics/index.js";
+import { VISIBLE, maskEdges, maskMatte, type EdgeCheck, type EdgeFault, type MaskMatte, type Push } from "../metrics/index.js";
 import { aiDigests, aiPartsComputed, hideMasks, maskNames, onlyMask, readTable, summarize, tableSettings, verifyTable, wholePhoto, type Correction, type MaskSummary, type SdkSettings } from "../params/index.js";
 import { mattePanels, type RenderedPreview } from "../preview/index.js";
 import { callCancelled } from "./call-context.js";
@@ -28,9 +29,11 @@ const PUSH = { down: -4, up: 3 } as const;
 const DARK_L = 22;
 /** With more of the picture than this too dark or too bright to measure, nothing is said about the mask; over the second, an empty one is not called empty [inference]. */
 const UNSURE = { nothing: 90, empty: 5 } as const;
+/** With more of the picture than this not measured by the first push, a second one goes the other way, five renders more [inference]. */
+const SECOND_PUSH_PCT = 0.5;
 
 type Photo = { filename: string | null; settings: SdkSettings; entries: Correction[]; mask: Correction; info: MaskSummary; now: RenderedPreview };
-type Shape = { matte: MaskMatte; edges: EdgeCheck | null; push: number };
+type Shape = { matte: MaskMatte; edges: EdgeCheck | null; pushes: number[] };
 
 export function inspectMask(ctx: ToolContext, args: InspectMaskArgs, timing: CopyTiming = COPY_TIMING): Promise<ToolOutput> {
   return run(ctx, "lr_inspect_mask", args, async () => {
@@ -122,18 +125,25 @@ async function measure(ctx: ToolContext, photo: Photo, copy: string, tag: string
   const own = (await client.request("get_settings", { photo_uuid: copy })).settings;
   same(own);
   const off = await shown(hideMasks(entries, "all"));
-  const push = off.metrics.perceptual.L.p50 < DARK_L ? PUSH.up : PUSH.down;
-  const whole = async (share: number): Promise<Buffer> => (await shown(wholePhoto(entries, push * share))).jpeg;
-  const known = [await whole(0.25), await whole(0.5), await whole(0.75), await whole(1)] as const;
-  const masked = await shown(onlyMask(entries, info.id, push));
+  const first = off.metrics.perceptual.L.p50 < DARK_L ? PUSH.up : PUSH.down;
+  const pushed = async (push: number): Promise<Push> => {
+    const whole = async (share: number): Promise<Buffer> => (await shown(wholePhoto(entries, push * share))).jpeg;
+    return { whole: [await whole(0.25), await whole(0.5), await whole(0.75), await whole(1)], masked: (await shown(onlyMask(entries, info.id, push))).jpeg };
+  };
+  const pushes = [first];
+  const one = await pushed(first);
+  let matte = await maskMatte({ off: off.jpeg, pushes: [one] });
+  if (matte && matte.unsure_pct > SECOND_PUSH_PCT) {
+    pushes.push(first === PUSH.down ? PUSH.up : PUSH.down);
+    matte = await maskMatte({ off: off.jpeg, pushes: [one, await pushed(pushes[1] as number)] });
+  }
   same((await client.request("get_settings", { photo_uuid: copy })).settings); // computed again meanwhile
-  const matte = await maskMatte({ off: off.jpeg, whole: known, masked: masked.jpeg });
   if (!matte) throw new ToolError("COPY_DIFFERS", "The temporary copy's renders are not all of one size, so the mask could not be measured.", true);
   if (matte.unsure_pct > UNSURE.nothing) throw new ToolError("MASK_NOT_MEASURED", `${matte.unsure_pct} % of the photo is too dark or too bright to tell whether a mask acts there, so its shape could not be measured. Try again with the photo's exposure nearer to normal.`, false, { unsure_pct: matte.unsure_pct });
-  if (!checkEdge || !info.active || matte.covered_pct === 0) return { matte, edges: null, push };
+  if (!checkEdge || !info.active || matte.covered_pct === 0) return { matte, edges: null, pushes };
   const alone = entries.every((e) => summarize(e).id === info.id || !summarize(e).active);
   const without = alone ? off : await shown(hideMasks(entries, info.id));
-  return { matte, edges: await maskEdges(matte, without.jpeg, photo.now.jpeg), push };
+  return { matte, edges: await maskEdges(matte, without.jpeg, photo.now.jpeg), pushes };
 }
 
 const pct = (v: number): number => Math.round(v);
@@ -160,7 +170,7 @@ function edgeReport({ matte, edges }: Shape, mask: MaskSummary, asked: boolean):
 }
 
 async function answer(args: InspectMaskArgs, photo: Photo, shape: Shape, kept: Record<string, unknown>): Promise<ToolOutput> {
-  const { matte, edges, push } = shape;
+  const { matte, edges, pushes } = shape;
   const { info } = photo;
   const nothing = matte.covered_pct === 0;
   const empty = nothing && matte.unsure_pct > UNSURE.empty ? null : nothing;
@@ -179,5 +189,5 @@ async function answer(args: InspectMaskArgs, photo: Photo, shape: Shape, kept: R
     ...(panels ? { image: { width: panels.width, height: panels.height, panels: panels.panels } } : { note }),
     undo_note: "The photo itself was not changed. Lightroom's Edit > Undo may bring the removed copy back: do not call lr_undo_last_step for this.",
   };
-  return { json, ...(panels ? { image: panels.jpeg } : {}), log: { mask_id: info.id, push, empty, covered_pct: matte.covered_pct, ...kept } };
+  return { json, ...(panels ? { image: panels.jpeg } : {}), log: { mask_id: info.id, pushes, empty, covered_pct: matte.covered_pct, ...kept } };
 }

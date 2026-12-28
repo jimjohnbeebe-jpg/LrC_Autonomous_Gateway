@@ -51,7 +51,7 @@ const exportArgs = z
     long_edge: pixels.optional().describe("resize so the long edge is at most this many pixels; wins over width and height; ignored for original"),
     width: pixels.optional().describe("with height: resize to fit inside width x height pixels, keeping the aspect ratio; ignored with long_edge and for original"),
     height: pixels.optional().describe("with width, as above"),
-    on_existing: z.enum(["rename", "overwrite", "skip"]).optional().describe('a file of that name already in the folder: rename the new one ("name-2.jpg", default), overwrite it, or skip. Photos of one export that get the same name are all kept, the later ones renamed'),
+    on_existing: z.enum(["rename", "overwrite", "skip"]).optional().describe('a file of that name already in the folder: rename the new one ("name-2.jpg", default), overwrite it, or skip. Photos of one export that get the same name are all kept, the later ones renamed. A raw and its .xmp and .acr sidecars are one: when any of their names is taken, all are renamed, overwritten or skipped'),
     remove_location: z.boolean().optional().describe("the photo's GPS position: true (default) leaves it out of the file, false keeps it; for original it stays, so true is refused there"),
   })
   // Without a preset both are needed, refused in the words a required field has.
@@ -85,13 +85,13 @@ const importArgs = z
     source: folder.describe("a photo file, or a folder of them (an absolute path; ~ is the user's home folder)"),
     copy_to: folder
       .optional()
-      .describe("copy the files here first, keeping their folders below the source, and import the copies (never overwrites; a same-size file already there counts as the copy). Omit to import the files where they are"),
+      .describe("copy the files here first, keeping their folders below the source, each raw with its .xmp and .acr sidecars, and import the copies (never overwrites; a same-size file already there counts as the copy). Omit to import the files where they are"),
     folder_template: template(true)
       .optional()
       .describe("with copy_to: the folder below copy_to for each file, from its capture date instead of its folder below the source, e.g. \"{yyyy}-{mm}-{dd}\" or \"{yyyy}/{yyyy}-{mm}-{dd}\" (a level per / or \\). Tokens {yyyy} {mm} {dd} {name} (the source file's name without extension)"),
     name_template: template(false)
       .optional()
-      .describe("with copy_to: the copy's name without extension (the extension and the XMP sidecar follow it), e.g. \"{yyyy}{mm}{dd}-{name}\"; must hold {name}; no \\ or /"),
+      .describe("with copy_to: the copy's name without extension (the extension and the sidecars follow it), e.g. \"{yyyy}{mm}{dd}-{name}\"; must hold {name}; no \\ or /"),
     recursive: z.boolean().optional().describe("look in the source's subfolders too (default true)"),
     resume_after: z
       .string()
@@ -99,7 +99,7 @@ const importArgs = z
       .min(1)
       .optional()
       .describe("to go on after a call that ran out of time: that call's `resume_after` (a source file's path); the call starts with the file after it. Omit to start from the first file"),
-    dry_run: z.boolean().optional().describe("true: return `planned` (each file's source, the path it would have and its capture_date) and copy, import and change nothing; it goes on with resume_after as an import does; default false"),
+    dry_run: z.boolean().optional().describe("true: return `planned` (each file's source, the path it would have, its capture_date and, with copy_to, the `sidecars` copied with it) and copy, import and change nothing; it goes on with resume_after as an import does; default false"),
     stack_gap_seconds: z
       .number()
       .min(0.5)

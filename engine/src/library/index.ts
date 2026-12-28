@@ -40,7 +40,6 @@ export {
   MAX_COLLECTION_PHOTOS,
   MAX_EXPORT_PHOTOS,
   PHOTO_EXTENSIONS,
-  copyForImport,
   defaultExportDir,
   expandHome,
   importFiles,
@@ -48,6 +47,7 @@ export {
   placeExport,
 } from "./files.js";
 export type { OnExisting, Placed } from "./files.js";
+export { copyForImport, sidecarCopies } from "./import-copy.js";
 export { listForImport } from "./raw-jpeg.js";
 export type { ImportListing } from "./raw-jpeg.js";
 export { TEMPLATE_TOKENS, captureDate, expandTemplate, importDestination, readCaptureDate, templateProblem } from "./capture-date.js";

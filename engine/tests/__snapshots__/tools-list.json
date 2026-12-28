@@ -3744,7 +3744,7 @@
           "maximum": 65000
         },
         "on_existing": {
-          "description": "a file of that name already in the folder: rename the new one (\"name-2.jpg\", default), overwrite it, or skip. Photos of one export that get the same name are all kept, the later ones renamed",
+          "description": "a file of that name already in the folder: rename the new one (\"name-2.jpg\", default), overwrite it, or skip. Photos of one export that get the same name are all kept, the later ones renamed. A raw and its .xmp and .acr sidecars are one: when any of their names is taken, all are renamed, overwritten or skipped",
           "type": "string",
           "enum": [
             "rename",
@@ -3781,7 +3781,7 @@
           "description": "a photo file, or a folder of them (an absolute path; ~ is the user's home folder)"
         },
         "copy_to": {
-          "description": "copy the files here first, keeping their folders below the source, and import the copies (never overwrites; a same-size file already there counts as the copy). Omit to import the files where they are",
+          "description": "copy the files here first, keeping their folders below the source, each raw with its .xmp and .acr sidecars, and import the copies (never overwrites; a same-size file already there counts as the copy). Omit to import the files where they are",
           "type": "string",
           "minLength": 1
         },
@@ -3792,7 +3792,7 @@
           "maxLength": 200
         },
         "name_template": {
-          "description": "with copy_to: the copy's name without extension (the extension and the XMP sidecar follow it), e.g. \"{yyyy}{mm}{dd}-{name}\"; must hold {name}; no \\ or /",
+          "description": "with copy_to: the copy's name without extension (the extension and the sidecars follow it), e.g. \"{yyyy}{mm}{dd}-{name}\"; must hold {name}; no \\ or /",
           "type": "string",
           "minLength": 1,
           "maxLength": 200
@@ -3807,7 +3807,7 @@
           "minLength": 1
         },
         "dry_run": {
-          "description": "true: return `planned` (each file's source, the path it would have and its capture_date) and copy, import and change nothing; it goes on with resume_after as an import does; default false",
+          "description": "true: return `planned` (each file's source, the path it would have, its capture_date and, with copy_to, the `sidecars` copied with it) and copy, import and change nothing; it goes on with resume_after as an import does; default false",
           "type": "boolean"
         },
         "stack_gap_seconds": {

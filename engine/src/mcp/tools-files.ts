@@ -21,6 +21,7 @@ import {
   importDestination,
   joinsPrevious,
   listForImport,
+  sidecarCopies,
   type CaptureDate,
   type DateOf,
   type ImportListing,
@@ -156,13 +157,14 @@ const mayStop = (r: Run) => async (i: number) => r.joins === null || !(await r.j
  * (Greptile, PR #263); with stack_gap_seconds, the `groups` of two or more files that would be stacked.
  */
 async function plan(r: Run, budget: Budget, start: number) {
-  const planned: Array<{ source: string; path: string; capture_date: string | null }> = [];
+  const planned: Array<{ source: string; path: string; capture_date: string | null; sidecars?: string[] }> = [];
   const groups: string[][] = [];
   let group: string[] = [];
   const { failed, left } = await eachInBudget(r.files, budget, () => ({ planned, groups }), async (file, i) => {
     if (r.joins === null || !(await r.joins(i))) group = [];
     const t = await importTarget(file, r.source, r.copyTo, r.templates, r.dateOf);
-    planned.push({ source: file, path: t.path, capture_date: t.date !== null ? `${t.date.yyyy}-${t.date.mm}-${t.date.dd} ${t.date.time}` : null });
+    const sidecars = r.copyTo !== null ? await sidecarCopies(file, t.path) : []; // issue #411
+    planned.push({ source: file, path: t.path, capture_date: t.date !== null ? `${t.date.yyyy}-${t.date.mm}-${t.date.dd} ${t.date.time}` : null, ...(sidecars.length > 0 ? { sidecars } : {}) });
     if (group.push(file) === 2) groups.push(group);
   }, start, mayStop(r));
   return { planned, failed, left, ...(r.joins !== null ? { groups } : {}) };

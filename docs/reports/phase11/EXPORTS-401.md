@@ -2,7 +2,7 @@
 report: EXPORTS-401
 phase: "11"
 status: ready for the test session
-authored_by: "Claude Code (Opus 5.6), 2026-12-28: purpose, harness, pre-run findings. Observed: not run yet."
+authored_by: "Claude Code (Opus 5.6), 2026-12-28: purpose, harness, pre-run findings. Observed: run 1 stopped in its set-up."
 date: 2026-12-28
 ---
 
@@ -53,7 +53,13 @@ Claude Code runs the automatic check.
 
 ## Observed
 
-Not run yet.
+**Run 1, 2026-12-28: FAILED in the check's own set-up**, with "temperature must be a finite number, got number", so nothing about the tool was measured [reported by the thread that runs the checks on Jim's PC; the run file was not read here]. The likely cause [inference]: the check read the temperature of a raw it had just imported, and Lightroom leaves it out then [handle: `DEVELOP-309.md` "Run 1"].
+
+Changed for run 2:
+
+- The check opens the raw in Develop and makes one small change first (`openedSettings`). If Lightroom still gives no temperature, it starts from 5200 K and Tint 10. The finding `start` records what Lightroom gave.
+- The tool had a gap of the same kind. Such a photo got "white balance" as work by hand, with no reason; now the reason is given. And a temperature that Lightroom adds later, while the white balance is As Shot, no longer counts as an edit since the export [handle: `engine\tests\audit-exports.test.ts`, "a raw Lightroom gives no temperature for"]. Whether other settings change by themselves then, as FilterList and Look did in `REGION-COLOR-420.md` run 1, and so stop a proposal, is [unverified].
+- Not noticed by the fingerprint: a temperature that another program writes while Lightroom keeps As Shot.
 
 | Copy | Off by | Proposed value off by |
 |---|---|---|

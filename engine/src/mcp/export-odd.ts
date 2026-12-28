@@ -89,6 +89,8 @@ export function oddFiles(scene: Scene, n: number, files: readonly Measured[]): O
 const MOST = { ev: 2, mired: 60, tint: 40 } as const;
 /** For blown or crushed tones in a photo that is as bright as the others. */
 const TONE_STEP = 30;
+/** A raw just imported has none [handle: docs\reports\phase11\DEVELOP-309.md "Run 1"]. */
+export const NO_KELVIN = "white balance (Lightroom reports no temperature for this photo yet, as for one just imported: set it in Develop by eye)";
 const within = (v: number, most: number): number => Math.max(-most, Math.min(most, v));
 
 /**
@@ -112,7 +114,8 @@ export function correction(odd: Pick<OddFile, "m" | "badges" | "middle">, now: C
   if (has("SHAD") && !has("EXP-")) move("shadows", TONE_STEP, -100, 100, 1);
   if (has("WB-WARM", "WB-COOL", "WB-GRN", "WB-MAG") && odd.m.tint && odd.middle.tint) {
     const [kelvin, tint] = [number("temperature"), number("tint")];
-    if (!raw || kelvin === null || tint === null) not.push("white balance");
+    if (!raw) not.push("white balance");
+    else if (kelvin === null || tint === null) not.push(NO_KELVIN);
     else {
       const by = whiteBetween(odd.m.tint, odd.middle.tint);
       const to = 1e6 / Math.max(20, 1e6 / kelvin + within(by.mired, MOST.mired));

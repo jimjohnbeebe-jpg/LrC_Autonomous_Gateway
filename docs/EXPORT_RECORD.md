@@ -25,7 +25,7 @@ A photo's row:
 | `copy_name` | A virtual copy's name; absent for any other photo |
 | `status` | `exported`, `skipped` (each of its names was taken and kept), `failed` (with `code` and `message`), `not_started` (time was up), `unknown` (Lightroom did not answer, so a file may exist) |
 | `files` | `path`, `status` (written, renamed, overwritten, skipped), `format` (the extension), `width`, `height` (as shown, after rotation) and `bytes` |
-| `settings_hash` | A fingerprint of the photo's Develop settings, read just before its export (absent when they could not be read). Another one now means the photo was edited since |
+| `settings_hash` | A fingerprint of the photo's Develop settings, read just before its export (absent when they could not be read); an As Shot temperature is left out of it. Another one now means the photo was edited since |
 
 `width` and `height` are `null` for a raw and its sidecars. A skipped file has no size at all: it was there before and need not hold this photo.
 

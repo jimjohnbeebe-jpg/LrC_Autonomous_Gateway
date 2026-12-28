@@ -15,7 +15,7 @@ useSessionHarness();
 const OFF = { raw_details: false, super_resolution: false, denoise: false };
 const FULL = { width: 8256, height: 5504 };
 let tools: Tools;
-let cropped = FULL;
+let cropped: typeof FULL | null = FULL;
 beforeEach(() => {
   cropped = FULL;
   tools = new Tools({
@@ -94,8 +94,14 @@ describe("lr_check_print_size", () => {
     const r = await print({ width: 36, height: 24 });
     expect(r).toMatchObject({ verdict: "enough", ppi: 167, super_resolution_on: true, advice: expect.stringContaining("would not do without it") });
     expect(r["largest_print"]).not.toHaveProperty("with_super_resolution");
+    expect(await print({ width: 60, height: 40 })).toMatchObject({ verdict: "too_few", ppi: 100, advice: expect.stringMatching(/cannot be applied twice/) });
     expect((await print({ width: 10, height: 15, unit: "cm" }))["advice"]).toMatch(/^At 15 x 10 cm .*leaves Denoise free/);
   });
+});
+
+it("says nothing about a print when only the uncropped size is known (Greptile, PR #452)", async () => {
+  cropped = null;
+  await expect(print({ width: 36, height: 24 })).rejects.toMatchObject({ code: "NO_PHOTO_SIZE" });
 });
 
 describe("printCheck", () => {

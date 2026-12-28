@@ -63,7 +63,8 @@ end
 local function denoiseSelected(catalog, photo, amount, snapshotName, uuid)
     LrTasks.sleep(SETTLE_SECONDS)
     local panel
-    waitFor(function() panel = panelState(); return panel ~= nil and (panel.denoiseEnabled or panel.superResState == true) end, PANEL_SECONDS)
+    -- Super Resolution on may still be the panel of the photo before (Greptile, PR #452), so it counts only once the wait is over.
+    waitFor(function() panel = panelState(); return panel ~= nil and panel.denoiseEnabled and panel.superResState ~= true end, PANEL_SECONDS)
     local before = digest(catalog, photo)
     if not panel then return { status = "failed", reason = "the Develop panel's Enhance state was not available" } end
     -- Lightroom refuses the second of the two (Enhance.lua header; issue #422): told before the snapshot.

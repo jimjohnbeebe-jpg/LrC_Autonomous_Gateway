@@ -63,14 +63,16 @@ export function checkPrintSize(ctx: ToolContext, args: CheckPrintSizeArgs): Prom
     const photo = await client.request("get_context", { photo_uuid: args.uuid });
     if (photo["file_format"] === "VIDEO") throw new ToolError("VIDEO_NOT_SUPPORTED", "This is a video.", false);
     const size = photoSize(photo);
-    if (!size) throw new ToolError("NO_PHOTO_SIZE", "Lightroom gave no size for this photo, so nothing can be said about a print.", true);
+    // The catalog's width and height leave out the crop and Super Resolution, so they are no answer here (Greptile, PR #452).
+    if (size?.from !== "croppedDimensions") throw new ToolError("NO_PHOTO_SIZE", "Lightroom did not give this photo's size as cropped, so nothing can be said about a print.", true);
     const sdk = (await client.request("get_settings", { photo_uuid: args.uuid })).settings;
     const catalog = photoSize({ width: photo["width"], height: photo["height"] });
-    const on = size.from === "croppedDimensions" && catalog !== null && doubled(size, catalog, cropShare(sdk));
+    const on = catalog !== null && doubled(size, catalog, cropShare(sdk));
     const unit = args.unit ?? "in";
     const inches = (v: number): number => (unit === "cm" ? v / CM : v);
     const check = printCheck(size, { width: inches(args.width), height: inches(args.height) }, args.viewing_distance === undefined ? undefined : inches(args.viewing_distance));
-    const { verdict, ppi, needed_ppi, cut_pct } = check;
+    const { ppi, needed_ppi, cut_pct } = check;
+    const verdict = on && check.verdict === "super_resolution" ? "too_few" : check.verdict; // it cannot be doubled twice
     const json = {
       uuid: args.uuid, verdict, ppi, needed_ppi, cut_pct,
       pixels: { width: size.width, height: size.height },

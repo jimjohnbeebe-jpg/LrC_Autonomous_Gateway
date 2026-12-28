@@ -223,7 +223,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | DEV-16 | Match a reference photo, in two calls (route added to `lr_help` 2026-12-27) | - | `lr_get_metadata`, `lr_sync_series` | have | [#368](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/368) | P3 | unreleased | 2026-12-27 |
 | AI-09 | Dust and horizon suggestions | - | `lr_suggest_corrections` | have | - | - | unreleased | 2026-12-25 |
 | SAFE-02 | Read-only mode (LRC_AVG_READ_ONLY) | - | `lr_help` | have | - | - | unreleased | 2026-12-26 |
-| SAFE-03 | Tool profiles (full, edit only) | - | `lr_help` | partial | [#366](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/366) | P3 | 1.10.0 | 2026-10-28 |
+| SAFE-03 | Tool profiles: full and edit; groups that combine (library, culling, develop, masks, files; unreleased, 2026-12-28) | - | `lr_help` | have | [#366](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/366) | P2 | 1.10.0 | 2026-10-28 |
 | SAFE-05 | Interrupted writes | - | `lr_get_write_status` | have | - | - | unreleased | 2026-12-25 |
 | SAFE-10 | What Lightroom is doing now, and a newer engine on disk | - | `lr_get_write_status` | have | - | - | unreleased | 2026-12-28 |
 | SAFE-06 | Built-in help and prompts | - | `lr_help` | have | - | - | 1.1.0 | 2026-10-16 |

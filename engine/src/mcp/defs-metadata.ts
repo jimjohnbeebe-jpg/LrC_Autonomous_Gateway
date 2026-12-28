@@ -76,6 +76,7 @@ const createPresetArgs = z
 export const METADATA_DEFS: ToolDef[] = [
   {
     name: "lr_create_metadata_preset",
+    groups: ["library"],
     title: "Create a metadata preset",
     description:
       "Make a new Lightroom metadata preset with exactly the text fields given (`fields`), or with fields copied from a photo (`from_photo`, `copy_fields`). It holds no other field, so applying it " +
@@ -87,6 +88,7 @@ export const METADATA_DEFS: ToolDef[] = [
   },
   {
     name: "lr_apply_metadata_preset",
+    groups: ["library"],
     title: "Apply a metadata preset to photos",
     description:
       'Apply one Lightroom metadata preset (lr_list_presets with kind "metadata") to photos named by uuid. It can overwrite any metadata ' +
@@ -102,6 +104,7 @@ export const METADATA_DEFS: ToolDef[] = [
   },
   {
     name: "lr_set_flag",
+    groups: ["library", "culling"],
     title: "Set pick flags",
     description: `Set the pick flag of photos named by uuid: pick, reject or none. \`before\` and \`after\` give each photo's flag. ${WRITE_RULES}`,
     schema: flagArgs,
@@ -110,6 +113,7 @@ export const METADATA_DEFS: ToolDef[] = [
   },
   {
     name: "lr_set_color_label",
+    groups: ["library", "culling"],
     title: "Set colour labels",
     description: `Set the colour label of photos named by uuid: red, yellow, green, blue, purple or none. \`before\` and \`after\` give each photo's label. ${WRITE_RULES}`,
     schema: labelArgs,
@@ -118,6 +122,7 @@ export const METADATA_DEFS: ToolDef[] = [
   },
   {
     name: "lr_set_iptc",
+    groups: ["library"],
     title: "Set IPTC text, location and alt text",
     description:
       "Set text metadata of photos named by uuid: title, caption, headline, creator, creator_website, copyright, rights_usage_terms, " +
@@ -130,6 +135,7 @@ export const METADATA_DEFS: ToolDef[] = [
   },
   {
     name: "lr_get_metadata",
+    groups: ["core"],
     title: "Read photos' metadata",
     description:
       "Read the catalog metadata of photos named by uuid: the text fields lr_set_iptc writes (\"\" for none; alt_text and " +

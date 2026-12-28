@@ -143,7 +143,9 @@ function DevelopTools.controller(name, payload, what, check, write)
         local refused, asAsked = check(guard, read)
         if refused then return { status = "skipped", reason = refused .. "; nothing was changed" } end
         if asAsked then return { status = "unchanged" } end
-        local snap, failed = snapshot(uuid, snapshotName)
+        -- snapshot_id (issue #427): the engine already holds a snapshot of this photo, from the first of several changes.
+        local snap, failed = type(payload.snapshot_id) == "string" and { id = payload.snapshot_id, name = snapshotName }, nil
+        if not snap then snap, failed = snapshot(uuid, snapshotName) end
         if not snap then return failed end
         local status, reason, late = callAndSettle(catalog, photo, what, function() write(guard, read) end, CONTROLLER_MIN_SECONDS, RESET_SETTLE_SECONDS)
         if late then status, reason = "applied", nil end

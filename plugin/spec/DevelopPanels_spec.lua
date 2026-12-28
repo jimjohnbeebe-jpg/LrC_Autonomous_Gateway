@@ -109,6 +109,15 @@ describe("Develop panel commands", function()
         assert.are.same({ false, 1, false }, lr.args)
     end)
 
+    it("takes no new snapshot when the engine names the one it holds (issue #427)", function()
+        lr.values.PointColors = { { SrcHue = 1 } }
+        LDC.deletePointColorSwatch = function() lr.values.PointColors = {}; lr.stored = 1; return true end
+        local r = helper.load('PointColors').edit({ photo_uuid = "U1", snapshot_name = "AVG pre-color-match 1", snapshot_id = "S9", swatches = { param = "PointColors", action = "delete", index = 1, max = 8, count = 1 } })
+        assert.are.equal("applied", r.status)
+        assert.are.same({ id = "S9", name = "AVG pre-color-match 1" }, r.snapshot)
+        assert.are.equal(0, lr.snapshots)
+    end)
+
     it("updates no swatch once another photo is active, though it was the right one when the wait began", function()
         lr.values.PointColors = { { SrcHue = 1 } }
         LDC.getSelectedPointColorSwatchIndex = function() return lr.picked end

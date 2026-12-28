@@ -27,7 +27,7 @@ export const LRC_FEATURES: readonly LrcFeature[] = [
   // Metadata keys, not calls [handle: API Reference\modules\LrPhoto.html, SDK 16.1, setRawMetadata, "13.2"].
   { name: "Accessibility text", since: "13.2", tools: { lr_set_iptc: ["alt_text", "extended_description"] }, also: "lr_get_metadata" },
   { name: "Mask Point Color", since: "13.2", calls: SWATCH_CALLS, tools: { lr_edit_mask: ["point_colors"] } },
-  { name: "Point Color", since: "13.2", calls: SWATCH_CALLS, tools: { lr_edit_point_colors: true } },
+  { name: "Point Color", since: "13.2", calls: SWATCH_CALLS, tools: { lr_edit_point_colors: true, lr_match_color: true } },
   { name: "Lens Blur", since: "13.3", calls: dev("getSelectedLensBlurBokeh", "setLensBlurBokeh"), tools: { lr_set_lens_blur: true } },
   // Not refused in lr_create_mask: sky, subject and background have a second route on 11.0 calls (session\ai-masks.ts).
   { name: "Computing an AI mask", since: "13.3", calls: ["photo:updateAISettings"], tools: { lr_update_ai_settings: true, lr_create_mask_batch: true }, also: "AI kinds in lr_create_mask and lr_edit_mask, AI masks of a preset in lr_apply_preset" },

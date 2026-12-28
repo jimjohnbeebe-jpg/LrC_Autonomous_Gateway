@@ -208,7 +208,7 @@ export type CommandPayloads = {
   /** Issue #356 (Reflection.lua): the panel brought to this state, never blindly toggled; amount and quality only with active true, Adobe's defaults (100, preview) when turned on without them. */
   set_reflection_removal: { photo_uuid: string; snapshot_name: string; active: boolean; amount?: number | undefined; quality?: "preview" | "standard" | "best" | undefined };
   /** Issue #309 (PointColors.lua): the photo's own swatches; refused when Develop does not show `count` of them. */
-  edit_point_colors: { photo_uuid: string; snapshot_name: string; swatches: SwatchOp & { count: number } };
+  edit_point_colors: { photo_uuid: string; snapshot_name: string; /** One this engine took of the photo before: no new one is taken (an older plugin takes one). */ snapshot_id?: string; swatches: SwatchOp & { count: number } };
   /** Issue #309 (Spots.lua). expect: spot `index` as list_spots gave it; set: the fields to change, left out to delete the spot. */
   list_spots: { photo_uuid: string };
   edit_spot: { photo_uuid: string; snapshot_name: string; index: number; expect: Record<string, unknown>; set?: Record<string, unknown> };

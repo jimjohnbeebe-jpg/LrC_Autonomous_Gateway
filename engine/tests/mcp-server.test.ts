@@ -114,6 +114,7 @@ describe("mcp server", () => {
       "lr_list_masks",
       "lr_list_presets",
       "lr_list_snapshots",
+      "lr_match_color",
       "lr_probe",
       "lr_reset",
       "lr_delete_empty_masks",

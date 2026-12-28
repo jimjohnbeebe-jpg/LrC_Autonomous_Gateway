@@ -24,7 +24,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 |---|---|---|
 | Accessibility text | 13.2 | lr_set_iptc alt_text and extended_description; lr_get_metadata |
 | Mask Point Color | 13.2 | lr_edit_mask point_colors |
-| Point Color | 13.2 | lr_edit_point_colors |
+| Point Color | 13.2 | lr_edit_point_colors; lr_match_color |
 | Lens Blur | 13.3 | lr_set_lens_blur |
 | Computing an AI mask | 13.3 | lr_update_ai_settings; lr_create_mask_batch; AI kinds in lr_create_mask and lr_edit_mask, AI masks of a preset in lr_apply_preset |
 | Deleting empty masks | 14.0 | lr_delete_empty_masks |
@@ -111,6 +111,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | DEV-08 | Crop and straighten (only inside an edit session) | `photo:applyDevelopSettings` | `lr_crop` | partial | [#363](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/363) | P3 | 1.10.0 | 2026-10-29 |
 | DEV-09 | Guided Upright (one photo a call) | `photo:applyDevelopSettings` | `lr_set_upright_guides` | partial | [#364](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/364) | P3 | unreleased | 2026-12-24 |
 | DEV-10 | Point Color, whole photo | `LrDevelopController.addPointColorSwatch`, `LrDevelopController.updateSelectedPointColorSwatch`, `LrDevelopController.deletePointColorSwatch` | `lr_edit_point_colors` | have | - | - | unreleased | 2026-12-24 |
+| DEV-17 | Match one color across photos: Point Color adjusted, rendered and measured until close | `LrDevelopController.addPointColorSwatch`, `LrDevelopController.updateSelectedPointColorSwatch` | `lr_match_color` | have | [#427](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/427) | P2 | unreleased | 2026-12-28 |
 | DEV-11 | Lens Blur | `LrDevelopController.setLensBlurBokeh` | `lr_set_lens_blur` | have | - | - | unreleased | 2026-12-24 |
 | DEV-12 | Glow: seven named parameters, refused on a photo without them; not in the preset files we write | `LrDevelopController.setValue`, `Glow`, `GlowStyle`, `GlowRange`, `GlowSpread`, `GlowWarmth`, `GlowDirection`, `GlowDirectionalSoftness` | `lr_step`, `lr_set_develop_settings`, `lr_sync_series` | have | [#348](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/348) | P1 | unreleased | 2026-12-27 |
 | DEV-13 | Reshape | `LrDevelopController.setValue`, `ReshapeAmount` | none | planned #383 | [#383](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/383) | P3 | - | - |

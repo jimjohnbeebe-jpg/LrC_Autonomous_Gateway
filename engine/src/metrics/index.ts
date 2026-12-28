@@ -17,5 +17,8 @@ export { boxProblem, boxToRect } from "./regions.js";
 export type { PixelRect, Region, RegionBox } from "./regions.js";
 export { dHash, hashDistance } from "./dhash.js";
 export { toneAgreement, toneCells } from "./tone-order.js";
+export { ColorSearch, GRAY_CHROMA, swatchSource } from "./color-match.js";
+export type { Shifts } from "./color-match.js";
+export { changedElsewhere } from "./elsewhere.js";
 export { findCorrections } from "./correction-features.js";
 export type { Corrections, Line } from "./correction-features.js";

@@ -3,7 +3,7 @@
 
 import sharp from "sharp";
 import { computeMetrics } from "./compute.js";
-import { levels, whiteOf } from "./light-shift.js";
+import { levels, whiteOf, xyzOf } from "./light-shift.js";
 import { rgbToLab } from "./perceptual.js";
 import type { Lab } from "./types.js";
 
@@ -46,7 +46,7 @@ export async function measureDelivered(file: string): Promise<Delivered> {
     .toBuffer({ resolveWithObject: true });
   const m = computeMetrics(data, info.width, info.height, info.channels);
   const labs = await smallLabs(data, info);
-  const mid = labs.filter((p) => p.L >= MIDTONES[0] && p.L <= MIDTONES[1]).map(whiteOf);
+  const mid = labs.filter((p) => p.L >= MIDTONES[0] && p.L <= MIDTONES[1]).map((p) => whiteOf(xyzOf(p)));
   const gray = m.chromatic_pct === 0 && m.saturation_mean < GRAY_SATURATION;
   const white = gray || mid.length < labs.length * MIN_MIDTONES ? null : { warm: levels(mid.map((w) => w.warm), COLOURS), green: levels(mid.map((w) => w.green), COLOURS) };
   const lights = labs.map((p) => p.L);

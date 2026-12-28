@@ -9,7 +9,8 @@ import { afterAll, describe, expect, it } from "vitest";
 import { newestExports, writeExportRecord, type RecordPhoto } from "../src/library/index.js";
 import { correction, oddFiles, type Measured } from "../src/mcp/export-odd.js";
 import type { Frame, Scene } from "../src/mcp/scenes.js";
-import { evFor, exposed, measureDelivered, shared, whiteOf, type Delivered } from "../src/metrics/index.js";
+import { evFor, exposed, measureDelivered, shared, type Delivered } from "../src/metrics/index.js";
+import { colourOf, whiteOf, xyzOf } from "../src/metrics/light-shift.js";
 import { rgbToLab } from "../src/metrics/perceptual.js";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "avg-odd-"));
@@ -60,10 +61,12 @@ describe("how far a slider must go", () => {
     expect(evFor(tones, 60, 2)).toBeCloseTo(2, 1);
   });
   it("tells warm from green, and one colour from the light", () => {
-    const [warm, magenta] = [whiteOf({ L: 60, a: 0, b: 10 }), whiteOf({ L: 60, a: 10, b: 0 })];
+    const [warm, magenta] = [whiteOf(xyzOf({ L: 60, a: 0, b: 10 })), whiteOf(xyzOf({ L: 60, a: 10, b: 0 }))];
     expect(warm.warm).toBeGreaterThan(25);
     expect(Math.abs(warm.green)).toBeLessThan(5);
     expect(magenta.green).toBeLessThan(-30);
+    const there = whiteOf(colourOf({ warm: 42, green: -13 }));
+    expect([there.warm, there.green].map((v) => Math.round(v * 1000) / 1000)).toEqual([42, -13]);
     expect(shared([1, 2, 3], [6, 9, 7])).toBe(4);
     expect(shared([1, 2, 3], [1, 2, 90])).toBe(0);
     expect(shared([1, 2, 3], [-6, 0, 2])).toBe(-1);
@@ -95,6 +98,21 @@ const shoot = (more: Array<Partial<Delivered>>, evs: number[] = []): { scene: Sc
   return { scene: { frames: files.map((f) => f.frame), starts: "start" }, files };
 };
 const badges = (s: ReturnType<typeof shoot>) => Object.fromEntries(oddFiles(s.scene, 1, s.files).map((o) => [o.frame.uuid, o.badges]));
+
+describe("the white balance of a file that Lightroom exported", () => {
+  // Levels of one photo at 4600 K, Tint 12, and of its copies 45 mired warmer and with Tint 42 [handle: docs\reports\phase11\EXPORTS-401.md "Run 3"].
+  const plain = { warm: [-37.5, 34.6, 42.4, 52.2, 64.3], green: [-38.7, -19.5, -13.4, -7.9, 3.6] };
+  const COPIES = [
+    { name: "warmer", badge: "WB-WARM", temperature: 1e6 / (1e6 / 4600 - 45), tint: 12, white: { warm: [6.1, 90.4, 98.4, 108.9, 123.7], green: [-64.6, -40.5, -32.6, -26.6, -2.4] } },
+    { name: "more magenta", badge: "WB-MAG", temperature: 4600, tint: 42, white: { warm: [-48.8, 21.6, 31.1, 41.9, 54.4], green: [-82.9, -61.8, -54.6, -48.7, -40.5] } },
+  ] as const;
+  it.each(COPIES)("goes back to where the sliders were: $name", ({ badge, temperature, tint, white }) => {
+    const m = { ...base, white: { warm: [...white.warm], green: [...white.green] } };
+    const { settings } = correction({ m, badges: [badge], middle: { L: 50, blown: 0.1, crushed: 0.2, white: plain } }, { temperature, tint }, true);
+    expect(Math.abs(1e6 / Number(settings["temperature"]) - 1e6 / 4600)).toBeLessThan(6);
+    expect(Math.abs(Number(settings["tint"]) - 12)).toBeLessThan(6);
+  });
+});
 
 describe("oddFiles", () => {
   it("names each way to stand out, with a typical file beside it", () => {

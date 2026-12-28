@@ -81,7 +81,31 @@ WB-COOL beside WB-MAG was a third fault: a* and b* are not the directions of Lig
 
 The check asks for the same as before. It now also records the figures of every file, as `measured`. The scenes tool still reads colour from the least colourful pixels, so it sees less of a change of light than there is; its Lightroom check worked, and it was left as it is.
 
-**Run 3:** not run yet.
+**Run 3, 2026-12-28 (ab57d06): FAILED in its last step** [reported by the thread that runs the checks on Jim's PC, run-2026-12-28T18-19-32-431Z; the run file was not read here]. All four odd files were found, each only for its own reason, and the exposure was right.
+
+| Copy | Off by | Found | Proposed value off by |
+|---|---|---|---|
+| One stop brighter, one stop darker | 1 EV | yes | 0 and -0.05 EV |
+| Warmer | 45 mired | yes | +9.88 mired, -19 Tint |
+| More magenta | 30 Tint | yes | -11.21 mired, -10 Tint |
+
+Levels at 20, 35, 50, 65 and 80 %, as `measured` gave them:
+
+| File | Warm (mired) | Green (Tint) |
+|---|---|---|
+| Plain | -37.5, 34.6, 42.4, 52.2, 64.3 | -38.7, -19.5, -13.4, -7.9, 3.6 |
+| Warmer | 6.1, 90.4, 98.4, 108.9, 123.7 | -64.6, -40.5, -32.6, -26.6, -2.4 |
+| More magenta | -48.8, 21.6, 31.1, 41.9, 54.4 | -82.9, -61.8, -54.6, -48.7, -40.5 |
+
+The estimate took the two sliders as independent, and one step of a slider as one step in the file. Both are wrong: 45 mired moved the middle by 56 and also by -19.2 in green; 30 Tint moved it by -41.2 and also by -11.3 in warmth.
+
+**What the new estimate rests on** (`engine\src\metrics\white-balance.ts`):
+
+- **The directions** are calculated, not fitted: a raw is rendered so that the light named by Temp and Tint comes out white, with the Bradford adaptation. That Lightroom works this way is [inference]. For this photo it gives 53 and -11.6 for the warmer copy and -36.4 and -14.2 for the magenta one, where 56, -19.2, -41.2 and -11.3 were measured.
+- **The strength**, 1.2, is a compromise. A file moves further than the light does, by a factor that differs per photo. In 24 changes of Temp of raw photos in the logs of Phases 3 to 8, with no colour grading or HSL change among them, the middle factor was 1.05, and 17 of the 24 lay between 0.8 and 1.4. Most of them changed Vibrance or other sliders too [handle: Claude Code, 2026-12-28, a script over every pass with `settings_before`, `settings_after` and `channel_mean` in `docs\reports\**\*.json`, not kept]. This photo has about 1.3.
+- With both, run 3's own levels give proposals that are off by about 4 mired and 4 Tint for each copy [handle: `engine\tests\export-odd.test.ts`, "goes back to where the sliders were"]. That is this same photo again, not a proof for others. On a photo with a factor of 1.0, about 17 % of the cast would stay; at 1.45, it would go about 20 % too far [inference]. The tool calls the values estimates and asks for a second check.
+
+**Run 4:** not run yet.
 
 | Copy | Off by | Proposed value off by |
 |---|---|---|

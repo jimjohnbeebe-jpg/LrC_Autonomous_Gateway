@@ -231,6 +231,9 @@ function Library.setRating(payload)
     if before ~= rating then
         writeErr = written(function()
             Gate.run(catalog, "AVG set rating", function()
+                -- Read again: the user may have rated it while the gate was awaited, and lr_undo_marks goes back to `before` (issue #418).
+                before = photo:getRawMetadata("rating") or 0
+                if before == rating then return end
                 -- nil clears it: the SDK's rating is "either nil or number of stars" [handle: LrPhoto page,
                 -- setRawMetadata], and Automaat writes nil for 0 [upstream claim: HandlerOrganization.lua:116-118].
                 photo:setRawMetadata("rating", rating > 0 and rating or nil)

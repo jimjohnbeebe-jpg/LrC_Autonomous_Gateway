@@ -34,7 +34,7 @@ export function photoStates(o: JournalOperation, running: boolean, known: Readon
   const finished = o.end !== null && o.end.error === undefined;
   const left = new Set(o.end?.not_started);
   const last = new Set(o.commands.at(-1)?.photos);
-  for (const uuid of new Set([...o.photos, ...o.commands.flatMap((c) => c.photos)])) {
+  for (const uuid of new Set([...o.photos, ...o.commands.flatMap((c) => c.photos), ...left])) {
     const mine = o.commands.filter((c) => c.photos.includes(uuid)).map((c) => ({ ...c, ...(open(c) ? { state: known.get(c.cmd)?.state ?? c.state, code: known.get(c.cmd)?.code } : {}) }));
     const at = mine.find((c) => c.state === "running" || c.state === "sent" || c.state === "unanswered");
     const bad = mine.find((c) => c.state === "failed");

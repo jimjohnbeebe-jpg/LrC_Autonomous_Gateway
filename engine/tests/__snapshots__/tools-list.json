@@ -3337,11 +3337,12 @@
           "description": "stars, 0-5; 0 removes the rating"
         },
         "protection_mode": {
-          "description": "overwrite (default) replaces what the photo has. fill_empty_fields writes only on photos that have no mark of this kind, also when the user sets one while the call runs; the photos that keep another one are in `passed_over` with their `current` value (a label \"white\" is a custom one). Use it when the user has marked some photos already. To put values back, call without it.",
+          "description": "overwrite (default) replaces what the photo has. fill_empty_fields writes only on photos that have no mark of this kind, also when the user sets one while the call runs; the photos that keep another one are in `passed_over` with their `current` value (a label \"white\" is a custom one). skip_marked_photos leaves a photo alone when the user gave it any rating, flag or label (`marks` in `passed_over`); what LrC-AVG set with this mode in the last 12 hours does not count, so use it for every mark of a cull. Use one of them when the user has marked some photos already. To put values back, call lr_undo_marks.",
           "type": "string",
           "enum": [
             "overwrite",
-            "fill_empty_fields"
+            "fill_empty_fields",
+            "skip_marked_photos"
           ]
         }
       },
@@ -3698,11 +3699,12 @@
           "description": "\"pick\" (flagged), \"reject\" or \"none\" (unflagged)"
         },
         "protection_mode": {
-          "description": "overwrite (default) replaces what the photo has. fill_empty_fields writes only on photos that have no mark of this kind, also when the user sets one while the call runs; the photos that keep another one are in `passed_over` with their `current` value (a label \"white\" is a custom one). Use it when the user has marked some photos already. To put values back, call without it.",
+          "description": "overwrite (default) replaces what the photo has. fill_empty_fields writes only on photos that have no mark of this kind, also when the user sets one while the call runs; the photos that keep another one are in `passed_over` with their `current` value (a label \"white\" is a custom one). skip_marked_photos leaves a photo alone when the user gave it any rating, flag or label (`marks` in `passed_over`); what LrC-AVG set with this mode in the last 12 hours does not count, so use it for every mark of a cull. Use one of them when the user has marked some photos already. To put values back, call lr_undo_marks.",
           "type": "string",
           "enum": [
             "overwrite",
-            "fill_empty_fields"
+            "fill_empty_fields",
+            "skip_marked_photos"
           ]
         }
       },
@@ -3748,11 +3750,12 @@
           "description": "the colour label; \"none\" removes it"
         },
         "protection_mode": {
-          "description": "overwrite (default) replaces what the photo has. fill_empty_fields writes only on photos that have no mark of this kind, also when the user sets one while the call runs; the photos that keep another one are in `passed_over` with their `current` value (a label \"white\" is a custom one). Use it when the user has marked some photos already. To put values back, call without it.",
+          "description": "overwrite (default) replaces what the photo has. fill_empty_fields writes only on photos that have no mark of this kind, also when the user sets one while the call runs; the photos that keep another one are in `passed_over` with their `current` value (a label \"white\" is a custom one). skip_marked_photos leaves a photo alone when the user gave it any rating, flag or label (`marks` in `passed_over`); what LrC-AVG set with this mode in the last 12 hours does not count, so use it for every mark of a cull. Use one of them when the user has marked some photos already. To put values back, call lr_undo_marks.",
           "type": "string",
           "enum": [
             "overwrite",
-            "fill_empty_fields"
+            "fill_empty_fields",
+            "skip_marked_photos"
           ]
         }
       },
@@ -5906,6 +5909,45 @@
     }
   },
   {
+    "name": "lr_undo_marks",
+    "title": "Take back ratings, flags and labels",
+    "description": "Take back the ratings, flags and colour labels that calls of lr_set_rating, lr_set_flag or lr_set_color_label wrote, and nothing the user changed since. `photos` went back; `kept` hold another value now (`current`, against the `left` of the call), which is the user's or a later call's; `unknown` are photos whose earlier value is not known, because Lightroom never answered: tell the user. Works after a restart, for the calls lr_get_write_status still lists, and only in the catalog they were made in (WRONG_CATALOG). When `not_yet` is there, call again with the same arguments: it goes on with the photos that are left (`done_before`: those the earlier calls went through). The undo has an `operation_id` of its own: undoing that puts the marks on again. Use this, not lr_undo_last_step, for marks. Call it when the user asks to undo a cull or a batch of marks. Not while a session is open.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "operation_ids": {
+          "minItems": 1,
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "the `operation_id` of each call to take back (from its answer, or lr_get_write_status); a cull written in several calls is undone in one"
+        },
+        "uuids": {
+          "description": "only these photos; omitted, every photo of the calls",
+          "minItems": 1,
+          "maxItems": 500,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "operation_ids"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "lr_rotate_photos",
     "title": "Turn photos a quarter",
     "description": "Turn photos named by uuid a quarter to the left or right. The turn is relative: each call turns them once more, so never repeat a call to make sure; after an error or no answer look at the photo first (lr_get_preview). After about 30 seconds it starts no more photos: those in `not_yet` were not turned, so call again with only them. Only a `pending` answer (still busy at 50 seconds) is collected by repeating the identical call: do that before any other turn. `before` and `after` are Lightroom's orientation codes (AB as shot, then BC, CD, DA to the right; BA, AD, DC, CB when flipped). Undo: one call in the opposite direction. A video or a photo whose orientation cannot be read is listed in `failed`, not turned. What a turn does to an existing crop or masks is [unverified]: look at such a photo afterwards. Tell the user which photos will turn before calling. Not while a session is open.",
@@ -6426,7 +6468,7 @@
   {
     "name": "lr_get_write_status",
     "title": "What an interrupted batch got done",
-    "description": "How the latest calls that wrote to photos named by uuid went, also after a timeout, a lost connection or a restarted client. Without arguments the latest calls, newest first, each with `tool`, `state` (running, finished, partial: it ended in order with photos `not_started`, so the batch is not complete, stopped by an `error`, or interrupted: it was cut off) and `counts`. With operation_id its photos: `done` (nothing Lightroom or the tool answered speaks against it), `failed` with the code, `check` with `why` (in doubt), `not_started`, `passed_over` (it kept the mark it had: protection_mode fill_empty_fields), and `no_write` (the call had nothing to write for it). To go on with a partial, stopped or interrupted call: look at each photo under `check` first (lr_get_metadata, lr_list_snapshots, lr_get_preview), then, once the user agrees, call the same `tool` with the same `args` but only the `not_started` photos, and those of `check` that turn out unwritten. Never repeat the whole call: turning, copies and exports would be done twice. Edit sessions (lr_step), imports and keyword or collection changes without uuids are not listed. The last calls are kept on this computer. Works while another call runs. Changes nothing.",
+    "description": "How the latest calls that wrote to photos named by uuid went, also after a timeout, a lost connection or a restarted client. Without arguments the latest calls, newest first, each with `tool`, `state` (running, finished, partial: it ended in order with photos `not_started`, so the batch is not complete, stopped by an `error`, or interrupted: it was cut off) and `counts`. With operation_id its photos: `done` (nothing Lightroom or the tool answered speaks against it), `failed` with the code, `check` with `why` (in doubt), `not_started`, `passed_over` (it kept the marks it had: a protection_mode, or lr_undo_marks), and `no_write` (the call had nothing to write for it). To go on with a partial, stopped or interrupted call: look at each photo under `check` first (lr_get_metadata, lr_list_snapshots, lr_get_preview), then, once the user agrees, call the same `tool` with the same `args` but only the `not_started` photos, and those of `check` that turn out unwritten. Never repeat the whole call: turning, copies and exports would be done twice. Edit sessions (lr_step), imports and keyword or collection changes without uuids are not listed. The last calls are kept on this computer. Works while another call runs. Changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {

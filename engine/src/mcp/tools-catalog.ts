@@ -36,7 +36,7 @@ import { movedPhoto, sourceFields } from "./active-source.js";
 import { findCollection } from "./collection-find.js";
 import { oneCollection } from "./tools-collection-edit.js";
 import { ToolError, toToolError } from "./errors.js";
-import { fillMark, modeOf, type ProtectionMode } from "./fill-mark.js";
+import { UNDO_MARKS, markWriter, modeOf, type ProtectionMode } from "./fill-mark.js";
 import { needPlugin, run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
 type Page = { limit?: number | undefined; offset?: number | undefined };
@@ -194,12 +194,12 @@ export async function setRating(ctx: ToolContext, args: SetRatingArgs): Promise<
     return sessions.whenIdle("lr_set_rating", async () => {
       const out = await writeEach(
         args.uuids,
-        (uuid) => args.protection_mode === "fill_empty_fields" ? fillMark(ctx, uuid, "rating", args.rating) : ctx.deps.client.request("set_rating", { photo_uuid: uuid, rating: args.rating }, { timeoutMs: WRITE_TIMEOUT_MS }),
+        markWriter<number>(ctx, args.protection_mode, "rating", args.rating, (uuid) => ctx.deps.client.request("set_rating", { photo_uuid: uuid, rating: args.rating }, { timeoutMs: WRITE_TIMEOUT_MS })),
         (r) => (r.after === args.rating ? null : `Lightroom read back rating ${r.after}, not ${args.rating}.`),
         "rating",
         "RATING_NOT_TAKEN",
       );
-      return written(out, { rating: args.rating, ...modeOf(args.protection_mode) });
+      return written(out, { rating: args.rating, ...modeOf(args.protection_mode), undo: UNDO_MARKS });
     });
   });
 }

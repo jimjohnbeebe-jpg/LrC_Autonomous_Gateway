@@ -30,7 +30,8 @@ describe("Marks.fill", function()
 
     it("writes each mark on a photo without one", function()
         for _, m in ipairs({ { "rating", 3, "rating", 0 }, { "flag", -1, "pickStatus", 0 }, { "label", "red", "colorNameForLabel", "none" } }) do
-            assert.are.same({ uuid = "U1", filename = "a.NEF", before = m[4], after = m[2] }, fill(m[1], m[2]))
+            local text = m[1] == "label" and "" or nil -- issue #418
+            assert.are.same({ uuid = "U1", filename = "a.NEF", before = m[4], after = m[2], before_text = text, after_text = text }, fill(m[1], m[2]))
             assert.are.equal(m[2], held[m[3]])
         end
         assert.are.equal(3, gates)

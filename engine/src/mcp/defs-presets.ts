@@ -56,6 +56,7 @@ const checkpointArgs = z.object({
 export const PRESET_DEFS: ToolDef[] = [
   {
     name: "lr_list_presets",
+    groups: ["library", "develop"],
     title: "List presets",
     description:
       "List the Develop presets Lightroom has (built-in and the user's, scope \"lightroom\") and LrC-AVG checkpoints (scope \"plugin\", which the " +
@@ -68,6 +69,7 @@ export const PRESET_DEFS: ToolDef[] = [
   },
   {
     name: "lr_get_preset",
+    groups: ["develop"],
     title: "Read a Develop preset",
     description:
       "Read one preset's settings in canonical names (the names lr_sync_series and lr_create_checkpoint take), its file (`file`, `exportable`), the " +
@@ -79,6 +81,7 @@ export const PRESET_DEFS: ToolDef[] = [
   },
   {
     name: "lr_compare_presets",
+    groups: ["develop"],
     title: "Compare two Develop presets",
     description:
       "Diff two presets (e.g. an approved one as `base` and a new checkpoint as `candidate`): `changes` lists each canonical setting that differs " +
@@ -90,6 +93,7 @@ export const PRESET_DEFS: ToolDef[] = [
   },
   {
     name: "lr_export_preset",
+    groups: ["develop"],
     title: "Copy a preset's file to a folder",
     description:
       "Copy a user preset's or checkpoint's own file (.xmp or .lrtemplate) into `destination_dir`, to keep or share it. Never replaces a file: an " +
@@ -100,6 +104,7 @@ export const PRESET_DEFS: ToolDef[] = [
   },
   {
     name: "lr_apply_preset",
+    groups: ["develop"],
     title: "Apply a Develop preset to photos",
     description:
       "Apply one exact preset (preset_uuid, or a preset_name only one preset has) to photos named by uuid; the selection and the module stay as " +
@@ -115,6 +120,7 @@ export const PRESET_DEFS: ToolDef[] = [
   },
   {
     name: "lr_create_checkpoint",
+    groups: ["develop"],
     title: "Save a preset checkpoint",
     description:
       "Save a photo's current settings (the selected photo, or photo_uuid; `categories` limits the groups), or exactly the canonical `settings` given, " +

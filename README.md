@@ -171,12 +171,19 @@ LrC-AVG is a standard MCP server, so other MCP clients can start it as well: Cla
 
 ## Tool profiles
 
-LrC-AVG has 90 tools. A long tool list costs the AI context and makes a wrong pick likelier, above all for smaller models (issue #165). So the engine offers two profiles:
+LrC-AVG has 90 tools. A long tool list costs the AI context and makes a wrong pick likelier, above all for smaller models (issue #165). So the engine offers two profiles, and groups in between:
 
 | Profile | Tools the AI sees |
 |---|---|
 | `full` (the default) | Every tool, except those your Lightroom Classic is too old for (none from 14.5 on) |
 | `edit` | The 16 tools a chat needs to edit the selected photo: `lr_help`, `lr_get_active_photo_context`, `lr_get_preview`, `lr_list_intents`, `lr_save_intent`, `lr_begin_session`, `lr_step`, `lr_set_regions`, `lr_approve_pass`, `lr_select_variant`, `lr_end_session`, `lr_list_masks`, `lr_create_mask`, `lr_edit_mask`, `lr_delete_mask`, `lr_crop` |
+| `library` (next release) | Collections, folders, keywords, metadata, marks and catalog checks |
+| `culling` (next release) | Contact sheets, duplicates, photo measurements, marks and collections |
+| `develop` (next release) | The edit session, looks, presets, snapshots, and Develop settings on several photos |
+| `masks` (next release) | The edit session and the mask tools |
+| `files` (next release) | Import, export and publish status |
+
+Combine names with commas: `edit,library` or `culling,files`. Each group brings the tools every kind of work needs: help, search, the selection, a photo's metadata, a preview, and the catalog and write status.
 
 The `edit` list is less than half the size of the full one: 56,984 characters of tool list against 133,038, measured when the engine had 62 tools [handle: `tools/list` of the built engine under each profile, over the MCP SDK's in-memory transport, 2026-10-28]; how many tokens that is depends on the model [inference]. Under `edit`, a call to another tool is refused with a message saying that the `full` profile has it. `lr_help` names the profile in force (`tool_profile`).
 
@@ -187,7 +194,7 @@ To use the `edit` profile with Claude Desktop, quit Claude Desktop, then run in 
   "$env:LOCALAPPDATA\LrC-AVG\resources\engine\dist\setup\setup-cli.js" --tools edit
 ```
 
-and start Claude Desktop again. `--tools full` goes back. Running the setup again, an update included, keeps the profile you chose. Other AI apps: add `"LRC_AVG_TOOLS": "edit"` to the `env` of the `lrc-avg` entry ([`docs/CLIENTS.md`](docs/CLIENTS.md)). The `.mcpb` bundle offers the profile as a setting when it is installed [unverified: not yet tried in Claude Desktop].
+and start Claude Desktop again. `--tools full` goes back. Put several names in quotes, because PowerShell splits at a comma otherwise: `--tools "edit,library"`. Running the setup again, an update included, keeps the profile you chose. Other AI apps: add `"LRC_AVG_TOOLS": "edit"` to the `env` of the `lrc-avg` entry ([`docs/CLIENTS.md`](docs/CLIENTS.md)). The `.mcpb` bundle offers the profile as a setting when it is installed [unverified: not yet tried in Claude Desktop].
 
 **Read-only mode.** To let an AI look at your catalog and change nothing, add `"LRC_AVG_READ_ONLY": "true"` to the `env` of the `lrc-avg` entry and restart the app. The AI then sees only the tools that change nothing (30 of the 90 [handle: `TOOL_DEFS` with `readOnlyHint` true]); edits, ratings, keywords, presets and exports are refused before they reach Lightroom. Some of the reading tools show a photo in Develop for a moment and then put your view back. A value other than `true`, `1`, `false` or `0` stops the engine from starting, so a typing mistake cannot leave it open. Running the setup again keeps the switch.
 
@@ -542,6 +549,7 @@ The evidence behind the behaviour this page describes. Paths are in this reposit
 | Known limitations | Undo line after a disconnect; Tab, Space and Enter; a long note cut with "..." | [handle: `HudText.lua:72-73`; `HudView.lua:76-81`]; all three in Lightroom 15.6 [handle: `docs/reports/phase6/hud-p1-check/check.txt` section 3] |
 | Tool profiles, What's new | What a Lightroom version is too old for: refused before anything is sent, whole tools not listed | [handle: `engine/src/mcp/lightroom-support.ts`; `engine/tests/lightroom-support.test.ts`, versions 13.1 to 16.1, simulated]; which AI apps ask for the list again when told it changed is [unverified] |
 | Tool profiles | 90 tools, 16 under `edit` | [handle: `engine/tests/mcp-v1-client.test.ts` pins 90; `EDIT_TOOLS` in `engine/src/mcp/profiles.ts` lists 16] |
+| Tool profiles | The five groups, alone or combined, each with the tools every group needs; `edit` alone unchanged | [handle: `TOOL_GROUPS` in `engine/src/mcp/defs-shared.ts`; `engine/tests/tool-profiles.test.ts` "the groups (issue #366)"]; in Claude Desktop [unverified] |
 | Tool profiles | `full` by default, `edit` the 16 named tools, LRC_AVG_TOOLS, the setup's `--tools` kept on a rerun, the .mcpb setting | [handle: `engine/src/mcp/profiles.ts`, `engine/src/mcp/server.ts` `createServer`, `engine/src/setup/desktop-config.ts` `keepProfile`, `engine/src/devtools/mcpb-manifest.ts`; `engine/tests/tool-profiles.test.ts`; the setup-cli.js path: `hud/src-tauri/windows/hooks.nsh:26`]; in Claude Desktop [unverified] |
 | What LrC-AVG covers | Each SDK 16.1 feature with its tool or its issue | [handle: `docs/SDK_COVERAGE.md`, checked against `docs/sdk/sdk-16.1.json` and `TOOL_DEFS` by `engine/tests/sdk-coverage.test.ts`]; "have" there means in the code, not run in Lightroom |
 | What else you can ask | Collections renamed and moved, metadata presets, rights, synonyms, rotate, Smart Previews, exact file names | [handle: `docs/reports/phase11/LIBRARY-309.md`, WORKED on Lightroom 16.1, 2026-12-24; its "Consequences" lists what stays [unverified]] |

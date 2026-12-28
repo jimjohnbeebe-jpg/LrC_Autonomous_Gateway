@@ -29,6 +29,7 @@ const statusArgs = z
 export const AUDIT_DEFS: ToolDef[] = [
   {
     name: "lr_audit_catalog",
+    groups: ["library"],
     title: "Look through the whole catalog for problems",
     description:
       "Look through every photo of the open catalog. `checks` gives a count for each: offline_original (the file is not where Lightroom expects it, for example an unplugged drive), " +
@@ -44,6 +45,7 @@ export const AUDIT_DEFS: ToolDef[] = [
   },
   {
     name: "lr_get_write_status",
+    groups: ["core"],
     title: "What an interrupted batch got done",
     description:
       "How the latest calls that wrote to photos named by uuid went, also after a timeout, a lost connection or a restarted client. Without arguments the latest calls, newest first, each with `tool`, " +

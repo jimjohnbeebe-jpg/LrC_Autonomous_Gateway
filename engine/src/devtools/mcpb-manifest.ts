@@ -4,7 +4,7 @@
 // Field names follow the MCPB manifest format, version 0.3 [unverified: checked against no copy of the spec
 // in this repo; Claude Desktop's install of the bundle is Jim's run].
 
-import type { ToolDef } from "../mcp/defs-shared.js";
+import { TOOL_GROUPS, type ToolDef } from "../mcp/defs-shared.js";
 import { DEFAULT_PROFILE, EDIT_TOOLS, PROFILE_ENV } from "../mcp/profiles.js";
 
 export type McpbManifest = {
@@ -62,7 +62,7 @@ export function buildManifest(version: string, defs: ToolDef[]): McpbManifest {
       tool_profile: {
         type: "string",
         title: "Tool profile",
-        description: `Which tools the AI sees: "${DEFAULT_PROFILE}" (every tool) or "edit" (${EDIT_TOOLS.length} tools for editing the selected photo).`,
+        description: `Which tools the AI sees: "${DEFAULT_PROFILE}" (every tool) or "edit" (${EDIT_TOOLS.length} tools for editing the selected photo), or groups with commas between: ${TOOL_GROUPS.join(", ")}.`,
         default: DEFAULT_PROFILE,
         required: false,
       },

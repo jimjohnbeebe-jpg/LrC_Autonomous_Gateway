@@ -45,7 +45,7 @@ npm run typecheck    # engine src + tests, spikes
 
 All four pass before every commit (rule 04).
 
-**Tool profiles** (issue #165, `engine/src/mcp/profiles.ts`): the server lists the tools of the profile `LRC_AVG_TOOLS` names, `full` (default) or `edit`. `full` is `TOOL_DEFS` (`engine/src/mcp/server.ts`), so a new tool is in it with nothing else to change; to put a tool in `edit` as well, add its name to `EDIT_TOOLS` (`engine/tests/tool-profiles.test.ts` fails on a name that is not registered) and update the list in the README "Tool profiles". The setup keeps a copy of the variable and values (`TOOLS_ENV`, `TOOL_PROFILES` in `engine/src/setup/desktop-config.ts`, since `setup` imports no other module); the same test compares them.
+**Tool profiles** (issue #165, `engine/src/mcp/profiles.ts`): the server lists the tools of the profile `LRC_AVG_TOOLS` names: `full` (default), `edit`, or groups with commas between (issue #366, `TOOL_GROUPS` in `engine/src/mcp/defs-shared.ts`). **A new tool names its `groups`**, or it does not compile; `core` is for the few tools every group needs. `full` is `TOOL_DEFS` (`engine/src/mcp/server.ts`), so a new tool is in it with nothing else to change; to put a tool in `edit` as well, add its name to `EDIT_TOOLS` (`engine/tests/tool-profiles.test.ts` fails on a name that is not registered) and update the list in the README "Tool profiles". The setup keeps a copy of the variable and values (`TOOLS_ENV`, `TOOL_PROFILES` in `engine/src/setup/desktop-config.ts`, since `setup` imports no other module); the same test compares them.
 
 ## Development install
 
@@ -75,6 +75,39 @@ npm run lua:test     # busted; says so when it is not on PATH (CI runs it)
 ## Live checks on a throwaway catalog
 
 The checks that write to photos (`masks:carry`, `masks:combine`, `masks:kinds`, `masks:crop`, `masks:verify`, `masks:parity`, `denoise:check`, `phase2:check` to `phase5:check`, `phase8:check`) refuse to run unless the catalog open in Lightroom is marked as a throwaway one (issue #213). Mark it once with `npm run catalog:throwaway`: it shows the open catalog's path, asks y/n, and writes `lrc-avg-throwaway.json` beside the `.lrcat`. To run a check on an unmarked catalog anyway, add `-- --i-know` (`npm run masks:verify -- --i-know`). The path comes from the plugin's hello (`catalog:getPath()`, `plugin/LrC-AVG.lrplugin/Bridge.lua`), so a plugin loaded before this change is refused until it is reloaded. Report: [`reports/phase11/THROWAWAY.md`](reports/phase11/THROWAWAY.md).
+
+## The parity runner
+
+Each feature of the parity run brings its own Lightroom check, as one file, and three commands run them (`engine/src/devtools/parity/`):
+
+| Command | Runs | Who |
+|---|---|---|
+| `npm run parity:probes` | `parity/probes/*.ts` that ask nothing | Claude Code |
+| `npm run parity:auto` | `parity/auto/*.ts` | Claude Code |
+| `npm run parity:session` | the probes that ask something, then `parity/session/*.ts` | Jim |
+
+**Add a check:** add one file to the folder. Its name is its id, and the names give the order. There is no list to edit, so two pull requests do not collide.
+
+```ts
+import type { ParityCheck } from "../check.js";
+
+export const check: ParityCheck = {
+  title: "a mask's Amount is written and read back",
+  issues: [400],
+  run: async (kit) => {
+    const [photo] = await kit.photos(["20260907-_OZ80093.NEF"]); // a copy, imported and removed by the runner
+    await kit.step("the value is kept", async () => {
+      const detail = await kit.call("lr_get_metadata", { uuids: [photo!.uuid] });
+      return { checks: { "no refusal": detail["code"] === undefined }, detail };
+    });
+  },
+};
+```
+
+- `kit.step` says what must hold; `kit.finding` keeps an answer; `throw new Skip("why")` when the PC has no suitable photo. A check that asks Jim something sets `asks: true` and uses `kit.ask`.
+- A step that fails, or a check that breaks, does not stop the others. Results are written after every check to `%TEMP%\LrC-AVG\parity\<stage>\run-<time>\results.json`. The same command goes on with an unfinished run of the same build; `-- --new` starts over and `-- --only <id>` runs one.
+- Nothing is written unless `D:\LrC-AVG-Checks-16\LrC-AVG-Checks-16.lrcat` is open, carries the throwaway mark, and Lightroom runs this build's plugin. Lightroom loads the plugin from the main folder, so that folder must be on the same build.
+- `npm run parity:restart` loads a new plugin build without mouse control: it closes Lightroom normally, opens the checks catalog again and waits for the plugin. It took 26 s, 13 of them to close [handle: `npm run parity:restart`, 2026-12-28, "Restart: WORKED", plugin loaded 14:09:38Z].
 
 ## Packaging
 

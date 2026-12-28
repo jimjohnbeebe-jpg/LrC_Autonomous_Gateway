@@ -60,7 +60,10 @@ export type ConfigPlan = {
  * no other module (CLAUDE.md "Module Map"), so they are repeated here; engine\tests\tool-profiles.test.ts compares them.
  */
 export const TOOLS_ENV = "LRC_AVG_TOOLS";
-export const TOOL_PROFILES = ["full", "edit"] as const;
+export const TOOL_PROFILES = ["full", "edit", "library", "culling", "develop", "masks", "files"] as const;
+/** Whether --tools may write this value: names of TOOL_PROFILES, with commas between (issue #366). */
+export const isToolProfile = (value: string | undefined): value is string =>
+  value !== undefined && value.split(",").every((part) => TOOL_PROFILES.some((p) => p === part));
 /** profiles.ts READ_ONLY_ENV (issue #285), repeated and compared the same way. */
 export const READ_ONLY_SWITCH = "LRC_AVG_READ_ONLY";
 

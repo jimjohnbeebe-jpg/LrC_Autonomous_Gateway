@@ -59,6 +59,7 @@ const presetArgs = z.object({
 export const PROPAGATION_DEFS: ToolDef[] = [
   {
     name: "lr_sync_series",
+    groups: ["develop"],
     title: "Sync settings to other photos",
     description:
       "Copy settings onto other photos: the recipe of a session that ended with accept ({session_id}), a recipe file ({recipe_path}), or " +
@@ -86,6 +87,7 @@ export const PROPAGATION_DEFS: ToolDef[] = [
   },
   {
     name: "lr_create_preset_from_active",
+    groups: ["develop"],
     title: "Save the photo's settings as a Develop preset",
     description:
       "Save the selected photo's current Develop settings as a Lightroom Develop preset: an .xmp preset file in Lightroom's preset " +

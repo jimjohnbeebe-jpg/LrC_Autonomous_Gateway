@@ -5,7 +5,7 @@
 // A folder named in LRC_AVG_LOG_DIR is left alone: it was chosen, and on Jim's PC it is the repo's logs\, whose day files
 // the reports cite.
 
-import { lstatSync, readdirSync, unlinkSync } from "node:fs";
+import { lstatSync, readdirSync, realpathSync, unlinkSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { defaultLogDir } from "./tool-log.js";
@@ -21,7 +21,8 @@ export const defaultDeckLogDir = (): string => path.join(os.tmpdir(), "LrC-AVG",
 function tidy(dir: string, name: RegExp, days: number, now: number): number {
   let deleted = 0;
   try {
-    if (!lstatSync(dir).isDirectory()) return 0; // a link to a folder is not followed
+    // Neither the folder nor LrC-AVG above it may be a link (Greptile, PR #460).
+    if (![path.dirname(dir), dir].every((d) => lstatSync(d).isDirectory())) return 0;
     for (const entry of readdirSync(dir)) {
       if (!name.test(entry)) continue;
       const file = path.join(dir, entry);
@@ -40,7 +41,23 @@ function tidy(dir: string, name: RegExp, days: number, now: number): number {
   return deleted;
 }
 
+const real = (dir: string): string => {
+  try {
+    return realpathSync.native(dir);
+  } catch {
+    return path.resolve(dir);
+  }
+};
+
+/** The default folder of the tool log, or null when LRC_AVG_LOG_DIR names that very folder (Greptile, PR #460). */
+function unchosenToolLogs(): string | null {
+  const chosen = process.env["LRC_AVG_LOG_DIR"];
+  const dir = defaultLogDir({ ...process.env, LRC_AVG_LOG_DIR: undefined });
+  return chosen && real(chosen).toLowerCase() === real(dir).toLowerCase() ? null : dir;
+}
+
 /** Never throws. Returns how many files were deleted. */
 export function tidyLogs(dirs: { tools?: string; deck?: string } = {}, now = Date.now()): number {
-  return tidy(dirs.tools ?? defaultLogDir({ ...process.env, LRC_AVG_LOG_DIR: undefined }), TOOL_LOG, KEEP_TOOL_LOG_DAYS, now) + tidy(dirs.deck ?? defaultDeckLogDir(), DECK_LOG, KEEP_DECK_LOG_DAYS, now);
+  const tools = dirs.tools ?? unchosenToolLogs();
+  return (tools === null ? 0 : tidy(tools, TOOL_LOG, KEEP_TOOL_LOG_DAYS, now)) + tidy(dirs.deck ?? defaultDeckLogDir(), DECK_LOG, KEEP_DECK_LOG_DAYS, now);
 }

@@ -46,13 +46,16 @@ it("leaves every other file however old: sessions, recipes, the write journal, n
 });
 
 // A file link needs a right that a plain Windows account may lack; a folder junction does not.
-it("follows no link: not a linked folder", () => {
+it("follows no link: not a linked folder, nor one inside a linked folder", () => {
   const elsewhere = path.join(tmp, "elsewhere");
   mkdirSync(elsewhere);
   const file = put(elsewhere, "engine-20260101.jsonl", 900);
   const link = path.join(tmp, "link");
   symlinkSync(elsewhere, link, "junction");
   expect(tidyLogs({ tools: link, deck: path.join(tmp, "none") })).toBe(0);
+  const parent = path.join(tmp, "parent");
+  symlinkSync(tmp, parent, "junction");
+  expect(tidyLogs({ tools: path.join(parent, "elsewhere"), deck: path.join(tmp, "none") })).toBe(0);
   expect(existsSync(file)).toBe(true);
 });
 
@@ -62,6 +65,10 @@ it("cleans the default folder only, never one named in LRC_AVG_LOG_DIR", () => {
   vi.stubEnv("LOCALAPPDATA", path.join(tmp, "local"));
   vi.stubEnv("LRC_AVG_LOG_DIR", tools);
   const [chosen, standard] = [put(tools, "engine-20260101.jsonl", 900), put(local, "engine-20260101.jsonl", 900)];
+  // The default folder named by hand is a chosen one too.
+  vi.stubEnv("LRC_AVG_LOG_DIR", path.join(local, "."));
+  expect(tidyLogs({ deck })).toBe(0);
+  vi.stubEnv("LRC_AVG_LOG_DIR", tools);
   expect(tidyLogs({ deck })).toBe(1);
   expect([existsSync(chosen), existsSync(standard)]).toEqual([true, false]);
 });

@@ -109,6 +109,7 @@ export const DESTRUCTIVE = { readOnlyHint: false, destructiveHint: true, idempot
 export const DEVELOP_DEFS: ToolDef[] = [
   {
     name: "lr_apply_auto",
+    groups: ["develop"],
     title: "Apply Lightroom's Auto",
     description:
       "Apply Lightroom's own Auto Tone and/or Auto white balance to photos named by uuid, as its Basic panel buttons do. Each photo's `status`: " +
@@ -120,6 +121,7 @@ export const DEVELOP_DEFS: ToolDef[] = [
   // "also clears the crop and the masks" [upstream claim: tool-contracts.ts reset_develop_adjustments, PR #410]; [unverified] until develop:check.
   {
     name: "lr_reset",
+    groups: ["develop"],
     title: "Reset Develop settings",
     description:
       "Lightroom's Reset on photos named by uuid: every Develop setting back to Lightroom's default, which also clears the crop and the masks. " +
@@ -132,6 +134,7 @@ export const DEVELOP_DEFS: ToolDef[] = [
   // delete_empty_masks]; what Lightroom deletes is [unverified]: no current check makes an empty mask (docs\reports\phase11\MASK-PARITY.md).
   {
     name: "lr_delete_empty_masks",
+    groups: ["masks"],
     title: "Delete empty masks",
     description:
       "Lightroom's own clean-up of empty masks (masks left with no part, such as after every part was removed) on photos named by uuid " +
@@ -144,6 +147,7 @@ export const DEVELOP_DEFS: ToolDef[] = [
   },
   {
     name: "lr_set_process_version",
+    groups: ["develop"],
     title: "Set the process version",
     description:
       "Set the process version (Version 1-6) of photos named by uuid, as Develop's Settings > Process does; updating an old photo to Version 6 lets " +
@@ -156,6 +160,7 @@ export const DEVELOP_DEFS: ToolDef[] = [
   },
   {
     name: "lr_list_snapshots",
+    groups: ["develop"],
     title: "List a photo's snapshots",
     description:
       "List the Develop snapshots of a photo named by uuid: id and name; `by_avg` true for those LrC-AVG made (\"AVG …\", e.g. a session's " +
@@ -166,6 +171,7 @@ export const DEVELOP_DEFS: ToolDef[] = [
   },
   {
     name: "lr_create_snapshot",
+    groups: ["develop"],
     title: "Create a snapshot",
     description:
       "Save a photo's current Develop settings as a snapshot (Develop, Snapshots panel), named \"AVG <name>\". A name the photo already has is " +
@@ -176,6 +182,7 @@ export const DEVELOP_DEFS: ToolDef[] = [
   },
   {
     name: "lr_apply_snapshot",
+    groups: ["develop"],
     title: "Apply a snapshot",
     description:
       "Put a photo's Develop settings back to one of its snapshots (ids from lr_list_snapshots), replacing what it has now: ask the user first and pass " +
@@ -187,6 +194,7 @@ export const DEVELOP_DEFS: ToolDef[] = [
   },
   {
     name: "lr_delete_snapshot",
+    groups: ["develop"],
     title: "Delete a snapshot",
     description:
       "Delete one snapshot of a photo (id from lr_list_snapshots); the photo's settings do not change, but the snapshot cannot be brought back by a " +
@@ -197,6 +205,7 @@ export const DEVELOP_DEFS: ToolDef[] = [
   },
   {
     name: "lr_create_virtual_copies",
+    groups: ["library", "develop"],
     title: "Create virtual copies",
     description:
       "Make one virtual copy of each photo named by uuid (up to 25), named copy_name or by Lightroom. Each photo's `copy_uuid` is the new copy, " +
@@ -210,6 +219,7 @@ export const DEVELOP_DEFS: ToolDef[] = [
   // undo_last_step and remove_photos_from_catalog [upstream claim: Automaat/lightroom-mcp 1040453, tool-contracts.ts].
   {
     name: "lr_set_develop_settings",
+    groups: ["develop"],
     title: "Set Develop settings by Lightroom key",
     description:
       "Set Develop settings on photos named by uuid by Lightroom's own SDK key names, as absolute values (lr_get_metadata raw: true shows a photo's): the " +
@@ -232,6 +242,7 @@ export const DEVELOP_DEFS: ToolDef[] = [
   // tool-contracts.ts set_upright_guides]; turning it off: PerspectiveUpright is a pinned number (tests\upright-guides.test.ts).
   {
     name: "lr_set_upright_guides",
+    groups: ["develop"],
     title: "Set Guided Upright guides",
     description:
       "Straighten converging or tilted lines with Lightroom's Guided Upright (Transform panel) on one photo named by uuid, from 2-4 guides read off its " +
@@ -247,6 +258,7 @@ export const DEVELOP_DEFS: ToolDef[] = [
   },
   {
     name: "lr_undo_last_step",
+    groups: ["develop", "masks"],
     title: "Undo Lightroom's last step",
     description:
       "Undo exactly one step of Lightroom's own history (Edit > Undo). The history is Lightroom's, shared with the user and other plug-ins: this " +
@@ -262,6 +274,7 @@ export const DEVELOP_DEFS: ToolDef[] = [
   // Issue #309; upstream's get_develop_range and update_ai_settings [upstream claim: Automaat/lightroom-mcp c1cda03, tool-contracts.ts].
   {
     name: "lr_get_develop_range",
+    groups: ["develop"],
     title: "Get slider ranges from Lightroom",
     description:
       "Read Lightroom's own minimum, maximum and value of a photo's Develop sliders (selected photo, or `uuid`), beside this engine's ranges: " +
@@ -273,6 +286,7 @@ export const DEVELOP_DEFS: ToolDef[] = [
   },
   {
     name: "lr_update_ai_settings",
+    groups: ["develop", "masks"],
     title: "Update AI masks",
     description:
       "Have Lightroom update the AI settings of photos named by uuid, as Develop's Update AI Settings does (such as after copying settings between photos). " +
@@ -290,6 +304,7 @@ export const DEVELOP_DEFS: ToolDef[] = [
   },
   {
     name: "lr_remove_photos",
+    groups: ["library"],
     title: "Remove photos from the catalog",
     description:
       "Remove photos named by uuid (1-100) from the Lightroom catalog (Lightroom Classic 14.3 or later, else FEATURE_UNAVAILABLE). Their catalog edits " +

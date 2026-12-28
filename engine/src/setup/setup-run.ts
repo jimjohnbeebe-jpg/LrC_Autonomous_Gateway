@@ -4,10 +4,10 @@
 
 import { existsSync } from "node:fs";
 import { applyDesktopConfig, describeResult, SetupError, type ApplyResult } from "./apply-config.js";
-import { engineEntry, TOOL_PROFILES, TOOLS_ENV } from "./desktop-config.js";
+import { engineEntry, isToolProfile, TOOL_PROFILES, TOOLS_ENV } from "./desktop-config.js";
 import { clearSetupResult, dataDir, failureOf, resultOf, writeSetupResult, type SetupAction, type SetupResult } from "./setup-result.js";
 
-const USAGE = `Usage: lrc-avg-setup [--remove] [--dry-run] [--config <path>] [--installer] [--tools <${TOOL_PROFILES.join("|")}>]`;
+const USAGE = `Usage: lrc-avg-setup [--remove] [--dry-run] [--config <path>] [--installer] [--tools <${TOOL_PROFILES.join("|")}, or several with commas between>]`;
 const RESTART = "Next: quit Claude Desktop (right-click the Claude icon in the Windows system tray > Quit), then start it again.";
 
 export type SetupContext = {
@@ -39,7 +39,7 @@ function parseArgs(argv: string[]): Options | string {
       if (configPath === undefined || configPath.startsWith("--")) return `--config needs a file path. ${USAGE}`;
     } else if (a === "--tools") {
       tools = argv[++i];
-      if (!TOOL_PROFILES.some((p) => p === tools)) return `--tools needs one of ${TOOL_PROFILES.join(", ")}. ${USAGE}`;
+      if (!isToolProfile(tools)) return `--tools needs one of ${TOOL_PROFILES.join(", ")}, or several with commas and no spaces between. ${USAGE}`;
     } else if (!known.includes(a)) unknown.push(a);
   }
   if (unknown.length > 0) return `unknown argument ${unknown.join(" ")}. ${USAGE}`;

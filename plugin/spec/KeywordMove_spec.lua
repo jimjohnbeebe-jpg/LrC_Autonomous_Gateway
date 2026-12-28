@@ -38,7 +38,10 @@ describe("KeywordMove.edit", function()
         _G.LrCAVG_KeywordWrites = 0
         local catalog = {
             getKeywords = function() return root end,
-            createKeyword = function(_, name, _, _, parent) return kw(name, parent) end,
+            createKeyword = function(_, name, _, _, parent)
+                if name == gate.noKeyword then error("no " .. name, 0) end
+                return kw(name, parent)
+            end,
         }
         import("LrApplication").activeCatalog = function() return catalog end
         local stubs = { Log = helper.log(), Gate = { run = function(_, _, f)
@@ -74,6 +77,19 @@ describe("KeywordMove.edit", function()
         local r = KeywordMove.edit({ path = "Heron", parent_path = "Birds|Waders|Long", create_parents = true })
         assert.are.same({ "Birds|Waders", "Birds|Waders|Long" }, r.created)
         assert.are.equal("Birds|Waders|Long|Heron", r.after.path)
+    end)
+
+    it("names the parents made before one failed, and moves nothing", function()
+        gate.noKeyword = "Long"
+        local r = KeywordMove.edit({ path = "Heron", parent_path = "Birds|Waders|Long", create_parents = true, include_on_export = false })
+        assert.are.same({ "Birds|Waders" }, r.created)
+        assert.is_truthy(r.write_error:find("no Long", 1, true))
+        assert.are.equal("Heron", r.after.path)
+        assert.is_true(r.after.include_on_export)
+        assert.are.equal(0, moves)
+        gate.noKeyword = "Ducks"
+        local _, err = KeywordMove.edit({ path = "Heron", parent_path = "Ducks", create_parents = true })
+        assert.are.equal("write_failed", err.code)
     end)
 
     it("refuses itself, a keyword below it and a taken name, and writes nothing", function()

@@ -61,7 +61,15 @@ describe("lr_edit_keyword", () => {
     expect((await fails({ path: "heron", move_to: "Animals" })).message).toMatch(/read back heron, not Animals\|heron/);
     expect((await fails({ path: "heron", include_on_export: false })).message).toMatch(/read back include_on_export true/);
     answer({ before: state("heron", true), after_error: "gone", created: ["Animals"] });
-    expect((await fails({ path: "heron", move_to: "Animals" })).details).toMatchObject({ after: null, created: ["Animals"] });
+    expect((await fails({ path: "heron", move_to: "Animals" })).details).toMatchObject({ after: null, created: ["Animals"], created_note: expect.stringContaining("stay in the Keyword List") });
+  });
+
+  it("refuses details from an older plugin, which answers the paths alone; an empty page is not that", async () => {
+    plugin.handlers.set("list_keywords", () => ({ ok: true, payload: { count: 1, keywords: ["heron"] } }));
+    await expect(tools.listKeywords({ details: true })).rejects.toMatchObject({ code: "PLUGIN_TOO_OLD" });
+    expect((await tools.listKeywords({})).json["keywords"]).toEqual(["heron"]);
+    plugin.handlers.set("list_keywords", () => ({ ok: true, payload: { count: 0, keywords: [], details: [] } }));
+    expect((await tools.listKeywords({ query: "none", details: true })).json["keywords"]).toEqual([]);
   });
 
   it("needs move_to or include_on_export, and whole levels", () => {

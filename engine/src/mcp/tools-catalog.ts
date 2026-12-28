@@ -150,6 +150,8 @@ export async function listKeywords(ctx: ToolContext, args: ListKeywordsArgs): Pr
     const limit = args.limit ?? DEFAULT_PAGE;
     const query = { ...(args.query !== undefined ? { query: args.query } : {}), ...(args.refresh ? { refresh: true } : {}), ...(args.details ? { details: true } : {}) };
     const res = await ctx.deps.client.request("list_keywords", { ...query, offset, limit }, { timeoutMs: CATALOG_READ_TIMEOUT_MS });
+    // An older plugin ignores `details` and answers the paths alone.
+    if (args.details && res.details === undefined) throw new ToolError("PLUGIN_TOO_OLD", "Lightroom runs an LrC-AVG plugin that does not know details. Restart Lightroom so it loads the current plugin, or list the keywords without details.", false);
     const returned = res.keywords.length;
     const more = offset + returned < res.count;
     const truncated = `${returned} of ${res.count} keywords from offset ${offset}: call again with offset ${offset + returned}, or narrow with query.`;

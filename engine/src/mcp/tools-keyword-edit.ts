@@ -56,13 +56,13 @@ export async function editKeyword(ctx: ToolContext, args: EditKeywordArgs): Prom
         if (!UNANSWERED.has(e.code) || !mayHaveLanded(err)) throw err;
         throw new ToolError(e.code, `${e.message} Lightroom may still change ${path}: look with lr_list_keywords (details: true) before you try again.`, e.recoverable, { maybe_written: true });
       }
+      const made = r.created.length > 0 ? { created_note: "These keywords stay in the Keyword List, also after an undo; only the user can delete them, in Lightroom." } : {};
       const why = notTaken(r, parent, flag);
       const undo = r.after === undefined ? null : undoOf(r.before, r.after);
       const more = { created: r.created, ...(undo !== null ? { undo } : {}) };
       if (why !== null || r.after === undefined) {
-        throw new ToolError("KEYWORD_NOT_CHANGED", `${r.before.path} was not changed as asked: ${why}. \`before\` and \`after\` say what it was and is.`, false, { before: r.before, after: r.after ?? null, ...more });
+        throw new ToolError("KEYWORD_NOT_CHANGED", `${r.before.path} was not changed as asked: ${why}. \`before\` and \`after\` say what it was and is.`, false, { before: r.before, after: r.after ?? null, ...more, ...made });
       }
-      const made = r.created.length > 0 ? { created_note: "These keywords stay in the Keyword List, also after an undo; only the user can delete them, in Lightroom." } : {};
       const { created, ...rest } = more;
       const json = { changed: undo !== null, before: r.before, after: r.after, ...(created.length > 0 ? { created } : {}), ...made, ...rest };
       return { json, log: { before: r.before, after: r.after, created } };

@@ -86,6 +86,17 @@ local function makeParent(catalog, parts, missing, name)
     return parents[1], created
 end
 
+-- The paths of the last `missing` levels of `parts` that exist now: what a makeParent that raised had already made.
+local function madeOf(catalog, parts, missing)
+    local made, current = {}, nil
+    for i, name in ipairs(parts) do
+        current = KeywordTree.findChild(catalog, current, name)
+        if not current then break end
+        if i > #parts - missing then made[#made + 1] = KeywordTree.pathOf(current) end
+    end
+    return made
+end
+
 -- Moves the keyword; returns the error text, or nil.
 local function move(catalog, keyword, parent)
     local ran = false
@@ -142,10 +153,17 @@ function KeywordMove.edit(payload)
         if to.missing > 0 then
             local ok, parent, made = LrTasks.pcall(makeParent, catalog, want.parent, to.missing, keyword:getName())
             KeywordTree.forget()
-            if not ok then return fail("write_failed", "the new parent keyword could not be made: " .. tostring(parent), true) end
-            to.parent, created = parent, made
+            if ok then
+                to.parent, created = parent, made
+            else
+                local why = "the new parent keyword could not be made: " .. tostring(parent)
+                local okMade, partly = LrTasks.pcall(madeOf, catalog, want.parent, to.missing)
+                -- With some levels made, the answer names them: they stay in the Keyword List.
+                if okMade and #partly == 0 then return fail("write_failed", why, true) end
+                created, writeErr = okMade and partly or {}, why .. (okMade and "" or " (whether a part of it was made could not be read)")
+            end
         end
-        if not same(keyword:getParent(), to.parent) then
+        if not writeErr and not same(keyword:getParent(), to.parent) then
             writeErr = move(catalog, keyword, to.parent)
             KeywordTree.forget() -- list_keywords walks the tree again
         end

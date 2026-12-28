@@ -24,6 +24,7 @@ local DevelopRange = require 'DevelopRange'
 local DevelopSession = require 'DevelopSession'
 local DevelopTools = require 'DevelopTools'
 local EnhanceProbe = require 'EnhanceProbe'
+local ParityProbe = require 'ParityProbe'
 local Folders = require 'Folders'
 local Hud = require 'Hud'
 local Import = require 'Import'
@@ -100,6 +101,7 @@ function Dispatch.handlers(hello)
         clear_pending_ai = Pending.clearPhoto,
         batch_probe = BatchProbe.run,
         enhance_probe = EnhanceProbe.run,
+        parity_probe = ParityProbe.run,
         ai_status = AiStatus.read,
         delete_empty_masks = MaskClean.deleteEmptyMasks,
         mask_controller = MaskControl.run,

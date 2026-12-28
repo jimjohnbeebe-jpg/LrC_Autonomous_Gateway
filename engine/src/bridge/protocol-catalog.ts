@@ -19,11 +19,34 @@ const described = z.object({ ...collection, search_description: z.unknown().opti
 /** What makes a deleted collection again (CollectionEdit.before): member_uuids of a regular one, search_description of a smart one. */
 const before = described.extend({ member_uuids: z.array(z.string()).optional(), members_truncated: z.boolean().optional() });
 
+export type MarkField = "rating" | "flag" | "label";
+/** Marks by kind, in the plugin's values; label_text: the label's text. */
+export type OwnMarks = { rating?: number | string; flag?: number | string; label?: number | string; label_text?: string };
+/** One mark to take back (MarksUndo.lua). */
+export type UndoMark = { field: MarkField; left: number | string; left_text?: string; to: number | string; to_text?: string };
+const markValue = z.union([z.number(), z.string()]);
+const markWritten = {
+  uuid: z.string().min(1),
+  filename: z.string().optional(),
+  before: markValue,
+  after: markValue.optional(),
+  /** A label's text (issue #418). */
+  before_text: z.string().optional(),
+  after_text: z.string().optional(),
+  status: z.literal("already_marked").optional(),
+  write_error: z.string().optional(),
+  after_error: z.string().optional(),
+};
+
 export type CatalogPayloads = {
   /** "red" ... "purple" or "none" (Metadata.lua setColorLabel). */
   set_color_label: { photo_uuid: string; label: string };
   /** Issue #404 (Marks.lua): value as set_rating's rating, set_flag's flag or set_color_label's label; written only on a photo without such a mark. */
-  fill_mark: { photo_uuid: string; field: "rating" | "flag" | "label"; value: number | string };
+  fill_mark: { photo_uuid: string; field: MarkField; value: number | string };
+  /** Issue #419 (Marks.lua): as fill_mark, on a photo without any mark; `own`: the marks LrC-AVG made in the same cull, which do not count. */
+  mark_unmarked: { photo_uuid: string; field: MarkField; value: number | string; own?: OwnMarks };
+  /** Issue #418 (MarksUndo.lua): each mark that still holds `left` goes back to `to`; refused with wrong_catalog when another catalog than `catalog` is open. */
+  undo_marks: { photo_uuid: string; catalog: string; marks: UndoMark[] };
   /** The search descriptor's entries, intersected; set_path as create_collection's. */
   create_smart_collection: { name: string; set_path: string[]; criteria: SearchCriterion[] };
   delete_collection: { collection_id: number };
@@ -43,9 +66,13 @@ export type CatalogPayloads = {
   set_keyword_synonyms: { path: string; expect: string[]; synonyms: string[] };
   /** With photos: the uuids of the photos holding a keyword of the subtree too. */
   keyword_subtree: { path: string; photos: boolean };
+  /** Issue #376 (KeywordMove.lua): at least one of parent_path ("" for the top level) and include_on_export. */
+  edit_keyword: { path: string; parent_path?: string; create_parents?: boolean; include_on_export?: boolean };
   /** Row 9 (PluginMetadata.lua): fields of PLUGIN_FIELDS, each a string; "" clears it. */
   set_plugin_metadata: { photo_uuid: string; fields: Record<string, string> };
   get_plugin_metadata: { photo_uuid: string };
+  /** Issue #403 (Locks.lua): the photo locked against AI edits; there is no command that unlocks. */
+  lock_photo: { photo_uuid: string };
   /** Issue #309 (Rotate.lua): a quarter turn; turns: { [orientation before]: orientation after } (library\rotation.ts). */
   rotate_photo: { photo_uuid: string; direction: "left" | "right"; turns: Record<string, string> };
   /** Issue #309 (SmartPreviews.lua). */
@@ -92,28 +119,47 @@ export type AuditPhoto = z.infer<typeof auditPhoto>;
 const smartPreviewState = z.enum(["present", "absent", "unknown", "unsupported_video"]);
 
 /** The plugin's private metadata fields (plugin\LrC-AVG.lrplugin\MetadataDefinition.lua), every one "" for none. */
+/** Issue #376 (KeywordMove.lua): `children`, direct ones; `photo_count`, photos holding this keyword itself. */
+const keywordState = z.object({ path: z.string(), include_on_export: z.boolean(), children: z.number(), photo_count: z.number() });
 const pluginFields = z.object({ aiScore: z.string(), aiReason: z.string(), avgSession: z.string(), avgLook: z.string(), avgDate: z.string() });
 
 export const CATALOG_RESULTS = {
+  // Whether the photo was locked before, and is now.
+  lock_photo: z.object({
+    uuid: z.string().min(1),
+    filename: z.string().optional(),
+    before: z.boolean(),
+    after: z.boolean().optional(),
+    write_error: z.string().optional(),
+    after_error: z.string().optional(),
+  }),
   // The label's name before and after; not written when the photo already held it.
   set_color_label: z.object({
     uuid: z.string().min(1),
     filename: z.string().optional(),
     before: z.string(),
     after: z.string().optional(),
+    /** Issue #418: the label's text. */
+    before_text: z.string().optional(),
+    after_text: z.string().optional(),
     write_error: z.string().optional(),
     after_error: z.string().optional(),
   }),
-  // status already_marked: the photo keeps `before`, another value than the one asked for; nothing was written.
-  fill_mark: z.object({
+  mark_unmarked: z.object({
+    ...markWritten,
+    /** With already_marked: all the photo's marks. */
+    marks: z.object({ rating: z.number(), flag: z.number(), label: z.string() }).optional(),
+  }),
+  undo_marks: z.object({
     uuid: z.string().min(1),
     filename: z.string().optional(),
-    before: z.union([z.number(), z.string()]),
-    after: z.union([z.number(), z.string()]).optional(),
+    marks: z.array(z.object({ field: z.enum(["rating", "flag", "label"]), status: z.enum(["restored", "already", "changed_since"]), before: markValue, after: markValue.optional(), before_text: z.string().optional(), after_text: z.string().optional() })),
     status: z.literal("already_marked").optional(),
     write_error: z.string().optional(),
     after_error: z.string().optional(),
   }),
+  // status already_marked: the photo keeps `before`, another value than the one asked for; nothing was written.
+  fill_mark: z.object(markWritten),
   create_smart_collection: z.object({ ...collection, created: z.boolean() }),
   delete_collection: z.object({ before, deleted: z.boolean() }),
   get_collection: described,
@@ -148,6 +194,13 @@ export const CATALOG_RESULTS = {
     after_error: z.string().optional(),
   }),
   keyword_subtree: z.object({ paths: z.array(z.string()), uuids: z.array(z.string()).optional(), photo_count: z.number().optional() }),
+  edit_keyword: z.object({
+    before: keywordState,
+    after: keywordState.optional(),
+    after_error: z.string().optional(),
+    created: z.array(z.string()),
+    write_error: z.string().optional(),
+  }),
   set_plugin_metadata: z.object({
     uuid: z.string().min(1),
     filename: z.string().optional(),
@@ -156,7 +209,7 @@ export const CATALOG_RESULTS = {
     write_error: z.string().optional(),
     after_error: z.string().optional(),
   }),
-  get_plugin_metadata: z.object({ uuid: z.string().min(1), filename: z.string().optional(), fields: pluginFields }),
+  get_plugin_metadata: z.object({ uuid: z.string().min(1), filename: z.string().optional(), fields: pluginFields, edit_protected: fact }),
   // Orientation codes; the turn is made once, whatever is read back.
   rotate_photo: z.object({
     uuid: z.string().min(1),

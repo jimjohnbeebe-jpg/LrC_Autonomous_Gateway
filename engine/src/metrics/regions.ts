@@ -6,7 +6,8 @@
 // [handle: tests\metrics.test.ts "turns a normalised box into the pixels it touches, at least one"].
 
 export type RegionBox = { x: number; y: number; w: number; h: number };
-export type Region = { label: string; box: RegionBox };
+/** `patch`: the part of the box its colour is measured on (patch.ts, issue #420); the whole box without one. */
+export type Region = { label: string; box: RegionBox; patch?: RegionBox | undefined };
 export type PixelRect = { left: number; top: number; width: number; height: number };
 
 /** Slack for boxes whose edge is computed, e.g. x = 0.7 and w = 0.3 adding up to 1.0000000000000002. */

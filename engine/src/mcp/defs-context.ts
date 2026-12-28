@@ -23,7 +23,14 @@ const previewArgs = z.object({
 const metricsArgs = z.object({ session_id: sessionId.optional(), target: sessionTarget });
 const statsArgs = z.object({
   uuids: z.array(z.string().min(1)).min(1).max(MAX_STATS_PHOTOS).describe(`1-${MAX_STATS_PHOTOS} photo uuids (from lr_search_photos or lr_get_selected_photos)`),
-});
+  color_boxes: z
+    .array(z.object({ uuid: z.string().min(1), box }))
+    .min(1)
+    .max(MAX_STATS_PHOTOS)
+    .refine((b) => new Set(b.map((x) => x.uuid)).size === b.length, "one box per photo")
+    .optional()
+    .describe(`where the same thing (a face, a dress) is on each photo, a box in ${FRAME}; the first photo given here is the one the others are compared with`),
+}).refine((a) => a.color_boxes?.every((b) => a.uuids.includes(b.uuid)) ?? true, { path: ["color_boxes"], message: "every color_boxes uuid must be among uuids" });
 const sheetArgs = z.object({
   uuids: z
     .array(z.string().min(1))
@@ -41,7 +48,7 @@ export const CONTEXT_DEFS: ToolDef[] = [
     groups: ["core"],
     title: "Active photo context",
     description:
-      "Describe the photo selected in Lightroom Classic: file, GPS position (`gps`, null for none), EXIF (ISO, shutter in seconds, aperture, focal length, lens, camera), " +
+      "Describe the photo selected in Lightroom Classic: file, GPS position (`gps`, null for none; `gps_altitude` in meters, `gps_direction` the camera's direction in degrees), EXIF (ISO, shutter in seconds, aperture, focal length, lens, camera), " +
       "rating/label/pick, process version, camera profile, and every Develop setting under its canonical name " +
       "(`settings`; these names are the ones lr_step takes). `pipeline` is \"raw\" (camera raw files) or \"rendered\" (JPEG, TIFF, " +
       "PNG, PSD, HEIC, AVIF and other non-raw files): `white_balance_unit` says what temperature and tint mean on this photo, " +
@@ -94,7 +101,9 @@ export const CONTEXT_DEFS: ToolDef[] = [
     description:
       `Measure up to ${MAX_STATS_PHOTOS} photos named by uuid, without a session and without selecting them: each is exported at ${STATS_LONG_EDGE} px ` +
       "(about 1-3 s a photo) and measured. Returns `photos` in the order given, each with `metrics` (the summary lr_get_preview returns, " +
-      "sharpness included) or its own `error`. For culling: compare sharpness and exposure across frames of one scene. Returns no images. " +
+      "sharpness included) or its own `error`. For culling: compare sharpness and exposure across frames of one scene. " +
+      "`color_boxes` measures one color across the photos (the same person's skin, the same dress): each photo's `color` has `lab` from one small, even patch in its box and `delta_e_00`, " +
+      "how far it is from the first box's photo (`total`, and `color` without lightness; lr_help section 4 has the scale). It checks consistency between these photos only: never correct skin toward an ideal tone. Returns no images. " +
       `Not while a session is open. Changes nothing. ${TIMED} ${MEASURED}`,
     schema: statsArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },

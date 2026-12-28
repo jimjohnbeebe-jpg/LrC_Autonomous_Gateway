@@ -5,20 +5,22 @@
 // Item 3's "downscaling understates clipping at print size" is [inference]; "clip at export resolution" is tracked in issue #159.
 
 import { describeGuard } from "./catalog-guard.js";
+import { UNLOCK_STEPS } from "./errors.js";
 import { FRAME, MEASURED, noArgs, type ToolDef } from "./defs-shared.js";
 import { describeProfile, describeReadOnly } from "./profiles.js";
 import { DEFAULT_LONG_EDGE, EXPORT_MAX_LONG_EDGE } from "./tools-shared.js";
 
 /** Issue #396. The rough scale is guidance, not a CIE rule [inference]; the skin example is computed [handle: tests\metrics-delta-e.test.ts "a plain +0.3 EV"]. */
 const REGION_COLOR =
-  "A region (lr_set_regions) also has `lab`, the median color of its box (each channel's median, as CIE L*a*b*, D65), and every lr_step and mask pass reports " +
+  "A region (lr_set_regions) also has `lab`, the color (each channel's median, as CIE L*a*b*, D65) of one small, even patch the engine picks in its box (`patch`, the same on every pass; chosen again when a lens profile correction moved the picture), and every lr_step and mask pass reports " +
   "`delta_metrics.regions[].delta_e_00`, the CIEDE2000 difference of that color: `pass` against the photo just before the pass, `baseline` against the photo when " +
   "lr_set_regions was last called (each call sets every region's baseline again; in Variants mode each copy has its own; lr_crop clears the regions). A pass that was undone reads about 0 from the pass before, " +
   "since the photo was put back; an lr_probe result has only `pass`, against the photo before the probe. Both hold " +
   "`total`, the whole difference, and `color`, the same without its lightness term. Making a region brighter or darker on purpose raises `total` far more than `color`, so " +
   "read `color` to see whether skin, a product or a fabric kept its color. As rough guidance, not a CIE rule: under 1 is hard to see, 1-2 shows side by side, " +
-  "2-5 is noticeable, over 5 is plain. The number is for the median of the whole box: a box with hair, background or clipped pixels says less than one on an even patch, " +
-  "and a small shift of part of the box may not show. It is a measurement for you to judge, not a limit: only `preserve` undoes a pass.";
+  "2-5 is noticeable, over 5 is plain. The number is for that patch, not the whole box: a change elsewhere in the box may not show, and a box too small for a patch (under 16 px a side) is measured whole. " +
+  "It is a measurement for you to judge; it undoes a pass only for a region with `max_delta_e` (a limit on `baseline.color` that you choose) or `preserve` (hue and saturation of the whole box). " +
+  "To compare one color across photos, such as a person's skin or a dress, use lr_get_photo_stats with `color_boxes`: it checks consistency between your photos, never against an ideal tone.";
 
 export const HELP_TEXT = [
   "LrC-AVG: how it works. The mechanics are below; how to edit the photo (the craft) is left to the AI.",
@@ -67,6 +69,9 @@ export const HELP_TEXT = [
     "sheet of the copies side by side as the image, and leaves the master as it is. Then one lr_step per copy " +
     "(target \"A\", …), the user picks with lr_select_variant, and the remaining passes go to the pick.",
   "",
+  "Looking back. lr_review_renders shows the original and any passes side by side from the engine's memory, during an edit or after it, " +
+    "without Lightroom. When the user likes the color of one pass and the tone of another, lr_step `from_passes` writes that as one pass.",
+  "",
   "6. Masks. A suggested name style is \"N. Subject - Purpose\", for example \"4. Lone Juniper - Foliage Separation\"; any " +
     "clear name works.",
   "",
@@ -104,6 +109,11 @@ export const HELP_TEXT = [
   "12. Approved catalogs. The user can list the catalogs LrC-AVG may change, on its Plug-in Manager page in Lightroom. In any other catalog every tool " +
     "that can change something, exports included, is refused whole with CATALOG_NOT_ALLOWED, and the tools that only read work. `approved_catalogs` here and in " +
     "lr_get_catalog_info say what is on the list. You cannot change it: tell the user which catalog is open and where the list is, and do not look for another way.",
+  "",
+  "13. Locked photos. A photo or virtual copy can be locked against AI edits: the user does it in Lightroom's Metadata panel (LrC-AVG view, AI edits), or you do with " +
+    "lr_lock_photos when they ask. `edit_protected` true marks one. Every tool that edits, resets, syncs to, rotates or removes it answers EDIT_PROTECTED; reading, exports, ratings, " +
+    "keywords and other metadata still work, and so do the user's own edits and Undo. You cannot unlock, and must not offer to. Give the user the steps. " + UNLOCK_STEPS + " Or edit a new virtual " +
+    "copy, which is not locked.",
 ].join("\n");
 
 /** The server's instructions (MCP initialize result): a pointer to lr_help, kept short. */

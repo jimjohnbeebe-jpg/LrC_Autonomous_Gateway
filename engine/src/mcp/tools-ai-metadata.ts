@@ -49,7 +49,7 @@ export async function getAiMetadata(ctx: ToolContext, args: { uuids: string[] })
     for (const uuid of args.uuids) {
       try {
         const r = await ctx.deps.client.request("get_plugin_metadata", { photo_uuid: uuid });
-        photos.push({ uuid: r.uuid, filename: r.filename ?? null, ...ai(r.fields), avg_edit: stamp(r.fields) });
+        photos.push({ uuid: r.uuid, filename: r.filename ?? null, ...ai(r.fields), avg_edit: stamp(r.fields), edit_protected: r.edit_protected === true });
       } catch (err) {
         const e = toToolError(err);
         if (UNANSWERED.has(e.code)) throw e;

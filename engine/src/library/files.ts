@@ -103,6 +103,17 @@ async function move(from: string, to: string): Promise<void> {
   }
 }
 
+/** A placement that failed part-way; `placed`: the files that are in the user's folder already, which now hold the new photo. */
+export class PlaceError extends Error {
+  readonly placed: Placed[];
+
+  constructor(message: string, placed: Placed[]) {
+    super(message);
+    this.name = "PlaceError";
+    this.placed = placed;
+  }
+}
+
 /** A file and the path it goes to. */
 type Move = readonly [from: string, to: string];
 
@@ -135,7 +146,7 @@ async function replace(moves: readonly Move[]): Promise<void> {
     for (const { from, temp } of staged) await move(temp, from).catch(() => stuck.push(temp));
     if (stuck.length === 0 && replaced.length === 0) throw err;
     const already = replaced.length > 0 ? `; already replaced: ${replaced.join(", ")}` : "";
-    throw new Error(`${(err as Error).message}${already}${stuck.length > 0 ? `; the export is kept at ${stuck.join(", ")}` : ""}`);
+    throw new PlaceError(`${(err as Error).message}${already}${stuck.length > 0 ? `; the export is kept at ${stuck.join(", ")}` : ""}`, replaced.map((file) => ({ file, status: "overwritten" })));
   }
 }
 
@@ -233,6 +244,8 @@ export async function placeExport(exportDir: string, dir: string, files: readonl
     }
   } catch (err) {
     kept.add(topLevel(exportDir, dir));
+    const all = [...placed, ...(err instanceof PlaceError ? err.placed : [])];
+    if (all.length > 0) throw new PlaceError((err as Error).message, all);
     throw err;
   }
   // Everything is placed: a folder that cannot be removed now goes at the next purge (placeNew).

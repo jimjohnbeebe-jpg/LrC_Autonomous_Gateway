@@ -36,11 +36,23 @@ it("keeps the call deadline and its answer under the 55 s of R3", () => {
   expect(CALL_DEADLINE_MS + 3_000).toBeLessThanOrEqual(55_000);
 });
 
+it("lists a read-only run that another call made it forget, until it ends", async () => {
+  const deadline = createDeadline({ ms: 5, readOnly: (tool) => tool === "sheet", log: () => undefined });
+  let end: () => void = () => undefined;
+  const done = { content: [] };
+  await deadline("sheet", {}, () => new Promise((resolve) => (end = () => resolve(done))));
+  await deadline("metadata", {}, async () => done);
+  expect(deadline.calls()).toMatchObject([{ tool: "sheet", state: "running", answered_pending: true }]);
+  end();
+  await expect.poll(() => deadline.calls()).toEqual([]);
+});
+
 it("answers every tool within the deadline when its work never ends", async () => {
   const never = new Proxy({} as Record<string | symbol, unknown>, {
     get: (_t, prop) => {
       if (typeof prop !== "string" || prop === "then") return undefined;
       if (prop === "progressNote") return () => null;
+      if (prop === "activity") return () => undefined;
       if (prop === "approvedCatalogs") return undefined; // lr_help's own wait is bounded: tests\catalog-guard.test.ts
       if (prop.startsWith("record")) return () => undefined;
       return () => new Promise(() => undefined);
@@ -65,8 +77,8 @@ it("answers every tool within the deadline when its work never ends", async () =
   }
   // Every tool that takes {} answers pending (9 of the 35 on 2026-10-15); the others refuse {}. lr_edit_collection refuses it
   // too: it needs collection_id or collection, one of them, which `required` cannot say; so
-  // does lr_set_develop_settings: uuids and settings, items, or proposal_id.
-  const takesNoArgs = tools.filter((t) => !["lr_help", "lr_edit_collection", "lr_set_develop_settings"].includes(t.name) && (t.inputSchema.required ?? []).length === 0).map((t) => t.name);
+  // does lr_set_develop_settings: uuids and settings, items, or proposal_id; and lr_client_favorites: list and collection, or proposal_id.
+  const takesNoArgs = tools.filter((t) => !["lr_help", "lr_edit_collection", "lr_set_develop_settings", "lr_client_favorites"].includes(t.name) && (t.inputSchema.required ?? []).length === 0).map((t) => t.name);
   expect(answers.filter((a) => a.pending).map((a) => a.name)).toEqual(takesNoArgs);
   expect(takesNoArgs.length).toBeGreaterThanOrEqual(9);
   expect(answers.find((a) => a.name === "lr_get_preview")?.body).toMatchObject({ ok: true, pending: true, tool: "lr_get_preview", next: expect.stringMatching(/Call lr_get_preview again with exactly the same arguments/) });

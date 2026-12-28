@@ -7,7 +7,7 @@
 
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { MAX_TEMPLATE_BYTES, TEXT_FIELDS, TEXT_KEYS, contentOf, metadataPresetRoots, metadataPresetText, readMetadataPresets, writeEach, type IptcText, type PresetFields, type TextField } from "../library/index.js";
+import { MAX_TEMPLATE_BYTES, IPTC_KEYS, TEXT_FIELDS, contentOf, metadataPresetRoots, metadataPresetText, readMetadataPresets, writeEach, type IptcText, type PresetFields, type TextField } from "../library/index.js";
 import { checkPresetName } from "../presets/index.js";
 import { WRITE_TIMEOUT_MS } from "../sync/target.js";
 import { ToolError } from "./errors.js";
@@ -74,7 +74,7 @@ async function dryRun(ctx: ToolContext, args: ApplyMetadataPresetArgs): Promise<
 }
 
 /** lr_set_iptc's field names by the plugin's SDK metadata keys; any other key stays as it came. */
-const TOOL_NAMES = new Map<string, string>(Object.entries(TEXT_KEYS).map(([tool, sdk]) => [sdk, tool]));
+const TOOL_NAMES = new Map<string, string>(Object.entries(IPTC_KEYS).map(([tool, sdk]) => [sdk, tool]));
 
 export async function applyMetadataPreset(ctx: ToolContext, args: ApplyMetadataPresetArgs): Promise<ToolOutput> {
   return run(ctx, "lr_apply_metadata_preset", args, async () => {

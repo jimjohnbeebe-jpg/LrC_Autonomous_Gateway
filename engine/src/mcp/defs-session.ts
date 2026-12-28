@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { TONE_MODES, referencesShape } from "../intents/index.js";
-import { APPROVAL_WAIT_MS, SESSION_DEFAULTS } from "../session/index.js";
+import { APPROVAL_WAIT_MS, MIX_GROUPS, SESSION_DEFAULTS } from "../session/index.js";
 import { FRAME, MEASURED_CORE, box, longEdge, openSessionId, sessionId, target, type ToolDef } from "./defs-shared.js";
 import { DEFAULT_LONG_EDGE, EXPORT_MAX_LONG_EDGE, MAX_LONG_EDGE, MIN_LONG_EDGE } from "./tools-shared.js";
 
@@ -75,7 +75,18 @@ const stepArgs = z.object({
   settings: z
     .record(z.string(), z.union([z.number(), z.boolean(), z.string(), z.array(z.number())]))
     .refine((s) => Object.keys(s).length > 0, "settings must name at least one parameter")
+    .optional()
     .describe("canonical name -> CHANGE for numeric sliders (e.g. {\"exposure\": 0.3, \"highlights\": -20}); the value to set for camera_profile, switches, booleans and curves. Glow (Lightroom Classic 16 or later, else FEATURE_UNAVAILABLE, nothing written): glow.amount, range, spread, directional_softness 0..100, warmth -100..100, direction -180..180, per pass 30 (direction 90); glow.style is a whole-number choice 0-4, not capped, given as a change like the others: 0 Diffusion, 1 Bloom, 2 Halation, 3 Motion, 4 Streak; direction and directional_softness act only on Motion and Streak"),
+  from_passes: z
+    .array(z.object({ pass: z.union([z.number().int().min(0), z.literal("original")]), target: target.describe("Variants mode: the copy that pass belongs to (default: the photo of this step)"), take: z.array(z.enum(MIX_GROUPS)).min(1) }))
+    .min(1)
+    .max(MIX_GROUPS.length)
+    .optional()
+    .describe(
+      "instead of `settings`: mix earlier passes, e.g. [{\"pass\": 3, \"take\": [\"color\"]}, {\"pass\": 5, \"take\": [\"tone\"]}]. color: white balance, saturation, HSL, grading, calibration, channel curves, B&W mixer and the profile; " +
+        "tone: exposure to blacks, texture, clarity, dehaze, tone curve; detail: sharpening, noise; effects: vignette, grain, glow; lens. What no entry takes stays as it is, masks and crop too. For a user who likes parts of different passes (lr_review_renders shows them); one ordinary pass without the per-pass maxima, allowed after a converged one",
+    ),
+  release: z.array(z.string().min(1)).max(50).optional().describe("canonical names of sliders to let go of. A slider the user moves in Lightroom during the edit is reported in the next result (`user_moves`) and held where they put it: later steps leave it out (`refused`, by \"user\") until it is named here, only when the user asks you to change it"),
   rationale: z.string().min(1).max(500).describe("one line: what you saw and why this change"),
   return_image: returnImage,
 });
@@ -94,6 +105,7 @@ const regionsArgs = z.object({
         label: z.string().min(1).max(40).describe("a short name, e.g. \"face\""),
         box,
         preserve: z.boolean().optional().describe("true: guard this region's hue and saturation from here on"),
+        max_delta_e: z.number().min(0.5).max(20).optional().describe("undo a pass that moves this region's color (delta_e_00.baseline.color, lightness left out) further than this from now; left out: no such limit"),
       }),
     )
     .max(8)
@@ -224,9 +236,10 @@ export const SESSION_DEFS: ToolDef[] = [
     title: "Set measured regions",
     description:
       `Name parts of the photo (skin, fur, sky or custom) as boxes in ${FRAME}, as mask geometry is; their metrics appear in every later ` +
-      "`metrics.regions[]`, starting with the last preview (returned now), with `lab`, the box's median color as CIE L*a*b* (D65). A pass's `delta_metrics.regions[].delta_e_00` is " +
+      "`metrics.regions[]`, starting with the last preview (returned now), with `lab`, the color as CIE L*a*b* (D65) of one small, even patch in the box (`patch`; `colors` says how even it is), so hair, an edge or a highlight beside it does not count. Every pass measures the same patch; a box under 16 px a side has none and says so. A pass's `delta_metrics.regions[].delta_e_00` is " +
       "how far that color moved (CIEDE2000), for every region: `pass` from before the pass, `baseline` from now; each as `total` and `color` (lightness left out). " +
-      "Reported only: it undoes nothing. `preserve: true` guards a region: a pass that moves " +
+      "Reported only, unless the region has `max_delta_e`: a pass that takes `baseline.color` past it is undone (brightening alone hardly counts: +0.3 EV on skin is under 1.5, calculated). " +
+      "`preserve: true` guards a region: a pass that moves " +
       "its mean hue more than 6 degrees or its mean saturation more than 8 points from now is undone. A mask pass's " +
       "converged_by_metrics: every region's change is under the convergence thresholds (mean luma < 1/255, clipping < 0.1 point); " +
       "false without regions or when the pass was undone; a signal only, the session goes on. The list replaces any " +

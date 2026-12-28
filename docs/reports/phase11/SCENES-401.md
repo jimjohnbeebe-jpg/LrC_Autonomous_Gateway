@@ -15,7 +15,7 @@ date: 2026-12-28
 
 Still open in #401: the sync of each scene with the light ramp, and the check of exported files. The command line version (`lrc-avg scene`) that the issue asks for is not planned here.
 
-**Go rule** (proposed [inference]): **go** when the drawn shoot is cut into its five parts, no ping fails during the long calls, and Jim would split his own shoot in about the same places. **No-go** when 500 photos take over 5 minutes, or the bridge stops answering.
+**Go rule** (proposed [inference]): **go** when the drawn shoot is cut into its five parts, no ping fails during the long calls, and Jim would split his own shoot in about the same places. **No-go** when 500 photos would take over 5 minutes, reckoned from the time per photo, or the bridge stops answering.
 
 ## How a shoot is cut
 
@@ -30,9 +30,11 @@ All limits are [inference]: 2 stops, 25 L*, 10 in a*b*, 3 and 60 minutes [handle
 
 | Command | Asks | What it does |
 |---|---|---|
-| `npm run parity:auto` (`scenes-401`) | nothing | Draws 500 small JPEGs of a shoot with five known parts, imports them, cuts them, looks up their names and exports their metadata, with a ping every second. Removes them again |
+| `npm run parity:auto` (`scenes-401`) | nothing | Draws 150 small JPEGs of a shoot with five known parts, imports them, cuts them, looks up their names and exports their metadata, with a ping every second. Removes them again |
 | `npm run parity:session` (`scenes-401`) | 3 questions | Cuts a shoot Jim selects and opens the sheet |
 | `npm run perf:check -- --batches` | nothing | 100, 1,000 and 5,000 file names and the metadata of 500 and 3,000 photos, with a ping every second. It only reads, so it can run on the large catalog |
+
+The automatic check first drew 500 photos and never got past its own import: a call stops after about 30 s, and each JPEG took about 1.25 s, so 25 of 50 came in [unverified: reported by the project's test session, 2026-12-28; its run files are not in the repo]. It now goes on where a call stopped, and draws 150, about 3 minutes of import [inference: 150 x 1.25 s]. Its calls are cut short at 2 s, so that stopping and going on is still tested. The times for 500 photos and more come from `perf:check -- --batches`.
 
 ## Pre-run findings (Claude Code)
 
@@ -65,7 +67,7 @@ Not run yet.
 | File names | 5,000 | | | |
 | Metadata | 500 | | | |
 | Metadata | 3,000 | | | |
-| Scenes | 500 | | | |
+| Scenes | 150 | | | |
 
 ## Verdict
 

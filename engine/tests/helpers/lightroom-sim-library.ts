@@ -13,7 +13,7 @@ import { SimMetadata, type SimPhotoMetadata } from "./lightroom-sim-metadata.js"
 
 type Gps = { latitude: number; longitude: number } | null;
 /** `settings` and `file_format` make the photo a Develop target of its own (lightroom-sim.ts settingsOf, context); without them it is a library entry only. */
-export type SimLibraryPhoto = { uuid: string; local_id: number; filename: string; rating: number; keywords: string[]; day: string; gps: Gps; settings?: Record<string, unknown>; file_format?: string; copy_name?: string } & SimPhotoMetadata;
+export type SimLibraryPhoto = { uuid: string; local_id: number; filename: string; rating: number; keywords: string[]; day: string; gps: Gps; altitude?: number; direction?: number; settings?: Record<string, unknown>; file_format?: string; copy_name?: string } & SimPhotoMetadata;
 export type SimCollection = { local_id: number; name: string; set_path?: string; smart: boolean; photos: string[] };
 
 const ok = (payload: unknown): FakeReply => ({ ok: true, payload });
@@ -127,7 +127,7 @@ export class SimLibrary {
       }),
     );
     plugin.handlers.set("set_gps", (p) =>
-      this.write(p, (photo) => this.locate(photo, p["clear"] === true ? null : { latitude: Number(p["latitude"]), longitude: Number(p["longitude"]) })),
+      this.write(p, (photo) => this.locate(photo, p)),
     );
     this.metadata.install(plugin);
   }
@@ -204,13 +204,20 @@ export class SimLibrary {
     return ok({ uuid: photo.uuid, filename: photo.filename, before, after });
   }
 
-  /** The plugin sends `false` for no position (Library.lua gpsOf). */
-  private locate(photo: SimLibraryPhoto, want: Gps): FakeReply {
-    const before = photo.gps;
-    if (JSON.stringify(before) !== JSON.stringify(want) && !this.dropGps) {
-      photo.gps = want;
-      this.writes++;
+  /** Gps.lua: the position, `false` for none, and beside it altitude and direction; what the command does not name stays, as if Lightroom left it alone (made up: [unverified]). */
+  private locate(photo: SimLibraryPhoto, p: Record<string, unknown>): FakeReply {
+    const seen = () => ({ position: photo.gps ?? false, more: { altitude: photo.altitude ?? false, direction: photo.direction ?? false } });
+    const before = seen();
+    if (!this.dropGps) {
+      if (p["clear"] === true) photo.gps = null;
+      else if (p["latitude"] !== undefined) photo.gps = { latitude: Number(p["latitude"]), longitude: Number(p["longitude"]) };
+      for (const f of ["altitude", "direction"] as const) {
+        if (p[`clear_${f}`] === true) delete photo[f];
+        else if (p[f] !== undefined) photo[f] = Number(p[f]);
+      }
     }
-    return ok({ uuid: photo.uuid, filename: photo.filename, before: before ?? false, after: photo.gps ?? false });
+    const after = seen();
+    if (JSON.stringify(before) !== JSON.stringify(after)) this.writes++;
+    return ok({ uuid: photo.uuid, filename: photo.filename, before: before.position, before_more: before.more, after: after.position, after_more: after.more });
   }
 }

@@ -143,8 +143,11 @@ const gpsArgs = z.object({
       longitude: z.number().min(-180).max(180).describe("decimal degrees, -180 to 180, east positive"),
     })
     .nullable()
-    .describe("the position to set, replacing any the photos have; null removes their position"),
-});
+    .optional()
+    .describe("the position to set, replacing any the photos have; null removes it; left out, it stays"),
+  altitude: z.number().min(-100_000).max(100_000).nullable().optional().describe("meters above sea level, negative below; null removes it; left out, it stays"),
+  direction: z.number().min(0).max(360).nullable().optional().describe("where the camera pointed, in degrees: 0 north, 90 east; null removes it; left out, it stays"),
+}).refine((a) => a.position !== undefined || a.altitude !== undefined || a.direction !== undefined, "give position, altitude or direction");
 
 export const WRITE_RULES =
   "Tell the user which photos will change before calling. Ratings, keywords, GPS positions, pick flags, colour labels and text fields are catalog metadata, not Develop settings: " +
@@ -230,10 +233,11 @@ export const CATALOG_DEFS: ToolDef[] = [
   },
   {
     name: "lr_set_gps",
-    title: "Set or remove GPS positions",
+    title: "Set or remove GPS position, altitude and direction",
     description:
-      "Set the GPS position of photos named by uuid, in decimal degrees, replacing any position they have; `position` null removes it. " +
-      `This tool neither reads nor writes altitude. The first position in a catalog can make Lightroom ask "Enable address lookup?", and nothing goes on until the user answers. \`before\` and \`after\` give each photo's position ({latitude, longitude}, or null for none). ${WRITE_RULES}`,
+      "Set the GPS position (decimal degrees), altitude (meters) and camera direction (degrees) of photos named by uuid. Each one on its own: a value replaces what the photos have, null removes it, left out it stays. " +
+      "A new position does not bring an altitude along: a photo's `note` says when its old altitude or direction stayed, so ask the user or clear them. " +
+      `The first position in a catalog can make Lightroom ask "Enable address lookup?", and nothing goes on until the user answers. \`before\` and \`after\` give each photo's position, altitude and direction, null for none, and \`before\` can be passed back as it is. ${WRITE_RULES}`,
     schema: gpsArgs,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     run: (tools, args) => tools.setGps(args as z.infer<typeof gpsArgs>),

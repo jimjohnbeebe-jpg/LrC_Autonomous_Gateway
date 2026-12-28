@@ -7,7 +7,7 @@
 
 import { z } from "zod";
 import { hudDeckResultSchema, hudUpdateResultSchema } from "./hud-protocol.js";
-import { gpsPosition, gpsWire } from "./protocol-metadata.js";
+import { gpsMoreWire, gpsPosition, gpsWire } from "./protocol-metadata.js";
 
 /** A getDevelopSettings() table as the plugin sends it. */
 export const sdkSettingsSchema = z.record(z.string(), z.unknown());
@@ -193,6 +193,8 @@ export const COMMAND_RESULTS = {
     filename: z.string().optional(),
     before: gpsWire,
     after: gpsWire.optional(),
+    before_more: gpsMoreWire.optional(),
+    after_more: gpsMoreWire.optional(),
     write_error: z.string().optional(),
     after_error: z.string().optional(),
   }),

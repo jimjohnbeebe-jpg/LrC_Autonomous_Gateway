@@ -10,7 +10,7 @@ import { CATALOG_DEFS } from "../src/mcp/defs-catalog.js";
 import { METADATA_DEFS } from "../src/mcp/defs-metadata.js";
 import { toToolError, type ToolError } from "../src/mcp/index.js";
 import type { ToolOutput } from "../src/mcp/tools-shared.js";
-import { client, lr, sent, tools, useSyncHarness } from "./helpers/sync-harness.js";
+import { client, lr, plugin, sent, tools, useSyncHarness } from "./helpers/sync-harness.js";
 
 useSyncHarness();
 afterEach(() => vi.restoreAllMocks());
@@ -36,7 +36,7 @@ describe("the helpers (library\\metadata.ts)", () => {
     expect(folderPath("D:\\\\")).toBe("D:\\");
     expect(folderPath("D:\\")).toBe("D:\\");
     expect(textNotTaken({ title: "a", caption: "b", headline: "" }, { title: "a", headline: "" })).toBeNull();
-    expect(textNotTaken({ title: "a ", caption: "b", headline: "" }, { title: "a", caption: "b" })).toBe('Lightroom read back title "a ", not what was written.');
+    expect(textNotTaken({ title: "a ", caption: "b", headline: "" }, { title: "a", caption: "b" })).toBe('Lightroom read back title "a ", not what was written. The other fields given were written.');
   });
 });
 
@@ -113,6 +113,47 @@ describe("lr_set_iptc", () => {
   });
 });
 
+describe("lr_set_iptc's contact, job, content and release fields (issue #359)", () => {
+  const holding = (keep: (key: string, value: string) => string) => {
+    const held: Record<string, string> = { title: "" };
+    plugin.handlers.set("set_iptc", (p) => {
+      const given = Object.entries(p).filter(([k]) => k !== "photo_uuid");
+      const before = { ...Object.fromEntries(given.map(([k]) => [k, held[k] ?? ""])), title: held["title"] };
+      for (const [k, v] of given) held[k] = keep(k, String(v));
+      return { ok: true, payload: { uuid: p["photo_uuid"], before, after: { ...Object.fromEntries(given.map(([k]) => [k, held[k]])), title: held["title"] } } };
+    });
+  };
+
+  it("goes out by SDK key, and before and after hold every field written", async () => {
+    holding((_, v) => v);
+    const out = await tools.setIptc({ uuids: ["SIM-UUID"], credit: "J. Doe", organization_shown: "ACME", copyright_status: "copyrighted" });
+    expect(sent("set_iptc")).toEqual([{ photo_uuid: "SIM-UUID", provider: "J. Doe", nameOfOrgShown: "ACME", copyrightState: "copyrighted" }]);
+    expect(photos(out)[0]).toMatchObject({ before: { title: "", credit: "", organization_shown: "" }, after: { credit: "J. Doe", organization_shown: "ACME", copyright_status: "copyrighted" } });
+  });
+
+  it("names only the field Lightroom dropped", async () => {
+    holding((k, v) => (k === "copyrightState" ? "unknown" : v));
+    const out = await tools.setIptc({ uuids: ["SIM-UUID"], event: "Fair", copyright_status: "copyrighted" });
+    expect(out.json["failed"]).toMatchObject([{ code: "IPTC_NOT_TAKEN", message: 'Lightroom read back copyright_status "unknown", not what was written. The other fields given were written.', after: { event: "Fair" } }]);
+  });
+
+  it("takes only the three copyright states, and needs one field", () => {
+    const iptc = METADATA_DEFS.find((d) => d.name === "lr_set_iptc")!.schema;
+    expect(iptc.safeParse({ uuids: ["A"], copyright_status: "public domain" }).success).toBe(true);
+    expect(iptc.safeParse({ uuids: ["A"], copyright_status: "mine" }).success).toBe(false);
+    expect(iptc.safeParse({ uuids: ["A"], model_age: "34" }).success).toBe(true);
+    expect(iptc.safeParse({ uuids: ["A"] }).success).toBe(false);
+  });
+
+  it("is read by the tool's own names", async () => {
+    plugin.handlers.set("get_metadata", (p) => ({ ok: true, payload: { uuid: p["photo_uuid"], title: "", provider: "J. Doe", source: "ACME", copyrightState: "public domain" } }));
+    const one = photos(await tools.getMetadata({ uuids: ["SIM-UUID"] }))[0];
+    expect(one).toMatchObject({ credit: "J. Doe", source: "ACME", copyright_status: "public domain" });
+    expect(one).not.toHaveProperty("provider");
+    expect(one).not.toHaveProperty("event");
+  });
+});
+
 describe("lr_get_metadata", () => {
   it("reads each photo: text, flag by name, keywords, gps and stack (null for none); an unknown uuid in failed", async () => {
     Object.assign(photo("SIM-LIB-2"), { title: "T", flag: -1, stack: { position: 2, count: 2, collapsed: false, top_uuid: "SIM-LIB-3" } });
@@ -126,9 +167,11 @@ describe("lr_get_metadata", () => {
         flag: "reject",
         keywords: ["bird"],
         gps: { latitude: 47.6062, longitude: -122.3321 },
+        gps_altitude: null,
+        gps_direction: null,
         stack: { position: 2, count: 2, collapsed: false, top_uuid: "SIM-LIB-3" },
       },
-      { uuid: "SIM-UUID", filename: "20260907-_OZ80093.NEF", ...EMPTY, flag: "none", keywords: [], gps: null, stack: null },
+      { uuid: "SIM-UUID", filename: "20260907-_OZ80093.NEF", ...EMPTY, flag: "none", keywords: [], gps: null, gps_altitude: null, gps_direction: null, stack: null },
     ]);
     expect(out.json["failed"]).toEqual([{ uuid: "NOPE", code: "UNKNOWN_PHOTO", message: "no photo in the catalog has uuid NOPE" }]);
   });

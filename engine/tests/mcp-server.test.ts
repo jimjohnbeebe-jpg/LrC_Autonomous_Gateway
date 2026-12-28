@@ -197,7 +197,7 @@ describe("mcp server", () => {
     expect(step?.inputSchema.required).toEqual(["settings", "rationale"]);
     expect(step?.description).toMatch(/CHANGE for numeric sliders/);
     const gps = tools.find((t) => t.name === "lr_set_gps");
-    expect(gps?.inputSchema.required).toEqual(["uuids", "position"]);
+    expect(gps?.inputSchema.required).toEqual(["uuids"]);
     expect(tools.find((t) => t.name === "lr_set_keywords")?.description).toMatch(/A plain name always means the top-level keyword/);
   });
 

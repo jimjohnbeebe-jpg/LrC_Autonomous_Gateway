@@ -3,7 +3,7 @@
 // creator, copyright, location and accessibility fields (issue #218 rows 2-4, plugin 1.5.0).
 
 import { z } from "zod";
-import { COLOR_LABELS, FLAGS, MAX_TEXT, NO_STACK_WRITE, TEXT_FIELDS, type FlagName, type TextField } from "../library/index.js";
+import { COLOR_LABELS, COPYRIGHT_STATES, FLAGS, IPTC_FIELDS, MAX_TEXT, NO_STACK_WRITE, TEXT_FIELDS, type ExtendedField, type FlagName, type TextField } from "../library/index.js";
 import { WRITE_RULES, uuids } from "./defs-catalog.js";
 import { MAX_NAME_LENGTH } from "../presets/index.js";
 import type { ToolDef } from "./defs-shared.js";
@@ -35,9 +35,45 @@ const TEXT_WHAT: Record<TextField, string> = {
   copyright_info_url: "copyright info URL",
   creator_website: "IPTC creator website",
 };
+/** Issue #359. What the coded fields hold is the IPTC and PLUS standards' [handle: https://lrc.mcor.dev/modules/LrPhoto.html, setRawMetadata, read 2026-12-28]; which spellings Lightroom keeps is [unverified] until metadata:check. */
+const EXTENDED_WHAT: Record<Exclude<ExtendedField, "copyright_status">, string> = {
+  creator_job_title: "creator's job title",
+  creator_address: "creator's address",
+  creator_city: "creator's city",
+  creator_state: "creator's state / province",
+  creator_postal_code: "creator's postal code",
+  creator_country: "creator's country",
+  creator_phone: "creator's phone",
+  creator_email: "creator's e-mail",
+  job_identifier: "job number",
+  instructions: "instructions, embargoes",
+  credit: "credit line, who to credit when published",
+  source: "source, the original owner of the copyright",
+  description_writer: "who wrote the caption",
+  date_created: "IPTC creation date, 2005-09-20T15:10:55Z; not the capture time",
+  event: "event",
+  person_shown: "people shown",
+  organization_shown: "organization shown",
+  organization_code: "organization's code",
+  scene_codes: "IPTC scene codes",
+  subject_codes: "IPTC subject codes",
+  intellectual_genre: "intellectual genre",
+  model_release_status: "model release status",
+  model_release_id: "model release ID",
+  property_release_status: "property release status",
+  property_release_id: "property release ID",
+  model_age: "models' ages",
+  minor_model_age: "youngest model's age",
+  additional_model_info: "more about the models",
+};
+const short = (what: string) => z.string().max(MAX_TEXT).optional().describe(what);
+const extended = {
+  ...(Object.fromEntries(Object.entries(EXTENDED_WHAT).map(([f, what]) => [f, short(what)])) as Record<keyof typeof EXTENDED_WHAT, ReturnType<typeof short>>),
+  copyright_status: z.enum(COPYRIGHT_STATES).optional().describe("copyright status"),
+};
 const iptcArgs = z
-  .object({ uuids, ...Object.fromEntries(TEXT_FIELDS.map((f) => [f, text(TEXT_WHAT[f])])) } as { uuids: typeof uuids } & Record<TextField, ReturnType<typeof text>>)
-  .refine((a) => TEXT_FIELDS.some((f) => a[f] !== undefined), `give at least one of ${TEXT_FIELDS.join(", ")}`);
+  .object({ uuids, ...(Object.fromEntries(TEXT_FIELDS.map((f) => [f, text(TEXT_WHAT[f])])) as Record<TextField, ReturnType<typeof text>>), ...extended })
+  .refine((a) => IPTC_FIELDS.some((f) => a[f] !== undefined), "give at least one field");
 const metadataArgs = z.object({
   uuids,
   raw: z
@@ -118,12 +154,14 @@ export const METADATA_DEFS: ToolDef[] = [
   },
   {
     name: "lr_set_iptc",
-    title: "Set IPTC text, location and alt text",
+    title: "Set IPTC text, contact, job and release fields",
     description:
       "Set text metadata of photos named by uuid: title, caption, headline, creator, creator_website, copyright, rights_usage_terms, " +
       "copyright_info_url, the IPTC location (sublocation, city, state, country, iso_country_code; GPS is lr_set_gps) and the accessibility " +
-      "alt_text and extended_description (Lightroom Classic 13.2 or later, else FEATURE_UNAVAILABLE). A field left out is not touched, \"\" empties it. `before` and `after` give each photo's text " +
-      `fields. ${WRITE_RULES}`,
+      "alt_text and extended_description (Lightroom Classic 13.2 or later, else FEATURE_UNAVAILABLE); and what agencies and clients ask for: the creator's contact details, job, credit and source, " +
+      "event, people and organizations shown, model and property releases, and copyright_status. Never guess who is shown, an age or a release: write only what the user told you. A field left out is not touched, \"\" empties it. " +
+      "Lightroom may keep a coded field in other words or not at all: a photo with such a field is in `failed`, which names it and what Lightroom holds. " +
+      `\`before\` and \`after\` give each photo's text fields, of the contact, job, content and release ones those you gave. ${WRITE_RULES}`,
     schema: iptcArgs,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     run: (tools, args) => tools.setIptc(args as z.infer<typeof iptcArgs>),
@@ -133,9 +171,9 @@ export const METADATA_DEFS: ToolDef[] = [
     title: "Read photos' metadata",
     description:
       "Read the catalog metadata of photos named by uuid: the text fields lr_set_iptc writes (\"\" for none; alt_text and " +
-      "extended_description from Lightroom Classic 13.2), flag (pick, reject or none), label (the colour label, none for none), rating, " +
+      "extended_description from Lightroom Classic 13.2; the contact, job, content and release fields and copyright_status only when they hold something), flag (pick, reject or none), label (the colour label, none for none), rating, " +
       "capture_time, last_edit_time (UTC, null for none), path, copy_name and virtual_copy, keywords (as paths, the form lr_set_keywords takes), gps ({latitude, longitude}, " +
-      "null for none), exposure (shutter_speed in seconds, aperture, iso, bias in EV; null for none) and stack (null outside one, else position (1 = top), count, collapsed and top_uuid); and once, `catalog` (the open catalog's path and name). Read these before a write so " +
+      "null for none), gps_altitude (meters) and gps_direction (degrees; null for none), exposure (shutter_speed in seconds, aperture, iso, bias in EV; null for none) and stack (null outside one, else position (1 = top), count, collapsed and top_uuid); and once, `catalog` (the open catalog's path and name). Read these before a write so " +
       "the user sees what will change. A photo Lightroom could not find is listed in `failed`; a part it could not read is left out and " +
       `named in \`errors\`. With raw: true, also every Develop setting (\`develop\`), with \`lens_blur\` (null for none), \`point_colors\` (the photo's own swatches) and \`spots\` (the Remove tool's) decoded. ${NO_STACK_WRITE} Changes nothing.`,
     schema: metadataArgs,

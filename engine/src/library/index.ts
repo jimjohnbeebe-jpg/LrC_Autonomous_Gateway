@@ -7,7 +7,12 @@ export { filtersOf, rulesMatch } from "./search-rules.js";
 export {
   ACCESSIBILITY_FIELDS,
   COLOR_LABELS,
+  COPYRIGHT_STATES,
+  EXTENDED_FIELDS,
+  EXTENDED_KEYS,
   FLAGS,
+  IPTC_FIELDS,
+  IPTC_KEYS,
   MAX_TEXT,
   METADATA_PLUGIN,
   NO_STACK_WRITE,
@@ -21,7 +26,7 @@ export {
   textNotTaken,
   textToWire,
 } from "./metadata.js";
-export type { ColorLabel, FlagName, IptcText, TextField } from "./metadata.js";
+export type { ColorLabel, ExtendedField, FlagName, IptcField, IptcFields, IptcText, TextField } from "./metadata.js";
 export { KEYWORD_SEPARATOR, keywordKey, keywordLevels, keywordsNotTaken, normalizeKeyword } from "./keywords.js";
 export { MAX_TEMPLATES, MAX_TEMPLATE_BYTES, exportPresetRoots, findExportPreset, listExportPresets, type PresetRoot } from "./export-presets.js";
 export { applyPreset, type AppliedPreset } from "./export-preset-apply.js";
@@ -31,8 +36,10 @@ export { AUDIT_CHECKS, CatalogAudit, OPT_IN_CHECKS, folderCounts, readPublished 
 export type { AuditCheck, AuditFinding } from "./audit.js";
 export { TURNS } from "./rotation.js";
 export type { Turn } from "./rotation.js";
-export { GPS_TOLERANCE, MAX_KEYWORDS, MAX_KEYWORDS_WRITTEN, MAX_KEYWORD_LENGTH, MAX_KEYWORD_PATH_LENGTH, MAX_PHOTOS, gpsNotTaken, writeEach } from "./write.js";
-export type { Failed, Gps, PhotoWrite, WriteResult } from "./write.js";
+export { GPS_TOLERANCE, gpsLeft, gpsNotTaken } from "./gps.js";
+export type { Gps, GpsState, GpsWant } from "./gps.js";
+export { MAX_KEYWORDS, MAX_KEYWORDS_WRITTEN, MAX_KEYWORD_LENGTH, MAX_KEYWORD_PATH_LENGTH, MAX_PHOTOS, writeEach } from "./write.js";
+export type { Failed, PhotoWrite, WriteResult } from "./write.js";
 export {
   CALL_BUDGET_MS,
   EXPORT_PHOTO_TIMEOUT_MS,

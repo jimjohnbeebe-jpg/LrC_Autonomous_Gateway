@@ -57,27 +57,78 @@ export type IptcText = Record<TextField, string>;
 /** Written only from Lightroom Classic 13.2 (Needs.release in Metadata.lua). */
 export const ACCESSIBILITY_FIELDS: readonly TextField[] = ["alt_text", "extended_description"];
 
+/**
+ * Issue #359: lr_set_iptc's further fields, kept apart from TEXT_KEYS: a metadata preset takes only those (metadata-presets.ts),
+ * and an answer shows these only when they hold something. The keys are on the SDK's LrPhoto page, "(string)" each, under
+ * setRawMetadata [handle: https://lrc.mcor.dev/modules/LrPhoto.html, read 2026-12-28]. `credit` is the panel's Credit Line,
+ * which the page describes under `provider`, "Name of person who should be credited when this image is published".
+ */
+export const EXTENDED_KEYS = {
+  creator_job_title: "creatorJobTitle",
+  creator_address: "creatorAddress",
+  creator_city: "creatorCity",
+  creator_state: "creatorStateProvince",
+  creator_postal_code: "creatorPostalCode",
+  creator_country: "creatorCountry",
+  creator_phone: "creatorPhone",
+  creator_email: "creatorEmail",
+  job_identifier: "jobIdentifier",
+  instructions: "instructions",
+  credit: "provider",
+  source: "source",
+  description_writer: "descriptionWriter",
+  date_created: "dateCreated",
+  event: "event",
+  person_shown: "personShown",
+  organization_shown: "nameOfOrgShown",
+  organization_code: "codeOfOrgShown",
+  scene_codes: "scene",
+  subject_codes: "iptcSubjectCode",
+  intellectual_genre: "intellectualGenre",
+  model_release_status: "modelReleaseStatus",
+  model_release_id: "modelReleaseID",
+  property_release_status: "propertyReleaseStatus",
+  property_release_id: "propertyReleaseID",
+  model_age: "modelAge",
+  minor_model_age: "minorModelAge",
+  additional_model_info: "additionalModelInfo",
+  copyright_status: "copyrightState",
+} as const;
+export type ExtendedField = keyof typeof EXTENDED_KEYS;
+export const EXTENDED_FIELDS = Object.keys(EXTENDED_KEYS) as ExtendedField[];
+/** copyright_status's values [handle: the LrPhoto page above, setRawMetadata copyrightState]. */
+export const COPYRIGHT_STATES = ["unknown", "copyrighted", "public domain"] as const;
+
+/** Every field lr_set_iptc writes, by tool name, with its SDK key. */
+export const IPTC_KEYS = { ...TEXT_KEYS, ...EXTENDED_KEYS } as const;
+export type IptcField = keyof typeof IPTC_KEYS;
+export const IPTC_FIELDS = Object.keys(IPTC_KEYS) as IptcField[];
+export type IptcFields = Record<IptcField, string>;
+
 /** The plugin's fields (by SDK key) by tool name; a key the plugin did not send is left out. */
-export function textFromWire(wire: Record<string, unknown>): Partial<IptcText> {
-  const out: Partial<IptcText> = {};
-  for (const f of TEXT_FIELDS) {
-    const v = wire[TEXT_KEYS[f]];
+export function textFromWire(wire: Record<string, unknown>): Partial<IptcFields> {
+  const out: Partial<IptcFields> = {};
+  for (const f of IPTC_FIELDS) {
+    const v = wire[IPTC_KEYS[f]];
     if (typeof v === "string") out[f] = v;
   }
   return out;
 }
 
 /** The fields to write, by SDK key. */
-export function textToWire(want: Partial<IptcText>): Record<string, string> {
+export function textToWire(want: Partial<IptcFields>): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const f of TEXT_FIELDS) if (want[f] !== undefined) out[TEXT_KEYS[f]] = want[f];
+  for (const f of IPTC_FIELDS) if (want[f] !== undefined) out[IPTC_KEYS[f]] = want[f];
   return out;
 }
 
 /** What a text read-back shows Lightroom did not take, or null; a field not read back at all counts as not taken. */
-export function textNotTaken(after: Partial<IptcText>, want: Partial<IptcText>): string | null {
-  const off = TEXT_FIELDS.filter((f) => want[f] !== undefined && after[f] !== want[f]);
-  return off.length === 0 ? null : `Lightroom read back ${off.map((f) => `${f} ${after[f] === undefined ? "(not read)" : JSON.stringify(after[f])}`).join(", ")}, not what was written.`;
+export function textNotTaken(after: Partial<IptcFields>, want: Partial<IptcFields>): string | null {
+  const asked = IPTC_FIELDS.filter((f) => want[f] !== undefined);
+  const off = asked.filter((f) => after[f] !== want[f]);
+  if (off.length === 0) return null;
+  const rest = off.length < asked.length ? " The other fields given were written." : "";
+  return `Lightroom read back ${off.map((f) => `${f} ${after[f] === undefined ? "(not read)" : JSON.stringify(after[f])}`).join(", ")}, not what was written.${rest}`;
 }
 
 /** The colour labels lr_set_color_label writes, as colorNameForLabel names them [handle: LrPhoto.html above, setRawMetadata colorNameForLabel]. */

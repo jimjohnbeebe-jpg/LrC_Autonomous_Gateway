@@ -293,39 +293,4 @@ function Library.replaceKeywords(payload)
     return changeKeywords(payload, add, nil)
 end
 
--- A photo's GPS position: Photos.gpsOf (moved there in plugin 0.21.0, so the listings read it too).
-local gpsOf = Photos.gpsOf
-
-local function coordinate(v, limit)
-    return type(v) == "number" and v == v and v >= -limit and v <= limit
-end
-
--- setRawMetadata("gps", { latitude, longitude }) in a write gate, as Automaat writes it [upstream
--- claim: plugin/LightroomMCP.lrplugin/HandlerMetadata.lua:217-223 at commit 9ba2ed6]; nil removes
--- the position: "Pass nil to 'unset'" [handle: https://lrc.mcor.dev/modules/LrPhoto.html
--- setRawMetadata, gps]. Automaat never writes nil. Both are [unverified] in our Lightroom until Jim's
--- check. Altitude (gpsAltitude) is neither read nor written.
-function Library.setGps(payload)
-    local clear = payload.clear == true
-    if not clear and not (coordinate(payload.latitude, 90) and coordinate(payload.longitude, 180)) then
-        return fail("bad_request", "latitude must be a number from -90 to 90 and longitude from -180 to 180, or clear must be true")
-    end
-    local catalog = LrApplication.activeCatalog()
-    local photo, d = Photos.find(catalog, payload.photo_uuid)
-    if not photo then return nil, d end
-    local before, err = gpsOf(catalog, photo)
-    if before == nil then return fail("read_failed", "gps: " .. err, true) end
-    local want = (not clear) and { latitude = payload.latitude, longitude = payload.longitude } or nil
-    local held = (want == nil and before == false)
-        or (want ~= nil and before ~= false and before.latitude == want.latitude and before.longitude == want.longitude)
-    local writeErr
-    if not held then
-        writeErr = written(function()
-            Gate.run(catalog, "AVG set GPS", function() photo:setRawMetadata("gps", want) end)
-        end)
-    end
-    local after, afterErr = gpsOf(catalog, photo)
-    return { uuid = d.uuid, filename = d.filename, before = before, after = after, write_error = writeErr, after_error = afterErr }
-end
-
 return Library

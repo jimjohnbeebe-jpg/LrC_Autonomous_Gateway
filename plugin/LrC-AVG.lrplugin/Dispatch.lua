@@ -25,6 +25,7 @@ local DevelopSession = require 'DevelopSession'
 local DevelopTools = require 'DevelopTools'
 local EnhanceProbe = require 'EnhanceProbe'
 local Folders = require 'Folders'
+local Gps = require 'Gps'
 local Hud = require 'Hud'
 local Import = require 'Import'
 local Json = require 'Json'
@@ -83,7 +84,7 @@ function Dispatch.handlers(hello)
         set_rating = Library.setRating,
         set_keywords = Library.setKeywords,
         replace_keywords = Library.replaceKeywords,
-        set_gps = Library.setGps,
+        set_gps = Gps.set,
         set_flag = Metadata.setFlag,
         set_iptc = Metadata.setIptc,
         get_metadata = Metadata.getMetadata,

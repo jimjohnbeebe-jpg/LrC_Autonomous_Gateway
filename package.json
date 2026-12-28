@@ -57,6 +57,7 @@
     "shoot:check": "npm run build && node engine/dist/devtools/shoot-check-cli.js",
     "clip:res": "npm run build && node engine/dist/devtools/clip-res-check-cli.js",
     "catalog:check": "npm run build && node engine/dist/devtools/catalog-check-cli.js",
+    "metadata:check": "npm run build && node engine/dist/devtools/metadata-check-cli.js",
     "library:check": "npm run build && node engine/dist/devtools/library-check-cli.js",
     "develop-panels:probe": "npm run build && node engine/dist/devtools/develop-panels-check-cli.js --probe",
     "develop-panels:check": "npm run build && node engine/dist/devtools/develop-panels-check-cli.js",

@@ -37,12 +37,10 @@ import {
   listCollections,
   listKeywords,
   searchPhotos,
-  setGps,
   setKeywords,
   setRating,
   type ListKeywordsArgs,
   type SearchPhotosArgs,
-  type SetGpsArgs,
   type SetKeywordsArgs,
   type SetRatingArgs,
 } from "./tools-catalog.js";
@@ -64,6 +62,7 @@ import {
 import { exportPhotos, type ExportPhotosArgs } from "./tools-export.js";
 import { importPhotos, type Budget, type ImportPhotosArgs } from "./tools-files.js";
 import { deleteIntent, getIntent, listIntents, saveIntent, type DeleteIntentArgs, type SaveIntentArgs } from "./tools-intents.js";
+import { setGps, type SetGpsArgs } from "./tools-gps.js";
 import { getMetadata, setFlag, setIptc, type GetMetadataArgs, type SetFlagArgs, type SetIptcArgs } from "./tools-metadata.js";
 import * as presets from "./tools-presets.js";
 import { createPresetFromActive, syncSeries, type CreatePresetArgs, type SyncSeriesArgs } from "./tools-propagation.js";

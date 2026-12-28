@@ -1,0 +1,64 @@
+---
+report: METADATA-352-359
+phase: "11"
+status: ready to run
+authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, 2026-12-28. Observed comes from a run in Lightroom. The verdict is Jim's."
+date: 2026-12-28
+---
+
+# GPS altitude and direction, and extended IPTC (issues #352, #359; probe P7)
+
+## Purpose
+
+`lr_set_gps` sets, keeps or clears position, altitude and direction one by one. `lr_set_iptc` writes 28 more contact, job, content and release fields and the copyright status. The questions: does Lightroom keep each, can altitude and direction be cleared, and what does a new position do to them?
+
+**Go rule** (PHASES.md has none for an issue check; proposed [inference]): **go** when every step is as expected. The ANSWER lines are findings, not failures: a coded field that Lightroom drops or rewords is a **go** when the tool says so. **No-go** when a plain text field is lost, or a tool's answer differs from what Lightroom holds.
+
+## Harness
+
+`npm run metadata:check` (`engine\src\devtools\metadata-check.ts`, `photo-check.ts`). It draws and imports two JPEGs, asks nothing, and removes them.
+
+1. Position, altitude and direction set together and read back; an altitude alone, below sea level.
+2. A new position alone: the tool's `note` must say what happened to the old altitude and direction.
+3. Altitude cleared alone, direction cleared alone, `before` passed back, position cleared alone.
+4. Each of the 28 fields written and read back one at a time; the file of `lr_export_metadata` holds them.
+5. Five spellings each of the two release statuses, and the three copyright states: what Lightroom then holds.
+6. `""` empties all fields.
+
+## Pre-run findings (Claude Code)
+
+- The keys, their types and "only up to four digits beyond the decimal point are stored" for the direction are Adobe's; `nil` is documented to clear the position only [handle: https://lrc.mcor.dev/modules/LrPhoto.html, setRawMetadata, read 2026-12-28].
+- Without Lightroom, the steps pass on a simulated Lightroom that keeps everything and on one that rewords a status and drops "copyrighted", and fail when a phone number is lost or the tool misreports a clear [handle: `engine\tests\metadata-check.test.ts`].
+- [unverified] until the run: everything Lightroom does with these keys.
+
+## Steps
+
+1. Lightroom Classic open on `D:\LrC-AVG-Checks-16\LrC-AVG-Checks-16.lrcat` with this build's plugin loaded, and Claude Desktop quit.
+2. In PowerShell:
+   ```powershell
+   Set-Location D:\Developer\LrC_Autonomous_Gateway; npm run metadata:check
+   ```
+3. Do not click in Lightroom until the window says "Metadata check: WORKED" (or FAILED).
+
+### If something goes wrong
+
+- If it says "Lightroom still runs an older plugin": File > Plug-in Manager, select LrC-AVG, click Reload Plug-in, click Done, then step 2 again.
+- If it says "is not marked as a throwaway catalog": open the catalog of step 1, then step 2 again.
+- If Lightroom asks "Enable address lookup?": click either button; the check goes on.
+- If it says "put back: NO": do what the line under it says.
+
+## Observed
+
+_Not run yet._
+
+## Numbers
+
+_Not run yet._
+
+## Verdict
+
+_Jim's._
+
+## Consequences / open questions
+
+_After the run._

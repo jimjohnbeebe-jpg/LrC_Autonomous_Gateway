@@ -42,6 +42,7 @@ const GATES: Gate[] = [
   fromTable("Removing photos from the catalog", "Remove.lua", "LrSelection"),
   fromTable("Lens Blur", "LensBlur.lua", "LrDevelopController"),
   fromTable("Point Color", "PointColors.lua", "LrDevelopController"),
+  fromTable("Distracting people removal", "People.lua", "LrDevelopController"),
   fromTable("The Remove tool's spots", "Spots.lua", "LrDevelopController"),
   fromTable("Copying AI masks to other photos", "Develop.lua", "LrApplication.activeCatalog()"),
   // Issue #347, the spike BatchProbe.lua: no tool uses it, so it is not in the table [handle: API Reference\modules\LrCatalog.html and LrPhoto.html of SDK 16.1, each "First supported"].

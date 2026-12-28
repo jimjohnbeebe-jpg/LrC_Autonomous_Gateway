@@ -211,6 +211,9 @@ export type CommandPayloads = {
   edit_point_colors: { photo_uuid: string; snapshot_name: string; swatches: SwatchOp & { count: number } };
   /** Issue #309 (Spots.lua). expect: spot `index` as list_spots gave it; set: the fields to change, left out to delete the spot. */
   list_spots: { photo_uuid: string };
+  /** Issue #373 (People.lua): the photo must be the one open in Develop; the Remove tool stays open. */
+  find_people: { photo_uuid: string };
+  remove_people: { photo_uuid: string; snapshot_name: string };
   edit_spot: { photo_uuid: string; snapshot_name: string; index: number; expect: Record<string, unknown>; set?: Record<string, unknown> };
   /** Decision D2 (DevelopTools.lua): LrUndo.undo() once, when LrUndo.canUndo(); with photo_uuid, while that photo is active in Develop. */
   undo_last_step: { confirm: true; photo_uuid?: string };

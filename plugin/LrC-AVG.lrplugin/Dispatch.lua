@@ -51,6 +51,7 @@ local Rotate = require 'Rotate'
 local SmartPreviews = require 'SmartPreviews'
 local Snapshots = require 'Snapshots'
 local Sources = require 'Sources'
+local People = require 'People'
 local Spots = require 'Spots'
 local Transfer = require 'Transfer'
 local Upright = require 'Upright'
@@ -114,6 +115,8 @@ function Dispatch.handlers(hello)
         edit_point_colors = PointColors.edit,
         list_spots = Spots.list,
         edit_spot = Spots.edit,
+        find_people = People.find,
+        remove_people = People.remove,
         undo_last_step = DevelopTools.undoLastStep,
         get_develop_range = DevelopRange.get,
         set_upright_guides = Upright.setGuides,

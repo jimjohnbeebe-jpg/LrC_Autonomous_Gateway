@@ -49,6 +49,8 @@ local function features(catalog)
         Needs.check("AI Denoise", "14.5", "LrDevelopController.", LrDevelopController, { "getEnhancePanelState", "setEnhance", "changeDenoiseAmount" }))
     add("Reflection removal", "lr_set_reflection_removal",
         Needs.check("Reflection removal", "14.5", "LrDevelopController.", LrDevelopController, { "getReflectionRemovalPanelState", "toggleReflectionRemoval", "changeReflectionRemovalAmount", "changeReflectionRemovalQuality" }))
+    add("Distracting people removal", "lr_remove_people",
+        Needs.check("Distracting people removal", "14.5", "LrDevelopController.", LrDevelopController, { "detectDistractingPeople", "applyRemovalOnDetectedDistractingPeople" }))
     return list
 end
 

@@ -67,6 +67,9 @@ export const DEVELOP_RESULTS = {
   list_spots: z.object({ uuid: z.string(), spots }),
   /** spots: the list after the change, when it was read. */
   edit_spot: z.object({ ...developAnswer, status: panelStatus, spots: spots.optional(), warning: z.string().optional() }),
+  /** Issue #373 (People.lua). open: the Remove tool shows what Lightroom found; changed: the stored settings did meanwhile. answered: Lightroom's callback ran. */
+  find_people: z.object({ uuid: z.string(), open: z.boolean(), changed: z.boolean(), error: z.string().optional() }),
+  remove_people: z.object({ ...developAnswer, status: panelStatus, answered: z.boolean() }),
   undo_last_step: z.object({ undone: z.boolean(), can_undo: z.boolean() }),
   // Issue #309 (DevelopRange.lua): per slider asked for, Lightroom's range and value, or why it has none.
   get_develop_range: z.object({

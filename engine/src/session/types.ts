@@ -17,6 +17,8 @@ export type SessionOutput = { json: Record<string, unknown>; image?: Buffer; log
 /** `measureEdge`: the session's measure_long_edge (preview\service.ts PreviewRequest), null when off. */
 export type RenderRequest = { longEdge: number; quality: number; targetUuid: string; regions: readonly Region[]; measureEdge: number | null };
 export type ReturnImage = "after" | "before_after" | "none";
+/** The mask tools also take a map of what the pass changed (change-view.ts, issue #400). */
+export type MaskReturnImage = ReturnImage | "change_map";
 export type RegionKind = "skin" | "fur" | "sky" | "custom";
 
 /** The copies of Variants mode, in order; each takes its priors from the intent's variant of that letter. */
@@ -79,7 +81,7 @@ export type FinishArgs = EndArgs & { outcome: "accept" | "revert" };
 export type ApproveArgs = { session_id: string; confirmed: boolean };
 /** The mask tools (masks.ts, GitHub issue #59): each change is a pass of the session's photo [stated: Jim, 2026-10-03, "Own pass (Recommended)"]. */
 export type ListMasksArgs = { session_id: string; target?: TargetId | undefined; live_mask_id?: string | undefined };
-type MaskPassArgs = { session_id: string; target?: TargetId | undefined; rationale: string; return_image?: ReturnImage | undefined };
+type MaskPassArgs = { session_id: string; target?: TargetId | undefined; rationale: string; return_image?: MaskReturnImage | undefined };
 export type CreateMaskArgs = MaskPassArgs & {
   kind: string;
   name?: string | undefined;
@@ -95,7 +97,7 @@ export type CreateMaskArgs = MaskPassArgs & {
 export type EditMaskArgs = MaskPassArgs & Omit<EditOp, "op">;
 export type DeleteMaskArgs = MaskPassArgs & { mask_id: string };
 /** lr_crop (crop.ts, issue #115): one pass, the crop in 0-1 of the photo upright and uncropped. */
-export type CropArgs = MaskPassArgs & CropRequest;
+export type CropArgs = Omit<MaskPassArgs, "return_image"> & CropRequest & { return_image?: ReturnImage | undefined };
 
 export type SessionDeps = {
   client: BridgeClient;

@@ -11,7 +11,7 @@ import { ToolError, toToolError } from "./errors.js";
 import { sameCatalog } from "./own-marks.js";
 import { eachInBudget, type Budget } from "./tools-files.js";
 import { run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
-import { planUndo } from "./undo-marks-plan.js";
+import { goneThrough, planUndo } from "./undo-marks-plan.js";
 
 export type UndoMarksArgs = { operation_ids: string[]; uuids?: string[] | undefined };
 type Row = CommandResult<"undo_marks">["marks"][number];
@@ -21,11 +21,13 @@ const shown = (field: Row["field"], value: number | string | undefined, text: st
   field === "flag" && typeof value === "number" ? flagName(value) : field === "label" && value === "white" && text ? text : (value ?? null);
 
 /** The journal's calls with these ids, oldest first, or why they cannot be undone. */
-function callsToUndo(ctx: ToolContext, ids: readonly string[]): { operations: JournalOperation[]; catalog: string } {
+function callsToUndo(ctx: ToolContext, args: UndoMarksArgs): { operations: JournalOperation[]; catalog: string; before: ReturnType<typeof goneThrough> } {
   const { journal } = ctx.deps;
   if (!journal) throw new ToolError("INTERNAL_ERROR", "This engine was started without a write journal.", false);
+  const ids = args.operation_ids;
   const wanted = new Set(ids);
-  const operations = journal.read().filter((o) => wanted.has(o.op));
+  const all = journal.read();
+  const operations = all.filter((o) => wanted.has(o.op));
   const missing = ids.filter((id) => !operations.some((o) => o.op === id));
   if (missing.length > 0) throw new ToolError("UNKNOWN_OPERATION", `Not kept: ${missing.join(", ")}. Nothing was changed. Only the latest calls are kept; lr_get_write_status lists them.`, false);
   const going = operations.find((o) => journal.running.has(o.op));
@@ -38,7 +40,7 @@ function callsToUndo(ctx: ToolContext, ids: readonly string[]): { operations: Jo
   }
   const open = ctx.deps.client.hello()?.catalog_path;
   if (open !== undefined && !sameCatalog(open, catalog)) throw new ToolError("WRONG_CATALOG", `These marks were made in ${catalog}, and the catalog open in Lightroom is ${open}. Nothing was changed.`, false);
-  return { operations, catalog };
+  return { operations, catalog, before: goneThrough(all, args) };
 }
 
 export function undoMarks(ctx: ToolContext, args: UndoMarksArgs, budget: Budget = { now: () => performance.now(), ms: CALL_BUDGET_MS }): Promise<ToolOutput> {
@@ -46,13 +48,16 @@ export function undoMarks(ctx: ToolContext, args: UndoMarksArgs, budget: Budget 
     const sessions = sessionTools(ctx);
     await ctx.deps.ensureBridge();
     return sessions.whenIdle("lr_undo_marks", async () => {
-      const { operations, catalog } = callsToUndo(ctx, args.operation_ids);
+      const { operations, catalog, before } = callsToUndo(ctx, args);
       const plan = planUndo(operations, args.uuids ? new Set(args.uuids) : undefined);
+      // A call that goes on after a time limit starts where it stopped; the photos that failed come last.
+      const todo = [...plan.photos.keys()].filter((uuid) => !before.done.has(uuid)).sort((a, b) => Number(before.failed.has(a)) - Number(before.failed.has(b)));
+      const doneBefore = plan.photos.size - todo.length;
       const photos: Array<Record<string, unknown>> = [];
       const kept: Array<Record<string, unknown>> = [];
       let already = 0;
       let forAll: ToolError | undefined;
-      const { failed, left } = await eachInBudget([...plan.photos.keys()], budget, () => photos, async (uuid) => {
+      const { failed, left } = await eachInBudget(todo, budget, () => photos, async (uuid) => {
         const marks = plan.photos.get(uuid) ?? [];
         if (forAll) throw forAll;
         const r = await ctx.deps.client.request("undo_marks", { photo_uuid: uuid, catalog, marks }, { timeoutMs: WRITE_TIMEOUT_MS }).catch((err: unknown) => {
@@ -79,9 +84,10 @@ export function undoMarks(ctx: ToolContext, args: UndoMarksArgs, budget: Budget 
         photos,
         kept,
         already_back: already,
+        ...(doneBefore > 0 ? { done_before: doneBefore } : {}),
         unknown: plan.unknown,
         failed: failed.map((f) => ({ uuid: f.item, code: f.code, message: f.message })),
-        ...(left.length > 0 ? { not_yet: left, next: `Time is up for this call: call again with the same operation_ids (${left.length} photos are left; those already back are passed over).` } : {}),
+        ...(left.length > 0 ? { not_yet: left, next: `Time is up for this call: call again with the same operation_ids and uuids (${left.length} photos are left; it goes on from there).` } : {}),
       };
       return { json, log: { undone: operations.length, restored: photos.length, kept: kept.length, unknown: plan.unknown.length, failed: failed.length, not_yet: left.length } };
     });

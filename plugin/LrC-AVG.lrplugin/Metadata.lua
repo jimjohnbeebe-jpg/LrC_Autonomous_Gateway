@@ -133,7 +133,10 @@ function Metadata.setFlag(payload)
     local writeErr
     if before ~= flag then
         writeErr = written(function()
-            Gate.run(catalog, "AVG set flag", function() photo:setRawMetadata("pickStatus", flag) end)
+            Gate.run(catalog, "AVG set flag", function()
+                before = photo:getRawMetadata("pickStatus") or 0 -- again, as Library.setRating (issue #418)
+                if before ~= flag then photo:setRawMetadata("pickStatus", flag) end
+            end)
         end)
     end
     local after, afterErr = flagOf(catalog, photo)
@@ -193,7 +196,11 @@ function Metadata.setColorLabel(payload)
     local writeErr
     if before ~= label then
         writeErr = written(function()
-            Gate.run(catalog, "AVG set color label", function() photo:setRawMetadata("colorNameForLabel", label) end)
+            Gate.run(catalog, "AVG set color label", function()
+                before = Photos.labelName(photo:getRawMetadata("colorNameForLabel")) -- again, as Library.setRating (issue #418)
+                beforeText = photo:getFormattedMetadata("label") or ""
+                if before ~= label then photo:setRawMetadata("colorNameForLabel", label) end
+            end)
         end)
     end
     local after, afterErr = labelOf(catalog, photo)

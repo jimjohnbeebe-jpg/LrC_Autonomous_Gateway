@@ -22,6 +22,8 @@ date: 2026-12-28
 - **The journal** (`engine\src\log\write-journal.ts`) keeps the catalog of each call and, for ratings, flags and labels, each photo's value before and after, a label's text too. It is a file on this computer; nothing of it goes into the catalog. It keeps the last 100 calls, as before.
 - **`operation_id`** is in the answer of `lr_set_rating`, `lr_set_flag`, `lr_set_color_label` and `lr_undo_marks`, and in their error when the call stopped half way.
 - **`lr_undo_marks`** takes one or more of these ids. The plugin compares each mark inside its write gate and writes only one that still holds what the batch left (`plugin\LrC-AVG.lrplugin\MarksUndo.lua`). Several calls go back as one, but not past a change the user made between them. The undo is in the journal too, so undoing it puts the marks on again.
+- A call that runs out of time says `not_yet`; the same call again goes on with the photos that are left, which the journal knows. Once anything else was written, it looks at every photo again.
+- The value before is read inside the write gate, by `set_rating`, `set_flag` and `set_color_label` too (`plugin\spec\SetMarks_spec.lua`). After a write that failed, a value other than the one asked for is the user's and is not put down.
 - **`skip_marked_photos`**: "the same cull" is a choice of this build [inference]: marks set with this mode, in this catalog, in the last 12 hours, and still as LrC-AVG left them (`engine\src\mcp\own-marks.ts`). Whenever that is in doubt, the photo is left alone and listed.
 - An older plugin does not know the two new commands: it refuses and writes nothing.
 - Calls made before this version have no values in the journal and are refused (`UNDO_NOT_POSSIBLE`).

@@ -67,14 +67,31 @@ const MARK_TOOLS = new Set(["lr_set_rating", "lr_set_flag", "lr_set_color_label"
 /** The commands that write marks, by the field each answers about; "field" where the payload names it. */
 const MARK_COMMANDS: Partial<Record<CommandName, "field" | JournalMark["field"]>> = { set_rating: "rating", set_flag: "flag", set_color_label: "label", fill_mark: "field", mark_unmarked: "field" };
 
-/** The marks a command's answer says it changed, or may have: without `after` Lightroom did not say what it left. */
+/** What the command asked the mark to be. */
+function askedOf(p: Fields, field: unknown): unknown {
+  const mine = Array.isArray(p["marks"]) ? p["marks"].map(fields).find((m) => m["field"] === field) : undefined;
+  return mine ? mine["to"] : (p["value"] ?? p[field as string]);
+}
+
+/**
+ * The marks a command wrote. `after` is what it asked for: where the read-back differs, the user changed the mark right after,
+ * and lr_undo_marks then keeps it. After a `write_error` the read-back alone is no proof of a write: another value is the user's
+ * and is not put down; the value asked for is, without `after`, so that lr_undo_marks lists the photo and leaves it.
+ */
 export function marksOf(name: CommandName, payload: unknown, answer: unknown): JournalMark[] {
   const [p, a] = [fields(payload), fields(answer)];
   const rows = name === "undo_marks" && Array.isArray(a["marks"]) ? a["marks"].map(fields).filter((m) => m["status"] === "restored") : [{ ...a, field: MARK_COMMANDS[name] === "field" ? p["field"] : MARK_COMMANDS[name] }];
   return rows
     .filter((m) => m["field"] !== undefined && m["before"] !== undefined && a["status"] !== "already_marked")
     .filter((m) => m["before"] !== m["after"] || m["before_text"] !== m["after_text"])
-    .map((m) => Object.fromEntries([["uuid", a["uuid"] ?? p["photo_uuid"]], ...["field", "before", "after", "before_text", "after_text"].filter((k) => m[k] !== undefined).map((k) => [k, m[k]])]) as JournalMark);
+    .flatMap((m) => {
+      const mark = { uuid: a["uuid"] ?? p["photo_uuid"], field: m["field"], before: m["before"], ...(m["before_text"] !== undefined ? { before_text: m["before_text"] } : {}) } as JournalMark;
+      if (m["after"] === undefined) return [mark];
+      const asked = askedOf(p, m["field"]);
+      const held = m["after"] === asked;
+      if (a["write_error"] !== undefined) return held ? [mark] : [];
+      return [{ ...mark, after: asked as JournalMark["before"], ...(held && typeof m["after_text"] === "string" ? { after_text: m["after_text"] } : {}) }];
+    });
 }
 
 /** Runs a tool with its writes put down in the journal; `catalog` gives the open catalog's file. */

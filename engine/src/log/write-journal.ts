@@ -23,7 +23,7 @@ const mark = z.object({ uuid: z.string(), field: z.enum(["rating", "flag", "labe
 const line = z.discriminatedUnion("t", [
   z.object({ t: z.literal("start"), op: z.string(), at: z.string(), engine: z.string(), tool: z.string(), args: z.unknown(), photos: z.array(z.string()), catalog: z.string().optional() }),
   z.object({ t: z.literal("sent"), op: z.string(), cmd: z.string(), name: z.string(), photos: z.array(z.string()) }),
-  z.object({ t: z.literal("answer"), op: z.string(), cmd: z.string(), state: answered, code: z.string().optional(), marks: z.array(mark).optional() }),
+  z.object({ t: z.literal("answer"), op: z.string(), cmd: z.string(), state: answered, code: z.string().optional(), marks: z.array(mark).optional(), late: z.literal(true).optional() }),
   z.object({ t: z.literal("end"), op: z.string(), at: z.string(), error: z.string().optional(), failed: z.array(failure), not_started: z.array(z.string()) }),
 ]);
 type Line = z.infer<typeof line>;
@@ -31,7 +31,7 @@ type Line = z.infer<typeof line>;
 export type Failure = z.infer<typeof failure>;
 export type JournalMark = z.infer<typeof mark>;
 /** `state` "sent": no answer was recorded, for the engine ended first or still waits. */
-export type JournalCommand = { cmd: string; name: string; photos: string[]; state: "sent" | z.infer<typeof answered>; code?: string | undefined; marks?: JournalMark[] | undefined; /** Its answer came after the engine had stopped waiting (settle). */ late?: true };
+export type JournalCommand = { cmd: string; name: string; photos: string[]; state: "sent" | z.infer<typeof answered>; code?: string | undefined; marks?: JournalMark[] | undefined; /** Its answer never came; what became of it was told later (settle). */ late?: true };
 export type JournalEnd = { at: string; error?: string | undefined; failed: Failure[]; not_started: string[] };
 export type JournalOperation = { op: string; at: string; engine: string; tool: string; args: unknown; photos: string[]; /** The open catalog's file; absent from calls before issue #418. */ catalog?: string | undefined; commands: JournalCommand[]; end: JournalEnd | null };
 
@@ -58,7 +58,7 @@ export function foldJournal(text: string): JournalOperation[] {
     else if (l.t === "end") op.end = { at: l.at, error: l.error, failed: l.failed, not_started: l.not_started };
     else {
       const c = op.commands.find((x) => x.cmd === l.cmd);
-      if (c && c.state === "unanswered") c.late = true;
+      if (c && (l.late || c.state === "unanswered")) c.late = true;
       if (c) [c.state, c.code, c.marks] = [l.state, l.code, l.marks ?? c.marks];
     }
   }
@@ -120,7 +120,7 @@ export class WriteJournal {
 
   /** What the plugin told later about a command that got no answer. */
   settle(op: string, cmd: string, state: "done" | "failed", code?: string): void {
-    this.append({ t: "answer", op, cmd, state, ...(code !== undefined ? { code } : {}) });
+    this.append({ t: "answer", op, cmd, state, late: true, ...(code !== undefined ? { code } : {}) });
   }
 
   read(): JournalOperation[] {

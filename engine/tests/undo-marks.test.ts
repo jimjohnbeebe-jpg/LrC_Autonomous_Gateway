@@ -7,7 +7,9 @@ import { runUndoSteps, type UndoCheck } from "../src/devtools/undo-marks-steps.j
 import { IntentLibrary } from "../src/intents/index.js";
 import { WriteJournal, type JournalMark, type JournalOperation } from "../src/log/index.js";
 import { TOOL_DEFS, Tools, toToolError } from "../src/mcp/index.js";
+import { undoMarks } from "../src/mcp/tools-undo-marks.js";
 import { planUndo } from "../src/mcp/undo-marks-plan.js";
+import { marksOf } from "../src/mcp/write-record.js";
 import { PreviewService } from "../src/preview/index.js";
 import { installMarks, labelled, type Held } from "./helpers/marks-sim.js";
 import { client, logDir, map, plugin, tmp, useSessionHarness, userDir } from "./helpers/session-harness.js";
@@ -118,6 +120,51 @@ describe("lr_undo_marks", () => {
     plugin.handlers.delete("undo_marks");
     expect(await undo(operation_id)).toMatchObject({ code: "FEATURE_UNAVAILABLE" });
     expect(at("A").rating).toBe(4);
+  });
+});
+
+describe("lr_undo_marks, after the review of PR 447", () => {
+  it("goes on where the time limit stopped it, and looks at every photo again once anything else was written", async () => {
+    const { operation_id } = await call("lr_set_rating", { uuids: ["A", "B", "C"], rating: 4 });
+    const asked = (): unknown[] => plugin.received.filter((r) => r.name === "undo_marks").map((r) => (r.payload as Json)["photo_uuid"]);
+    const once = (): Promise<{ json: Json }> => {
+      let t = 0; // each look at the clock is a second: one photo a call
+      return tools.call((ctx, a: { operation_ids: string[] }) => undoMarks(ctx, a, { now: () => (t += 1000), ms: 500 }), { operation_ids: [operation_id as string] });
+    };
+    expect((await once()).json).toMatchObject({ photos: [{ uuid: "A" }], not_yet: ["B", "C"] });
+    engine(); // the journal knows, not this engine run
+    expect((await once()).json).toMatchObject({ photos: [{ uuid: "B" }], not_yet: ["C"], done_before: 1 });
+    const last = (await once()).json;
+    expect(last).toMatchObject({ photos: [{ uuid: "C" }], done_before: 2 });
+    expect(last).not.toHaveProperty("not_yet");
+    expect(asked()).toEqual(["A", "B", "C"]);
+    expect(await undo(operation_id)).toMatchObject({ photos: [], already_back: 3 });
+  });
+
+  it("lists a photo whose command was cut off by an engine stop and settled later", async () => {
+    const journal = new WriteJournal(path.join(tmp, "writes.jsonl"));
+    const w = journal.begin("lr_set_rating", { uuids: ["A"], rating: 4 }, ["A"], now.toISOString(), () => MAIN);
+    w.sent("c1", "set_rating", ["A"]);
+    journal.settle(w.op, "c1", "done");
+    expect(await undo(w.op)).toMatchObject({ photos: [], unknown: [{ uuid: "A", why: expect.stringContaining("never answered set_rating") }] });
+  });
+
+  it("leaves the user's rating alone when the write itself failed", async () => {
+    plugin.handlers.set("set_rating", (p) => ((at("A").rating = 3), { ok: true, payload: { uuid: p["photo_uuid"], before: 0, after: 3, write_error: "the catalog stayed busy" } }));
+    const { operation_id } = await call("lr_set_rating", { uuids: ["A"], rating: 4 });
+    expect(await undo(operation_id)).toMatchObject({ photos: [], kept: [], unknown: [] });
+    expect(at("A").rating).toBe(3);
+  });
+
+  it("puts down what was asked, not what the user set right after, and trusts no read-back of a failed write", () => {
+    const rated = (answer: Json): JournalMark[] => marksOf("set_rating", { photo_uuid: "A", rating: 4 }, { uuid: "A", before: 0, ...answer });
+    expect(rated({ after: 4 })).toEqual([{ uuid: "A", field: "rating", before: 0, after: 4 }]);
+    expect(rated({ after: 3 })).toEqual([{ uuid: "A", field: "rating", before: 0, after: 4 }]);
+    expect(rated({ after: 0 })).toEqual([]);
+    expect(rated({ after: 3, write_error: "x" })).toEqual([]);
+    expect(rated({ after: 4, write_error: "x" })).toEqual([{ uuid: "A", field: "rating", before: 0 }]);
+    const undone = marksOf("undo_marks", { photo_uuid: "A", marks: [{ field: "flag", left: 1, to: 0 }] }, { uuid: "A", marks: [{ field: "flag", status: "restored", before: 1, after: -1 }] });
+    expect(undone).toEqual([{ uuid: "A", field: "flag", before: 1, after: 0 }]);
   });
 });
 

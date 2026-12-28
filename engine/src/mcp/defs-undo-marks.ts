@@ -17,7 +17,7 @@ export const UNDO_MARK_DEFS: ToolDef[] = [
     description:
       "Take back the ratings, flags and colour labels that calls of lr_set_rating, lr_set_flag or lr_set_color_label wrote, and nothing the user changed since. `photos` went back; `kept` hold another value now " +
       "(`current`, against the `left` of the call), which is the user's or a later call's; `unknown` are photos whose earlier value is not known, because Lightroom never answered: tell the user. Works after a restart, " +
-      "for the calls lr_get_write_status still lists, and only in the catalog they were made in (WRONG_CATALOG). When `not_yet` is there, call again with the same operation_ids. The undo has an `operation_id` of its own: " +
+      "for the calls lr_get_write_status still lists, and only in the catalog they were made in (WRONG_CATALOG). When `not_yet` is there, call again with the same arguments: it goes on with the photos that are left (`done_before`: those the earlier calls went through). The undo has an `operation_id` of its own: " +
       "undoing that puts the marks on again. Use this, not lr_undo_last_step, for marks. Call it when the user asks to undo a cull or a batch of marks. Not while a session is open.",
     schema: undoArgs,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },

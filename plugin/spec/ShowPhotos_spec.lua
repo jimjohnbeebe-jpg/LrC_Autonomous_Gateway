@@ -118,6 +118,15 @@ describe("ShowPhotos.show", function()
         assert.are.same({}, lr.views)
     end)
 
+    it("leaves nothing selected when asked, in the source it opens", function()
+        local r = ShowPhotos.show({ select_none = true, source = { kind = "folder", path = "B" } })
+        assert.is_true(r.selected)
+        assert.are.same({}, lr.selected)
+        assert.are.equal(0, r.after.selected_count)
+        assert.is_nil(r.shown)
+        assert.are.equal("bad_request", select(2, ShowPhotos.show({ select_none = true, uuids = { "U1" } })).code)
+    end)
+
     it("refuses an unknown photo, folder, collection, view and zoom before it moves anything", function()
         for code, payload in pairs({ unknown_photo = { uuids = { "U1", "none" } }, unknown_folder = { source = { kind = "folder", path = "Z" } },
             unknown_collection = { source = { kind = "collection", id = 9 } }, bad_request = { view = "map" } }) do

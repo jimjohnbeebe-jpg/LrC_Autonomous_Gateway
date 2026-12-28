@@ -40,6 +40,16 @@ describe("lr_show_photos", () => {
     expect(j).not.toHaveProperty("warnings");
   });
 
+  it("undo leaves nothing selected when nothing was", async () => {
+    const j = await show({ uuids: ["SIM-LIB-2"], view: "grid" });
+    const undo = JSON.parse(/with (\{.*?\})\./.exec(String(j["undo"]))?.[1] ?? "") as ShowPhotosArgs;
+    expect(undo).toEqual({ source: "all_photographs", select_none: true, view: "grid" });
+    expect(await show(undo)).toMatchObject({ after: { selected_count: 0 } });
+    expect(screen.selected).toEqual([]);
+    expect(valid("lr_show_photos", undo)).toBe(true);
+    for (const args of [{ select_none: false }, { select_none: true, uuids: ["A"] }]) expect(valid("lr_show_photos", args)).toBe(false);
+  });
+
   it("names hidden photos, and refuses with NOT_SHOWING when none is on show", async () => {
     screen.filtered.add("SIM-LIB-2");
     expect(await show({ uuids: ["SIM-LIB-2", "SIM-LIB-3"] })).toMatchObject({ shown: 1, hidden: [{ uuid: "SIM-LIB-2", why: "not_showing" }], hidden_note: expect.stringContaining("filter") });

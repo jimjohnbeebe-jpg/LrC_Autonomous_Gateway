@@ -1,7 +1,7 @@
 -- show_photos (GitHub issue #358): what the user asked to see, on their screen. It moves Lightroom and leaves it there;
 -- nothing in the catalog changes. The engine sends it only for lr_show_photos, never as a side effect of another tool.
 --
--- show_photos { uuids, source, view, zoom, reveal }, at least one of them:
+-- show_photos { uuids or select_none, source, view, zoom, reveal }, at least one of them:
 --   source { kind = "all_photographs" | "quick_collection" | "previous_import" | "collection" (id) | "folder" (path) };
 --   uuids: selected, the first that can be shown active; view: a key of VIEWS; zoom "fit", "fill" or "100";
 --   reveal: names of one Develop slider to try in turn, whose panel is opened (engine\src\params\develop-range.ts).
@@ -206,6 +206,10 @@ local function show(catalog, want, owns)
             return r
         end
     end
+    if want.none then
+        LrTasks.pcall(LrSelection.selectNone)
+        r.selected = DevelopSession.waitFor(function() return catalog:getTargetPhoto() == nil end, SAME_SECONDS)
+    end
     if want.view then r.view_error = tryView("showView", want.view.name) end
     if want.zoom then r.zoom_error = tryView(want.zoom) end
     if want.reveal then reveal(want.reveal, r) end
@@ -215,11 +219,12 @@ local function show(catalog, want, owns)
 end
 
 function ShowPhotos.show(payload)
-    local want = { view = payload.view and ShowPhotos.VIEWS[payload.view], zoom = payload.zoom and ZOOMS[payload.zoom], reveal = payload.reveal }
+    local want = { view = payload.view and ShowPhotos.VIEWS[payload.view], zoom = payload.zoom and ZOOMS[payload.zoom], reveal = payload.reveal, none = payload.select_none == true }
     if payload.view and not want.view then return fail("bad_request", "view must be grid, loupe, compare, survey, develop or before_after") end
     if payload.zoom and not want.zoom then return fail("bad_request", "zoom must be fit, fill or 100") end
     if want.reveal ~= nil and (type(want.reveal) ~= "table" or #want.reveal == 0) then return fail("bad_request", "reveal must list a slider's names") end
-    if not (payload.uuids or payload.source or want.view or want.zoom or want.reveal) then return fail("bad_request", "nothing to show: give uuids, source, view, zoom or reveal") end
+    if want.none and payload.uuids then return fail("bad_request", "give uuids or select_none, not both") end
+    if not (want.none or payload.uuids or payload.source or want.view or want.zoom or want.reveal) then return fail("bad_request", "nothing to show: give uuids, source, view, zoom or reveal") end
     if payload.zoom == "fit" or payload.zoom == "fill" then
         local present, unavailable = Needs.check("Zooming to fit or fill", "16.0", "LrApplicationView.", LrApplicationView, { "zoomToFit", "zoomToFill" })
         if not present then return nil, unavailable end

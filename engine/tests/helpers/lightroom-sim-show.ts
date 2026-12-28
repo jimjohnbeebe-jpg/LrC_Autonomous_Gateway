@@ -64,6 +64,7 @@ export class SimScreen {
       this.selected = shown;
       r["selected"] = true;
     }
+    if (p["select_none"] === true) [this.selected, r["selected"]] = [[], true];
     const view = p["view"];
     if (view !== undefined || p["reveal"] !== undefined) this.module = p["reveal"] !== undefined || view === "develop" || view === "before_after" ? "develop" : "library";
     return ok({ before, after: this.state(), ...r, ...this.extra });

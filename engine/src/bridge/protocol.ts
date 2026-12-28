@@ -116,6 +116,8 @@ export type CommandPayloads = {
   /** Issue #358 (ShowPhotos.lua): at least one; reveal: one slider's controller names, tried in turn. */
   show_photos: {
     uuids?: string[];
+    /** Not with uuids: nothing stays selected. */
+    select_none?: true;
     source?: { kind: "all_photographs" | "quick_collection" | "previous_import" } | { kind: "collection"; id: number } | { kind: "folder"; path: string };
     view?: "grid" | "loupe" | "compare" | "survey" | "develop" | "before_after";
     zoom?: "fit" | "fill" | "100";

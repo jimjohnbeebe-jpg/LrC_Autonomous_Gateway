@@ -15,6 +15,7 @@ export const SHOW_ZOOMS = ["fit", "fill", "100"] as const;
 
 export type ShowPhotosArgs = {
   uuids?: string[] | undefined;
+  select_none?: boolean | undefined;
   collection_id?: number | undefined;
   collection?: string | undefined;
   folder?: string | undefined;
@@ -56,7 +57,7 @@ function undoOf(before: Open): string {
   const source = reopen(before.sources);
   const back = {
     ...source,
-    ...(before.uuids.length > 0 ? { uuids: [before.active, ...before.uuids.filter((u) => u !== before.active)].filter((u) => u !== undefined) } : {}),
+    ...(before.uuids.length > 0 ? { uuids: [before.active, ...before.uuids.filter((u) => u !== before.active)].filter((u) => u !== undefined) } : before.selected_count === 0 ? { select_none: true } : {}),
     view: before.module === "develop" ? "develop" : "grid",
   };
   const some = before.selected_count > before.uuids.length ? ` Only the first ${before.uuids.length} of ${before.selected_count} selected photos are named.` : "";
@@ -85,6 +86,7 @@ export async function showPhotos(ctx: ToolContext, args: ShowPhotosArgs): Promis
       const reveal = args.panel === undefined ? undefined : await panelNames(ctx, args.panel, args.uuids?.[0]);
       const payload: Payload = {
         ...(args.uuids !== undefined ? { uuids: args.uuids } : {}),
+        ...(args.select_none === true ? { select_none: true } : {}),
         ...(source !== undefined ? { source } : {}),
         ...(args.view !== undefined ? { view: args.view } : {}),
         ...(args.zoom !== undefined ? { zoom: args.zoom } : {}),

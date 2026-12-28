@@ -5408,6 +5408,10 @@
             "minLength": 1
           }
         },
+        "select_none": {
+          "description": "true leaves nothing selected; not with uuids",
+          "type": "boolean"
+        },
         "collection_id": {
           "description": "open this collection, by id",
           "type": "integer",

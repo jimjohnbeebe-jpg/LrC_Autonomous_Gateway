@@ -49,6 +49,13 @@ async function sources(c: PhotoCheck): Promise<Json> {
     const then = await selected(c);
     return { checks: { shown: j["shown"] === 1 && same(now, [three]), "All Photographs opened": open(j)["kind"] === "all_photographs", "back in the collection": open(back)["id"] === id && same(then, [one]) }, detail: { j, now, back, then } };
   });
+  await step(c, "nothing selected, a photo shown, and undo leaves nothing selected again", async () => {
+    await show(c, { collection_id: id, select_none: true });
+    const none = await selected(c);
+    const back = await undo(c, await show(c, { uuids: [one] }));
+    const then = await selected(c);
+    return { checks: { "nothing selected": none.length === 0, "nothing again": back["code"] === undefined && then.length === 0 }, detail: { none, back, then } };
+  });
   await step(c, "a folder opened", async () => {
     const file = String(rows(await call(c.tools, "lr_search_photos", { filename: c.prefix, limit: 1 }), "photos")[0]?.["path"]);
     const j = await show(c, { folder: path.win32.dirname(file), uuids: [one, two, three] });

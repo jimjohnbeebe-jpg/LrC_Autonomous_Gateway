@@ -19,6 +19,7 @@ const smartPreviewArgs = z.object({
 const showArgs = z
   .object({
     uuids: z.array(z.string().min(1)).min(1).max(MAX_COLLECTION_PHOTOS).optional().describe(`the photos to select, 1-${MAX_COLLECTION_PHOTOS}, the first one active`),
+    select_none: z.boolean().optional().describe("true leaves nothing selected; not with uuids"),
     collection_id: z.number().int().min(0).optional().describe("open this collection, by id"),
     collection: collectionName.optional().describe('or by name, or by path ("Set / Name")'),
     folder: z.string().min(1).optional().describe("or open this folder, by its full path as lr_list_folders gives it"),
@@ -28,12 +29,14 @@ const showArgs = z
     panel: z.string().min(1).optional().describe('opens Develop on the panel that holds this slider, by a name lr_step takes ("exposure", "hsl.orange.sat")'),
   })
   .refine((a) => [a.collection_id, a.collection, a.folder, a.source].filter((v) => v !== undefined).length <= 1, "give one of collection_id, collection, folder and source")
-  .refine((a) => Object.values(a).some((v) => v !== undefined), "say what to show")
+  .refine((a) => a.select_none !== true || a.uuids === undefined, "give uuids or select_none, not both")
+  .refine((a) => Object.values(a).some((v) => v !== undefined && v !== false), "say what to show")
   .refine((a) => a.panel === undefined || a.view === undefined || a.view === "develop" || a.view === "before_after", "panel is in Develop: leave view out, or develop or before_after");
 
 export const PHOTO_DEFS: ToolDef[] = [
   {
     name: "lr_show_photos",
+    groups: ["library", "culling", "develop"],
     title: "Show photos on the user's screen",
     description:
       "Show the user something in Lightroom: open a collection, a folder, All Photographs, the Quick Collection or the previous import; select photos by uuid; switch the view; zoom; " +

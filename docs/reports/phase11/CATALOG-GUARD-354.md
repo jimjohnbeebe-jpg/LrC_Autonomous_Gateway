@@ -1,8 +1,8 @@
 ---
 report: CATALOG-GUARD-354
 phase: "11"
-status: built, not yet run in Lightroom
-authored_by: "Claude Code (Opus 5.6), 2026-12-28: purpose, harness, pre-run findings. Observed and Verdict wait for the run and for Jim."
+status: observed
+authored_by: "Claude Code (Opus 5.6), 2026-12-28: purpose, harness, pre-run findings. Observed: run 1, by the Claude session with access to Jim's PC. Verdict waits for Jim."
 date: 2026-12-28
 ---
 
@@ -55,7 +55,7 @@ Question: did the field fill, and then empty? (y/n)
 
 ## Observed
 
-Not run yet.
+Run 1, 2026-12-28, Lightroom 16.1, on the build that combines the pull requests of merge batch 1: **WORKED**. Run by the Claude session that has access to Jim's PC, not by Jim [handle: `%TEMP%\LrC-AVG\catalog-guard-check\2026-12-28T14-59-35-705Z\result.json` on Jim's PC, as that session reported it; the file itself was not opened here].
 
 ## Verdict
 

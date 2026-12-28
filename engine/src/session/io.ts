@@ -13,6 +13,7 @@ import type { Metrics } from "../metrics/index.js";
 import { KIND_LABELS, differingSettings, tableSettings, verifyTable, type CanonicalValue, type Correction, type FromSdkResult, type SdkSettings } from "../params/index.js";
 import { composite } from "../preview/index.js";
 import { settlePending } from "./ai-update.js";
+import { hdrNote, regionsFromHere } from "./hdr.js";
 import { followGeometry, regionsOf } from "./patches.js";
 import { WRITE_TIMEOUT_MS, type Rendered, type ReturnImage, type Session, type SessionContext, type Target } from "./types.js";
 import { noticeDuringWrite, noticeMoves } from "./user-moves.js";
@@ -50,7 +51,7 @@ export async function read(ctx: SessionContext, s: Session, t: Target): Promise<
 export async function readSdk(ctx: SessionContext, s: Session, t: Target): Promise<{ sdk: SdkSettings; view: FromSdkResult }> {
   const res = await bridge(s, t, () => ctx.deps.client.request("get_settings", { target_uuid: t.uuid }));
   const view = ctx.deps.map.fromSdk(res.settings);
-  noticeMoves(s, t, view.settings, ctx.now());
+  noticeMoves(s, t, view.settings, ctx.now(), t.hdr !== view.hdr);
   t.hdr = view.hdr; // HDR edit mode is a switch the user may flip between steps: the next write follows the photo
   return { sdk: res.settings, view };
 }
@@ -178,10 +179,14 @@ export async function render(ctx: SessionContext, s: Session, t: Target, view: P
     settings: view.settings,
     masks: view.masks.fingerprint,
     longEdge,
+    hdr: t.hdr,
     preview,
   };
   if (options.keep === false) return rendered;
-  return (t.last = await followGeometry(s.regions, t, t.last, rendered));
+  const switched = t.last !== null && t.last.hdr !== rendered.hdr;
+  t.last = await followGeometry(s.regions, t, t.last, rendered);
+  if (switched) regionsFromHere(s.regions, t.id, t.last.metrics);
+  return t.last;
 }
 
 /**
@@ -189,6 +194,7 @@ export async function render(ctx: SessionContext, s: Session, t: Target, view: P
  * session measures it (Greptile, PR #23):
  *   - its settings or its mask table are not the photo's now (an edit in Lightroom between calls, or
  *     a render after a write failed);
+ *   - HDR was turned on or off since (hdr.ts, issue #360);
  *   - it is at another size than the session's (lr_get_preview with another long_edge), since
  *     resizing averages pixels and so moves the clipping counts [inference].
  * The guardrails, deltas and convergence then compare like with like [handle: tests\session-step.test.ts
@@ -196,10 +202,11 @@ export async function render(ctx: SessionContext, s: Session, t: Target, view: P
  * tests\session-probe.test.ts "renders at the session's size again before a step that follows a
  * preview at another size"].
  */
-export async function fresh(ctx: SessionContext, s: Session, t: Target, view: FromSdkResult): Promise<{ last: Rendered; refreshed: boolean }> {
+export async function fresh(ctx: SessionContext, s: Session, t: Target, view: FromSdkResult): Promise<{ last: Rendered; refreshed: boolean; hdr_switched: boolean }> {
   const last = t.last;
-  const current = last !== null && last.longEdge === s.longEdge && last.masks === view.masks.fingerprint && differingSettings(last.settings, view.settings).length === 0;
-  return { last: current ? last : await render(ctx, s, t, view), refreshed: !current };
+  const hdr_switched = last !== null && last.hdr !== view.hdr;
+  const current = last !== null && !hdr_switched && last.longEdge === s.longEdge && last.masks === view.masks.fingerprint && differingSettings(last.settings, view.settings).length === 0;
+  return { last: current ? last : await render(ctx, s, t, view), refreshed: !current, hdr_switched };
 }
 
 /** "AVG <id> pass n/N" (PRD FR-4.4); a copy's steps name the copy, "AVG <id> A pass n/N" [inference: the letter is this engine's addition]. */
@@ -224,7 +231,7 @@ export async function image(s: Session, mode: ReturnImage, before: Rendered, aft
 export function describe(r: Rendered): Record<string, unknown> {
   // measure_long_edge (issue #168): the metrics count the pixels of a larger export than the image sent.
   const measured = r.preview.measured_long_edge > Math.max(r.width, r.height) ? { measured_long_edge: r.preview.measured_long_edge } : {};
-  return { preview_source: "export", preview_hash: r.hash, width: r.width, height: r.height, ...measured };
+  return { preview_source: "export", preview_hash: r.hash, width: r.width, height: r.height, ...measured, ...hdrNote(r.hdr) };
 }
 
 export function brief(m: Metrics): Record<string, number> {

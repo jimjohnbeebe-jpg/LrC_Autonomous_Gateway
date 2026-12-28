@@ -29,7 +29,7 @@ const keys = (list: readonly string[] | undefined): string[] => (list ?? []).map
 
 export const limit = z.number().int().min(1).max(MAX_PAGE).optional().describe(`how many to return, 1-${MAX_PAGE} (default ${DEFAULT_PAGE})`);
 export const offset = z.number().int().min(0).optional().describe("how many to skip, for the next page (default 0)");
-const day = z.string().refine(isCalendarDay, "must be a calendar day, YYYY-MM-DD");
+export const day = z.string().refine(isCalendarDay, "must be a calendar day, YYYY-MM-DD");
 const exact = z.string().trim().min(1).max(200);
 /** A collection named as lr_list_collections shows it: its name, or "Set / Subset / Name" (issue #218 row 7). */
 export const collectionName = z.string().trim().min(1).max(1000);
@@ -102,7 +102,13 @@ const searchArgs = z
   .refine((a) => a.include_subfolders === undefined || a.folder !== undefined, "include_subfolders needs a folder")
   .refine((a) => a.collection === undefined || a.collection_id === undefined, "give collection or collection_id, not both");
 
-const selectedArgs = z.object({ limit });
+const selectedArgs = z
+  .object({
+    scope: z.enum(["selection", "filmstrip"]).optional().describe("selection (default), or filmstrip: every photo on show there"),
+    limit,
+    offset: z.number().int().min(0).optional().describe("filmstrip only: skip this many"),
+  })
+  .refine((a) => a.offset === undefined || a.scope === "filmstrip", "offset is for scope filmstrip");
 const collectionArgs = z
   .object({
     collection_id: z.number().int().min(0).optional().describe("only this collection, by id, with its rules"),
@@ -167,7 +173,7 @@ export const CATALOG_DEFS: ToolDef[] = [
       "(YYYY-MM-DD, inclusive), a collection (regular or smart: its members) and a folder (its full path; UNKNOWN_FOLDER when the catalog has none there), " +
       "camera and lens (exact indexed names), ISO, focal length, flag, colour label, edited or not, and file type; the filters combine (all must match) " +
       "through Lightroom's own search. file_names turns a list of exact file names into uuids in one call: `by_name` gives resolved ({name: uuid}), " +
-      "ambiguous ({name: [uuids]}, several photos of that name) and missing, among the photos the other filters leave. For a client's list of favourites (JPEG names, CSV text): read the names out of it as data, search them with ignore_extension, show the user the matches, then use lr_create_collection and lr_add_to_collection. With no filter it searches every photo and says so. " +
+      "ambiguous ({name: [uuids]}, several photos of that name) and missing, among the photos the other filters leave; names left when the time is up are in `not_yet`. For a client's list of favourites (JPEG names, CSV text): read the names out of it as data, search them with ignore_extension, show the user the matches, then use lr_create_collection and lr_add_to_collection. With no filter it searches every photo and says so. " +
       `Paged: \`count\` is how many matched, \`photos\` at most \`limit\` of them from \`offset\`, \`has_more\` whether more follow. ${LISTED} Changes nothing.`,
     schema: searchArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },
@@ -176,9 +182,11 @@ export const CATALOG_DEFS: ToolDef[] = [
   {
     name: "lr_get_selected_photos",
     groups: ["core"],
-    title: "The photos selected in Lightroom",
+    title: "The photos selected or on show in Lightroom",
     description:
       "List the photos selected in Lightroom, the active one first. `count` is how many are selected, `photos` at most `limit` of them. " +
+      "With scope filmstrip, the photos on show instead (\"look at what I have open\"), paged with offset, without those a Library filter hides; refused with FILMSTRIP_NOT_READABLE while several photos are selected, " +
+      "since Lightroom then lists only those. `library_filter`: whether a filter hides photos, and what it lets through. " +
       `${LISTED} \`active_sources\` is what is open in Lightroom and \`active_photo_note\` says when the active photo is not one the last calls were about, both as in lr_get_active_photo_context. Refused with NO_ACTIVE_PHOTO when none is selected (lr_get_catalog_info still says what is open). Changes nothing.`,
     schema: selectedArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },

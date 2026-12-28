@@ -161,6 +161,7 @@ writes the two release assets to `release\`: `lrc-avg-<version>.tgz` (the engine
 | `npm run catalog:throwaway` | Issue #213: marks the open catalog as a throwaway one, so the live checks run on it ("Live checks on a throwaway catalog" above; `docs\reports\phase11\THROWAWAY.md`) |
 | `npm run lua:lint`, `npm run lua:test` | Issue #213: selene and busted on the plugin's Lua ("Lua lint and specs" above) |
 | `npm run perf:check` | Issue #212: read-only timings of the catalog reads, p50/p95; `-- --label baseline` before the speed-up, `-- --label after` after it (`docs\reports\phase11\PERF.md`) |
+| `npm run perf:check -- --batches` | Issue #369: long file name lists and the metadata of up to 3,000 photos, with a ping beside them; read only (`docs\reports\phase11\SCENES-401.md`) |
 | `npm test` (`engine\tests\sdk-coverage.test.ts`) | [`SDK_COVERAGE.md`](SDK_COVERAGE.md): the Lightroom Classic SDK feature list, checked against the SDK pin and the registered `lr_*` tools |
 | `npm run sdk:pin -- <kit folder>` | Writes the SDK pin `docs\sdk\sdk-<version>.json`: names, argument names, the version each entry is first supported in and a hash of its text, none of Adobe's text |
 | `npm run sdk:diff -- <old kit or pin> <new kit or pin>` | Lists what changed between two SDKs |

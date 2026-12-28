@@ -24,6 +24,7 @@ import {
   type RecordRun,
   writtenFormat,
 } from "../library/index.js";
+import { settingsHash } from "../params/index.js";
 import { ToolError, featureUnavailable, toToolError } from "./errors.js";
 import { recordExport, type Exported, type Outcome } from "./export-record.js";
 import { TRANSFER_PLUGIN } from "./tools-collections.js";
@@ -156,6 +157,13 @@ async function exportOne(ctx: ToolContext, uuid: string, payload: ReturnType<typ
   }
 }
 
+/** Which settings the file is made with, for the record; read before the export, so that an edit during it counts as later (Greptile, PR #462). */
+async function hashInto(ctx: ToolContext, uuid: string, hashes: Map<string, string>): Promise<void> {
+  // Not worth failing an export for: the record then has none.
+  const r = await ctx.deps.client.request("get_settings", { photo_uuid: uuid }, { timeoutMs: 5000 }).catch(() => null);
+  if (r) hashes.set(uuid, settingsHash(r.settings));
+}
+
 type Stopped = { done?: readonly Exported[]; failed?: Outcome["failed"]; maybe_done?: string };
 
 /** A call that stopped at a photo Lightroom did not answer for (eachInBudget): its record too, named in the error's details. */
@@ -180,12 +188,15 @@ export async function exportPhotos(ctx: ToolContext, args: ExportPhotosArgs, bud
       const earlier = pausedRun(folder, before, args.uuids);
       const written = earlier?.written ?? new Set<string>();
       const recorded = recordRun(earlier, args.record);
+      const hashes = new Map<string, string>();
       const partly = new Map<string, Placed[]>();
-      const record = async (o: Outcome) => (recorded ? recordExport(ctx, { run: recorded, folder, format: payload.format, preset: preset?.row.name ?? null }, args.uuids, { ...o, partly }) : {});
+      const catalog = ctx.deps.client.hello()?.catalog_path ?? null;
+      const record = async (o: Outcome) => (recorded ? recordExport(ctx, { run: recorded, catalog, folder, format: payload.format, preset: preset?.row.name ?? null }, args.uuids, { ...o, partly, hashes }) : {});
       const exported: Exported[] = [];
       let refused: ToolError | null = null;
       const { failed, left } = await eachInBudget(args.uuids, budget, () => exported, async (uuid, i) => {
         if (refused) throw refused;
+        if (recorded) await hashInto(ctx, uuid, hashes);
         try {
           exported.push(await exportOne(ctx, uuid, payload, preset?.settingsFor(i, args.uuids.length), folder, used.on_existing ?? "rename", written));
         } catch (err) {

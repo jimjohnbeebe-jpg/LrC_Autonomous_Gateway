@@ -49,7 +49,7 @@ end
 Locks.CHECKED = set [[
     apply_settings apply_settings_ai create_snapshot apply_snapshot delete_snapshot update_ai_settings create_ai_mask_dc
     delete_empty_masks mask_controller apply_denoise apply_auto reset_develop set_process_version set_develop_settings
-    set_approved_settings set_lens_blur set_reflection_removal edit_point_colors edit_spot undo_last_step
+    set_approved_settings set_lens_blur set_reflection_removal set_enhance edit_point_colors edit_spot act_on_spot undo_last_step
     redo_last_step set_upright_guides remove_photos apply_preset rotate_photo batch_probe enhance_probe parity_probe
 ]]
 
@@ -58,11 +58,12 @@ Locks.EXEMPT = set [[
     get_selection get_active_sources hold_view release_view search_photos list_collections list_keywords get_metadata
     collection_photos get_prefs ai_status list_spots get_develop_range list_snapshots list_presets get_preset
     list_metadata_presets keyword_synonyms get_collection list_folders keyword_subtree get_plugin_metadata
-    get_catalog_info catalog_guard get_publish_status audit_photos write_status probe_write_gate
+    get_catalog_info catalog_guard get_publish_status publish_info publish_now audit_photos write_status probe_write_gate
     create_virtual_copies copy_photo import_photo create_checkpoint
     set_rating set_keywords replace_keywords set_gps set_flag set_iptc set_color_label fill_mark apply_metadata_preset
     create_metadata_preset set_keyword_synonyms rename_keyword set_plugin_metadata lock_photo
-    edit_keyword undo_marks mark_unmarked
+    edit_keyword undo_marks mark_unmarked show_photos quick_collection_photos
+    set_view_filter get_filmstrip
     create_collection create_smart_collection delete_collection edit_collection delete_collection_set
     hud_update hud_deck clear_pending_ai
 ]]

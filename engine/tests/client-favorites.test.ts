@@ -13,7 +13,7 @@ import { Tools, toToolError } from "../src/mcp/index.js";
 import { clientFavorites, type FavoritesArgs } from "../src/mcp/tools-favorites.js";
 import { PreviewService } from "../src/preview/index.js";
 import { openCatalog } from "./helpers/compare-sim.js";
-import { client, logDir, lr, map, tmp, useSessionHarness, userDir } from "./helpers/session-harness.js";
+import { client, logDir, lr, map, plugin, tmp, useSessionHarness, userDir } from "./helpers/session-harness.js";
 
 useSessionHarness();
 afterEach(() => vi.restoreAllMocks());
@@ -185,6 +185,17 @@ describe("the collection", () => {
     now = new Date(now.getTime() - 31 * 60_000);
     openCatalog(client, "D:\\Other.lrcat");
     expect((await refused(call({ proposal_id: String(b["proposal_id"]), confirm: true }))).code).toBe("WRONG_CATALOG");
+    expect(made()).toEqual([]);
+  });
+
+  it("is not made when another catalog is opened while the confirmed call is under way (Greptile, PR #455)", async () => {
+    const a = await ask("20260908-_OZ80100.jpg");
+    const read = plugin.handlers.get("list_collections")!;
+    plugin.handlers.set("list_collections", (p, r) => {
+      openCatalog(client, "D:\\Other.lrcat");
+      return read(p, r);
+    });
+    expect((await refused(call({ proposal_id: String(a["proposal_id"]), confirm: true }))).code).toBe("WRONG_CATALOG");
     expect(made()).toEqual([]);
   });
 

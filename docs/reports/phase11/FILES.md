@@ -6,7 +6,7 @@ authored_by: "Claude (project thread \"Build parity file and export features\", 
 date: 2026-12-28
 ---
 
-# File features of the parity run (#346, #423, #367, #282, #399)
+# File features of the parity run (#346, #423, #367, #282, #399, #405)
 
 ## Purpose
 
@@ -15,6 +15,7 @@ date: 2026-12-28
 3. #367: does a client's list find a photo by the name of a renamed export, and is the collection made only after the yes, with exactly the photos shown?
 4. #282: does `lr_export_photos` give real JPEG XL and AVIF files, do quality, lossless and bit depth change them, and is an AVIF the size asked for?
 5. #399: do virtual copies exported as originals each give a raw with their own settings, are a raw and its sidecars renamed, skipped and overwritten together, and does the photo's own sidecar in the catalog's folder stay as it was?
+6. #405: does `lr_browse_files` show a real raw upright and large enough to judge focus without asking Lightroom for anything, does an unreadable raw fail alone, is only the chosen photo imported, and how long do 500 files take?
 
 PHASES.md has no rule for an issue check; proposed [inference]: **go** when the run says WORKED.
 
@@ -32,6 +33,7 @@ PHASES.md has no rule for an issue check; proposed [inference]: **go** when the 
 | #282: JPEG XL at quality 30 and 95, without loss, and at 95 with 8 bits; long edge 1600 | four files that are JPEG XL by their first bytes; 95 larger than 30, without loss larger still, 8 bits another size than 16 |
 | #282: AVIF at quality 30 and 95 | two files that are AVIF by their first bytes; 95 larger than 30; 1600 px in the record |
 | #399: a raw with masks and two virtual copies at +1.00 and -1.50 EV as originals; again with `skip`; the second copy alone with `overwrite` | three raws, each with an `.xmp` and `.acr` of its own name and its own exposure in the `.xmp`; the answer gives `copy_name`; `skip` changes no file; `overwrite` replaces raw and `.xmp` together; the catalog's raw, `.xmp` and `.acr` have the same hashes as before |
+| #405: a folder with two raws, one `.xmp` and a file that is no raw, looked at through tools whose bridge refuses every call; each raw alone, and a part of it; an import naming one of them; 500 links to the two raws | a sheet of two, the third in `failed`; at least 1600 px; of its four turns the shown one is most like Lightroom's render; the part at scale 1; one photo imported, a missing name refuses the call; every one of 500 shown, with the time |
 
 ## Pre-run findings
 
@@ -40,10 +42,14 @@ PHASES.md has no rule for an issue check; proposed [inference]: **go** when the 
 - #282: probe P4, run by the lead session in Lightroom 16.1 on 2026-12-28, wrote real files for `LR_format` "JXL" and "AVIF": JPEG XL 100 KB at quality 0.3 and 631 KB at 0.95, AVIF 112 KB and 687 KB, 6.2 MB with `LR_jxl_losslessQuality`; `LR_jpeg_quality` did nothing to either [handle: `docs\reports\phase11\PARITY-PROBES.md` "P4", added by PR #442].
 - #282: the engine reads no JPEG XL (sharp cannot, also P4), so the check stops at its first bytes and size: how the picture looks is for the test session.
 - #399: probe P6 saw each of three exported XMPs hold its own exposure in Lightroom 16.1, and an `.acr` with the copy that had a sky mask; the photo had no sidecar of its own, so this check adds that case [handle: `docs\reports\phase11\PARITY-PROBES.md` "P6", added by PR #442].
+- #405: the reader is tested on raws the tests build after the published layouts (TIFF tables, RAF, CR3, RW2) [handle: `engine\tests\camera-picture.test.ts`, `browse-files.test.ts`]. Only Nikon raws are in the fixtures, so the other makers stay [unverified] after this check too. The 500 files are links to two raws in memory after the first read: a card reader is slower.
+- #405: with Lightroom really closed it is not run; the check's tools have a bridge that refuses, which is what a closed Lightroom gives [inference].
 
 ## Observed
 
-2026-12-28, Lightroom 16.1, on the lead session's combined build of batch 1: the parts #346 and #423 **WORKED**, photos put back [reported by that session: `%TEMP%\LrC-AVG\files-check\2026-12-28T15-00-31-247Z\files_check.json` on the PC; the file was not read here]. #367, #282 and #399 have not run yet.
+2026-12-28, Lightroom 16.1, on the lead session's combined build of batch 1: the parts #346 and #423 **WORKED**, photos put back [reported by that session: `%TEMP%\LrC-AVG\files-check\2026-12-28T15-00-31-247Z\files_check.json` on the PC; the file was not read here]. #367, #282, #399 and #405 have not run yet.
+
+2026-12-28, Lightroom 16.1, on 980bd7d (pull request #464): the part #405 **WORKED** [reported from the run on Jim's PC by the parity lead thread; `%TEMP%\LrC-AVG\parity\auto\run-2026-12-28T18-03-39-621Z\results.json` was not opened here]. Jim's look at sharpness (`files-405` of `npm run parity:session`) is not run yet.
 
 ## Numbers
 

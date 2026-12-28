@@ -22,6 +22,7 @@ export type PageValues = {
   decay: number[];
   intents_dir: string;
   log_dir: string;
+  publishing: "off" | "ask";
   receive_port: number;
   send_port: number;
 };
@@ -49,6 +50,7 @@ export const PAGE_SPECS: readonly Spec[] = [
   { key: "decay", wire: "decay", kind: "decay", default: "1.0, 0.6, 0.4, 0.25" },
   { key: "intentsFolder", wire: "intents_dir", kind: "folder", default: "" },
   { key: "logFolder", wire: "log_dir", kind: "folder", default: "" },
+  { key: "publishing", wire: "publishing", kind: "choice", default: "off", choices: ["off", "ask"] },
   { key: "receivePort", wire: "receive_port", kind: "port", default: 8765, min: 1024, max: 65535 },
   { key: "sendPort", wire: "send_port", kind: "port", default: 8766, min: 1024, max: 65535 },
 ];

@@ -76,17 +76,44 @@ local function newIndex(before, after, tol)
     return #after
 end
 
-local function addSwatch(param, before, swatch, guard, masking, tol)
+-- The fields of `wanted` that `actual` holds otherwise, for the message: "<field> 0.5231, read 0.52".
+local function unlike(actual, wanted, tol)
+    local out = {}
+    for k, x in pairs(wanted) do
+        local is = type(actual) == "table" and actual[k] or nil
+        if not holds(is, x, tol) then out[#out + 1] = tostring(k) .. " " .. (type(x) == "table" and "(a range)" or tostring(x)) .. ", read " .. (type(is) == "table" and "(a range)" or tostring(is)) end
+    end
+    table.sort(out)
+    return table.concat(out, "; ")
+end
+
+-- `actual` holds `wanted`, a field named in `loose` within its own tolerance there.
+local function nearly(actual, wanted, tol, loose)
+    for k, x in pairs(wanted) do
+        if type(actual) ~= "table" or not holds(actual[k], x, loose[k] or tol) then return false end
+    end
+    return true
+end
+
+-- `loose` (issue #427): fields Lightroom may store a little differently, with how far off each may be. They are taken
+-- so only once the exact values have not come in time, since the list can grow before the values are in [inference].
+local function addSwatch(param, before, swatch, guard, masking, tol, loose)
     guard()
     call("the new Point Color swatch", "addPointColorSwatch", copy(swatch), masking)
     -- "If given color swatch is already present but not selected, then the existing swatch would get selected and no
     -- error message is returned" [handle: LrDevelopController.html addPointColorSwatch].
     local grew, after = waitList(param, function(l) return #l == #before + 1 end)
     if not grew then error("Lightroom added no swatch (a swatch of that source colour may be there already: Lightroom then selects it and adds none)", 0) end
-    local at = newIndex(before, after, tol)
-    if not holds(after[at], swatch, tol) then
+    local at
+    local kept
+    kept, after = waitList(param, function(l)
+        at = newIndex(before, l, tol)
+        return #l == #before + 1 and holds(l[at], swatch, tol)
+    end)
+    if not kept and not (#after == #before + 1 and nearly(after[at], swatch, tol, loose or {})) then
+        local seen = unlike(after[at], swatch, tol)
         LrTasks.pcall(function() guard(); LrDevelopController.deletePointColorSwatch(false, at, masking) end)
-        error("Lightroom did not keep the new swatch's values; the swatch was deleted again", 0)
+        error("Lightroom did not keep the new swatch's values (" .. seen .. "); the swatch was deleted again", 0)
     end
     return at
 end
@@ -117,10 +144,11 @@ local function updateSwatch(param, before, at, patch, guard, masking, tol)
         call("the swatch update", "updateSelectedPointColorSwatch", copy(merged), masking)
         if waitList(param, function(l) return #l == #before and holds(l[at], merged, tol) end) then return at end
     end
+    local seen = unlike(MaskSwatches.readList(param)[at], merged, tol)
     LrTasks.pcall(function()
         if selectSwatch(at, guard, masking) then LrDevelopController.updateSelectedPointColorSwatch(copy(before[at]), masking) end
     end)
-    error("Lightroom did not keep the update of swatch " .. at .. "; its values were put back", 0)
+    error("Lightroom did not keep the update of swatch " .. at .. " (" .. seen .. "); its values were put back", 0)
 end
 
 local function clearSwatches(param, before, guard, masking)
@@ -140,7 +168,7 @@ function MaskSwatches.edit(op, before, guard, masking)
     end
     if action == "add" then
         if type(op.max) == "number" and #before >= op.max then error(REFUSED .. "this " .. owner .. " already has " .. #before .. " Point Color swatches, the most a " .. owner .. " holds", 0) end
-        return addSwatch(op.param, before, op.swatch, guard, masking, tol)
+        return addSwatch(op.param, before, op.swatch, guard, masking, tol, op.loose)
     elseif action == "update" then
         return updateSwatch(op.param, before, at, op.swatch, guard, masking, tol)
     elseif action == "delete" then

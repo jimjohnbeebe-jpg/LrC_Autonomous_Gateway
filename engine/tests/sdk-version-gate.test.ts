@@ -28,6 +28,7 @@ function fromTable(name: string, file: string, object: string): Gate {
 }
 const AI_MASK = fromTable("Computing an AI mask", "Masks.lua", "photo");
 const DENOISE = fromTable("AI Denoise", "Denoise.lua", "LrDevelopController");
+const ENHANCE = fromTable("Raw Details and Super Resolution", "Enhance.lua", "LrDevelopController");
 const REFLECTION = fromTable("Reflection removal", "Reflection.lua", "LrDevelopController");
 /** The spike of issues #355 and #356: no tool uses it, so it is not in the table [handle: API Reference 16.1, modules\LrDevelopController.html:2179, setEnhance "version 15.3"]. */
 const ENHANCE_PROBE = "EnhanceProbe.lua";
@@ -35,6 +36,7 @@ const ENHANCE_PROBE = "EnhanceProbe.lua";
 const GATES: Gate[] = [
   AI_MASK,
   DENOISE,
+  ENHANCE,
   REFLECTION,
   { feature: "The Enhance and Reflection Removal probe", version: "15.3", prefix: "LrDevelopController.", object: "LrDevelopController", names: ["setEnhance", "getEnhancePanelState", ...REFLECTION.names], file: ENHANCE_PROBE },
   fromTable("Deleting empty masks", "MaskClean.lua", "catalog"),
@@ -44,6 +46,8 @@ const GATES: Gate[] = [
   fromTable("Point Color", "PointColors.lua", "LrDevelopController"),
   fromTable("The Remove tool's spots", "Spots.lua", "LrDevelopController"),
   fromTable("Copying AI masks to other photos", "Develop.lua", "LrApplication.activeCatalog()"),
+  fromTable("The Quick Collection", "QuickCollection.lua", "catalog"),
+  { feature: "Zooming to fit or fill", version: "16.0", prefix: "LrApplicationView.", object: "LrApplicationView", names: ["zoomToFit", "zoomToFill"], file: "ShowPhotos.lua" },
   // Issue #347, the spike BatchProbe.lua: no tool uses it, so it is not in the table [handle: API Reference\modules\LrCatalog.html and LrPhoto.html of SDK 16.1, each "First supported"].
   { feature: "Asking whether a photo is locked", version: "15.3", prefix: "photo:", object: "photo", names: ["isAvailableForEditing"], file: "BatchProbe.lua" },
   { feature: "Batch develop settings", version: "16.0", prefix: "catalog:", object: "catalog", names: ["applyDevelopSettings"], file: "BatchProbe.lua" },
@@ -92,7 +96,7 @@ describe("plugin: every call newer than 13.0 goes through Needs.check", () => {
     expect(callers).toEqual([AI_MASK.file]);
   });
 
-  it("checks the Enhance calls before Denoise.apply touches Lightroom, makes them nowhere else but in the spike, and exports only apply", () => {
+  it("checks the Enhance calls before Denoise.apply touches Lightroom, makes them nowhere else but in Enhance.lua and the spike, and exports only apply", () => {
     const code = codeOnly(lua(DENOISE.file));
     const entry = code.indexOf("function Denoise.apply(");
     const check = code.indexOf("Needs.check(", entry);
@@ -102,7 +106,7 @@ describe("plugin: every call newer than 13.0 goes through Needs.check", () => {
     const used = new Set([...code.matchAll(/\b(getEnhancePanelState|setEnhance|toggleEnhance|changeDenoiseAmount)\b/g)].map((m) => m[1]));
     expect([...used].sort()).toEqual([...DENOISE.names].sort());
     const callers = own.filter((f) => /\b(getEnhancePanelState|setEnhance|toggleEnhance|changeDenoiseAmount)\b/.test(codeOnly(readFileSync(f, "utf8")))).map((f) => path.basename(f));
-    expect(callers).toEqual([DENOISE.file, ENHANCE_PROBE]);
+    expect(callers).toEqual([DENOISE.file, ENHANCE.file, ENHANCE_PROBE]);
   });
 
   it("checks the Reflection Removal calls before the photo is opened, and makes them nowhere else but in the spike", () => {
@@ -112,6 +116,13 @@ describe("plugin: every call newer than 13.0 goes through Needs.check", () => {
     expect(entry >= 0 && check > entry && check < code.indexOf("DevelopTools.controller(", entry)).toBe(true);
     const callers = own.filter((f) => /ReflectionRemoval(PanelState|Amount|Quality)?\s*\(/.test(codeOnly(readFileSync(f, "utf8")))).map((f) => path.basename(f));
     expect(callers).toEqual([ENHANCE_PROBE, REFLECTION.file]);
+  });
+
+  it("gives setViewFilter its showFilterBar (16.1, issue #375) only after Needs.release, in one file but for the probe", () => {
+    const text = lua("ViewFilter.lua");
+    expect(text).toContain('Needs.release("Showing or hiding the filter bar", 16, 1)');
+    expect(text.indexOf("if not present then return nil, unavailable end")).toBeLessThan(text.lastIndexOf("return set(catalog, payload)"));
+    expect(own.filter((f) => path.basename(f) !== "ParityProbe.lua" && /[.:]setViewFilter\(/.test(readFileSync(f, "utf8"))).map((f) => path.basename(f))).toEqual(["ViewFilter.lua"]);
   });
 
   it("reads and writes the accessibility keys (13.2, issue #218) only after Needs.release, and names them in no other file", () => {

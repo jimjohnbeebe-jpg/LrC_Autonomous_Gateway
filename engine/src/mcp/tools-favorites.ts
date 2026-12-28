@@ -162,17 +162,24 @@ function take(ctx: ToolContext, id: string): Proposal {
   throw new ToolError("PROPOSAL_UNKNOWN", `There is no proposal ${id}: it was used already, is older than ${PROPOSAL_MINUTES} minutes, or the engine restarted. Nothing was written. Call again with the list and the collection's name, and show the user the new result.`, false);
 }
 
+/** Lightroom may have been closed and opened with another catalog since the photos were matched. */
+function sameCatalog(ctx: ToolContext, p: Proposal, written: string): void {
+  if (openCatalog(ctx) !== p.catalog) throw new ToolError("WRONG_CATALOG", `Another catalog is open than when the photos were matched. ${written}`, false);
+}
+
 async function create(ctx: ToolContext, id: string): Promise<ToolOutput> {
   const p = take(ctx, id);
   const sessions = sessionTools(ctx);
   await ctx.deps.ensureBridge();
-  if (openCatalog(ctx) !== p.catalog) throw new ToolError("WRONG_CATALOG", "Another catalog is open than when the photos were matched. Nothing was written.", false);
+  sameCatalog(ctx, p, "Nothing was written.");
   // One turn in the queue for the name's check, the collection and its photos, so that no other call fills it in between (Greptile, PR #435).
   return sessions.whenIdle(TOOL, () => fill(ctx, p));
 }
 
 async function fill(ctx: ToolContext, p: Proposal): Promise<ToolOutput> {
   await refuseFull(ctx, p.name, p.set);
+  // Again, after the wait in the queue and that read (Greptile, PR #455).
+  sameCatalog(ctx, p, "Nothing was written.");
   const made = await answered(
     ctx.deps.client.request("create_collection", { name: p.name.trim(), set_path: setLevels(p.set) }, { timeoutMs: WRITE_TIMEOUT_MS }),
     "Lightroom may still make the collection: lr_list_collections shows whether it is there.",
@@ -180,6 +187,7 @@ async function fill(ctx: ToolContext, p: Proposal): Promise<ToolOutput> {
   const undo = `To take it back, call lr_delete_collection with collection_id ${made.local_id} and confirm: true; the photos stay in the catalog.`;
   let added: ToolOutput;
   try {
+    sameCatalog(ctx, p, "No photo was put into the collection.");
     added = await addToCollection(ctx, { collection_id: made.local_id, uuids: p.uuids }, true);
   } catch (err) {
     const e = toToolError(err);

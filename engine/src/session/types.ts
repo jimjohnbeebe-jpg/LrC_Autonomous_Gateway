@@ -205,6 +205,8 @@ export type Rendered = {
   masks: string;
   /** The long edge the render was asked for (a session preview may use another than the session's). */
   longEdge: number;
+  /** HDR was on (hdr.ts). */
+  hdr: boolean;
   preview: RenderedPreview;
 };
 

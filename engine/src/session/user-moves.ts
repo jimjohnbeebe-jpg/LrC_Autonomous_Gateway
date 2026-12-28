@@ -17,11 +17,12 @@ type Photo = { id: TargetId; pipeline: Pipeline; known: CanonicalSettings | "unr
 
 /**
  * After a read: what changed since the engine's last write is the user's. `known` null: pass 0 is not over, nothing is
- * compared; "unread": a write whose result is not known (it timed out), so this read is the new start.
+ * compared; "unread": a write whose result is not known (it timed out), so this read is the new start. `hdrSwitched`:
+ * the point curves now come from the other mode's keys (canonical.ts CurveParam), so a difference is not a move (issue #360).
  */
-export function noticeMoves(s: Edit, t: Photo, now: CanonicalSettings, at: Date): void {
+export function noticeMoves(s: Edit, t: Photo, now: CanonicalSettings, at: Date, hdrSwitched = false): void {
   if (t.known === null) return;
-  if (t.known !== "unread") note(s, t, t.known, now, at, () => true);
+  if (t.known !== "unread") note(s, t, t.known, now, at, (name) => !(hdrSwitched && name.startsWith("tone_curve.") && Array.isArray(now[name])));
   t.known = now;
 }
 

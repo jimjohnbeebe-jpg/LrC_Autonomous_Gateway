@@ -39,8 +39,8 @@ local function features(catalog)
         Needs.check("Point Color", "13.2", "LrDevelopController.", LrDevelopController, { "getSelectedPointColorSwatchIndex", "selectPointColorSwatch", "addPointColorSwatch", "updateSelectedPointColorSwatch", "deletePointColorSwatch" }))
     add("Lens Blur", "lr_set_lens_blur",
         Needs.check("Lens Blur", "13.3", "LrDevelopController.", LrDevelopController, { "getSelectedLensBlurBokeh", "setLensBlurBokeh" }))
-    add("The Remove tool's spots", "lr_spots",
-        Needs.check("The Remove tool's spots", "14.1", "LrDevelopController.", LrDevelopController, { "getAllSpots", "goToRemove", "getSelectedSpotIndex", "setSelectedSpotIndex", "getSelectedSpotParams", "setSelectedSpotParams", "deleteSelectedSpot" }))
+    add("The Remove tool's spots", "lr_spots and lr_spot_variations",
+        Needs.check("The Remove tool's spots", "14.1", "LrDevelopController.", LrDevelopController, { "getAllSpots", "goToRemove", "getSelectedSpotIndex", "setSelectedSpotIndex", "getSelectedSpotParams", "setSelectedSpotParams", "deleteSelectedSpot", "moveSelectedSpot", "setSelectedSpotType", "gotoNextVariation", "gotoPreviousVariation", "refreshSelectedSpot" }))
     add("Computing an AI mask", "lr_create_mask and lr_edit_mask, AI kinds",
         Needs.release("Computing an AI mask", 13, 3))
     add("Deleting empty masks", "lr_delete_empty_masks",
@@ -51,6 +51,8 @@ local function features(catalog)
         Needs.check("AI Denoise", "14.5", "LrDevelopController.", LrDevelopController, { "getEnhancePanelState", "setEnhance", "changeDenoiseAmount" }))
     add("Reflection removal", "lr_set_reflection_removal",
         Needs.check("Reflection removal", "14.5", "LrDevelopController.", LrDevelopController, { "getReflectionRemovalPanelState", "toggleReflectionRemoval", "changeReflectionRemovalAmount", "changeReflectionRemovalQuality" }))
+    add("Raw Details and Super Resolution", "lr_set_enhance",
+        Needs.check("Raw Details and Super Resolution", "15.3", "LrDevelopController.", LrDevelopController, { "setEnhance", "getEnhancePanelState" }))
     return list
 end
 

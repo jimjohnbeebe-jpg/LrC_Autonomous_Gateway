@@ -29,6 +29,9 @@ export function callLogFields(): { progress_token?: boolean; client?: { name: st
 /** The current call's tool when it can change something; null for one that only reads, and outside a call. */
 export const callChanges = (): string | null => store.getStore()?.changes ?? null;
 
+/** Clock and budget of a batch tool's call, injectable for the tests. */
+export type Budget = { now: () => number; ms: number };
+
 /** True once the current call was cancelled; a batch tool checks it between photos. False outside a call. */
 export function callCancelled(): boolean {
   return store.getStore()?.signal?.aborted === true;

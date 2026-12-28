@@ -165,6 +165,8 @@ export const COMMAND_RESULTS = {
   // Plugin 0.4.0 (Catalog.lua): the selected photos, the active one first; `count` is how many are
   // selected, `photos` at most the `max` asked for. A photo whose uuid could not be read has none.
   get_selection: z.object({ count: z.number(), photos: z.array(listedPhoto) }),
+  // Issue #370 (ViewFilter.lua): the photos on show; with several selected Lightroom cannot list them, and only selected_count comes.
+  get_filmstrip: z.object({ selected_count: z.number(), count: z.number().optional(), photos: z.array(listedPhoto).optional(), unsettled: z.boolean().optional() }),
   // Plugin 0.8.0 (Library.lua): `count` matched, `photos` from offset + 1, at most `limit`.
   search_photos: z.object({ count: z.number(), photos: z.array(listedPhoto) }),
   // Every collection; `set_path` names its collection sets, "Set / Subset", absent at the top level.

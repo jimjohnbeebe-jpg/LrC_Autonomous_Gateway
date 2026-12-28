@@ -63,6 +63,7 @@ local Sources = require 'Sources'
 local Spots = require 'Spots'
 local Transfer = require 'Transfer'
 local Upright = require 'Upright'
+local ViewFilter = require 'ViewFilter'
 local Writes = require 'Writes'
 
 local Dispatch = {}
@@ -86,6 +87,8 @@ function Dispatch.handlers(hello)
         get_active_sources = Sources.active,
         show_photos = ShowPhotos.show,
         quick_collection_photos = QuickCollection.change,
+        set_view_filter = ViewFilter.set,
+        get_filmstrip = ViewFilter.filmstrip,
         hold_view = DevelopSession.holdView,
         release_view = DevelopSession.releaseView,
         search_photos = Library.searchPhotos,

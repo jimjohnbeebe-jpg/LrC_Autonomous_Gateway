@@ -159,6 +159,8 @@ describe("mcp server", () => {
       "lr_edit_keyword",
       // Issues #111, #112.
       "lr_get_contact_sheet",
+      // Issue #375.
+      "lr_set_library_filter",
       // Issue #309 group 1.
       "lr_get_catalog_info",
       "lr_rotate_photos",

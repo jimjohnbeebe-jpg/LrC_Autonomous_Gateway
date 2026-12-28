@@ -127,6 +127,8 @@ const smartPreviewState = z.enum(["present", "absent", "unknown", "unsupported_v
 const keywordState = z.object({ path: z.string(), include_on_export: z.boolean(), children: z.number(), photo_count: z.number() });
 const pluginFields = z.object({ aiScore: z.string(), aiReason: z.string(), avgSession: z.string(), avgLook: z.string(), avgDate: z.string() });
 
+const viewFilter = z.record(z.string(), z.unknown());
+
 export const CATALOG_RESULTS = {
   // Whether the photo was locked before, and is now.
   lock_photo: z.object({
@@ -237,7 +239,14 @@ export const CATALOG_RESULTS = {
     write_error: z.string().optional(),
   }),
   // Issue #326 (Sources.lua). `kind` is the plugin's list; a string, so that a newer plugin's kind is no error.
-  get_active_sources: z.object({ selected_count: z.number(), sources: z.array(openSource) }),
+  get_active_sources: z.object({
+    selected_count: z.number(),
+    sources: z.array(openSource),
+    // Issue #375 (ViewFilter.lua; absent from an older plugin): catalog:getCurrentViewFilter()'s fields that hold a value.
+    filter: viewFilter.optional(),
+    filter_error: z.string().optional(),
+  }),
+  set_view_filter: z.object({ before: viewFilter, after: viewFilter.optional(), after_error: z.string().optional(), write_error: z.string().optional(), list: z.enum(["changed", "unchanged", "moving"]).optional(), on_show: z.number().optional() }),
   show_photos: z.object({
     before: viewState,
     after: viewState,

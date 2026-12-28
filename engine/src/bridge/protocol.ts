@@ -129,6 +129,10 @@ export type CommandPayloads = {
   };
   /** Issue #374 (QuickCollection.lua), Lightroom 16.1: 1-500 uuids; remove: true takes them out. */
   quick_collection_photos: { uuids: string[]; remove: boolean };
+  /** Issue #375 (ViewFilter.lua): at least one; filter: catalog:setViewFilter's fields; show_bar: Lightroom 16.1. */
+  set_view_filter: { filter?: Record<string, unknown>; show_bar?: boolean };
+  /** Issue #370 (ViewFilter.lua): limit 1-500. */
+  get_filmstrip: { offset: number; limit: number };
   hold_view: { hold_id: string };
   release_view: { hold_id: string };
   /** The criteria intersected; with `collection_id`, only that collection's photos; with `folder` (plugin 0.22.0, a full path), only that folder's. limit 1-500. */

@@ -14,11 +14,11 @@ export const READS: ReadonlySet<CommandName> = new Set<CommandName>([
   "hello", "ping", "get_context", "get_settings", "export_preview", "thumbnail_preview", "select_photo", "get_selection", "search_photos", "list_collections",
   "list_keywords", "get_prefs", "hud_update", "hud_deck", "probe_write_gate", "list_metadata_presets", "get_metadata", "list_snapshots", "list_spots", "get_develop_range",
   "list_presets", "get_preset", "get_collection", "list_folders", "keyword_synonyms", "keyword_subtree", "get_plugin_metadata", "get_catalog_info", "get_publish_status",
-  "audit_photos", "write_status", "hold_view", "release_view", "get_active_sources", "ai_status", "catalog_guard", "show_photos",
+  "audit_photos", "write_status", "hold_view", "release_view", "get_active_sources", "ai_status", "catalog_guard", "show_photos", "set_view_filter", "get_filmstrip",
 ]);
 
 /** Reads that render, select or hold the view in Lightroom: sent again after a drop, they could run twice at once. */
-const TOUCHES_VIEW: ReadonlySet<CommandName> = new Set<CommandName>(["hello", "ping", "export_preview", "thumbnail_preview", "select_photo", "show_photos", "hud_update", "hud_deck", "probe_write_gate", "get_develop_range", "hold_view", "release_view"]);
+const TOUCHES_VIEW: ReadonlySet<CommandName> = new Set<CommandName>(["hello", "ping", "export_preview", "thumbnail_preview", "select_photo", "show_photos", "hud_update", "hud_deck", "probe_write_gate", "get_develop_range", "hold_view", "release_view", "set_view_filter"]);
 /** Whether a command the bridge dropped may be sent once more (bridge\retrying-client.ts, issue #325). */
 export const retryableRead = (name: CommandName): boolean => READS.has(name) && !TOUCHES_VIEW.has(name);
 

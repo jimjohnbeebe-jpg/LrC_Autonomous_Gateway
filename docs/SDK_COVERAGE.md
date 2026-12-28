@@ -40,6 +40,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | Zooming to fit or fill | 16.0 | lr_show_photos zoom fit and fill |
 | The list of AI edits | 16.0 | lr_update_ai_settings ai_edits |
 | The Quick Collection | 16.1 | lr_add_to_collection quick_collection |
+| Showing or hiding the filter bar | 16.1 | lr_set_library_filter show_filter_bar |
 
 ## SDK features
 
@@ -54,7 +55,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | ID | Feature | SDK calls | Tool | Status | Issue | Priority | Version | Added |
 |---|---|---|---|---|---|---|---|---|
 | LIB-01 | Photo search | `catalog:findPhotos`, `catalog:findPhotoByUuid` | `lr_search_photos` | have | [#369](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/369) | P3 | 1.1.0 | 2026-10-02 |
-| LIB-02 | Read the selection and open source | `catalog:getTargetPhotos`, `catalog:getTargetPhoto`, `catalog:getActiveSources` | `lr_get_selected_photos`, `lr_get_catalog_info` | partial | [#370](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/370) | P3 | 1.1.0 | 2026-10-02 |
+| LIB-02 | Read the selection, the filmstrip and the open source | `catalog:getTargetPhotos`, `catalog:getTargetPhoto`, `catalog:getActiveSources`, `catalog:getMultipleSelectedOrAllPhotos` | `lr_get_selected_photos`, `lr_get_catalog_info` | have | - | - | 1.1.0 | 2026-10-02 |
 | LIB-03 | Show a source and select photos on screen | `catalog:setSelectedPhotos`, `catalog:setActiveSources` | `lr_show_photos` | have | - | - | unreleased | 2026-12-28 |
 | LIB-04 | Folders | `catalog:getFolders`, `folder:getPhotos`, `LrFolder` | `lr_list_folders`, `lr_search_photos` | have | - | - | 1.1.0 | 2026-10-13 |
 | LIB-05 | Read collections | `catalog:getChildCollections`, `collection:getPhotos`, `LrCollection`, `LrCollectionSet` | `lr_list_collections`, `lr_search_photos` | have | - | - | 1.1.0 | 2026-10-02 |
@@ -62,7 +63,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | LIB-07 | Delete collections; rename and move (unreleased, 2026-12-24) | `collection:setName`, `collection:setParent`, `collection:delete`, `collectionSet:delete` | `lr_edit_collection`, `lr_delete_collection` | have | - | - | 1.10.0 | 2026-10-27 |
 | LIB-08 | Smart collections | `catalog:createSmartCollection`, `collection:setSearchDescription` | `lr_create_smart_collection`, `lr_edit_collection`, `lr_list_collections` | have | - | - | 1.10.0 | 2026-10-27 |
 | LIB-09 | Quick Collection | `catalog:addToQuickCollection`, `catalog:removeFromQuickCollection` | `lr_add_to_collection` | have | - | - | unreleased | 2026-12-28 |
-| LIB-10 | Library filter bar | `catalog:setViewFilter`, `catalog:getCurrentViewFilter` | none | planned #375 | [#375](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/375) | P3 | - | - |
+| LIB-10 | Library filter bar | `catalog:setViewFilter`, `catalog:getCurrentViewFilter` | `lr_set_library_filter`, `lr_get_catalog_info` | have | - | - | unreleased | 2026-12-28 |
 | LIB-11 | Virtual copies | `catalog:createVirtualCopies` | `lr_create_virtual_copies` | have | - | - | 1.10.0 | 2026-10-27 |
 | LIB-12 | Remove from catalog | `LrSelection.removeFromCatalog` | `lr_remove_photos` | have | - | - | 1.10.0 | 2026-10-28 |
 | LIB-13 | Rotate | `photo:rotateLeft`, `photo:rotateRight` | `lr_rotate_photos` | have | - | - | unreleased | 2026-12-24 |

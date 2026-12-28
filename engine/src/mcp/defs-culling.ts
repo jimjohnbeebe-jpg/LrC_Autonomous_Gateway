@@ -22,6 +22,7 @@ const correctionsArgs = z.object({ uuid: z.string().min(1).describe("the photo's
 export const CULLING_DEFS: ToolDef[] = [
   {
     name: "lr_find_duplicates",
+    groups: ["culling"],
     title: "Find near-identical photos and exposure brackets",
     description:
       "Group near-identical photos of a burst, and list exposure brackets apart: in a group EVERY two photos were taken within time_window_seconds and look alike (max_distance). Each of `groups` lists its " +
@@ -39,6 +40,7 @@ export const CULLING_DEFS: ToolDef[] = [
   },
   {
     name: "lr_suggest_corrections",
+    groups: ["develop"],
     title: "Look for dust, a tilted horizon, leaning lines",
     description:
       "Look for three things in an exact export of one photo named by uuid, and return it with them marked: dust (pink rings), a tilted horizon (gold) and two leaning verticals (cyan). " +

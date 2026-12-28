@@ -19,10 +19,10 @@ describe("lua: every plugin file", () => {
     const names = files.filter((f) => f.startsWith(avgPlugin)).map((f) => path.basename(f)).sort();
     expect(names).toEqual([
       "AiStatus.lua", "Audit.lua", "BatchProbe.lua", "Bridge.lua", "Catalog.lua", "CatalogGuard.lua", "CatalogInfo.lua", "CollectionEdit.lua", "CollectionTree.lua", "Copies.lua", "Denoise.lua", "Develop.lua", "DevelopRange.lua", "DevelopSession.lua", "DevelopTools.lua",
-      "Dispatch.lua", "Endpoint.lua", "EnhanceProbe.lua", "Events.lua", "Folders.lua", "Gate.lua", "Hud.lua", "HudClick.lua", "HudSelection.lua", "HudState.lua", "HudText.lua",
-      "HudView.lua", "Import.lua", "Info.lua", "Json.lua", "KeywordEdit.lua", "KeywordTree.lua", "LensBlur.lua", "Library.lua", "Log.lua", "Marks.lua", "MaskClean.lua", "MaskControl.lua", "MaskProbe.lua",
+      "Dispatch.lua", "Endpoint.lua", "EnhanceProbe.lua", "Events.lua", "Folders.lua", "Gate.lua", "Gps.lua", "Hud.lua", "HudClick.lua", "HudSelection.lua", "HudState.lua", "HudText.lua",
+      "HudView.lua", "Import.lua", "Info.lua", "Json.lua", "KeywordEdit.lua", "KeywordMove.lua", "KeywordTree.lua", "LensBlur.lua", "Library.lua", "Locks.lua", "Log.lua", "Marks.lua", "MarksUndo.lua", "MaskClean.lua", "MaskControl.lua", "MaskProbe.lua",
       "MaskSelect.lua", "MaskSwatches.lua", "Masks.lua", "MenuAbort.lua", "MenuAccept.lua", "MenuApprove.lua", "MenuHud.lua", "MenuPickA.lua", "MenuPickB.lua", "MenuPickC.lua", "MenuStatus.lua",
-      "Metadata.lua", "MetadataDefinition.lua", "MetadataPresets.lua", "Needs.lua", "ParityProbe.lua", "Pending.lua", "Photos.lua", "PluginDisable.lua", "PluginEnable.lua", "PluginInfoProvider.lua", "PluginInit.lua",
+      "Metadata.lua", "MetadataDefinition.lua", "MetadataPanel.lua", "MetadataPresets.lua", "Needs.lua", "ParityProbe.lua", "Pending.lua", "Photos.lua", "PluginDisable.lua", "PluginEnable.lua", "PluginInfoProvider.lua", "PluginInit.lua",
       "PluginMetadata.lua", "PluginShutdown.lua", "PointColors.lua", "Prefs.lua", "Presets.lua", "Preview.lua", "Publish.lua", "Reflection.lua", "Remove.lua", "Rotate.lua", "SmartPreviews.lua", "Snapshots.lua", "Sockets.lua", "Sources.lua",
       "Spots.lua", "Stall.lua", "Transfer.lua", "Upright.lua", "Writes.lua",
     ]);
@@ -115,7 +115,7 @@ describe("lua: LrC-AVG.lrplugin", () => {
     expect(gate).toMatch(/if status == "" then return nil, busy\(name, seconds\) end/);
     // The AI update runs in its own task, its gate inside it, and the command answers "started" at once (plugin 0.14.0).
     const masks = codeOnly(readFileSync(path.join(avgPlugin, "Masks.lua"), "utf8"));
-    expect(masks).toMatch(/LrTasks\.startAsyncTask\(function\(\)\s+local ok, err = LrTasks\.pcall\(function\(\)\s+local gated = Gate\.write\(catalog, ""/);
+    expect(masks).toMatch(/LrTasks\.startAsyncTask\(function\(\)\s+local ok, err = LrTasks\.pcall\(function\(\)\s+local gated, busy = Locks\.write\(catalog, photo, ""/);
     expect(masks).toMatch(/return \{ uuid = found\.uuid, status = "", state = rec\.state/);
     expect(gate).not.toMatch(/asynchronous/);
   });
@@ -134,7 +134,7 @@ describe("lua: LrC-AVG.lrplugin", () => {
     for (const fn of ["local function writeSettings(payload, apply)", "function Develop.createSnapshot(payload)", "function Develop.applySnapshot(payload)"]) {
       const at = develop.indexOf(fn);
       expect(at, fn).toBeGreaterThan(0);
-      expect(develop.slice(at).split(/\r?\nend/)[0], fn).toMatch(/= writeTarget\(payload\)[\s\S]*Gate\.write/);
+      expect(develop.slice(at).split(/\r?\nend/)[0], fn).toMatch(/= writeTarget\(payload\)[\s\S]*Locks\.write/);
     }
     // Both settings writes (issue #274) go through writeSettings, and nothing else writes develop settings here.
     for (const fn of ["applySettings", "applySettingsAi"]) expect(develop, fn).toMatch(new RegExp(`function Develop\\.${fn}\\(payload\\)[\\s\\S]*?return writeSettings\\(payload, function`));

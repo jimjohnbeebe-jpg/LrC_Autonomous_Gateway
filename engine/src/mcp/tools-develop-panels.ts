@@ -36,7 +36,7 @@ async function putBackUnless(ctx: ToolContext, before: SdkSettings, part: (s: Sd
   const reason = r.status === "failed" ? (r.reason ?? "Lightroom did not make the change") : `Lightroom did not store ${missing}`;
   const status = r.status === "failed" ? "failed" : "not_taken";
   try {
-    const { read_back } = await ctx.deps.client.request("apply_snapshot", { photo_uuid: r.uuid, snapshot_id: r.snapshot.id, restore_view: true }, timeout);
+    const { read_back } = await ctx.deps.client.request("apply_snapshot", { photo_uuid: r.uuid, snapshot_id: r.snapshot.id, restore_view: true, put_back: true }, timeout);
     const put_back = differingSettings({ part: part(before) }, { part: part(read_back) }).length === 0;
     return { ...r, status, put_back, read_back, reason: `${reason}; the photo was put back from the snapshot${put_back ? "" : ", but this part does not read as before: look at the photo"}` };
   } catch (err) {

@@ -2,9 +2,7 @@
 // A photo is often exported more than once, and a later export can write over a file an older record names. So the newest
 // record that has a file of the photo counts, and that file only while no newer record gave the same path to another photo.
 
-import fs from "node:fs/promises";
-import path from "node:path";
-import { exportRecordSchema, type ExportRecord } from "./export-record.js";
+import { readExportRecords } from "./export-record.js";
 
 /** What sharp opens of Lightroom's export formats; a PSD, DNG, JPEG XL or raw is not measured. */
 const MEASURED = /\.(jpe?g|png|tiff?|avif)$/i;
@@ -26,28 +24,11 @@ const same = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCas
 const plain = (folder: string): string => folder.replaceAll("/", "\\").replace(/\\+$/, "").toLowerCase();
 const inFolder = (file: string, folder: string): boolean => plain(file).startsWith(`${plain(folder)}\\`);
 
-async function readAll(dir: string): Promise<{ records: ExportRecord[]; unreadable: number }> {
-  const names = await fs.readdir(dir).catch((err: NodeJS.ErrnoException) => {
-    if (err.code === "ENOENT") return [];
-    throw err;
-  });
-  const records: ExportRecord[] = [];
-  let unreadable = 0;
-  for (const name of names.filter((n) => /\.json$/i.test(n))) {
-    try {
-      records.push(exportRecordSchema.parse(JSON.parse(await fs.readFile(path.join(dir, name), "utf8"))));
-    } catch {
-      unreadable++;
-    }
-  }
-  records.sort((a, b) => Date.parse(b.created) - Date.parse(a.created) || b.part - a.part);
-  return { records, unreadable };
-}
-
 /** `folder`: only files inside it. A record of another catalog is left out: a uuid means nothing there. */
 export async function newestExports(dir: string, uuids: ReadonlySet<string>, catalog: string | undefined, folder?: string): Promise<FoundExports> {
-  const { records, unreadable } = await readAll(dir);
-  const out: FoundExports = { files: new Map(), replaced: new Set(), other_format: new Set(), records: 0, unreadable };
+  const { records, unreadable } = await readExportRecords(dir);
+  records.sort((a, b) => Date.parse(b.created) - Date.parse(a.created) || b.part - a.part);
+  const out: FoundExports = { files: new Map(), replaced: new Set(), other_format: new Set(), records: 0, unreadable: unreadable.length };
   /** Path -> the photo the newest record gave it to, whatever its catalog. */
   const holder = new Map<string, string>();
   for (const r of records) {

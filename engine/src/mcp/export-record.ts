@@ -17,7 +17,7 @@ export const defaultRecordDir = (): string => path.join(documentsFolder(), "LrC-
 /** How long all names of failed photos may take together; the rest stay null [inference: the figure, to end the call in time]. */
 const NAMES_MS = 3000;
 
-export type Exported = { uuid: string; filename: string | null; files: Placed[] };
+export type Exported = { uuid: string; filename: string | null; copy_name?: string; files: Placed[] };
 export type Outcome = {
   exported: readonly Exported[];
   failed: ReadonlyArray<{ item: string; code: string; message: string }>;
@@ -25,6 +25,8 @@ export type Outcome = {
   unanswered?: string | undefined;
   /** settingsHash of each photo as it was exported. */
   hashes?: ReadonlyMap<string, string> | undefined;
+  /** The files a failed photo put in the folder before it failed: they hold it, whatever an older record says of the path (Greptile, PR #435). */
+  partly?: ReadonlyMap<string, Placed[]>;
 };
 export type RecordHead = { run: RecordRun; folder: string; format: string; preset: string | null };
 
@@ -53,13 +55,13 @@ async function rowsOf(ctx: ToolContext, uuids: readonly string[], o: Outcome): P
   const rows = new Map<string, RecordPhoto>();
   for (const e of o.exported) {
     const status = e.files.length > 0 && e.files.every((f) => f.status === "skipped") ? "skipped" : "exported";
-    rows.set(e.uuid, { uuid: e.uuid, filename: e.filename, status, files: await fileRows(e.files), ...(o.hashes?.has(e.uuid) ? { settings_hash: o.hashes.get(e.uuid) } : {}) });
+    rows.set(e.uuid, { uuid: e.uuid, filename: e.filename, ...(e.copy_name !== undefined ? { copy_name: e.copy_name } : {}), status, files: await fileRows(e.files), ...(o.hashes?.has(e.uuid) ? { settings_hash: o.hashes.get(e.uuid) } : {}) });
   }
   // After an unanswered command Lightroom is not asked again.
   const known = o.unanswered === undefined ? o.failed.filter((f) => f.code !== "UNKNOWN_PHOTO").map((f) => f.item) : [];
   const names = await namesOf(ctx, known);
   for (const f of o.failed) {
-    rows.set(f.item, { uuid: f.item, filename: names.get(f.item) ?? null, status: "failed", code: f.code, message: f.message, files: [] });
+    rows.set(f.item, { uuid: f.item, filename: names.get(f.item) ?? null, status: "failed", code: f.code, message: f.message, files: await fileRows(o.partly?.get(f.item) ?? []) });
   }
   if (o.unanswered !== undefined) rows.set(o.unanswered, { uuid: o.unanswered, filename: null, status: "unknown", files: [] });
   return uuids.map((uuid) => rows.get(uuid) ?? { uuid, filename: null, status: "not_started", files: [] });

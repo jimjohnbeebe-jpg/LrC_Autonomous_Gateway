@@ -40,6 +40,21 @@ describe("Transfer.exportPhoto settings", function()
         assert.is_nil(export(nil).settings)
     end)
 
+    it("gives JPEG XL and AVIF settings of their own (issue #282)", function()
+        Transfer.exportPhoto({ photo_uuid = "U1", format = "jxl", quality = 95 })
+        assert.are.same({ "JXL", 0.95, false, 16 }, { settings.LR_format, settings.LR_jxl_quality, settings.LR_jxl_losslessQuality, settings.LR_export_bitDepth })
+        assert.is_nil(settings.LR_jpeg_quality)
+        Transfer.exportPhoto({ photo_uuid = "U1", format = "jxl", lossless = true, bit_depth = 8 })
+        assert.are.same({ true, 8 }, { settings.LR_jxl_losslessQuality, settings.LR_export_bitDepth })
+        Transfer.exportPhoto({ photo_uuid = "U1", format = "avif" })
+        assert.are.same({ "AVIF", 0.9 }, { settings.LR_format, settings.LR_avif_quality })
+        settings = nil
+        local r, err = Transfer.exportPhoto({ photo_uuid = "U1", format = "avif", lossless = true })
+        assert.is_nil(r)
+        assert.are.equal("bad_request", err.code)
+        assert.is_nil(settings)
+    end)
+
     it("refuses a key or a value outside the list, and exports nothing", function()
         for _, bad in ipairs({
             { LR_export_destinationPathPrefix = "C:\\" }, { LR_collisionHandling = "overwrite" }, { LR_removeLocationMetadata = false },

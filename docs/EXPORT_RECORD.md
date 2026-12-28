@@ -13,7 +13,7 @@
 | `created` | When the record was written, UTC |
 | `catalog` | The open catalog's file; a `uuid` means nothing in another catalog. `null` when Lightroom did not say |
 | `folder` | The folder the export went into |
-| `requested` | `format` (jpeg, png, tiff, original) and `preset` (the export preset's name, or `null`) |
+| `requested` | `format` (jpeg, png, tiff, jxl, avif, original) and `preset` (the export preset's name, or `null`) |
 | `engine_version` | The engine that wrote it |
 | `photos` | One row for each photo asked for in that call, in that order |
 
@@ -22,11 +22,14 @@ A photo's row:
 | Field | Meaning |
 |---|---|
 | `uuid`, `filename` | The photo in the catalog, and its own file name (`null` when Lightroom did not give it) |
+| `copy_name` | A virtual copy's name; absent for any other photo |
 | `status` | `exported`, `skipped` (each of its names was taken and kept), `failed` (with `code` and `message`), `not_started` (time was up), `unknown` (Lightroom did not answer, so a file may exist) |
 | `files` | `path`, `status` (written, renamed, overwritten, skipped), `format` (the extension), `width`, `height` (as shown, after rotation) and `bytes` |
 | `settings_hash` | A fingerprint of the photo's Develop settings, read just before its export (absent when they could not be read). Another one now means the photo was edited since |
 
 `width` and `height` are `null` for a raw and its sidecars. A skipped file has no size at all: it was there before and need not hold this photo.
+
+`lr_client_favorites` ([#367](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/367)) reads the records of the open catalog to find the photo behind a file name.
 
 **Reading a run:** take all files with its `run_id`; for a photo in more than one part, the latest part wins. A later export can overwrite a file an older record names, so the newest record that names a path is the one to believe. `lr_audit_exports` reads them so (`engine/src/library/export-record-read.ts`).
 

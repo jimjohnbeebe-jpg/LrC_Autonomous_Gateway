@@ -25,7 +25,7 @@ export type AppliedPreset = {
   settingsFor: (index: number, total: number) => Settings | undefined;
 };
 
-const LR_FORMAT: Record<Format, string> = { jpeg: "JPEG", png: "PNG", tiff: "TIFF", original: "ORIGINAL" };
+const LR_FORMAT: Record<Format, string> = { jpeg: "JPEG", png: "PNG", tiff: "TIFF", jxl: "JXL", avif: "AVIF", original: "ORIGINAL" };
 const SIZE_KEYS = ["long_edge", "width", "height"] as const;
 const COUNTED = /\{\{naming_(operationSequence|sequenceTotal)_(\d)Digits?\}\}/g;
 
@@ -42,6 +42,8 @@ function merged(s: LuaTable, preset: ExportPresetArgs, given: GivenArgs): Export
     format,
     folder,
     quality: given.quality ?? preset.quality,
+    // A quality given asks for a file that is not lossless.
+    lossless: given.lossless ?? (given.quality === undefined ? preset.lossless : undefined),
     bit_depth: given.bit_depth ?? preset.bit_depth,
     ...(image ? { long_edge: size.long_edge, width: size.width, height: size.height } : {}),
     on_existing: given.on_existing,
@@ -58,6 +60,7 @@ function overrides(s: LuaTable, preset: ExportPresetArgs, given: GivenArgs, drop
     ...(beat("format") ? ["format"] : []),
     ...(given.folder !== undefined && preset.folder !== undefined && path.resolve(given.folder) !== path.resolve(preset.folder) ? ["folder"] : []),
     ...(beat("quality") || dropped.some((c) => c.by === "quality") ? ["quality"] : []),
+    ...(beat("lossless") || (preset.lossless === true && given.lossless === undefined && given.quality !== undefined) ? ["lossless"] : []),
     ...(beat("bit_depth") ? ["bit_depth"] : []),
     ...SIZE_KEYS.filter((k) => resized && given[k] !== undefined && given[k] !== preset[k]),
     ...(beat("on_existing", s.get("collisionHandling")) ? ["on_existing"] : []),
@@ -72,8 +75,9 @@ function fromArgs(args: ExportPresetArgs, given: GivenArgs): string[] {
   return [
     ...own("format", `format ${args.format}`),
     ...own("folder", `folder ${clip(args.folder ?? "", 300)}`),
-    ...(args.format === "jpeg" ? own("quality", `quality ${args.quality}`) : []),
-    ...(args.format === "png" || args.format === "tiff" ? own("bit_depth", `${args.bit_depth} bits per channel`) : []),
+    ...(args.format === "jpeg" || args.format === "jxl" || args.format === "avif" ? own("quality", `quality ${args.quality}`) : []),
+    ...(args.lossless === true ? own("lossless", "lossless") : []),
+    ...(args.format === "png" || args.format === "tiff" || args.format === "jxl" ? own("bit_depth", `${args.bit_depth} bits per channel`) : []),
     ...own("long_edge", `long edge ${args.long_edge} pixels`),
     ...own("width", `fit within ${args.width} x ${args.height} pixels`),
     ...own("remove_location", "location left out"),
@@ -109,7 +113,7 @@ function numbered(base: Settings, first: number, index: number, total: number): 
 /** `s` is the preset file's `value` table and `verdict` what export-preset-args.ts made of it. */
 export function applyPreset(s: LuaTable, verdict: Usable, given: GivenArgs): AppliedPreset {
   // Quality, bit depth and size are read for the format that is written, which the argument may have changed.
-  const { quality: _q, bit_depth: _b, long_edge: _l, width: _w, height: _h, ...own } = verdict.export_args;
+  const { quality: _q, lossless: _n, bit_depth: _b, long_edge: _l, width: _w, height: _h, ...own } = verdict.export_args;
   const preset: ExportPresetArgs = { ...own, ...pictureArgs(s, given.format ?? own.format) };
   const args = merged(s, preset, given);
   const m = presetSettings(s, LR_FORMAT[args.format], s.get("size_doConstrain") === true ? resize(s) : null);

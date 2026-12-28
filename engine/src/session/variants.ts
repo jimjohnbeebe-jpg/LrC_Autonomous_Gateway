@@ -28,6 +28,7 @@ export async function runVariants(ctx: SessionContext, opened: Opened, args: Beg
   saveLog(s);
   try {
     const original = await render(ctx, s, s.master, view);
+    s.renders.keep("master", "original", original); // issue #407
     s.work = { target: s.master, pass: null, note: "Making the virtual copies" };
     ctx.deps.hud?.stage(s, "pass0");
     await makeCopies(ctx, s, s.log.variant_count ?? DEFAULT_VARIANT_COUNT);

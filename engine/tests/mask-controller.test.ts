@@ -142,7 +142,8 @@ describe("session: lr_edit_mask curves and point_colors", () => {
     const m = newManager();
     await m.begin({ intent_id: "test_plain", return_image: "none", max_passes: 4 });
     const out = await m.editMask({ ...pass, mask_id: maskId, curves: { main: LIFT } });
-    expect(sent()[1]).toMatchObject({ curves: [{ param: "local_Maincurve", points: [0, 0, 255, 255] }], expect: { local_Maincurve: [0, 0, 128, 150, 255, 255] } });
+    expect(sent()[1]).toMatchObject({ curves: [{ param: "local_Maincurve", points: [0, 0, 255, 255] }], expect: { local_Maincurve: [0, 0, 128, 150, 255, 255] }, put_back: true });
+    expect(sent()[0]).not.toHaveProperty("put_back");
     expect(out.json).toMatchObject({ guardrail_actions: [{ kind: "reverted", limit: "clip_high" }], controller: { curves: { main: [[0, 0], [255, 255]] } } });
   });
 
@@ -191,7 +192,7 @@ describe("plugin: mask_controller is a thin adapter", () => {
     // The undo's `expect` is checked before the writes; a swatch change counts as possibly made before its call returns.
     expect(apply.indexOf("payload.expect")).toBeGreaterThan(0);
     expect(apply.indexOf("payload.expect")).toBeLessThan(apply.indexOf("LrTasks.pcall(function()"));
-    expect(apply.indexOf("swatched = true")).toBeLessThan(apply.indexOf("MaskSwatches.edit(op, list, guard)"));
+    expect(apply.indexOf("swatched = true")).toBeLessThan(apply.indexOf("MaskSwatches.edit(op, list, writeGuard)"));
     expect(apply).toMatch(/if MaskSwatches\.same\(now, list\) then return end/);
   });
 

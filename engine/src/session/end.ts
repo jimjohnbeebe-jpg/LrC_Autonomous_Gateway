@@ -20,6 +20,7 @@ import type { BridgeClient } from "../bridge/index.js";
 import { bridge, checkAbort, failed, ms, read, saveLog } from "./io.js";
 import { focus, variant } from "./targets.js";
 import { WRITE_TIMEOUT_MS, type FinishArgs, type Session, type SessionContext, type SessionOutput, type Target, type UserEnd } from "./types.js";
+import { correctionsJson } from "./user-moves.js";
 
 /** The photo whose settings an accept keeps: the master, or in Variants mode the pick (refused before one). */
 function acceptTarget(s: Session): Target {
@@ -71,7 +72,7 @@ export async function endSession(ctx: SessionContext, s: Session, args: FinishAr
       // Not while Lightroom computes an AI mask on the photo (ai-update.ts, D16); the plugin refuses it too.
       await settlePending(ctx, s);
       const t = performance.now();
-      const res = await bridge(s, s.master, () => client.request("apply_snapshot", { target_uuid: s.master.uuid, snapshot_id: s.snapshot.id }, { timeoutMs: WRITE_TIMEOUT_MS }));
+      const res = await bridge(s, s.master, () => client.request("apply_snapshot", { target_uuid: s.master.uuid, snapshot_id: s.snapshot.id, put_back: true }, { timeoutMs: WRITE_TIMEOUT_MS }));
       const revertMs = ms(t);
       const view = map.fromSdk(res.read_back);
       finalSettings = view.settings;
@@ -109,6 +110,7 @@ export async function endSession(ctx: SessionContext, s: Session, args: FinishAr
       log_path: s.files.logPath,
       recipe_path: recipePath,
       final_settings: finalSettings,
+      ...(revert ? {} : correctionsJson(kept, finalSettings)),
       ...(revert ? { revert, ...snapshot } : {}),
       ...(masks > 0 ? { masks_note: MASKS_NOTE(masks) } : {}),
       ...(avgStamp !== null ? { avg_stamp: avgStamp } : {}),
@@ -130,7 +132,7 @@ const KEPT_NOTE = (s: Session): string => `The snapshot "${s.snapshot.name}" is 
  */
 async function removeSnapshot(client: BridgeClient, s: Session): Promise<Record<string, unknown>> {
   try {
-    await client.request("delete_snapshot", { photo_uuid: s.master.uuid, snapshot_id: s.snapshot.id }, { timeoutMs: WRITE_TIMEOUT_MS });
+    await client.request("delete_snapshot", { photo_uuid: s.master.uuid, snapshot_id: s.snapshot.id, put_back: true }, { timeoutMs: WRITE_TIMEOUT_MS });
     return { snapshot_removed: true };
   } catch (err) {
     return { snapshot_removed: false, snapshot_note: `The snapshot "${s.snapshot.name}" could not be deleted (${err instanceof Error ? err.message : String(err)}); lr_delete_snapshot removes it.` };

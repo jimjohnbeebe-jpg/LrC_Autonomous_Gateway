@@ -27,23 +27,6 @@ export const MAX_KEYWORD_LENGTH = 100;
 /** Characters per keyword path, levels and separators included [inference: the figure]. */
 export const MAX_KEYWORD_PATH_LENGTH = 1000;
 
-/** A GPS position in decimal degrees; null for none. */
-export type Gps = { latitude: number; longitude: number } | null;
-/**
- * How far a read-back coordinate may sit from the one written: 1e-5 degrees, about 1 m [inference:
- * the figure; the precision Lightroom keeps is [unverified] until Jim's check].
- */
-export const GPS_TOLERANCE = 1e-5;
-
-const where = (p: Gps): string => (p === null ? "no GPS position" : `(${p.latitude}, ${p.longitude})`);
-
-/** What a GPS read-back shows Lightroom did not take, or null. */
-export function gpsNotTaken(after: Gps, want: Gps): string | null {
-  const close = (a: number, b: number): boolean => Math.abs(a - b) <= GPS_TOLERANCE;
-  const taken = want === null ? after === null : after !== null && close(after.latitude, want.latitude) && close(after.longitude, want.longitude);
-  return taken ? null : `Lightroom read back ${where(after)}, not ${where(want)}.`;
-}
-
 /**
  * A plugin answer for one photo: its value before and after the write. A write gate that raised
  * comes back as `write_error`, a failed read-back as `after_error` with no `after`; `before` is
@@ -58,6 +41,8 @@ export type PhotoWrite<T> = {
   after_error?: string | undefined;
   /** The photo keeps `before`, and nothing was written (issue #404, Marks.lua). */
   status?: "already_marked" | undefined;
+  /** With it, all the photo's marks (issue #419). */
+  marks?: Record<string, unknown> | undefined;
 };
 type ReadBack<T> = PhotoWrite<T> & { after: T };
 
@@ -76,7 +61,7 @@ export type WriteResult<T> = {
   photos: Array<{ uuid: string; filename: string | null; before: T; after: T; changed: boolean }>;
   failed: Failed[];
   /** Photos that keep the value they had (issue #404); absent when there are none. */
-  passed_over?: Array<{ uuid: string; filename: string | null; current: T }>;
+  passed_over?: Array<{ uuid: string; filename: string | null; current: T; marks?: Record<string, unknown> }>;
   /** Photos not started because `stop` said the time is up. */
   not_yet?: string[];
 };
@@ -110,7 +95,7 @@ export async function writeEach<T>(
       continue;
     }
     if (r.status === "already_marked") {
-      (out.passed_over ??= []).push({ uuid, filename: r.filename ?? null, current: r.before });
+      (out.passed_over ??= []).push({ uuid, filename: r.filename ?? null, current: r.before, ...(r.marks ? { marks: r.marks } : {}) });
       continue;
     }
     const doubt = unsure(r, what);

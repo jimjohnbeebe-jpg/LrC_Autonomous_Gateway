@@ -34,6 +34,16 @@ function Gate.write(catalog, name, fn, seconds)
     return status or "executed"
 end
 
+-- withPrivateWriteAccessDo(fn), waiting the same: for the plugin's own metadata fields only, and not on Lightroom's undo
+-- stack (issue #403, Locks.lua). Its timeoutParams are the second argument [handle: docs\sdk\sdk-16.1.json
+-- "catalog:withPrivateWriteAccessDo", args "func, timeoutParams"].
+function Gate.private(catalog, name, fn, seconds)
+    seconds = seconds or Gate.WAIT_SECONDS
+    local status = catalog:withPrivateWriteAccessDo(fn, { timeout = seconds })
+    if status == "aborted" then return nil, busy(name, seconds) end
+    return status or "executed"
+end
+
 -- As Gate.write, for callers that catch errors themselves (Library.lua, KeywordTree.lua): a busy gate raises.
 function Gate.run(catalog, name, fn, seconds)
     local status, err = Gate.write(catalog, name, fn, seconds)

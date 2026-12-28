@@ -7,7 +7,7 @@ import type { FakePlugin, FakeReply } from "./fake-plugin.js";
 import type { SimLibrary, SimLibraryPhoto } from "./lightroom-sim-library.js";
 
 type Stack = { position: number; count: number; collapsed: boolean; top_uuid: string };
-export type SimPhotoMetadata = { folder?: string; flag?: number; title?: string; caption?: string; headline?: string; stack?: Stack; capture_seconds?: number };
+export type SimPhotoMetadata = { folder?: string; flag?: number; title?: string; caption?: string; headline?: string; stack?: Stack; capture_seconds?: number; /** Any other set_iptc key, by SDK name (issue #359). */ more?: Record<string, string> };
 
 const TEXT = ["title", "caption", "headline"] as const;
 const ok = (payload: unknown): FakeReply => ({ ok: true, payload });
@@ -15,6 +15,8 @@ const ok = (payload: unknown): FakeReply => ({ ok: true, payload });
 export class SimMetadata {
   /** Writes read back the old values, as if Lightroom had not taken them. */
   dropWrites = false;
+  /** What Lightroom keeps of a written set_iptc value of `more`: the value unless a test says otherwise. */
+  keeps: (key: string, value: string) => string = (_, value) => value;
   /** set_flag and set_iptc commands that changed a photo. */
   writes = 0;
   /** get_metadata cannot read the keywords: they are left out and named in `errors`. */
@@ -45,13 +47,17 @@ export class SimMetadata {
   }
 
   private text(photo: SimLibraryPhoto, p: Record<string, unknown>): FakeReply {
-    const before = this.texts(photo);
+    const given = Object.keys(p).filter((k) => k !== "photo_uuid" && !(TEXT as readonly string[]).includes(k));
+    const none = (k: string): string => (k === "copyrightState" ? "unknown" : "");
+    const seen = () => ({ ...this.texts(photo), ...Object.fromEntries(given.map((k) => [k, photo.more?.[k] ?? none(k)])) });
+    const before = seen();
+    if (!this.dropWrites) for (const k of given) (photo.more ??= {})[k] = this.keeps(k, String(p[k]));
     const changes = TEXT.filter((f) => typeof p[f] === "string" && p[f] !== before[f]);
     if (changes.length > 0 && !this.dropWrites) {
       for (const f of changes) photo[f] = p[f] as string;
       this.writes++;
     }
-    return ok({ uuid: photo.uuid, filename: photo.filename, before, after: this.texts(photo) });
+    return ok({ uuid: photo.uuid, filename: photo.filename, before, after: seen() });
   }
 
   private read(uuid: string): FakeReply {
@@ -61,10 +67,13 @@ export class SimMetadata {
       uuid: photo.uuid,
       filename: photo.filename,
       ...this.texts(photo),
+      ...Object.fromEntries(Object.entries(photo.more ?? {}).filter(([, v]) => v !== "" && v !== "unknown")),
       flag: photo.flag ?? 0,
       capture_seconds: photo.capture_seconds ?? false,
       ...(this.keywordsError ? { errors: [`keywords: ${this.keywordsError}`] } : { keywords: [...photo.keywords] }),
       gps: photo.gps ?? false,
+      gps_altitude: photo.altitude ?? false,
+      gps_direction: photo.direction ?? false,
       stack: photo.stack ?? false,
     });
   }

@@ -9,7 +9,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import type { ClientIdentity } from "../log/index.js";
 
 /** `signal` (issue #216): aborted when the client cancels the call or the transport closes (server.ts, ctx.mcpReq.signal). */
-export type CallContext = { progressToken: boolean; client?: ClientIdentity | null; signal?: AbortSignal };
+export type CallContext = { progressToken: boolean; /** The tool's name, when it can change something (server.ts, no readOnlyHint). */ changes?: string; client?: ClientIdentity | null; signal?: AbortSignal };
 
 const store = new AsyncLocalStorage<CallContext>();
 
@@ -25,6 +25,9 @@ export function callLogFields(): { progress_token?: boolean; client?: { name: st
   const client = context.client;
   return { progress_token: context.progressToken, ...(client ? { client: { name: client.name, version: client.version } } : {}) };
 }
+
+/** The current call's tool when it can change something; null for one that only reads, and outside a call. */
+export const callChanges = (): string | null => store.getStore()?.changes ?? null;
 
 /** Clock and budget of a batch tool's call, injectable for the tests. */
 export type Budget = { now: () => number; ms: number };

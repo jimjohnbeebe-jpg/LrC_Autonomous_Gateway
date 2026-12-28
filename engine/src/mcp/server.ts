@@ -164,8 +164,8 @@ export function createServer(tools: Tools, options: { progressMs?: number; deadl
     const args: unknown = request.params.arguments ?? {};
     const progress = { token: request.params._meta?.progressToken, ms: options.progressMs ?? PROGRESS_MS };
     const context = { progressToken: progress.token !== undefined, client: clientIdentity(server.getClientVersion()), signal: ctx.mcpReq.signal };
-    return withCallContext(context, async () => {
-      const def = byName.get(name);
+    const def = byName.get(name);
+    return withCallContext({ ...context, ...(def && !isReadOnly(def) ? { changes: name } : {}) }, async () => {
       if (!def) {
         const known = TOOL_DEFS.find((d) => d.name === name);
         if (known && readOnly && !isReadOnly(known)) {

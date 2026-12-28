@@ -1,0 +1,279 @@
+{
+ "run": "run-2026-12-28T14-25-55-300Z",
+ "build": "ef5bc84959",
+ "title": "the settings that move when HDR is turned on",
+ "findings": {
+  "raw: moved by HDR on": {
+   "ExtendedToneCurvePV2012": [
+    null,
+    "[0,0,64,50,192,205,255,255]"
+   ],
+   "ExtendedToneCurvePV2012Blue": [
+    null,
+    "[0,0,255,255]"
+   ],
+   "ExtendedToneCurvePV2012Green": [
+    null,
+    "[0,0,255,255]"
+   ],
+   "ExtendedToneCurvePV2012Red": [
+    null,
+    "[0,0,255,255]"
+   ],
+   "HDREditMode": [
+    0,
+    1
+   ]
+  },
+  "raw: picture with HDR on": {
+   "mean": 15.142,
+   "p999": 54,
+   "max": 64
+  },
+  "raw: ranges with HDR on": [
+   {
+    "name": "HDREditMode",
+    "parameter": "HDREditMode",
+    "min": 0,
+    "max": 1,
+    "value": 1
+   },
+   {
+    "name": "HDRMaxValue",
+    "parameter": "HDRMaxValue",
+    "min": 1,
+    "max": 8,
+    "value": 2.3
+   },
+   {
+    "name": "SDRBlend",
+    "parameter": "SDRBlend",
+    "min": -100,
+    "max": 100,
+    "value": 0
+   },
+   {
+    "name": "SDRBrightness",
+    "parameter": "SDRBrightness",
+    "min": -100,
+    "max": 100,
+    "value": 0
+   },
+   {
+    "name": "SDRClarity",
+    "parameter": "SDRClarity",
+    "min": -100,
+    "max": 100,
+    "value": 0
+   },
+   {
+    "name": "SDRContrast",
+    "parameter": "SDRContrast",
+    "min": -100,
+    "max": 100,
+    "value": 0
+   },
+   {
+    "name": "SDRHighlights",
+    "parameter": "SDRHighlights",
+    "min": -100,
+    "max": 100,
+    "value": 0
+   },
+   {
+    "name": "SDRShadows",
+    "parameter": "SDRShadows",
+    "min": -100,
+    "max": 100,
+    "value": 0
+   },
+   {
+    "name": "SDRWhites",
+    "parameter": "SDRWhites",
+    "min": -100,
+    "max": 100,
+    "value": 0
+   }
+  ],
+  "raw: SDR settings written as 30 read back": {
+   "SDRBlend": 30,
+   "SDRBrightness": 30,
+   "SDRClarity": 30,
+   "SDRContrast": 30,
+   "SDRHighlights": 30,
+   "SDRShadows": 30,
+   "SDRWhites": 30
+  },
+  "raw: picture with SDR settings at 30": {
+   "mean": 7.231,
+   "p999": 37,
+   "max": 51
+  },
+  "raw: left over after HDR off": {
+   "SDRBlend": [
+    0,
+    30
+   ],
+   "SDRBrightness": [
+    0,
+    30
+   ],
+   "SDRClarity": [
+    0,
+    30
+   ],
+   "SDRContrast": [
+    0,
+    30
+   ],
+   "SDRHighlights": [
+    0,
+    30
+   ],
+   "SDRShadows": [
+    0,
+    30
+   ],
+   "SDRWhites": [
+    0,
+    30
+   ]
+  },
+  "JPEG: moved by HDR on": {
+   "ExtendedToneCurvePV2012": [
+    null,
+    "[0,0,64,50,192,205,255,255]"
+   ],
+   "ExtendedToneCurvePV2012Blue": [
+    null,
+    "[0,0,255,255]"
+   ],
+   "ExtendedToneCurvePV2012Green": [
+    null,
+    "[0,0,255,255]"
+   ],
+   "ExtendedToneCurvePV2012Red": [
+    null,
+    "[0,0,255,255]"
+   ],
+   "HDREditMode": [
+    0,
+    1
+   ]
+  },
+  "JPEG: picture with HDR on": {
+   "mean": 19.198,
+   "p999": 140,
+   "max": 147
+  },
+  "JPEG: ranges with HDR on": [
+   {
+    "name": "HDREditMode",
+    "parameter": "HDREditMode",
+    "min": 0,
+    "max": 1,
+    "value": 1
+   },
+   {
+    "name": "HDRMaxValue",
+    "parameter": "HDRMaxValue",
+    "min": 1,
+    "max": 8,
+    "value": 2.3
+   },
+   {
+    "name": "SDRBlend",
+    "parameter": "SDRBlend",
+    "min": -100,
+    "max": 100,
+    "value": 0
+   },
+   {
+    "name": "SDRBrightness",
+    "parameter": "SDRBrightness",
+    "min": -100,
+    "max": 100,
+    "value": 0
+   },
+   {
+    "name": "SDRClarity",
+    "parameter": "SDRClarity",
+    "min": -100,
+    "max": 100,
+    "value": 0
+   },
+   {
+    "name": "SDRContrast",
+    "parameter": "SDRContrast",
+    "min": -100,
+    "max": 100,
+    "value": 0
+   },
+   {
+    "name": "SDRHighlights",
+    "parameter": "SDRHighlights",
+    "min": -100,
+    "max": 100,
+    "value": 0
+   },
+   {
+    "name": "SDRShadows",
+    "parameter": "SDRShadows",
+    "min": -100,
+    "max": 100,
+    "value": 0
+   },
+   {
+    "name": "SDRWhites",
+    "parameter": "SDRWhites",
+    "min": -100,
+    "max": 100,
+    "value": 0
+   }
+  ],
+  "JPEG: SDR settings written as 30 read back": {
+   "SDRBlend": 30,
+   "SDRBrightness": 30,
+   "SDRClarity": 30,
+   "SDRContrast": 30,
+   "SDRHighlights": 30,
+   "SDRShadows": 30,
+   "SDRWhites": 30
+  },
+  "JPEG: picture with SDR settings at 30": {
+   "mean": 15.149,
+   "p999": 133,
+   "max": 144
+  },
+  "JPEG: left over after HDR off": {
+   "SDRBlend": [
+    0,
+    30
+   ],
+   "SDRBrightness": [
+    0,
+    30
+   ],
+   "SDRClarity": [
+    0,
+    30
+   ],
+   "SDRContrast": [
+    0,
+    30
+   ],
+   "SDRHighlights": [
+    0,
+    30
+   ],
+   "SDRShadows": [
+    0,
+    30
+   ],
+   "SDRWhites": [
+    0,
+    30
+   ]
+  }
+ }
+}

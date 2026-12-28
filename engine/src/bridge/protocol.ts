@@ -183,6 +183,8 @@ export type CommandPayloads = {
   batch_probe: { route: "photo" | "catalog" | "paste"; photo_uuids: string[]; settings?: Record<string, unknown>; history_name?: string; update_ai: boolean; replace_masks?: boolean; source_uuid?: string };
   /** Issues #355, #356, a spike (EnhanceProbe.lua), for the checks only: at most one call of the Enhance or Reflection Removal panel on the photo active in Develop, and what both panels then say. */
   enhance_probe: { photo_uuid: string; act?: { call: "enhance" | "remove_panel" | "reflection" | "reflection_amount" | "reflection_quality"; name?: "denoise" | "rawDetails" | "superRes"; value?: boolean; amount?: number; quality?: string } };
+  /** The parity run's probes, a spike (ParityProbe.lua), for the checks only: one SDK call the plugin does not make yet, named by `op`, and what came of it. */
+  parity_probe: { op: string; photo_uuid?: string } & Record<string, unknown>;
   /** Issue #350 (AiStatus.lua): what Lightroom says of each photo's AI edits and lock; reads only. 1-100 photos. */
   ai_status: { photo_uuids: string[] };
   /** Plugin 1.1.0 (Denoise.lua): AI Denoise at `amount` 1-100 on the photo with that uuid, after a snapshot named snapshot_name ("AVG …"); switches Lightroom to Develop and selects the photo, then puts both back. */

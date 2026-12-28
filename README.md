@@ -22,7 +22,7 @@ Twenty-six new tools, 93 in all. Each group below was checked in Lightroom Class
 - **Compare edits, review a batch.** See up to four versions of a photo and a reference JPEG side by side before you pick one; see what a change would do to many photos before anything is written.
 - **Culling and checking.** Find near-identical frames with a suggested keeper, marked on a contact sheet of up to 20 photos; look for dust, a tilted horizon and leaning walls.
 - **Scenes.** Split a whole shoot into scenes by its light, on one sheet with a row per scene and the photo to edit first marked. Then give each scene the look of its edited photo, or a sunset a smooth blend from its first photo to its last. Not yet tried in Lightroom.
-- **Export and delivery.** See your export presets as settings Claude can export with, what is published and what changed since, and find a client's favourites from a list of JPEG names. The publish part was tried only in a catalog with nothing published.
+- **Export and delivery.** See your export presets as settings Claude can export with, what is published and what changed since, and find a client's favourites from a list of JPEG names. Ask for a record of an export, and Claude writes down which file came from which photo, in `Documents\LrC-AVG\export-records`. The publish part was tried only in a catalog with nothing published.
 - **Catalog audit.** Look through the whole catalog for missing originals, missing Smart Previews, unfinished AI masks, shared file names, missing copyright and edits not published yet.
 - **Your own marks stay.** Ask Claude to set ratings, flags or colour labels only on photos that have none; the cull prompt does so for flags.
 - **Locking finished photos.** Lock a photo or a virtual copy, and no AI edit reaches it until you unlock it in the Metadata panel. Not yet checked in Lightroom ([Locking finished photos](#locking-finished-photos)).
@@ -30,6 +30,7 @@ Twenty-six new tools, 93 in all. Each group below was checked in Lightroom Class
 - **Color drift per region.** Claude sees how far the color of skin, sky or another named area moved, for each pass and since the start. It only reports this. Tested without Lightroom only.
 - **Interrupted batches.** After a timeout, a lost connection or a restart, Claude can look up which photos of a batch were done, which are in doubt and which were not started, and go on with the rest.
 - **An older Lightroom.** A tool or option your Lightroom Classic is too old for is refused at once, with the version it needs, and tools it cannot run at all are left out of the AI's tool list. Tested without Lightroom only.
+- **Approved catalogs.** Name the catalogs the AI may change, on the Plug-in Manager page; in any other it can only look. Not yet checked in Lightroom.
 - **Also:** hide one part of a mask, compare Lightroom's slider ranges with LrC-AVG's, and update a photo's AI masks.
 
 Fixed: a RAW+JPEG pair is imported as one photo; a raw keeps its settings files (`.xmp`, `.acr`) when an original is exported to a folder that has one of that name, and when an import copies it; an edit made while Lightroom is still loading a newly imported raw is no longer lost; snapshots can be deleted on Lightroom 16.1; Reset says when it changed nothing; the plugin reconnects by itself more reliably and stops when Lightroom quits.
@@ -199,6 +200,8 @@ and start Claude Desktop again. `--tools full` goes back. Put several names in q
 
 **Read-only mode.** To let an AI look at your catalog and change nothing, add `"LRC_AVG_READ_ONLY": "true"` to the `env` of the `lrc-avg` entry and restart the app. The AI then sees only the tools that change nothing (31 of the 93 [handle: `TOOL_DEFS` with `readOnlyHint` true]); edits, ratings, keywords, presets and exports are refused before they reach Lightroom. Some of the reading tools show a photo in Develop for a moment and then put your view back. A value other than `true`, `1`, `false` or `0` stops the engine from starting, so a typing mistake cannot leave it open. Running the setup again keeps the switch.
 
+**Approved catalogs.** To let the AI change some catalogs and only look at the others, open **File > Plug-in Manager** in Lightroom, select **LrC-AVG**, and under **Approved catalogs** click **Add the open catalog** for each catalog it may change. You can also type catalog files or folders, separated by `|`; a folder approves every catalog inside it. In any other catalog, edits, ratings, keywords and exports are refused, and searching, previews and measurements still work. Blank means any catalog. The AI cannot change the list. It does not stop your own clicks in Lightroom or in the HUD. If an entry is not a full path, every change is refused until you correct it [handle: `plugin/spec/CatalogGuard_spec.lua`].
+
 ## What LrC-AVG covers
 
 LrC-AVG is its own project, measured against Adobe's Lightroom Classic SDK, now version 16.1. [`docs/SDK_COVERAGE.md`](docs/SDK_COVERAGE.md) lists the SDK's features, each with the tool that reaches it, the issue that plans it, or "not planned", and the tools the SDK has no counterpart for: the measured, guarded edit loop, the looks, the HUD and the provenance logs.
@@ -358,6 +361,7 @@ There are no keyboard shortcuts.
 | Step decay per pass | 1.0, 0.6, 0.4, 0.25 | 1 to 8 numbers, each above 0 and at most 1: the share of each slider's per-pass maximum that pass 1, 2, 3, … may use |
 | Highlight clipping, % of pixels | 0.5 | 0-100; pixels at 253 or above |
 | Shadow crushing, % of pixels | 1.0 | 0-100; pixels at 2 or below |
+| Approved catalogs | blank: any catalog | catalog files (`.lrcat`) or folders, separated by `\|`; see [Approved catalogs](#tool-profiles) |
 | Preview long edge, pixels | 1600 | 800-1920 |
 | Preview JPEG quality | 75 | 60-90 |
 | Temp preview folder | `%TEMP%\LrC-AVG\previews` | shown only; cannot be changed |
@@ -389,6 +393,7 @@ Lock a photo or a virtual copy you are done with, and LrC-AVG no longer changes 
 - **What a lock stops:** every Develop change, mask, preset, sync, reset, snapshot change, rotation and removal by LrC-AVG. A sync or batch leaves the locked photos out and names them.
 - **What it does not stop:** ratings, flags, keywords and other metadata, exports, anything you do in Lightroom yourself, and other plugins. If you lock a photo while Claude is editing it, the edits still to come are refused, and Claude can still put it back as it was before the edit.
 - **Copies:** a virtual copy Claude makes of a locked photo is not locked, so you can try another look on it. A copy you make yourself takes over the lock.
+- **No way back to an older LrC-AVG:** this version adds the lock to the catalogs you open. After that, LrC-AVG 1.10.0 and earlier no longer work with them: Lightroom says it could not upgrade the plug-in metadata and switches the plugin off. Your photos and edits are not affected. To get it working again, install the newer version and enable LrC-AVG in **File > Plug-in Manager**.
 - **The lock is kept in the catalog,** not in the photo or its `.xmp`: it does not travel to another catalog as a file does.
 - **Undo:** when Claude undoes Lightroom's last step, a photo that was locked stays locked. If that step was an edit of a locked photo, the undo is taken back and Claude says so. With more than 200 photos locked, Claude does not undo Lightroom's last step: press Ctrl+Z yourself.
 

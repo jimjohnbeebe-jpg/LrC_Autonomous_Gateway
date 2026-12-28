@@ -46,6 +46,7 @@ local Catalog = require 'Catalog'
 local Develop = require 'Develop'
 local DevelopSession = require 'DevelopSession'
 local DevelopTools = require 'DevelopTools'
+local Locks = require 'Locks'
 local Log = require 'Log'
 local MaskSelect = require 'MaskSelect'
 local MaskSwatches = require 'MaskSwatches'
@@ -145,6 +146,12 @@ local function apply(payload, params, catalog, photo, uuid)
     local t0 = LrDate.currentTime()
     local mask = payload.mask_id
     local guard = guardOf(uuid, mask)
+    -- Before each new write also the lock (issue #403); not before this command puts its own writes back, nor for an undo.
+    local function writeGuard()
+        guard()
+        local late = payload.put_back ~= true and Locks.late(catalog, { photo })
+        if late then error(late.message, 0) end
+    end
     local onTarget, off = LrTasks.pcall(guard) -- the sleep in withMask left time for a click
     if not onTarget then return fail("write_not_taken", tostring(off) .. "; nothing was written") end
     local before = valuesOf(params)
@@ -173,14 +180,14 @@ local function apply(payload, params, catalog, photo, uuid)
         for _, w in ipairs(writes) do
             if not same(before[w.param], w.value) then
                 written[#written + 1] = w.param -- first, so a half-taken write is put back too
-                if not writeValue(w.param, w.value, guard) then error("Lightroom did not keep the " .. w.what, 0) end
+                if not writeValue(w.param, w.value, writeGuard) then error("Lightroom did not keep the " .. w.what, 0) end
             end
         end
         local op = payload.swatches
         if op then
             local list = type(before[op.param]) == "table" and before[op.param] or {}
             swatched = true -- first: a call that fails after it changed the list (a "set" that cleared it) is put back too
-            index = MaskSwatches.edit(op, list, guard)
+            index = MaskSwatches.edit(op, list, writeGuard)
             written[#written + 1] = op.param
         end
         if #written == 0 then return end

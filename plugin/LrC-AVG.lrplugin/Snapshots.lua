@@ -20,7 +20,7 @@ local LrTasks = import 'LrTasks'
 
 local Develop = require 'Develop'
 local DevelopSession = require 'DevelopSession'
-local Gate = require 'Gate'
+local Locks = require 'Locks'
 local Log = require 'Log'
 local Photos = require 'Photos'
 
@@ -65,7 +65,7 @@ function Snapshots.delete(payload)
     if not snap then return fail("unknown_snapshot", "the photo has no snapshot with id " .. id) end
     local busy
     local function try(way, key)
-        local ok, gated, err = LrTasks.pcall(Gate.write, catalog, "AVG delete snapshot", function() photo:deleteDevelopSnapshot(key) end)
+        local ok, gated, err = LrTasks.pcall(Locks.write, catalog, photo, "AVG delete snapshot", function() photo:deleteDevelopSnapshot(key) end, payload.put_back == true)
         if ok and not gated then busy = err; return false end
         local gone = DevelopSession.waitFor(function() return not has(catalog, photo, id) end, ok and DELETE_SECONDS or 0)
         Log.info(string.format("delete_snapshot: by %s: %s", way, gone and "gone" or (ok and "still listed" or tostring(gated))))

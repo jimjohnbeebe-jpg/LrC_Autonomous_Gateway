@@ -28,9 +28,12 @@
 
 import type { Deck, HudPublisher } from "../hud/index.js";
 import type { IntentSummary } from "../intents/index.js";
-import type { ApproveArgs, BeginArgs, CreateMaskArgs, CropArgs, DeleteMaskArgs, EditMaskArgs, EndArgs, ListMasksArgs, ProbeArgs, RegionArgs, SelectArgs, SessionManager, StepArgs } from "../session/index.js";
+import type { ApproveArgs, BalanceMaskArgs, BeginArgs, CreateMaskArgs, CropArgs, DeleteMaskArgs, EditMaskArgs, EndArgs, ListMasksArgs, ProbeArgs, RegionArgs, ReviewArgs, SelectArgs, SessionManager, StepArgs } from "../session/index.js";
 import type { ToolLogPendingRecord } from "../log/index.js";
+import { activityOf, type Activity } from "./activity.js";
 import { callLogFields } from "./call-context.js";
+import { guardForHelp } from "./catalog-guard.js";
+import type { RunningCall } from "./deadline.js";
 import type { ToolError } from "./errors.js";
 import { loggedArgs } from "./logged-args.js";
 import {
@@ -38,12 +41,10 @@ import {
   listCollections,
   listKeywords,
   searchPhotos,
-  setGps,
   setKeywords,
   setRating,
   type ListKeywordsArgs,
   type SearchPhotosArgs,
-  type SetGpsArgs,
   type SetKeywordsArgs,
   type SetRatingArgs,
 } from "./tools-catalog.js";
@@ -65,10 +66,11 @@ import {
 import { exportPhotos, type ExportPhotosArgs } from "./tools-export.js";
 import { importPhotos, type Budget, type ImportPhotosArgs } from "./tools-files.js";
 import { deleteIntent, getIntent, listIntents, saveIntent, type DeleteIntentArgs, type SaveIntentArgs } from "./tools-intents.js";
+import { setGps, type SetGpsArgs } from "./tools-gps.js";
 import { getMetadata, setFlag, setIptc, type GetMetadataArgs, type SetFlagArgs, type SetIptcArgs } from "./tools-metadata.js";
 import * as presets from "./tools-presets.js";
 import { createPresetFromActive, syncSeries, type CreatePresetArgs, type SyncSeriesArgs } from "./tools-propagation.js";
-import { approvePass, beginSession, createMask, crop, deleteMask, editMask, endSession, getSessionLog, listMasks, probe, selectVariant, setRegions, step, type OpenArgs } from "./tools-session.js";
+import { approvePass, balanceMask, beginSession, createMask, crop, deleteMask, editMask, endSession, getSessionLog, listMasks, probe, reviewRenders, selectVariant, setRegions, step, type OpenArgs } from "./tools-session.js";
 import { createContext, type LastRender, type ToolContext, type ToolOutput, type ToolsDeps } from "./tools-shared.js";
 import { getPhotoStats, type PhotoStatsArgs } from "./tools-stats.js";
 import { setSettings, type SetSettingsArgs } from "./tools-write.js";
@@ -105,6 +107,11 @@ export class Tools {
     return this.ctx.sessions?.workNote() ?? null;
   }
 
+  /** The approved catalogs, for lr_help; asked only while Lightroom is connected. */
+  approvedCatalogs(): Promise<Record<string, unknown>> {
+    return guardForHelp(this.ctx.deps.client);
+  }
+
   /** The usable intents, for the look prompts (prompts.ts); none without the library. Reads the folders, never Lightroom. */
   looks(): IntentSummary[] {
     return this.ctx.deps.intents?.list().intents ?? [];
@@ -122,6 +129,16 @@ export class Tools {
   /** Log a call refused before it reached a tool (unknown tool, invalid arguments; server.ts). */
   recordRejected(tool: string, args: unknown, error: ToolError): void {
     this.ctx.deps.log?.append({ ts: this.ctx.now().toISOString(), tool, ok: false, duration_ms: 0, args: loggedArgs(tool, args), ...callLogFields(), error: error.body() });
+  }
+
+  /** What Lightroom is doing now, for a `pending` answer (deadline.ts, issue #402). */
+  activity(): Activity {
+    return activityOf(this.ctx.deps.client);
+  }
+
+  /** Where lr_get_write_status reads the calls still running (server.ts gives the deadline's). */
+  watchCalls(calls: () => RunningCall[]): void {
+    this.ctx.calls = calls;
   }
 
   /** Log a call deadline event (deadline.ts, issue #155): no `ok`, the run's own line follows when it ends. */
@@ -161,6 +178,10 @@ export class Tools {
     return selectVariant(this.ctx, args);
   }
 
+  reviewRenders(args: ReviewArgs): Promise<ToolOutput> {
+    return reviewRenders(this.ctx, args);
+  }
+
   approvePass(args: OpenArgs<ApproveArgs>): Promise<ToolOutput> {
     return approvePass(this.ctx, args);
   }
@@ -197,6 +218,10 @@ export class Tools {
 
   deleteMask(args: OpenArgs<DeleteMaskArgs>): Promise<ToolOutput> {
     return deleteMask(this.ctx, args);
+  }
+
+  balanceMask(args: OpenArgs<BalanceMaskArgs>): Promise<ToolOutput> {
+    return balanceMask(this.ctx, args);
   }
 
   crop(args: OpenArgs<CropArgs>): Promise<ToolOutput> {

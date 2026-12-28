@@ -94,7 +94,7 @@ async function takeOut(ctx: SessionContext, s: Session, job: AiJob): Promise<str
     const kept = now.filter((e) => !job.attempts.has(correctionIds([e])[0] as string));
     if (kept.length === now.length) return null;
     const name = historyName(s, job.t, job.n, "mask ai revert");
-    await writeTable(ctx, s, job.t, kept, name, true); // an undo of this pass's own entries (an empty table is [unverified])
+    await writeTable(ctx, s, job.t, kept, name, true, true); // an undo of this pass's own entries (an empty table is [unverified])
     job.historyNames.push(name);
     return null;
   } catch (err) {

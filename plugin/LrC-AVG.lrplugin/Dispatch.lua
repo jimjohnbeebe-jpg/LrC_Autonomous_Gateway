@@ -14,6 +14,7 @@ local AiStatus = require 'AiStatus'
 local Audit = require 'Audit'
 local BatchProbe = require 'BatchProbe'
 local Catalog = require 'Catalog'
+local CatalogGuard = require 'CatalogGuard'
 local CatalogInfo = require 'CatalogInfo'
 local CollectionEdit = require 'CollectionEdit'
 local CollectionTree = require 'CollectionTree'
@@ -24,15 +25,20 @@ local DevelopRange = require 'DevelopRange'
 local DevelopSession = require 'DevelopSession'
 local DevelopTools = require 'DevelopTools'
 local EnhanceProbe = require 'EnhanceProbe'
+local ParityProbe = require 'ParityProbe'
 local Folders = require 'Folders'
+local Gps = require 'Gps'
 local Hud = require 'Hud'
 local Import = require 'Import'
 local Json = require 'Json'
 local KeywordEdit = require 'KeywordEdit'
+local KeywordMove = require 'KeywordMove'
 local LensBlur = require 'LensBlur'
 local Library = require 'Library'
+local Locks = require 'Locks'
 local Log = require 'Log'
 local Marks = require 'Marks'
+local MarksUndo = require 'MarksUndo'
 local MaskClean = require 'MaskClean'
 local MaskControl = require 'MaskControl'
 local Masks = require 'Masks'
@@ -84,7 +90,7 @@ function Dispatch.handlers(hello)
         set_rating = Library.setRating,
         set_keywords = Library.setKeywords,
         replace_keywords = Library.replaceKeywords,
-        set_gps = Library.setGps,
+        set_gps = Gps.set,
         set_flag = Metadata.setFlag,
         set_iptc = Metadata.setIptc,
         get_metadata = Metadata.getMetadata,
@@ -101,6 +107,7 @@ function Dispatch.handlers(hello)
         clear_pending_ai = Pending.clearPhoto,
         batch_probe = BatchProbe.run,
         enhance_probe = EnhanceProbe.run,
+        parity_probe = ParityProbe.run,
         ai_status = AiStatus.read,
         delete_empty_masks = MaskClean.deleteEmptyMasks,
         mask_controller = MaskControl.run,
@@ -116,6 +123,7 @@ function Dispatch.handlers(hello)
         list_spots = Spots.list,
         edit_spot = Spots.edit,
         undo_last_step = DevelopTools.undoLastStep,
+        redo_last_step = DevelopTools.redoLastStep,
         get_develop_range = DevelopRange.get,
         set_upright_guides = Upright.setGuides,
         remove_photos = Remove.photos,
@@ -128,6 +136,8 @@ function Dispatch.handlers(hello)
         create_checkpoint = Presets.createCheckpoint,
         set_color_label = Metadata.setColorLabel,
         fill_mark = Marks.fill,
+        mark_unmarked = Marks.unmarked,
+        undo_marks = MarksUndo.run,
         list_metadata_presets = MetadataPresets.list,
         apply_metadata_preset = MetadataPresets.apply,
         create_metadata_preset = MetadataPresets.create,
@@ -141,11 +151,14 @@ function Dispatch.handlers(hello)
         list_folders = Folders.list,
         rename_keyword = KeywordEdit.rename,
         keyword_subtree = KeywordEdit.subtree,
+        edit_keyword = KeywordMove.edit,
         set_plugin_metadata = PluginMetadata.set,
         get_plugin_metadata = PluginMetadata.get,
+        lock_photo = PluginMetadata.lock,
         rotate_photo = Rotate.photo,
         smart_preview = SmartPreviews.run,
         get_catalog_info = CatalogInfo.get,
+        catalog_guard = CatalogGuard.get,
         get_publish_status = Publish.status,
         publish_info = PublishNow.info,
         publish_now = PublishNow.start,
@@ -191,9 +204,22 @@ function Dispatch.handleLine(S, handlers, respond, line)
     end
     if msg.name ~= "ping" then Log.info("bridge: " .. msg.name .. " " .. msg.id) end
     local payload = type(msg.payload) == "table" and msg.payload or {}
+    -- Approved catalogs (issue #354): a change to any other catalog stops here, before its handler.
+    local notHere = CatalogGuard.refusal(msg.name, payload)
+    if notHere then
+        S.failed = S.failed + 1
+        Log.warn("bridge: refused " .. msg.name .. ": " .. notHere.message)
+        respond(msg.id, msg.name, false, notHere)
+        return
+    end
     -- LrTasks.pcall, not xpcall [upstream claim: PluginInfoProvider.lua:272-275].
     if msg.keep then Writes.begin(msg.id, msg.name) end
-    local okRun, result, handlerErr = LrTasks.pcall(handler, payload)
+    -- A locked photo is refused here, before the handler, whatever the command (issue #403, Locks.lua).
+    local okRun, result, handlerErr = LrTasks.pcall(function()
+        local refused = Locks.refusal(msg.name, payload)
+        if refused then return nil, refused end
+        return handler(payload)
+    end)
     if msg.keep then Writes.finish(msg.id, okRun, result, handlerErr) end
     if not okRun then
         S.failed = S.failed + 1

@@ -59,7 +59,7 @@ export const newRun = (): RecordRun => ({ run_id: randomUUID(), part: 1 });
 
 /** The size of a picture sharp opens; a raw's would be that of a small picture inside it, so it is not asked. */
 async function sizeOf(file: string): Promise<{ width: number | null; height: number | null }> {
-  if (!isJpeg(file) && !/\.(png|tiff?)$/i.test(file)) return { width: null, height: null };
+  if (!isJpeg(file) && !/\.(png|tiff?|avif)$/i.test(file)) return { width: null, height: null };
   try {
     const { autoOrient } = await sharp(file, { limitInputPixels: false }).metadata();
     return { width: autoOrient.width, height: autoOrient.height };

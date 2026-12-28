@@ -27,9 +27,9 @@ export const TYPES: Record<string, readonly string[]> = {
     "format", "tokens", "size_resizeType", "size_units", "size_resolutionUnits", "export_colorSpace", "export_destinationType", "export_destinationPathPrefix",
     "export_destinationPathSuffix", "collisionHandling", "embeddedMetadataOption", "metadata_keywordOptions", "extensionCase", "export_postProcessing", "outputSharpeningMedia",
   ],
-  number: ["jpeg_quality", "jpeg_limitSize", "export_bitDepth", "size_maxWidth", "size_maxHeight", "size_megapixels", "size_percentage", "size_resolution", "outputSharpeningLevel"],
+  number: ["jpeg_quality", "jxl_quality", "avif_quality", "jpeg_limitSize", "export_bitDepth", "size_maxWidth", "size_maxHeight", "size_megapixels", "size_percentage", "size_resolution", "outputSharpeningLevel"],
   boolean: [
-    "size_doConstrain", "size_doNotEnlarge", "jpeg_useLimitSize", "renamingTokensOn", "export_useSubfolder", "export_useParentFolder", "outputSharpeningOn", "useWatermark",
+    "size_doConstrain", "size_doNotEnlarge", "jpeg_useLimitSize", "jxl_losslessQuality", "renamingTokensOn", "export_useSubfolder", "export_useParentFolder", "outputSharpeningOn", "useWatermark",
     "removeLocationMetadata", "removeFaceMetadata", "minimizeEmbeddedMetadata", "includeVideoFiles", "reimportExportedPhoto",
   ],
 };
@@ -110,7 +110,7 @@ function formatSettings(s: LuaTable, format: string, m: Mapped): void {
     else m.other.push(text);
   }
   const depth = s.get("export_bitDepth");
-  if ((format === "PNG" || format === "TIFF") && depth !== undefined && depth !== 8 && depth !== 16) m.other.push(`${shown(s, "export_bitDepth")} bits per channel (8 without bit_depth)`);
+  if (["PNG", "TIFF", "JXL"].includes(format) && depth !== undefined && depth !== 8 && depth !== 16) m.other.push(`${shown(s, "export_bitDepth")} bits per channel (${format === "JXL" ? 16 : 8} without bit_depth)`);
   const compression = s.get("tiff_compressionMethod");
   if (format === "TIFF" && typeof compression === "string") {
     // Lightroom's own files write "..._none" too; the guide's spelling is sent.

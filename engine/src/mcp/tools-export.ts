@@ -6,11 +6,13 @@
 import type { CommandPayloads } from "../bridge/index.js";
 import {
   EXPORT_PHOTO_TIMEOUT_MS,
+  FORMAT_NAMES,
   applyPreset,
   defaultExportDir,
   expandHome,
   exportPresetRoots,
   findExportPreset,
+  isCheckedFormat,
   newRun,
   oldSidecars,
   PlaceError,
@@ -20,14 +22,15 @@ import {
   type OnExisting,
   type Placed,
   type RecordRun,
+  writtenFormat,
 } from "../library/index.js";
-import { ToolError } from "./errors.js";
+import { ToolError, featureUnavailable, toToolError } from "./errors.js";
 import { recordExport, type Exported, type Outcome } from "./export-record.js";
 import { TRANSFER_PLUGIN } from "./tools-collections.js";
 import { eachInBudget, realBudget, type Budget } from "./tools-files.js";
 import { needPlugin, run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
-export type ExportFormat = "jpeg" | "png" | "tiff" | "original";
+export type ExportFormat = CommandPayloads["export_photo"]["format"];
 export type ExportPhotosArgs = {
   uuids: string[];
   /** Optional only with a preset that gives it (defs-files.ts). */
@@ -37,6 +40,7 @@ export type ExportPhotosArgs = {
   start_number?: number | undefined;
   done_before?: number | undefined;
   quality?: number | undefined;
+  lossless?: boolean | undefined;
   bit_depth?: 8 | 16 | undefined;
   long_edge?: number | undefined;
   width?: number | undefined;
@@ -51,8 +55,9 @@ export function exportPayload(a: ExportPhotosArgs & { format: ExportFormat }): O
   const resize = a.long_edge !== undefined ? { long_edge: a.long_edge } : a.width !== undefined && a.height !== undefined ? { width: a.width, height: a.height } : {};
   return {
     format: a.format,
-    ...(a.format === "jpeg" && a.quality !== undefined ? { quality: a.quality } : {}),
-    ...((a.format === "png" || a.format === "tiff") && a.bit_depth !== undefined ? { bit_depth: a.bit_depth } : {}),
+    ...((a.format === "jpeg" || a.format === "avif" || (a.format === "jxl" && a.lossless !== true)) && a.quality !== undefined ? { quality: a.quality } : {}),
+    ...(a.format === "jxl" && a.lossless !== undefined ? { lossless: a.lossless } : {}),
+    ...((a.format === "png" || a.format === "tiff" || a.format === "jxl") && a.bit_depth !== undefined ? { bit_depth: a.bit_depth } : {}),
     ...(a.format === "original" ? {} : resize),
     ...(a.remove_location !== undefined ? { remove_location: a.remove_location } : {}),
   };
@@ -69,7 +74,12 @@ async function presetOf(ctx: ToolContext, args: ExportPhotosArgs): Promise<(Appl
 
 /** The arguments the export runs with: the preset's under the given ones, or the given ones. */
 function effective(args: ExportPhotosArgs, preset: AppliedPreset | null): ExportPhotosArgs & { format: ExportFormat; folder: string } {
-  if (preset) return { ...preset.args, uuids: args.uuids };
+  if (preset) {
+    const { format } = preset.args;
+    // defs-files.ts refuses it for a format that is given.
+    if (args.lossless === true && (format === "jpeg" || format === "avif")) throw new ToolError("BAD_ARGUMENTS", `lossless is for format jxl, and the preset's format is ${format}. Nothing was exported.`, false);
+    return { ...preset.args, uuids: args.uuids };
+  }
   const { format, folder } = args;
   if (format === undefined || folder === undefined) throw new ToolError("BAD_ARGUMENTS", "Give format and folder, or a preset that has them.", false);
   return { ...args, format, folder };
@@ -100,9 +110,32 @@ function recordRun(before: Paused | undefined, asked: boolean | undefined): Reco
   return asked ? newRun() : null;
 }
 
+/** The plugin's export of one photo; a JPEG XL or AVIF (issue #282) is checked to be one before it goes anywhere. */
+async function rendered(ctx: ToolContext, uuid: string, payload: ReturnType<typeof exportPayload>, settings: Record<string, string | number | boolean> | undefined) {
+  const { client } = ctx.deps;
+  const { format } = payload;
+  const asked = client.request("export_photo", { photo_uuid: uuid, ...payload, ...(settings ? { settings } : {}) }, { timeoutMs: EXPORT_PHOTO_TIMEOUT_MS });
+  if (!isCheckedFormat(format)) return asked;
+  const name = FORMAT_NAMES[format];
+  const r = await asked.catch((err: unknown) => {
+    const e = toToolError(err);
+    // Transfer.lua's words for a format it does not know.
+    if (e.code === "BAD_REQUEST" && e.message.startsWith("format must be")) {
+      throw new ToolError("PLUGIN_TOO_OLD", `Lightroom runs an LrC-AVG plugin that does not know ${name}: nothing was exported. Restart Lightroom so it loads the current plugin.`, false);
+    }
+    throw err;
+  });
+  const formats = await Promise.all(r.files.map(writtenFormat));
+  if (formats.length > 0 && formats.every((f) => f === format)) return r;
+  throw featureUnavailable(`${name} export`, client.hello(), `Lightroom did not write a ${name} file. Nothing was put in the folder. Use another format, or the user updates Lightroom.`);
+}
+
+/** What is wrong for one photo of these is wrong for all: the rest are not sent. */
+const FOR_ALL = new Set(["FEATURE_UNAVAILABLE", "PLUGIN_TOO_OLD"]);
+
 /** One photo: exported into the plugin's folder, then placed. */
 async function exportOne(ctx: ToolContext, uuid: string, payload: ReturnType<typeof exportPayload>, settings: Record<string, string | number | boolean> | undefined, folder: string, onExisting: OnExisting, written: Set<string>): Promise<Exported & { old_sidecars?: OldSidecar[] }> {
-  const r = await ctx.deps.client.request("export_photo", { photo_uuid: uuid, ...payload, ...(settings ? { settings } : {}) }, { timeoutMs: EXPORT_PHOTO_TIMEOUT_MS });
+  const r = await rendered(ctx, uuid, payload, settings);
   if (payload.remove_location && r.remove_location !== true) {
     throw new ToolError("PLUGIN_TOO_OLD", "Lightroom runs an LrC-AVG plugin that does not know remove_location, so the file may hold the photo's position: it was not put in the folder. Restart Lightroom so it loads the current plugin.", false);
   }
@@ -146,12 +179,15 @@ export async function exportPhotos(ctx: ToolContext, args: ExportPhotosArgs, bud
       const partly = new Map<string, Placed[]>();
       const record = async (o: Outcome) => (recorded ? recordExport(ctx, { run: recorded, folder, format: payload.format, preset: preset?.row.name ?? null }, args.uuids, { ...o, partly }) : {});
       const exported: Exported[] = [];
+      let refused: ToolError | null = null;
       const { failed, left } = await eachInBudget(args.uuids, budget, () => exported, async (uuid, i) => {
+        if (refused) throw refused;
         try {
           exported.push(await exportOne(ctx, uuid, payload, preset?.settingsFor(i, args.uuids.length), folder, used.on_existing ?? "rename", written));
         } catch (err) {
           const { placed } = ((err instanceof ToolError ? err.details : undefined) ?? {}) as { placed?: Placed[] };
           if (placed) partly.set(uuid, placed);
+          if (err instanceof ToolError && FOR_ALL.has(err.code)) refused = err;
           throw err;
         }
       }).catch(async (err: unknown) => Promise.reject(await stopped(err, record)));

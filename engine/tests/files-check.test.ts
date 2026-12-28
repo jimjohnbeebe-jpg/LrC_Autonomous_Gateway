@@ -31,6 +31,15 @@ beforeEach(() => {
     const dir = path.join(exportDir, `req-${++n}`);
     mkdirSync(dir, { recursive: true });
     const base = path.join(dir, path.basename(file, ".NEF"));
+    const format = String(p["format"]);
+    if (format === "jxl" || format === "avif") {
+      const file = `${base}.${format}`;
+      // Larger with the quality; an AVIF sharp can read.
+      const size = 1000 * (p["lossless"] === true ? 200 : Number(p["quality"])) + Number(p["bit_depth"] ?? 16);
+      const head = format === "jxl" ? Buffer.from([0xff, 0x0a]) : await sharp({ create: { width: 1600, height: 1067, channels: 3, background: "grey" } }).avif({ effort: 0 }).toBuffer();
+      writeFileSync(file, Buffer.concat([head, Buffer.alloc(size)]));
+      return { ok: true, payload: { uuid: p["photo_uuid"], filename: path.basename(file), dir, files: [file], export_ms: 1 } };
+    }
     const files = p["format"] === "original" ? [`${base}.NEF`, `${base}.xmp`, ...(acrAlways || base.endsWith("-a") ? [`${base}.acr`] : [])] : [`${base}.jpg`];
     for (const f of files) writeFileSync(f, f.endsWith(".jpg") ? await sharp({ create: { width: 800, height: 533, channels: 3, background: "grey" } }).jpeg().toBuffer() : f.endsWith(".NEF") ? Buffer.alloc(1_000_001) : "x");
     return { ok: true, payload: { uuid: p["photo_uuid"], filename: path.basename(file), dir, files, ...(p["remove_location"] !== undefined ? { remove_location: p["remove_location"] } : {}), export_ms: 1 } };
@@ -57,7 +66,7 @@ it.each([false, true])("runs to its end; an .acr with every original: %s", async
   acrAlways = always;
   const s = await run();
   expect(s.filter((x) => !x.ok)).toEqual([]);
-  expect(s).toHaveLength(5);
+  expect(s).toHaveLength(7);
 });
 
 it("takes its photos out again and deletes its folder, or keeps it while they may be in the catalog", async () => {

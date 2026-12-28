@@ -13,7 +13,7 @@
 | `created` | When the record was written, UTC |
 | `catalog` | The open catalog's file; a `uuid` means nothing in another catalog. `null` when Lightroom did not say |
 | `folder` | The folder the export went into |
-| `requested` | `format` (jpeg, png, tiff, original) and `preset` (the export preset's name, or `null`) |
+| `requested` | `format` (jpeg, png, tiff, jxl, avif, original) and `preset` (the export preset's name, or `null`) |
 | `engine_version` | The engine that wrote it |
 | `photos` | One row for each photo asked for in that call, in that order |
 

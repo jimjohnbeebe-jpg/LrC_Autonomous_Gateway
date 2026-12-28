@@ -144,11 +144,12 @@ export type CommandPayloads = {
   create_collection: { name: string; set_path: string[] };
   /** 1-500 uuids; remove: true takes them out. Refused with smart_collection for a smart collection. */
   collection_photos: { collection_id: number; uuids: string[]; remove: boolean };
-  /** quality 1-100 (JPEG), bit_depth 8 or 16 (PNG, TIFF); long_edge, or width and height together, or neither (full size). */
+  /** quality 1-100 (JPEG, JPEG XL, AVIF), lossless (JPEG XL), bit_depth 8 or 16 (PNG, TIFF, JPEG XL); long_edge, or width and height together, or neither (full size). */
   export_photo: {
     photo_uuid: string;
-    format: "jpeg" | "png" | "tiff" | "original";
+    format: "jpeg" | "png" | "tiff" | "jxl" | "avif" | "original";
     quality?: number;
+    lossless?: boolean;
     bit_depth?: 8 | 16;
     long_edge?: number;
     width?: number;

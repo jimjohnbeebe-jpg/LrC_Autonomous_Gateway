@@ -6,13 +6,14 @@ authored_by: "Claude (project thread \"Build parity file and export features\", 
 date: 2026-12-28
 ---
 
-# File features of the parity run (#346, #423, #367)
+# File features of the parity run (#346, #423, #367, #282)
 
 ## Purpose
 
 1. #346: does the export record name the photo, the file, its pixel size and its bytes for every photo asked for, in a real export?
 2. #423: when an original overwrites an older raw, can the older `.acr` still attach to it? Does Lightroom write an `.acr` with every original, or only with one that has masks?
 3. #367: does a client's list find a photo by the name of a renamed export, and is the collection made only after the yes, with exactly the photos shown?
+4. #282: does `lr_export_photos` give real JPEG XL and AVIF files, do quality, lossless and bit depth change them, and is an AVIF the size asked for?
 
 PHASES.md has no rule for an issue check; proposed [inference]: **go** when the run says WORKED.
 
@@ -27,11 +28,15 @@ PHASES.md has no rule for an issue check; proposed [inference]: **go** when the 
 | #346: originals, time up after the first photo, then continued | one `run_id`, parts 1 and 2, the sidecars as rows |
 | #423: an original with masks, and one without, over an older `.NEF`, `.xmp` and `.acr` | no file named `.acr` holds the older text: it was overwritten by Lightroom's own, or is `.acr.old` and named in the answer |
 | #367: a message with the names of two exports, one of them renamed "-2", and one that does not exist | two matched through the record, one missing, no collection yet; after the yes a collection of exactly the two; the proposal works once; the collection is deleted again |
+| #282: JPEG XL at quality 30 and 95, without loss, and at 95 with 8 bits; long edge 1600 | four files that are JPEG XL by their first bytes; 95 larger than 30, without loss larger still, 8 bits another size than 16 |
+| #282: AVIF at quality 30 and 95 | two files that are AVIF by their first bytes; 95 larger than 30; 1600 px in the record |
 
 ## Pre-run findings
 
 - The steps ran to their end against a made-up Lightroom, both with an `.acr` for every original and with one only for the photo with masks [handle: `engine\tests\files-check.test.ts`]. That shows the harness runs, not what Lightroom does.
 - Placement, record and refusals are tested without Lightroom [handle: `engine\tests\export-record.test.ts`, `engine\tests\old-sidecars.test.ts`, `engine\tests\client-favorites.test.ts`].
+- #282: probe P4, run by the lead session in Lightroom 16.1 on 2026-12-28, wrote real files for `LR_format` "JXL" and "AVIF": JPEG XL 100 KB at quality 0.3 and 631 KB at 0.95, AVIF 112 KB and 687 KB, 6.2 MB with `LR_jxl_losslessQuality`; `LR_jpeg_quality` did nothing to either [reported by that session; its report is not in the repo yet].
+- #282: the engine reads no JPEG XL (sharp cannot, also P4), so the check stops at its first bytes and size: how the picture looks is for the test session.
 
 ## Observed
 
@@ -44,3 +49,4 @@ Not run in Lightroom yet.
 ## Consequences / open questions
 
 - An older `.xmp` beside a new raw for which Lightroom wrote none is left and named in the answer; #423's decision is about the `.acr`. Whether Lightroom ever writes an original raw without its `.xmp` is [unverified].
+- #282: what a Lightroom that cannot write one of the two does with its name is [unverified]; the engine refuses any file that is not what was asked for. Whether an AVIF takes a bit depth was not asked, so none is sent. HDR output is not part of it (#360).

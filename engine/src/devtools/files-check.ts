@@ -1,12 +1,12 @@
 // `npm run files:check`: the file features of the parity run (lane "Files") in Lightroom, one part for each issue; the
 // command line is files-check-cli.ts. Nothing is asked. Parts so far: #346 (export record), #423 (an older .acr),
-// #367 (client favorites).
+// #367 (client favorites), #282 (JPEG XL and AVIF).
 // Report: docs\reports\phase11\FILES.md.
 
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { BridgeClient } from "../bridge/index.js";
-import { exportRecordSchema, type ExportRecord } from "../library/index.js";
+import { exportRecordSchema, writtenFormat, type ExportRecord } from "../library/index.js";
 import type { Tools } from "../mcp/index.js";
 import { call, step, type Json, type StepLog } from "./library-check.js";
 
@@ -155,7 +155,45 @@ async function favorites(d: Deps): Promise<void> {
   });
 }
 
-export const PARTS: Record<string, (d: Deps) => Promise<void>> = { "346": exportRecord, "423": oldAcr, "367": favorites };
+async function newFormats(d: Deps): Promise<void> {
+  /** One export of the plain raw: its only file, or none. */
+  const one = async (what: string, args: Json) => {
+    const folder = path.join(d.dir, `282-${what}`);
+    const answer = await call(d.tools, "lr_export_photos", { uuids: [d.raws[1]], folder, long_edge: 1600, record: true, ...args });
+    const [file, ...more] = names(folder).map((n) => path.join(folder, n));
+    const only = file !== undefined && more.length === 0;
+    return { answer, bytes: only ? statSync(file).size : 0, type: only ? await writtenFormat(file) : null, name: file ?? null };
+  };
+  await step(d, "#282: JPEG XL at two qualities, without loss and with 8 bits", async () => {
+    const jxl = { format: "jxl" };
+    const [low, high] = [await one("jxl-30", { ...jxl, quality: 30 }), await one("jxl-95", { ...jxl, quality: 95 })];
+    const [lossless, bits8] = [await one("jxl-lossless", { ...jxl, lossless: true }), await one("jxl-95-8", { ...jxl, quality: 95, bit_depth: 8 })];
+    const all = [low, high, lossless, bits8];
+    return {
+      checks: {
+        "each is a JPEG XL by its first bytes, named .jxl": all.every((x) => x.type === "jxl" && /\.jxl$/i.test(String(x.name))),
+        "quality 95 is larger than 30": high.bytes > low.bytes,
+        "without loss is larger still": lossless.bytes > high.bytes,
+        "8 bits make another file than 16": bits8.bytes !== high.bytes,
+      },
+      detail: { low, high, lossless, bits8 },
+    };
+  });
+  await step(d, "#282: AVIF at two qualities, its size in the record", async () => {
+    const [low, high] = [await one("avif-30", { format: "avif", quality: 30 }), await one("avif-95", { format: "avif", quality: 95 })];
+    const file = load(high.answer["record"]).photos[0]?.files[0];
+    return {
+      checks: {
+        "each is an AVIF by its first bytes, named .avif": [low, high].every((x) => x.type === "avif" && /\.avif$/i.test(String(x.name))),
+        "quality 95 is larger than 30": high.bytes > low.bytes,
+        "the long edge is 1600": Math.max(file?.width ?? 0, file?.height ?? 0) === 1600,
+      },
+      detail: { low, high, file },
+    };
+  });
+}
+
+export const PARTS: Record<string, (d: Deps) => Promise<void>> = { "346": exportRecord, "423": oldAcr, "367": favorites, "282": newFormats };
 
 /** The parts asked for (all without `only`); each runs whether the one before worked or not. */
 export async function runFiles(d: Deps, only: readonly string[] = Object.keys(PARTS)): Promise<void> {

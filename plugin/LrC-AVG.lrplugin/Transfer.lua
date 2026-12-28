@@ -9,7 +9,7 @@
 -- collection_photos { collection_id, uuids, remove }: puts the photos into the collection, or takes
 --   them out with remove = true; `before_in` and `after_in` list which of them were in it before and
 --   after, as lr_set_rating reads before and after (Library.lua).
--- export_photo { photo_uuid, format, quality, long_edge | width + height, bit_depth, settings }: one photo,
+-- export_photo { photo_uuid, format, quality, lossless, long_edge | width + height, bit_depth, settings }: one photo,
 --   exported by LrExportSession into a new folder of its own under <temp>\LrC-AVG\exports, as
 --   Preview.lua exports a preview; the engine moves the files into the user's folder
 --   (engine\src\library\files.ts), so a name already there is handled by engine code, not by
@@ -26,6 +26,9 @@
 -- Presets\PNG Preset.lrtemplate", "Lightroom Presets\For Email (Hard Drive).lrtemplate", "Lightroom
 -- Presets\Burn Full-Sized JPEGs.lrtemplate", read 2026-10-04]; "ORIGINAL" is [upstream claim:
 -- vendor\automaat\plugin\LightroomMCP.lrplugin\HandlerExport.lua:23-28]. The rest is Preview.lua's.
+-- "JXL" and "AVIF" (issue #282) wrote files of those types on Lightroom Classic 16.1. LR_jxl_quality and LR_avif_quality, 0 to 1,
+-- changed their size and LR_jpeg_quality did not; LR_jxl_losslessQuality made a much larger file; LR_export_bitDepth 8 changed the
+-- JPEG XL file, 16 gave the size of leaving it out [reported by probe P4, 2026-12-28; its report is not in the repo yet].
 -- Collection and set getters run in read gates, as Library.listCollections reads them.
 
 local LrApplication = import 'LrApplication'
@@ -46,7 +49,7 @@ local Transfer = {}
 Transfer.MAX_UUIDS = 500
 Transfer.MAX_EDGE = 65000
 
-local FORMATS = { jpeg = "JPEG", png = "PNG", tiff = "TIFF", original = "ORIGINAL" }
+local FORMATS = { jpeg = "JPEG", png = "PNG", tiff = "TIFF", jxl = "JXL", avif = "AVIF", original = "ORIGINAL" }
 
 local function fail(code, message, recoverable)
     return nil, { code = code, message = message, recoverable = recoverable == true }
@@ -279,6 +282,11 @@ local function exportSettings(payload, dir, format)
     }
     if format == "JPEG" then s.LR_jpeg_quality = (payload.quality or 90) / 100 end
     if format == "PNG" or format == "TIFF" then s.LR_export_bitDepth = payload.bit_depth or 8 end
+    if format == "JXL" then
+        s.LR_jxl_quality, s.LR_jxl_losslessQuality = (payload.quality or 90) / 100, payload.lossless == true
+        s.LR_export_bitDepth = payload.bit_depth or 16
+    end
+    if format == "AVIF" then s.LR_avif_quality = (payload.quality or 90) / 100 end
     -- "When true, Lightroom Classic strips all GPS location metadata from the photo on export" [handle: Lightroom Classic
     -- SDK Guide.pdf, chapter 3, "Metadata section properties", LR_removeLocationMetadata] (issue #327).
     -- Always said: left out, Lightroom wrote no position either, false kept it [handle: docs\reports\phase11\FIXES-2026-12.md "Run 3"].
@@ -295,7 +303,10 @@ local function exportSettings(payload, dir, format)
 end
 
 local function badExport(payload)
-    if not FORMATS[payload.format] then return "format must be jpeg, png, tiff or original" end
+    if not FORMATS[payload.format] then return "format must be jpeg, png, tiff, jxl, avif or original" end
+    if payload.lossless ~= nil and (type(payload.lossless) ~= "boolean" or (payload.lossless and payload.format ~= "jxl")) then
+        return "lossless must be true or false, and true only with format jxl"
+    end
     if payload.quality ~= nil and not whole(payload.quality, 1, 100) then return "quality must be a whole number from 1 to 100" end
     if payload.bit_depth ~= nil and payload.bit_depth ~= 8 and payload.bit_depth ~= 16 then return "bit_depth must be 8 or 16" end
     if payload.long_edge ~= nil and not whole(payload.long_edge, 1, Transfer.MAX_EDGE) then return "long_edge must be a whole number of pixels" end

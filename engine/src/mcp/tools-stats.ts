@@ -39,7 +39,11 @@ export async function getPhotoStats(ctx: ToolContext, args: PhotoStatsArgs, budg
   });
 }
 
-async function measureAll(ctx: ToolContext, { uuids, color_boxes = [] }: PhotoStatsArgs, budget: Budget): Promise<ToolOutput> {
+async function measureAll(ctx: ToolContext, { uuids: asked, color_boxes = [] }: PhotoStatsArgs, budget: Budget): Promise<ToolOutput> {
+  // The reference first: a call that runs out of time must not leave readings with nothing to compare them with (Greptile, PR #431).
+  const reference = color_boxes[0]?.uuid;
+  const at = reference === undefined ? -1 : asked.indexOf(reference);
+  const uuids = at > 0 ? [asked[at] as string, ...asked.filter((_, i) => i !== at)] : asked;
   const boxes = new Map(color_boxes.map((b) => [b.uuid, b.box]));
   const started = performance.now();
   const start = budget.now();
@@ -55,7 +59,7 @@ async function measureAll(ctx: ToolContext, { uuids, color_boxes = [] }: PhotoSt
     photos.push(await measureOne(ctx, uuid, boxes.get(uuid)));
   }
   const measured = photos.filter((p) => p.ok).length;
-  const reference = color_boxes[0]?.uuid;
+  if (at > 0) photos.splice(Math.min(at, photos.length - 1), 0, ...photos.splice(0, 1)); // back in the order given
   const again = reference !== undefined && left.some((u) => boxes.has(u)) && !left.includes(reference) ? `, plus ${reference}, whose color the others are compared with, first in color_boxes` : "";
   const json = {
     ok: true,

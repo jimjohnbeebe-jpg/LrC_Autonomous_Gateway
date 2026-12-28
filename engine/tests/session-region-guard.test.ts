@@ -3,13 +3,14 @@
 
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
+import path from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import type { MetricsDelta, RegionStats } from "../src/metrics/index.js";
-import { choosePatches, measureAgain } from "../src/preview/index.js";
+import { PreviewService, choosePatches, measureAgain } from "../src/preview/index.js";
 import { followGeometry, geometryOf } from "../src/session/patches.js";
 import type { RegionState } from "../src/session/types.js";
-import { ID, clean, lr, manager, newManager, readLog, useSessionHarness } from "./helpers/session-harness.js";
+import { ID, clean, client, lr, manager, newManager, readLog, tmp, useSessionHarness } from "./helpers/session-harness.js";
 
 useSessionHarness();
 
@@ -58,13 +59,71 @@ describe("a region's patch", () => {
     const seen = metrics.regions[0]!.lab;
     const region = { kind: "custom", label: "r", box, preserve: false, baselines: {}, lab_baselines: { master: { L: seen.L, a: seen.a - 5, b: seen.b } }, patches: { master: old } } as RegionState;
     const t = { id: "master" as const, patchGeometry: geometryOf({ "lens.profile_enable": 0 }) };
-    const after = await followGeometry([region], t, { metrics, settings: { "lens.profile_enable": 1 }, preview: { jpeg } });
+    const after = await followGeometry([region], t, null, { metrics, settings: { "lens.profile_enable": 1 }, preview: { jpeg } });
     const now = after.metrics.regions[0]!;
     expect(old.x).toBeLessThan(0.5);
     expect(now.patch!.x).toBeGreaterThanOrEqual(0.5);
     expect(region.patches.master).toEqual(now.patch);
     expect(region.lab_baselines.master!.a).toBeCloseTo(now.lab.a - 5, 1);
-    expect(await followGeometry([region], t, after)).toBe(after); // nothing changed since
+    expect(await followGeometry([region], t, after, after)).toBe(after); // nothing changed since
+  });
+});
+
+/**
+ * A manager whose photo is even on one half of the box and streaky on the other; the lens profile swaps the halves, and the
+ * temperature reddens the even half.
+ */
+const swapping = () => {
+  const previews = new PreviewService(client, { previewDir: path.join(tmp, "previews") });
+  return newManager({
+    render: async (r) => {
+      const p = await previews.render({ longEdge: r.longEdge, quality: r.quality, targetUuid: r.targetUuid });
+      const evenLeft = lr.settings["LensProfileEnable"] !== 1;
+      const red = Math.round((Number(lr.settings["Temperature"]) - 5000) / 50);
+      const even = [150 + red, 120, 90];
+      const jpeg = await sharp(Buffer.from(Uint8Array.from({ length: 200 * 200 * 3 }, (_, i) => {
+        const x = Math.floor(i / 3) % 200;
+        return x < 100 === evenLeft ? even[i % 3]! : (x + Math.floor(i / 600)) % 2 ? 60 : 20;
+      })), { raw: { width: 200, height: 200, channels: 3 } }).jpeg({ quality: 95, chromaSubsampling: "4:4:4" }).toBuffer();
+      return { ...p, jpeg, metrics: await measureAgain({ jpeg }, r.regions ?? []) };
+    },
+  });
+};
+const whole = { kind: "custom" as const, label: "skin", box: { x: 0, y: 0, w: 1, h: 1 }, max_delta_e: 3 };
+
+describe("max_delta_e and a lens profile switch (Greptile, PR #431)", () => {
+  const start = async () => {
+    clean();
+    Object.assign(lr.settings, { LensProfileEnable: 0, Temperature: 5000 });
+    const m = swapping();
+    await m.begin({ max_passes: 6, intent_id: "test_plain", return_image: "none", guardrails: { clip_high_pct: 100, clip_low_pct: 100 } });
+    await m.setRegions({ session_id: ID, regions: [whole] });
+    return (settings: Record<string, unknown>) => m.step({ session_id: ID, settings, rationale: "t", return_image: "none" });
+  };
+
+  it("keeps a pass that only moved the picture under the patch, and measures at the new spot", async () => {
+    const step = await start();
+    const old = readLog().regions[0]!.patches!.master!;
+    const out = (await step({ "lens.profile_enable": 1 })).json;
+    expect(out["undone"]).toBeUndefined();
+    expect(regionOf(out).patch!.x).not.toBeCloseTo(old.x, 1);
+    expect(color(out)).toBeLessThan(1);
+    expect((out["delta_metrics"] as MetricsDelta).regions[0]!.delta_e_00.baseline!.color).toBeLessThan(1);
+  });
+
+  it("still undoes one that also changed the color, and then measures at the old spot again", async () => {
+    const step = await start();
+    const old = readLog().regions[0]!;
+    const out = (await step({ "lens.profile_enable": 1, temperature: 1500 })).json;
+    expect(out["undone"]).toMatchObject({ limit: "region" });
+    expect(readLog().regions[0]).toMatchObject({ patches: old.patches, lab_baselines: old.lab_baselines });
+    expect(regionOf(out).patch).toEqual(old.patches!.master);
+  });
+
+  it("does not hold a switch the user made in Lightroom against the next pass", async () => {
+    const step = await start();
+    lr.settings["LensProfileEnable"] = 1;
+    expect((await step({ exposure: 0.05 })).json["undone"]).toBeUndefined();
   });
 });
 

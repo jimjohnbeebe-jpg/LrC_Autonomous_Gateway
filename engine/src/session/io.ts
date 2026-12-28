@@ -174,8 +174,8 @@ export async function render(ctx: SessionContext, s: Session, t: Target, view: P
     longEdge,
     preview,
   };
-  if (options.keep !== false) t.last = rendered;
-  return rendered;
+  if (options.keep === false) return rendered;
+  return (t.last = await followGeometry(s.regions, t, t.last, rendered));
 }
 
 /**
@@ -193,8 +193,7 @@ export async function render(ctx: SessionContext, s: Session, t: Target, view: P
 export async function fresh(ctx: SessionContext, s: Session, t: Target, view: FromSdkResult): Promise<{ last: Rendered; refreshed: boolean }> {
   const last = t.last;
   const current = last !== null && last.longEdge === s.longEdge && last.masks === view.masks.fingerprint && differingSettings(last.settings, view.settings).length === 0;
-  t.last = await followGeometry(s.regions, t, current ? last : await render(ctx, s, t, view));
-  return { last: t.last, refreshed: !current };
+  return { last: current ? last : await render(ctx, s, t, view), refreshed: !current };
 }
 
 /** "AVG <id> pass n/N" (PRD FR-4.4); a copy's steps name the copy, "AVG <id> A pass n/N" [inference: the letter is this engine's addition]. */

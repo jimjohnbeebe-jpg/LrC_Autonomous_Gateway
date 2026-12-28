@@ -37,6 +37,7 @@ Results: `%TEMP%\LrC-AVG\edit-check\region-color-<time>\edit_check.json`.
 
 - Streaky and even hair, a black edge and a blown highlight in the box, each covering more than a quarter of it, do not move the reading; a clean saturated red does not count as clipped [handle: `engine\tests\metrics-patch.test.ts`].
 - The guard, one patch per copy, the log, `keep_regions` and the choice made again after a lens profile switch [handle: `engine\tests\session-region-guard.test.ts`, against the simulated Lightroom].
+- A lens profile switch that only moves the picture under the patch is not undone, one that also changes the color is, and a switch made in Lightroom does not count against the next pass (Greptile, PR #431) [handle: `engine\tests\session-region-guard.test.ts`, drawn pictures].
 - The steps above pass on the simulator [handle: `engine\tests\edit-check-region-color.test.ts`]. The simulator does not move pixels for a lens profile.
 
 ## Observed

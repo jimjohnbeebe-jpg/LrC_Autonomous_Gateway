@@ -78,6 +78,16 @@ describe("lr_get_photo_stats", () => {
     expect(String(cut.json["next"])).toContain("plus SIM-UUID");
   });
 
+  it("measures the reference color first, wherever it stands, and keeps the order given in the answer (Greptile, PR #431)", async () => {
+    const box = { x: 0.2, y: 0.55, w: 0.6, h: 0.4 };
+    let t = 0;
+    const color_boxes = [{ uuid: "SIM-UUID", box }, { uuid: "NO-SUCH-PHOTO", box }];
+    const cut = await tools.getPhotoStats({ uuids: ["NO-SUCH-PHOTO", "NO-SUCH-PHOTO-2", "SIM-UUID"], color_boxes }, { now: () => (t += 40), ms: 50 });
+    expect(exports().map((p) => p["photo_uuid"])).toEqual(["SIM-UUID", "NO-SUCH-PHOTO"]);
+    expect((cut.json["photos"] as Photo[]).map((p) => p.uuid)).toEqual(["NO-SUCH-PHOTO", "SIM-UUID"]);
+    expect(cut.json).toMatchObject({ color_reference: { uuid: "SIM-UUID", measured: true }, not_yet: ["NO-SUCH-PHOTO-2"] });
+  });
+
   it("stops starting photos when the budget is spent and returns the rest as not_yet", async () => {
     let t = 0;
     const out = await tools.getPhotoStats({ uuids: ["SIM-UUID", "SIM-UUID", "SIM-UUID"] }, { now: () => (t += 40), ms: 30 });

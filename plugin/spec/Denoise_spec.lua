@@ -118,6 +118,15 @@ describe("Denoise.apply", function()
         assert.are.same({}, calls)
     end)
 
+    it("changes nothing on a photo with Super Resolution, and says so (issue #422)", function()
+        lightroom({ enabled = false })
+        lr.panel.superResState = true
+        local res = apply()
+        assert.are.equal("skipped", res.status)
+        assert.truthy(res.reason:find("Super Resolution is on", 1, true))
+        assert.are.same({}, calls)
+    end)
+
     it("fails without applying when the snapshot fails or another photo became active", function()
         snapshotAnswer = nil
         local res = apply()

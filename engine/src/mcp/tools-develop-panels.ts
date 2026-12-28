@@ -23,7 +23,7 @@ export type SetReflectionRemovalArgs = { uuids: string[]; active: boolean; amoun
 export type SpotsArgs = { uuid: string; action: "list" | "set_opacity" | "delete"; index?: number | undefined; id?: string | undefined; opacity?: number | undefined; confirm?: true | undefined };
 
 /** Decoded parts before and after, shown on the photo and, where they differ, in its `changed` (Greptile on PR #317). */
-const both = (parts: Changes["changed"]) => ({ ...parts, decoded: parts });
+export const both = (parts: Changes["changed"]) => ({ ...parts, decoded: parts });
 
 type Judged = Pick<Answer, "uuid" | "status" | "reason" | "snapshot" | "read_back" | "ms"> & Record<string, unknown>;
 
@@ -31,7 +31,7 @@ type Judged = Pick<Answer, "uuid" | "status" | "reason" | "snapshot" | "read_bac
  * `r` as it is when the stored settings hold the change (`missing` null); else, once a snapshot was taken, the photo put
  * back from it: `put_back` says whether `part` of the settings then reads as before.
  */
-async function putBackUnless(ctx: ToolContext, before: SdkSettings, part: (s: SdkSettings) => unknown, r: Judged, missing: string | null): Promise<Judged> {
+export async function putBackUnless(ctx: ToolContext, before: SdkSettings, part: (s: SdkSettings) => unknown, r: Judged, missing: string | null): Promise<Judged> {
   if (r.status === "skipped" || !r.snapshot || (r.status !== "failed" && missing === null)) return r;
   const reason = r.status === "failed" ? (r.reason ?? "Lightroom did not make the change") : `Lightroom did not store ${missing}`;
   const status = r.status === "failed" ? "failed" : "not_taken";
@@ -45,7 +45,7 @@ async function putBackUnless(ctx: ToolContext, before: SdkSettings, part: (s: Sd
 }
 
 /** Refuses a process version the map does not read, before anything is sent, as lr_set_develop_settings does. */
-const supported = (ctx: ToolContext, before: SdkSettings): void => void ctx.deps.map.fromSdk(before);
+export const supported = (ctx: ToolContext, before: SdkSettings): void => void ctx.deps.map.fromSdk(before);
 const asItWas = (uuid: string, before: SdkSettings): Judged => ({ uuid, status: "unchanged", read_back: before, ms: 0 });
 
 // Lightroom rebuilt the depth layer 3.2 and 5.0 s after the update was asked for [handle: docs\reports\phase11\DEVELOP-309.md "Run 3"]; 15 s is [inference].

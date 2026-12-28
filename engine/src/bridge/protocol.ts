@@ -206,6 +206,7 @@ export type CommandPayloads = {
   /** Issue #309 (LensBlur.lua): the controller writes in order, "on" first (params\develop-panels.ts lensBlurWrites). */
   set_lens_blur: { photo_uuid: string; snapshot_name: string; writes: Array<{ param: string; value: unknown }>; bokeh?: string; off?: { param: string; value: unknown }; stored?: { key: string; fields: Record<string, unknown>; focal?: { field: string; near: number; far: number } } };
   /** Issue #356 (Reflection.lua): the panel brought to this state, never blindly toggled; amount and quality only with active true, Adobe's defaults (100, preview) when turned on without them. */
+  set_enhance: { photo_uuid: string; snapshot_name: string; option: "raw_details" | "super_resolution"; active: boolean };
   set_reflection_removal: { photo_uuid: string; snapshot_name: string; active: boolean; amount?: number | undefined; quality?: "preview" | "standard" | "best" | undefined };
   /** Issue #309 (PointColors.lua): the photo's own swatches; refused when Develop does not show `count` of them. */
   edit_point_colors: { photo_uuid: string; snapshot_name: string; swatches: SwatchOp & { count: number } };

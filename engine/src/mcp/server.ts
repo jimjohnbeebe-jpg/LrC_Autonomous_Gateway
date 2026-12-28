@@ -38,6 +38,7 @@ import { CONTEXT_DEFS } from "./defs-context.js";
 import { CULLING_DEFS } from "./defs-culling.js";
 import { DEVELOP_DEFS } from "./defs-develop.js";
 import { PANEL_DEFS } from "./defs-develop-panels.js";
+import { ENHANCE_DEFS } from "./defs-enhance.js";
 import { DEVELOP_BATCH_DEFS } from "./defs-develop-batch.js";
 import { HELP_DEFS, INSTRUCTIONS } from "./defs-help.js";
 import { INTENT_DEFS } from "./defs-intents.js";
@@ -59,7 +60,7 @@ import type { ToolOutput } from "./tools-shared.js";
 import { ENGINE_VERSION } from "./version.js";
 
 /** Every registered tool, the tool groups in the order the server lists them; the profile in force (profiles.ts) lists all or some. */
-export const TOOL_DEFS: ToolDef[] = [...HELP_DEFS, ...CONTEXT_DEFS, ...SESSION_DEFS, ...MASK_DEFS, ...INTENT_DEFS, ...PROPAGATION_DEFS, ...PRESET_DEFS, ...CATALOG_DEFS, ...METADATA_DEFS, ...FILE_DEFS, ...DEVELOP_DEFS, ...PANEL_DEFS, ...ORGANIZE_DEFS, ...AI_METADATA_DEFS, ...PHOTO_DEFS, ...DEVELOP_BATCH_DEFS, ...CULLING_DEFS, ...DELIVERY_DEFS, ...AUDIT_DEFS];
+export const TOOL_DEFS: ToolDef[] = [...HELP_DEFS, ...CONTEXT_DEFS, ...SESSION_DEFS, ...MASK_DEFS, ...INTENT_DEFS, ...PROPAGATION_DEFS, ...PRESET_DEFS, ...CATALOG_DEFS, ...METADATA_DEFS, ...FILE_DEFS, ...DEVELOP_DEFS, ...PANEL_DEFS, ...ENHANCE_DEFS, ...ORGANIZE_DEFS, ...AI_METADATA_DEFS, ...PHOTO_DEFS, ...DEVELOP_BATCH_DEFS, ...CULLING_DEFS, ...DELIVERY_DEFS, ...AUDIT_DEFS];
 
 /** The advertised JSON Schema of a tool's arguments, from the same zod schema that validates them. */
 function inputSchema(schema: z.ZodObject): Tool["inputSchema"] {

@@ -1,7 +1,7 @@
 ---
 report: PUBLISH-377
 phase: "11"
-status: "waiting for the Lightroom check"
+status: "the refusal while off was seen on 2026-12-28; publishing waits for Jim's session"
 authored_by: "Claude Code (Opus 5.6), cloud session, 2026-12-28: purpose, harness, analysis. Observed is filled in from the saved results of Jim's run."
 date: 2026-12-28
 ---
@@ -24,7 +24,7 @@ date: 2026-12-28
 
 ## Observed
 
-Not run yet.
+2026-12-28, Lightroom Classic 16.1, with publishing off, on ab57d06: asked for a real collection, `lr_publish_collection` refused with `PUBLISHING_OFF`; nothing was confirmed or published [reported from the run on Jim's PC by the parity lead thread]. Publishing itself (`publish-377` of `npm run parity:session`) is not run yet.
 
 ## Analysis
 

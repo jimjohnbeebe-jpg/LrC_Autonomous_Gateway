@@ -9,7 +9,9 @@ import { afterAll, describe, expect, it } from "vitest";
 import { newestExports, writeExportRecord, type RecordPhoto } from "../src/library/index.js";
 import { correction, oddFiles, type Measured } from "../src/mcp/export-odd.js";
 import type { Frame, Scene } from "../src/mcp/scenes.js";
-import { evBetween, measureDelivered, whiteBetween, type Delivered } from "../src/metrics/index.js";
+import { evFor, exposed, measureDelivered, shared, type Delivered } from "../src/metrics/index.js";
+import { colourOf, whiteOf, xyzOf } from "../src/metrics/light-shift.js";
+import { rgbToLab } from "../src/metrics/perceptual.js";
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "avg-odd-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -24,38 +26,70 @@ describe("measureDelivered", () => {
     const [jpg, tif, png] = await Promise.all(files.map(measureDelivered)) as [Delivered, Delivered, Delivered];
     for (const m of [tif, png]) {
       expect(Math.abs(m.L - jpg.L)).toBeLessThan(1);
-      expect(Math.abs(m.tint!.b - jpg.tint!.b)).toBeLessThan(1.5);
+      expect(Math.abs(m.white!.warm[2]! - jpg.white!.warm[2]!)).toBeLessThan(5);
     }
-    expect(jpg.tint!.b).toBeGreaterThan(10);
+    expect(jpg.white!.warm[2]).toBeGreaterThan(30);
   });
   it("gives a black and white picture no tint, and counts blown pixels", async () => {
     const file = path.join(dir, "bw.jpg");
     const white = await flat("#ffffff").resize(1200, 200).png().toBuffer();
     await flat("#808080").composite([{ input: white, left: 0, top: 0 }]).greyscale().jpeg().toFile(file);
     const m = await measureDelivered(file);
-    expect(m.tint).toBeNull();
+    expect(m.white).toBeNull();
     expect(m.blown).toBeCloseTo(25, 0);
   });
 });
 
 describe("how far a slider must go", () => {
-  it("counts one EV for twice the light", () => {
-    expect(evBetween(50, 50)).toBe(0);
-    // Y 0.18 is L* 49.5, Y 0.36 is L* 66.5.
-    expect(evBetween(49.5, 66.5)).toBeCloseTo(1, 1);
-    expect(evBetween(66.5, 49.5)).toBeCloseTo(-1, 1);
+  // Luma levels (p1 p5 p50 p95 p99, 0-255) of six photos, and what +0.5 EV in Lightroom added to them [handle:
+  // docs\reports\phase3\P3\p3_check_2026-09-27T14-00-37-507Z.json fixtures[*].session_b.probe].
+  const MEASURED: ReadonlyArray<readonly [number[], number[]]> = [
+    [[4, 9, 110, 216, 243], [1, 3, 23, 23, 14]], [[0, 2, 23, 110, 120], [1, 2, 12, 27, 28]], [[24, 37, 91, 216, 236], [14, 17, 25, 17, 7]],
+    [[64, 71, 125, 178, 210], [20, 21, 29, 22, 14]], [[2, 5, 60, 215, 251], [1, 2, 16, 18, 5]], [[0, 1, 2, 182, 244], [0, 0, 2, 26, 15]],
+  ];
+  const L = (v: number): number => rgbToLab(v, v, v).L;
+  it("moves each lightness as Lightroom did on six photos", () => {
+    for (const [was, by] of MEASURED) for (const [i, v] of was.entries()) expect(Math.abs(exposed(L(v), 0.5) - L(Math.min(255, v + by[i]!)))).toBeLessThan(2.5);
   });
-  it("tells warm from green", () => {
-    const gray = { a: 0, b: 0 };
-    const [warm, magenta] = [whiteBetween({ a: 0, b: 10 }, gray), whiteBetween({ a: 10, b: 0 }, gray)];
-    expect(warm.mired).toBeGreaterThan(25);
-    expect(Math.abs(warm.tint)).toBeLessThan(5);
-    expect(magenta.tint).toBeLessThan(-30);
-    expect(whiteBetween({ a: 3, b: 5 }, { a: 3, b: 5 })).toEqual({ mired: 0, tint: 0 });
+  it("brings a picture back by the stops it was moved, a dark one too", () => {
+    const tones = Array.from({ length: 20 }, (_, i) => 5 + i * 4);
+    const mean = (t: number[]): number => t.reduce((a, b) => a + b, 0) / t.length;
+    for (const ev of [-1.5, -1, 1]) {
+      const moved = tones.map((t) => exposed(t, ev));
+      expect(evFor(moved, mean(tones) - mean(moved), 2)).toBeCloseTo(-ev, 1);
+    }
+    expect(evFor(tones, 60, 2)).toBeCloseTo(2, 1);
+  });
+  it("tells warm from green, and one colour from the light", () => {
+    const [warm, magenta] = [whiteOf(xyzOf({ L: 60, a: 0, b: 10 })), whiteOf(xyzOf({ L: 60, a: 10, b: 0 }))];
+    expect(warm.warm).toBeGreaterThan(25);
+    expect(Math.abs(warm.green)).toBeLessThan(5);
+    expect(magenta.green).toBeLessThan(-30);
+    const there = whiteOf(colourOf({ warm: 42, green: -13 }));
+    expect([there.warm, there.green].map((v) => Math.round(v * 1000) / 1000)).toEqual([42, -13]);
+    expect(shared([1, 2, 3], [6, 9, 7])).toBe(4);
+    expect(shared([1, 2, 3], [1, 2, 90])).toBe(0);
+    expect(shared([1, 2, 3], [-6, 0, 2])).toBe(-1);
+  });
+  it("sees a cast in a colourful picture, where other pixels are the greyest now, and not a new red thing", async () => {
+    const colours = ["#8c6a4a", "#7f8790", "#5d7a9c", "#66804e", "#9a8f80", "#787878", "#a07c68", "#4f6480"];
+    const draw = async (name: string, change: (c: number[]) => number[], extra = ""): Promise<Delivered> => {
+      const bars = colours.map((c, i) => `<rect x="${i * 40}" width="40" height="200" fill="rgb(${change([1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16))).map(Math.round).join()})"/>`);
+      const file = path.join(dir, name);
+      await sharp(Buffer.from(`<svg width="320" height="200">${bars.join("")}${extra}</svg>`)).png().toFile(file);
+      return measureDelivered(file);
+    };
+    const was = await draw("was.png", (c) => c);
+    const warm = await draw("warm.png", ([r, g, b]) => [r! * 1.1, g!, b! * 0.85]);
+    const dress = await draw("dress.png", (c) => c, '<rect x="100" width="45" height="200" fill="#a01828"/>');
+    expect(shared(was.white!.warm, warm.white!.warm)).toBeGreaterThan(20);
+    expect(Math.abs(shared(was.white!.warm, dress.white!.warm))).toBeLessThan(12);
   });
 });
 
-const base: Delivered = { L: 50, p5: 10, p50: 50, p95: 90, tint: { a: 1, b: 4 }, blown: 0.1, crushed: 0.2 };
+const white = (warm = 10, green = 0) => ({ warm: [-20, -10, 0, 10, 20].map((v) => v + warm), green: [-6, -3, 0, 3, 6].map((v) => v + green) });
+const tones = Array.from({ length: 20 }, (_, i) => 12 + i * 4);
+const base: Delivered = { L: 50, tones, white: white(), blown: 0.1, crushed: 0.2 };
 const shoot = (more: Array<Partial<Delivered>>, evs: number[] = []): { scene: Scene; files: Measured[] } => {
   const files = more.map((m, i): Measured => {
     const frame: Frame = { uuid: `U${i}`, filename: `U${i}.NEF`, file: `U${i}`, seconds: i, capture_time: null, rating: 0, flag: 0, look: null, exposure: { shutter_speed: 0.01 / 2 ** (evs[i] ?? 0), aperture: 4, iso: 100, bias: 0 } };
@@ -65,9 +99,24 @@ const shoot = (more: Array<Partial<Delivered>>, evs: number[] = []): { scene: Sc
 };
 const badges = (s: ReturnType<typeof shoot>) => Object.fromEntries(oddFiles(s.scene, 1, s.files).map((o) => [o.frame.uuid, o.badges]));
 
+describe("the white balance of a file that Lightroom exported", () => {
+  // Levels of one photo at 4600 K, Tint 12, and of its copies 45 mired warmer and with Tint 42 [handle: docs\reports\phase11\EXPORTS-401.md "Run 3"].
+  const plain = { warm: [-37.5, 34.6, 42.4, 52.2, 64.3], green: [-38.7, -19.5, -13.4, -7.9, 3.6] };
+  const COPIES = [
+    { name: "warmer", badge: "WB-WARM", temperature: 1e6 / (1e6 / 4600 - 45), tint: 12, white: { warm: [6.1, 90.4, 98.4, 108.9, 123.7], green: [-64.6, -40.5, -32.6, -26.6, -2.4] } },
+    { name: "more magenta", badge: "WB-MAG", temperature: 4600, tint: 42, white: { warm: [-48.8, 21.6, 31.1, 41.9, 54.4], green: [-82.9, -61.8, -54.6, -48.7, -40.5] } },
+  ] as const;
+  it.each(COPIES)("goes back to where the sliders were: $name", ({ badge, temperature, tint, white }) => {
+    const m = { ...base, white: { warm: [...white.warm], green: [...white.green] } };
+    const { settings } = correction({ m, badges: [badge], middle: { L: 50, blown: 0.1, crushed: 0.2, white: plain } }, { temperature, tint }, true);
+    expect(Math.abs(1e6 / Number(settings["temperature"]) - 1e6 / 4600)).toBeLessThan(6);
+    expect(Math.abs(Number(settings["tint"]) - 12)).toBeLessThan(6);
+  });
+});
+
 describe("oddFiles", () => {
   it("names each way to stand out, with a typical file beside it", () => {
-    const s = shoot([{}, { L: 62 }, { L: 40 }, { blown: 4 }, { crushed: 9 }, { tint: { a: 1, b: 12 } }, { tint: { a: 1, b: -3 } }, { tint: { a: -6, b: 4 } }, { tint: { a: 8, b: 4 } }, ...Array.from({ length: 12 }, () => ({}))]);
+    const s = shoot([{}, { L: 62 }, { L: 40 }, { blown: 4 }, { crushed: 9 }, { white: white(40) }, { white: white(-20) }, { white: white(10, 25) }, { white: white(10, -25) }, ...Array.from({ length: 12 }, () => ({}))]);
     expect(badges(s)).toEqual({ U1: ["EXP+"], U2: ["EXP-"], U3: ["CLIP"], U4: ["SHAD"], U5: ["WB-WARM"], U6: ["WB-COOL"], U7: ["WB-GRN"], U8: ["WB-MAG"] });
     expect(oddFiles(s.scene, 1, s.files)[0]!.like.m).toEqual(base);
   });
@@ -83,24 +132,24 @@ describe("oddFiles", () => {
     expect(badges(shoot(L.map((v) => ({ L: v })), evs))).toEqual({ U15: ["EXP+"] });
   });
   it("leaves a black and white photo out of the colour check", () => {
-    expect(badges(shoot([{ tint: null }, ...Array.from({ length: 6 }, () => ({ tint: { a: 2, b: 20 } }))]))).toEqual({});
+    expect(badges(shoot([{ white: null }, ...Array.from({ length: 6 }, () => ({ white: white(60) }))]))).toEqual({});
   });
 });
 
 describe("correction", () => {
-  const middle = { L: 50, blown: 0.1, crushed: 0.2, tint: { a: 1, b: 4 } };
+  const middle = { L: 50, blown: 0.1, crushed: 0.2, white: white() };
   const now = { exposure: 0.2, highlights: -10, shadows: 90, temperature: 5500, tint: 5 };
   it("goes against the difference, from where the sliders are", () => {
     expect(correction({ m: { ...base, L: 62 }, badges: ["EXP+", "CLIP"], middle }, now, true)).toEqual({ settings: { exposure: -0.5 }, not: [] });
     expect(correction({ m: { ...base, blown: 5 }, badges: ["CLIP"], middle }, now, true).settings).toEqual({ highlights: -40 });
     expect(correction({ m: { ...base, crushed: 9 }, badges: ["SHAD"], middle }, now, true).settings).toEqual({ shadows: 100 });
-    const warm = correction({ m: { ...base, tint: { a: 1, b: 12 } }, badges: ["WB-WARM"], middle }, now, true).settings;
+    const warm = correction({ m: { ...base, white: white(40) }, badges: ["WB-WARM"], middle }, now, true).settings;
     expect(warm["temperature"]).toBeLessThan(5000);
     expect(warm["temperature"]).toBeGreaterThan(4300);
-    expect(correction({ m: { ...base, tint: { a: 9, b: 4 } }, badges: ["WB-MAG"], middle }, now, true).settings["tint"]).toBeLessThan(-15);
+    expect(correction({ m: { ...base, white: white(10, -30) }, badges: ["WB-MAG"], middle }, now, true).settings["tint"]).toBeLessThan(-15);
   });
   it("leaves to the user what it cannot estimate", () => {
-    expect(correction({ m: { ...base, tint: { a: 1, b: 12 } }, badges: ["WB-WARM"], middle }, { ...now, temperature: 5 }, false)).toEqual({ settings: {}, not: ["white balance"] });
+    expect(correction({ m: { ...base, white: white(40) }, badges: ["WB-WARM"], middle }, { ...now, temperature: 5 }, false)).toEqual({ settings: {}, not: ["white balance"] });
     expect(correction({ m: { ...base, crushed: 9 }, badges: ["SHAD"], middle }, { ...now, shadows: 100 }, true)).toEqual({ settings: {}, not: ["shadows"] });
     expect(correction({ m: { ...base, L: 5 }, badges: ["EXP-"], middle }, now, true).settings).toEqual({ exposure: 2.2 });
   });

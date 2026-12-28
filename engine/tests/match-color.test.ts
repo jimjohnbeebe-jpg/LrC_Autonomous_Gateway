@@ -88,6 +88,20 @@ describe("lr_match_color (issue #427)", () => {
     expect(s).toMatchObject({ uuid: b, status: "matched" });
   });
 
+  it("leaves the photo alone when the user changed the swatches between two steps", async () => {
+    const real = plugin.handlers.get("edit_point_colors")!;
+    let n = 0;
+    plugin.handlers.set("edit_point_colors", async (p, id) => {
+      if (++n !== 2) return real(p, id);
+      const answer = (await real(p, id)) as { ok: true; payload: Json };
+      return { ok: true, payload: { ...answer.payload, status: "skipped", reason: "the swatches changed; nothing was changed", snapshot: undefined } };
+    });
+    const [r] = rows(await match([photo(1, [30, 40, 50])]));
+    expect(r).toMatchObject({ status: "failed", put_back: false, reason: expect.stringMatching(/swatches changed.*lr_apply_snapshot with id/), difference: { after: null } });
+    expect(n).toBe(2);
+    expect(sent("apply_snapshot")).toEqual([]);
+  });
+
   it("goes on when Lightroom stores the swatch's own color a little differently, and gives both (issue #427, run 1)", async () => {
     const real = plugin.handlers.get("edit_point_colors")!;
     plugin.handlers.set("edit_point_colors", (p, id) => {

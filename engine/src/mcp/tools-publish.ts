@@ -139,7 +139,7 @@ async function publish(ctx: ToolContext, id: string, timing: typeof PUBLISH_TIMI
 async function outcome(ctx: ToolContext, p: Proposal, ids: Ids, timing: typeof PUBLISH_TIMING): Promise<ToolOutput> {
   const until = performance.now() + timing.budgetMs;
   const later = "The publish was started. Read it again with lr_get_publish_status; do not publish again before that.";
-  let state: "running" | "finished" | "failed" = "running";
+  let state: "running" | "finished" | "failed" | "not_known" = "running";
   let seen: Seen;
   try {
     while (state === "running" && performance.now() < until && !callCancelled()) {
@@ -152,6 +152,8 @@ async function outcome(ctx: ToolContext, p: Proposal, ids: Ids, timing: typeof P
   }
   const agreed = new Set(p.waiting.map((k) => k.slice(0, k.lastIndexOf(" "))));
   const left = seen.waiting.filter((w) => agreed.has(w.uuid));
+  const unread = seen.unavailable > 0 ? `The status of ${seen.unavailable} photos of this collection could not be read, so whether they were published is not known: read it again with lr_get_publish_status.` : "";
+  if (unread !== "" && left.length === 0 && state === "finished") state = "not_known"; // no proof that every photo went (Greptile, PR #464)
   const json = {
     service: p.service,
     collection: p.collection,
@@ -164,7 +166,9 @@ async function outcome(ctx: ToolContext, p: Proposal, ids: Ids, timing: typeof P
       state === "running"
         ? `Lightroom is still publishing. ${later}`
         : left.length > 0
-          ? "Lightroom stopped, but the photos listed still wait to be published. It does not say why: ask the user to look at the Publish Services panel in Lightroom."
+          ? `Lightroom stopped, but the photos listed still wait to be published. It does not say why: ask the user to look at the Publish Services panel in Lightroom.${unread && ` ${unread}`}`
+          : unread !== ""
+            ? `Lightroom stopped. ${unread} Do not say that all were published.`
           : state === "failed"
             ? "Lightroom reported an error when the publish was started, yet no photo waits any more. Ask the user to look at the Publish Services panel."
             : "Lightroom has marked every photo as published. That is Lightroom's record, not a look at the service.",

@@ -1,8 +1,8 @@
 ---
 report: CROP-UPRIGHT-363
 phase: "11"
-status: template
-authored_by: "Claude (project thread \"Build parity color and editing\"): purpose, harness, pre-run findings, 2026-12-28."
+status: observed
+authored_by: "Claude (project thread \"Build parity color and editing\"): purpose, harness, pre-run findings; Observed as the PC's session reported it, 2026-12-28."
 date: 2026-12-28
 ---
 
@@ -41,4 +41,18 @@ Results: `%TEMP%\LrC-AVG\edit-check\crop-upright-<time>\edit_check.json`.
 
 ## Observed
 
-_Not run yet._
+### Run 1 (2026-12-28, at c811da8): FAILED, by the check's own mistake
+
+As the PC's session reported it: two steps said that the photo had changed, and named the setting `Look`. The crops and the guides passed. The check compared tables as JSON text, while the plugin writes their keys in no fixed order, so the same Look read as another one [inference]. Changed since: the check compares by value, and a real change of Look is still named [handle: `engine\tests\edit-check.test.ts`].
+
+### Run 2 (2026-12-28, after that change): WORKED
+
+As the PC's session reported it, on a local joined build, f5266394 (`parity\auto\run-2026-12-28T17-21-25-757Z`).
+
+### Run 3 (2026-12-28, batch 3 joined, PR #464, at 980bd7d): WORKED
+
+As the PC's session reported it (`parity\auto\run-2026-12-28T18-08-41-090Z`).
+
+## Verdict
+
+The Lightroom steps passed in runs 2 and 3. Open: Jim's answers to the two session questions.

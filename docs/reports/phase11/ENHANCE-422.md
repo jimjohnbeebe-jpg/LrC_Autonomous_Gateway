@@ -2,7 +2,7 @@
 report: ENHANCE-422
 phase: "11"
 status: pending
-authored_by: "Claude Code (Opus 5.6), 2026-12-28: purpose, harness, findings, expected. Nothing here was run in Lightroom yet."
+authored_by: "Claude Code (Opus 5.6), 2026-12-28: purpose, harness, findings, expected. The runs under \"Observed\" are the parity lead thread's."
 date: 2026-12-28
 ---
 
@@ -41,7 +41,9 @@ date: 2026-12-28
 
 ## Observed
 
-Not run yet.
+**Run 1**, 2026-12-28, Lightroom 16.1 [reported by the parity lead thread]: failed on one point only, "the settings are unchanged" in two refusals. The check compared the settings as text then, and the plugin lists a table's keys in no fixed order; it compares value by value now.
+
+**Later runs**, 2026-12-28, Lightroom 16.1, the last at 980bd7d (batch 3, PR #464) [reported by the parity lead thread from `run-2026-12-28T18-17-02-016Z`]: WORKED. Lightroom's private memory reached about 25 GB in that round and stayed there, without a freeze [same report].
 
 ## Verdict
 

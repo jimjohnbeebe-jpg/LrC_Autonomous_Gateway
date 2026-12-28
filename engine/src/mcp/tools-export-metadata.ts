@@ -47,7 +47,14 @@ type Open = {
   failed: number;
   file: GrowingFile;
 };
-const kept = new WeakMap<ToolContext, Open>();
+/** The exports not ended yet, by their export_id: one that is started leaves the others as they are (Greptile, PR #464). */
+const kept = new WeakMap<ToolContext, Map<string, Open>>();
+const keptOf = (ctx: ToolContext): Map<string, Open> => {
+  const all = kept.get(ctx) ?? new Map<string, Open>();
+  kept.set(ctx, all);
+  for (const [id, e] of all) if (!e.busy && e.until <= Date.now()) all.delete(id);
+  return all;
+};
 
 /** Where the file goes when the user names no folder: beside the plugin's exports (library\files.ts defaultExportDir). */
 export const defaultMetadataDir = (): string => path.join(os.tmpdir(), "LrC-AVG", "metadata");
@@ -82,8 +89,8 @@ function begin(ctx: ToolContext, args: ExportMetadataArgs): Open {
 }
 
 function goOn(ctx: ToolContext, id: string): Open {
-  const e = kept.get(ctx);
-  if (!e || e.id !== id || e.until <= Date.now()) throw new ToolError("EXPORT_EXPIRED", "This export is no longer kept. Its file holds what was written. Start a new one: call lr_export_metadata without export_id.", true);
+  const e = keptOf(ctx).get(id);
+  if (!e) throw new ToolError("EXPORT_EXPIRED", "This export is no longer kept. Its file holds what was written. Start a new one: call lr_export_metadata without export_id.", true);
   if (e.busy) throw new ToolError("BUSY", "This export is still being worked on by another call. Call again in a few seconds.", true);
   return e;
 }
@@ -118,13 +125,13 @@ export async function exportMetadata(ctx: ToolContext, args: ExportMetadataArgs,
     const e = args.export_id !== undefined ? goOn(ctx, args.export_id) : begin(ctx, args);
     await ctx.deps.ensureBridge();
     e.catalog ??= ctx.deps.client.hello()?.catalog_path;
-    kept.set(ctx, e);
     e.busy = true;
+    keptOf(ctx).set(e.id, e);
     try {
       const failed = await work(ctx, e, Date.now() + budgetMs);
       const total = e.uuids?.length ?? e.list?.count ?? 0;
       const left = e.uuids ? total - e.next : total;
-      if (left === 0) kept.delete(ctx);
+      if (left === 0) keptOf(ctx).delete(e.id);
       const notYet = left > 0 ? { export_id: e.id, not_yet: left, next: `${left} of ${total} photos are not in the file yet. Call again with only export_id "${e.id}": it goes on with the same file.` } : {};
       return { json: { file: e.file.file, complete: left === 0, exported: e.exported, ...(e.failed > failed.length ? { failed_before: e.failed - failed.length } : {}), failed, ...notYet }, log: { file: e.file.file, exported: e.exported, failed: e.failed, not_yet: left } };
     } finally {

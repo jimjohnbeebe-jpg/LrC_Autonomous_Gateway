@@ -4,17 +4,17 @@
 //   Each file is held against the median of its scene. It is odd when it is further off than LEAST, which one would see, and
 //   further than 3 times the scene's own spread (its median deviation), so an uneven scene does not list half its photos.
 //   In a scene whose light goes one way (a sunset), the median is that of the photos around it in time.
-// Every figure is [inference], to be judged on a real shoot (docs\reports\phase11\EXPORTS-401.md).
+// The limits are [inference], to be judged on a real shoot (docs\reports\phase11\EXPORTS-401.md).
 
-import { evBetween, whiteBetween, type Delivered } from "../metrics/index.js";
+import { balanceFor, evFor, levels, middleStep, shared, type Delivered } from "../metrics/index.js";
 import type { CanonicalSettings } from "../params/index.js";
 import { driftOf } from "./scene-pick.js";
 import { median, type Frame, type Scene } from "./scenes.js";
 
 export const BADGES = ["EXP+", "EXP-", "CLIP", "SHAD", "WB-WARM", "WB-COOL", "WB-GRN", "WB-MAG"] as const;
 export type Badge = (typeof BADGES)[number];
-/** L*, a* and b*, and % of the pixels. Half a stop is about 8 L* at a mid gray. */
-const LEAST = { L: 8, a: 4, b: 4, blown: 1, crushed: 3 } as const;
+/** L*, mired, Tint, and % of the pixels. Half a stop is about 8 L* in the midtones. */
+const LEAST = { L: 8, warm: 12, green: 12, blown: 1, crushed: 3 } as const;
 type Key = keyof typeof LEAST;
 const SPREAD = 3 * 1.4826; // a median deviation as a standard deviation
 /** Fewer files in a scene than this have no middle to hold one against. */
@@ -23,7 +23,7 @@ export const MIN_IN_SCENE = 5;
 const AROUND = 5;
 
 export type Measured = { frame: Frame; m: Delivered };
-export type Middle = { L: number; blown: number; crushed: number; tint: { a: number; b: number } | null };
+export type Middle = { L: number; blown: number; crushed: number; white: Delivered["white"] };
 export type OddFile = Measured & {
   scene: number;
   badges: Badge[];
@@ -34,23 +34,23 @@ export type OddFile = Measured & {
   like: Measured;
 };
 
-const read: Readonly<Record<Key, (m: Delivered) => number | null>> = { L: (m) => m.L, a: (m) => m.tint?.a ?? null, b: (m) => m.tint?.b ?? null, blown: (m) => m.blown, crushed: (m) => m.crushed };
-const values = (list: readonly Measured[], key: Key): number[] => list.map((x) => read[key](x.m)).filter((v) => v !== null);
-const WORDS: Readonly<Record<Key, readonly [more: Badge, less: Badge | null]>> = { L: ["EXP+", "EXP-"], b: ["WB-WARM", "WB-COOL"], a: ["WB-MAG", "WB-GRN"], blown: ["CLIP", null], crushed: ["SHAD", null] };
+/** How far a file is from the middle; the colours by what all its levels share, so that a red dress is no warm light. Null: not known. */
+function offBy(key: Key, m: Delivered, mid: Middle): number | null {
+  if (key === "warm" || key === "green") return m.white && mid.white ? shared(mid.white[key], m.white[key]) : null;
+  return m[key] - mid[key];
+}
+const WORDS: Readonly<Record<Key, readonly [more: Badge, less: Badge | null]>> = { L: ["EXP+", "EXP-"], warm: ["WB-WARM", "WB-COOL"], green: ["WB-GRN", "WB-MAG"], blown: ["CLIP", null], crushed: ["SHAD", null] };
 
 function middleOf(list: readonly Measured[]): Middle {
-  const at = (key: Key): number | null => median(values(list, key));
-  const [a, b] = [at("a"), at("b")];
-  return { L: at("L") as number, blown: at("blown") as number, crushed: at("crushed") as number, tint: a === null || b === null ? null : { a, b } };
+  const at = (of: (m: Delivered) => number): number => median(list.map((x) => of(x.m))) as number;
+  const whites = list.flatMap((x) => (x.m.white ? [x.m.white] : []));
+  const level = (key: "warm" | "green"): number[] => (whites[0]?.[key] ?? []).map((_, i) => median(whites.map((w) => w[key][i] as number)) as number);
+  return { L: at((m) => m.L), blown: at((m) => m.blown), crushed: at((m) => m.crushed), white: whites.length === 0 ? null : { warm: level("warm"), green: level("green") } };
 }
-const inMiddle = (mid: Middle, key: Key): number | null => (key === "a" || key === "b" ? (mid.tint?.[key] ?? null) : mid[key]);
 
 /** How far a file is from the middle, in visible steps. */
 const distance = (x: Measured, mid: Middle): number =>
-  (Object.keys(LEAST) as Key[]).reduce((sum, key) => {
-    const [v, m] = [read[key](x.m), inMiddle(mid, key)];
-    return sum + (v === null || m === null ? 0 : Math.abs(v - m) / LEAST[key]);
-  }, 0);
+  (Object.keys(LEAST) as Key[]).reduce((sum, key) => sum + Math.abs(offBy(key, x.m, mid) ?? 0) / LEAST[key], 0);
 
 /** The odd files of scene number `n`; `files` in capture order. */
 export function oddFiles(scene: Scene, n: number, files: readonly Measured[]): OddFile[] {
@@ -64,8 +64,8 @@ export function oddFiles(scene: Scene, n: number, files: readonly Measured[]): O
   });
   const limit = (key: Key): number => {
     const off = files.flatMap((x, i) => {
-      const [v, mid] = [read[key](x.m), inMiddle(middles[i] as Middle, key)];
-      return v === null || mid === null ? [] : [Math.abs(v - mid)];
+      const by = offBy(key, x.m, middles[i] as Middle);
+      return by === null ? [] : [Math.abs(by)];
     });
     return Math.max(LEAST[key], SPREAD * (median(off) ?? 0));
   };
@@ -73,10 +73,10 @@ export function oddFiles(scene: Scene, n: number, files: readonly Measured[]): O
   return files.flatMap((x, i): OddFile[] => {
     const middle = middles[i] as Middle;
     const over = (Object.keys(LEAST) as Key[]).flatMap((key) => {
-      const [v, mid] = [read[key](x.m), inMiddle(middle, key)];
-      if (v === null || mid === null || Math.abs(v - mid) <= limits[key]) return [];
-      const badge = WORDS[key][v > mid ? 0 : 1];
-      return badge ? [{ badge, by: Math.abs(v - mid) / limits[key] }] : [];
+      const by = offBy(key, x.m, middle);
+      if (by === null || Math.abs(by) <= limits[key]) return [];
+      const badge = WORDS[key][by > 0 ? 0 : 1];
+      return badge ? [{ badge, by: Math.abs(by) / limits[key] }] : [];
     });
     if (over.length === 0) return [];
     const badges = BADGES.filter((b) => over.some((o) => o.badge === b));
@@ -91,7 +91,6 @@ const MOST = { ev: 2, mired: 60, tint: 40 } as const;
 const TONE_STEP = 30;
 /** A raw just imported has none [handle: docs\reports\phase11\DEVELOP-309.md "Run 1"]. */
 export const NO_KELVIN = "white balance (Lightroom reports no temperature for this photo yet, as for one just imported: set it in Develop by eye)";
-const within = (v: number, most: number): number => Math.max(-most, Math.min(most, v));
 
 /**
  * The settings, by canonical name, that would bring the photo to the middle of its scene, from the settings it has `now`; `not` names
@@ -109,18 +108,19 @@ export function correction(odd: Pick<OddFile, "m" | "badges" | "middle">, now: C
     if (Math.abs(to - v) >= step / 2) settings[name] = Math.round(to * 100) / 100;
     else not.push(name); // at its end already
   };
-  if (has("EXP+", "EXP-")) move("exposure", within(evBetween(odd.m.L, odd.middle.L), MOST.ev), -5, 5, 0.05);
+  if (has("EXP+", "EXP-")) move("exposure", evFor(odd.m.tones, odd.middle.L - odd.m.L, MOST.ev), -5, 5, 0.05);
   if (has("CLIP") && !has("EXP+")) move("highlights", -TONE_STEP, -100, 100, 1);
   if (has("SHAD") && !has("EXP-")) move("shadows", TONE_STEP, -100, 100, 1);
-  if (has("WB-WARM", "WB-COOL", "WB-GRN", "WB-MAG") && odd.m.tint && odd.middle.tint) {
+  if (has("WB-WARM", "WB-COOL", "WB-GRN", "WB-MAG") && odd.m.white && odd.middle.white) {
     const [kelvin, tint] = [number("temperature"), number("tint")];
     if (!raw) not.push("white balance");
     else if (kelvin === null || tint === null) not.push(NO_KELVIN);
     else {
-      const by = whiteBetween(odd.m.tint, odd.middle.tint);
-      const to = 1e6 / Math.max(20, 1e6 / kelvin + within(by.mired, MOST.mired));
-      settings["temperature"] = Math.min(50000, Math.max(2000, Math.round(to / 50) * 50));
-      settings["tint"] = Math.min(150, Math.max(-150, Math.round(tint + within(by.tint, MOST.tint))));
+      const { white } = odd.m;
+      const by = { warm: middleStep(white.warm, odd.middle.white.warm), green: middleStep(white.green, odd.middle.white.green) };
+      const to = balanceFor({ warm: levels(white.warm, [0.5])[0] as number, green: levels(white.green, [0.5])[0] as number }, by, { mired: 1e6 / kelvin, tint }, MOST);
+      settings["temperature"] = Math.min(50000, Math.max(2000, Math.round(1e6 / Math.max(20, to.mired) / 50) * 50));
+      settings["tint"] = Math.min(150, Math.max(-150, Math.round(to.tint)));
     }
   }
   return { settings, not };

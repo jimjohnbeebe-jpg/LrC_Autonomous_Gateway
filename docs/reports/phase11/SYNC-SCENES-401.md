@@ -1,8 +1,8 @@
 ---
 report: SYNC-SCENES-401
 phase: "11"
-status: ready for the test session
-authored_by: "Claude Code (Opus 5.6), 2026-12-28: purpose, harness, pre-run findings. Observed: not run yet."
+status: "automatic check WORKED on 2026-12-28; Jim's part and verdict open"
+authored_by: "Claude Code (Opus 5.6), 2026-12-28: purpose, harness, pre-run findings. Observed: the automatic check."
 date: 2026-12-28
 ---
 
@@ -59,7 +59,7 @@ Claude Code runs the other command.
 
 ## Observed
 
-Not run yet.
+2026-12-28, Lightroom Classic 16.1, the automatic check: WORKED on 980bd7d and again on ab57d06 [reported from the run on Jim's PC by the parity lead thread; the result file `%TEMP%\LrC-AVG\parity\auto\run-2026-12-28T18-14-42-322Z\results.json` was not opened here], and run-2026-12-28T18-28-04-179Z. Jim's part (`sync-scenes-401` of `npm run parity:session`) is not run yet.
 
 ## Verdict
 

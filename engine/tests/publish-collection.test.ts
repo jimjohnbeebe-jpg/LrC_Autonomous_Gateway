@@ -108,6 +108,17 @@ describe("the second call", () => {
     expect(await call({ proposal_id, confirm: true })).toMatchObject({ still_waiting: 1, photos: [{ uuid: "B", status: "edited" }], next: expect.stringContaining("still wait") });
   });
 
+  it("does not say every photo went when the status of one cannot be read afterwards", async () => {
+    const proposal_id = await proposed();
+    publishes = () => {
+      photos = photos.map((p, i) => (i === 0 ? { status: "unavailable" } : { ...p, status: "unchanged" }));
+      info["run"] = { state: "finished", seconds: 1 };
+    };
+    const json = await call({ proposal_id, confirm: true });
+    expect(json).toMatchObject({ state: "not_known", still_waiting: 0, unavailable: 1, next: expect.stringContaining("could not be read") });
+    expect(json["next"]).not.toContain("every photo");
+  });
+
   it("says so when Lightroom is not done in time, or stops answering", async () => {
     const first = await proposed();
     publishes = () => (info["run"] = { state: "running", seconds: 1 });

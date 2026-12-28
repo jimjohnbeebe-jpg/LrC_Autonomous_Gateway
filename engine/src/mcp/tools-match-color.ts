@@ -14,6 +14,7 @@ import { ToolError, toToolError } from "./errors.js";
 import { putBackUnless } from "./tools-develop-panels.js";
 import { developTool, timeout, type Answer } from "./tools-develop.js";
 import type { Budget } from "./tools-files.js";
+import { leftAsIs } from "./tools-spots.js";
 import { PREVIEW_QUALITY, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
 type Place = { uuid: string; box: RegionBox };
@@ -107,11 +108,12 @@ async function tries(ctx: ToolContext, args: MatchColorArgs, place: Place, name:
     }
     // The last try is not always the best one. Its color was measured at just these shifts, so it is not rendered again.
     if (first.lab !== search.best.lab && at.join() !== search.best.shifts.join()) await write(search.best.shifts);
-    return { search, last: last as Written | null, best, renders, stopped, failure: null };
+    return { search, last: last as Written | null, best, renders, stopped, failure: null, stays: false };
   } catch (err) {
     const kept = err instanceof NotStored ? err.answer : (last as Written | null)?.r;
     if (!kept?.snapshot) throw err; // nothing was written
-    return { search, last: { r: kept, index: 0 }, best, renders, stopped, failure: toToolError(err).message };
+    // Skipped after an earlier change: the user changed the swatches or opened another photo, so nothing is written over that.
+    return { search, last: { r: kept, index: 0 }, best, renders, stopped, failure: toToolError(err).message, stays: kept.status === "skipped" };
   }
 }
 
@@ -124,10 +126,11 @@ async function matchOne(ctx: ToolContext, args: MatchColorArgs, place: Place, re
   if (start <= args.tolerance) return unwritten({ status: "already" }, start);
   if (chroma(first.lab) < GRAY_CHROMA) return unwritten({ status: "too_gray", reason: "The color in the box is close to gray, which Point Color has no hue to select by. White balance or a mask may do it." }, start);
 
-  const { search, last, best, renders, stopped, failure } = await tries(ctx, args, place, name, before, first, reference.lab);
+  const { search, last, best, renders, stopped, failure, stays } = await tries(ctx, args, place, name, before, first, reference.lab);
   const after = search.best.difference;
   const numbers = { difference: { before: round(start), after: round(after) }, lab: { reference: reference.lab, before: first.lab, after: search.best.lab }, renders };
   if (!last) return unwritten({ status: "put_back", reason: "No change of Point Color was found that would bring it closer; nothing was written." }, start);
+  if (stays) return { ...leftAsIs(last.r), ...numbers, difference: { before: round(start), after: null, best: round(after) } };
   const keep = failure === null && (after <= args.tolerance || start - after >= WORTH_IT);
   if (!keep) {
     const why = failure ?? `the color did not get closer (${stopped})`;

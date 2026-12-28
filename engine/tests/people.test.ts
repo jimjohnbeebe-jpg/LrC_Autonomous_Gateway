@@ -23,7 +23,7 @@ const BESIDE = { label: "the dog", box: { x: 0.75, y: 0.5, w: 0.2, h: 0.4 } };
 
 let tools: Tools;
 let removes = true;
-/** A second change, too small to be more than a lone mark in a mask pass's change map: 12 x 12 of 600 x 400. */
+/** A second change, too small to be more than a lone mark in a mask pass's change map: 6 x 6 of 600 x 400, inside one 8 x 8 JPEG block and of the background's color, since color spreads over 16. */
 let small = false;
 beforeEach(() => {
   removes = true;
@@ -39,8 +39,8 @@ beforeEach(() => {
     const file = path.join(dir, "x.jpg");
     const person = await sharp({ create: { width: PERSON.width, height: PERSON.height, channels: 3, background: "#803020" } }).png().toBuffer();
     const photo = sharp({ create: { width: W, height: H, channels: 3, background: "#90a0b0" } });
-    const dot = await sharp({ create: { width: 12, height: 12, channels: 3, background: "#203080" } }).png().toBuffer();
-    if (lr.settings["Gone"] && small) photo.composite([{ input: dot, left: 150, top: 200 }]);
+    const dot = await sharp({ create: { width: 6, height: 6, channels: 3, background: "#607080" } }).png().toBuffer();
+    if (lr.settings["Gone"] && small) photo.composite([{ input: dot, left: 153, top: 201 }]);
     await (lr.settings["Gone"] ? photo : photo.composite([{ input: person, left: PERSON.left, top: PERSON.top }])).jpeg({ quality: 90 }).toFile(file);
     return { ok: true, payload: { uuid: p["photo_uuid"] ?? lr.uuid, path: file, export_ms: 1 } };
   });

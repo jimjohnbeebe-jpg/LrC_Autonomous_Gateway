@@ -223,5 +223,5 @@ _Jim's._ Suggested by the go rule: #356 go, from run 2; #355, from run 1, a tool
 
 - `lr_set_reflection_removal` works on Lightroom 16.1 on a raw and a JPEG (run 2).
 - A tool for #355 must name the choice between Super Resolution and Denoise, and must not take the photo's size from the catalog's width and height while Super Resolution is on.
-- Not looked at yet: a photo taken through a window, a negative amount, Lightroom 14.5 to 15.2, a virtual copy.
-- #355 has a probe and no tool yet.
+- Not looked at yet, now issue #424: a photo taken through a window, a negative amount, Lightroom 14.5 to 15.2, a virtual copy.
+- The tool for #355 is planned in issue #422; #355 is closed.

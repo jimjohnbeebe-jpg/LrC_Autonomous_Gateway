@@ -14,7 +14,7 @@ date: 2026-12-27
 
 **Go rule** (PHASES.md has none for an issue check; proposed [inference]): **go** when all six steps are as expected. **No-go** when a mark that was there is replaced in this mode, or a photo passed over is told as written.
 
-Not in this slice, so issue #404 stays open: `skip_marked_photos`, before and after values in the journal, `operation_id` in each answer, `lr_undo_marks`.
+Not in this slice: before and after values in the journal, `operation_id` in each answer and `lr_undo_marks`, now issue #418; `skip_marked_photos`, now issue #419.
 
 ## Harness
 
@@ -80,4 +80,4 @@ _Jim's._ Suggested, by the go rule: go.
 
 - The points marked [unverified] in the pre-run findings that steps 3 and 4 test held in this run: the unmarked photo was not passed over, and the label from the XMP was taken.
 - Step 5 shows that no mark was lost in ten tries. It does not prove that the check inside the write gate was what saved it.
-- Issue #404 stays open for the parts not in this slice.
+- The parts not in this slice are issues #418 and #419; #404 is closed.

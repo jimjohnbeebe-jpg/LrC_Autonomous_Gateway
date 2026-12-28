@@ -122,7 +122,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | ID | Feature | SDK calls | Tool | Status | Issue | Priority | Version | Added |
 |---|---|---|---|---|---|---|---|---|
 | AI-01 | AI Denoise | `LrDevelopController.setEnhance`, `LrDevelopController.changeDenoiseAmount`, `LrDevelopController.getEnhancePanelState` | `lr_apply_denoise` | have | - | - | 1.1.0 | 2026-10-24 |
-| AI-02 | Raw Details and Super Resolution | `LrDevelopController.setEnhance` | none | planned #355 | [#355](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/355) | P2 | - | - |
+| AI-02 | Raw Details and Super Resolution | `LrDevelopController.setEnhance` | none | planned #422 | [#422](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/422) | P2 | - | - |
 | AI-03 | Update AI edits | `photo:updateAISettings` | `lr_update_ai_settings` | have | - | - | unreleased | 2026-12-24 |
 | AI-04 | AI edit status and photo lock: a locked photo refuses a Develop write, the edits named on 16; not for snapshot deletion, copies, removal or metadata writes | `photo:needsUpdateAISettings`, `photo:isAvailableForEditing`, `catalog:getPhotosAvailableForEditing` | `lr_update_ai_settings` | partial | [#350](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/350) | P1 | unreleased | 2026-12-27 |
 | AI-05 | Remove tool spots | `LrDevelopController.getAllSpots`, `LrDevelopController.deleteSelectedSpot`, `LrDevelopController.setSelectedSpotParams` | `lr_spots` | have | - | - | unreleased | 2026-12-24 |
@@ -210,7 +210,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | F02 | SDK coverage page and check | - | none | internal | [#384](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/384) | P0 | unreleased | 2026-12-26 |
 | F03 | Refusing at once what this Lightroom is too old for; whole tools left out of the tool list | - | `lr_get_catalog_info` | have | [#394](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/394) | - | unreleased | 2026-12-27 |
 | EDIT-01 | Edit session: passes, guardrails, revert | - | `lr_begin_session`, `lr_step`, `lr_end_session` | have | - | - | 1.1.0 | 2026-09-26 |
-| EDIT-02 | Slider test and protected regions; color drift of each region (CIEDE2000, reported only; unreleased, 2026-12-27; even-patch sampling and a drift guard are not built) | - | `lr_probe`, `lr_set_regions` | partial | [#396](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/396) | P2 | 1.1.0 | 2026-09-26 |
+| EDIT-02 | Slider test and protected regions; color drift of each region (CIEDE2000, reported only; unreleased, 2026-12-27; even-patch sampling is not built, nor is a drift guard, #421) | - | `lr_probe`, `lr_set_regions` | partial | [#420](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/420) | P2 | 1.1.0 | 2026-09-26 |
 | EDIT-04 | Approval of each pass | - | `lr_approve_pass` | have | - | - | 1.1.0 | 2026-09-30 |
 | EDIT-05 | Looks | - | `lr_list_intents`, `lr_get_intent`, `lr_save_intent`, `lr_delete_intent` | have | - | - | 1.1.0 | 2026-09-26 |
 | EDIT-06 | Edit log | - | `lr_get_session_log` | have | - | - | 1.1.0 | 2026-09-26 |
@@ -231,3 +231,5 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | X02 | Best of 3 candidates per pass | - | none | planned #279 | [#279](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/279) | P3 | - | - |
 | X03 | Publish to package registries | - | none | planned #273 | [#273](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/273) | P2 | - | - |
 | X04 | Signed Windows setup | - | none | planned #171 | [#171](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/171) | P3 | - | - |
+| X05 | Undo one batch of ratings, flags and labels, keeping later edits | - | none | planned #418 | [#418](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/418) | P2 | - | - |
+| X06 | Leave a photo alone when it has any mark | - | none | planned #419 | [#419](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/419) | P3 | - | - |

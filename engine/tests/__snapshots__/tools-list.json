@@ -5281,6 +5281,99 @@
     }
   },
   {
+    "name": "lr_set_enhance",
+    "title": "Raw Details and Super Resolution",
+    "description": "Turn Lightroom's Raw Details or Super Resolution (Detail panel) on or off on photos named by uuid. AI Denoise is lr_apply_denoise. Super Resolution and Denoise exclude each other: a photo with Denoise is skipped with `conflict` \"denoise\" and not changed. Then ask the user which one they want; never turn Denoise off unasked. Denoise also takes the place of Raw Details. A photo Lightroom does not offer the option for (Raw Details on a JPEG) is skipped or fails with `reason`, and nothing is changed. Super Resolution takes about 15 s a photo and doubles the exported width and height (`pixels` before and after); crop, masks and previews stay as they are, and the catalog's own width and height do not change. For a print, ask lr_check_print_size first whether it is needed. `status`: applied, unchanged (it was so already), not_taken (put back from its snapshot; `put_back` says whether that worked), skipped or failed. Each photo gives `enhance` before and after: which of the three are on. Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after the last one, and `selection_restored` false means they were not: tell the user. Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is older than this engine reads), with the `snapshot` taken just before, which puts it back; `undo` says how. Not while a session is open, and a photo a stopped session left open is refused. Needs Lightroom Classic 15.3 or later. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuids": {
+          "minItems": 1,
+          "maxItems": 25,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "the photos' uuids, 1-25 (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)"
+        },
+        "option": {
+          "type": "string",
+          "enum": [
+            "raw_details",
+            "super_resolution"
+          ],
+          "description": "raw_details: finer detail and fewer artifacts from a raw file, same size; super_resolution: twice the width and height"
+        },
+        "active": {
+          "type": "boolean",
+          "description": "on or off"
+        }
+      },
+      "required": [
+        "uuids",
+        "option",
+        "active"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_check_print_size",
+    "title": "Is this photo big enough for a print?",
+    "description": "Say whether one photo, as cropped now, has enough pixels for a print of a given size (\"I want a 24 x 36 print\"), whether Super Resolution is needed for it, and the largest print it is good for. It reads only and changes nothing. `verdict`: enough, super_resolution (enough once that is on) or too_few; `advice` says it in words: tell the user that. `needed_ppi` is what an eye can tell apart at the viewing distance, kept between 150 and 300 (down to 72 for a stated distance). `cut_pct`: how much of the photo is cut off to fill the paper; lr_crop with that aspect lets the user choose what. It judges pixels only: look at sharpness and noise at 100 % (lr_get_preview) before advising a large print.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string",
+          "minLength": 1,
+          "description": "the photo's uuid (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)"
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 2000,
+          "description": "the paper's width; the paper is turned to the photo's orientation"
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 2000,
+          "description": "the paper's height"
+        },
+        "unit": {
+          "description": "of all lengths; default in",
+          "type": "string",
+          "enum": [
+            "in",
+            "cm"
+          ]
+        },
+        "viewing_distance": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 2000,
+          "description": "how far away people look at it; left out: the print's diagonal"
+        }
+      },
+      "required": [
+        "uuid",
+        "width",
+        "height"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "lr_create_smart_collection",
     "title": "Create a smart collection",
     "description": "Create a smart collection whose rules are lr_search_photos' filters (all must match; at least one; no folder or collection rule), at the top level or inside collection sets, which are created when missing. A collection of that name already there is refused (ALREADY_EXISTS): nothing is replaced. Returns its id, photo_count and the rules; Lightroom keeps it filled. Tell the user what will change before calling. Runs only between editing sessions. If Lightroom stops answering, the call stops and the error lists what was done.",

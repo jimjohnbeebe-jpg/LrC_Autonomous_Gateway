@@ -218,6 +218,8 @@ type Size = { width: number; height: number };
 export const NO_CROP: Readonly<Record<string, number>> = { [CROP.left]: 0, [CROP.top]: 0, [CROP.right]: 1, [CROP.bottom]: 1, [CROP.angle]: 0 };
 /** The five crop keys of `sdk`, a missing one read as uncropped. */
 export const cropKeys = (sdk: SdkSettings): Record<string, number> => Object.fromEntries(Object.entries(NO_CROP).map(([k, v]) => [k, num(sdk, k, v)]));
+/** The share of the photo its crop keeps, 0-1, the angle left aside. */
+export const cropShare = (sdk: SdkSettings): number => Math.abs((num(sdk, CROP.right, 1) - num(sdk, CROP.left, 0)) * (num(sdk, CROP.bottom, 1) - num(sdk, CROP.top, 0)));
 /** Whether two photos' crops differ by more than `eps` on any of the five keys. */
 export const cropDiffers = (a: SdkSettings, b: SdkSettings, eps = 1e-4): boolean => {
   const [x, y] = [cropKeys(a), cropKeys(b)];

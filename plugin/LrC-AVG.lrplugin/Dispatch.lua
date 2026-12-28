@@ -24,6 +24,7 @@ local Develop = require 'Develop'
 local DevelopRange = require 'DevelopRange'
 local DevelopSession = require 'DevelopSession'
 local DevelopTools = require 'DevelopTools'
+local Enhance = require 'Enhance'
 local EnhanceProbe = require 'EnhanceProbe'
 local ParityProbe = require 'ParityProbe'
 local Folders = require 'Folders'
@@ -117,6 +118,7 @@ function Dispatch.handlers(hello)
         set_develop_settings = DevelopTools.setSettings,
         set_approved_settings = DevelopTools.setApproved,
         set_lens_blur = LensBlur.set,
+        set_enhance = Enhance.set,
         set_reflection_removal = Reflection.set,
         edit_point_colors = PointColors.edit,
         list_spots = Spots.list,

@@ -26,6 +26,7 @@ const spots = z.preprocess((v) => (typeof v === "object" && v !== null && !Array
 
 /** The Reflection Removal panel (LrDevelopController.getReflectionRemovalPanelState) as Reflection.lua reads it; a field Lightroom left out is absent. */
 const reflectionPanel = z.object({ on: z.boolean().optional(), amount: z.number().optional(), quality: z.string().optional(), enabled: z.boolean().optional(), supported: z.boolean().optional() });
+const enhancePanel = z.object({ raw_details: z.boolean(), super_resolution: z.boolean(), denoise: z.boolean() });
 /** A panel's plain fields under Lightroom's own names. */
 const plainPanel = values.optional();
 
@@ -62,6 +63,8 @@ export const DEVELOP_RESULTS = {
   set_lens_blur: z.object({ ...developAnswer, status: panelStatus, bokeh_before: z.string().optional(), bokeh: z.string().optional() }),
   /** Issue #356: the panel before and after the change; "unchanged" without a snapshot when it was as asked. */
   set_reflection_removal: z.object({ ...developAnswer, status: panelStatus, before: reflectionPanel.optional(), after: reflectionPanel.optional() }),
+  /** Issue #422 (Enhance.lua): what the Detail panel says is on; conflict: "denoise" when that is why the photo was skipped. */
+  set_enhance: z.object({ ...developAnswer, status: panelStatus, before: enhancePanel.optional(), after: enhancePanel.optional(), conflict: z.string().optional() }),
   edit_point_colors: z.object({ ...developAnswer, status: panelStatus }),
   /** LrDevelopController.getAllSpots() as Lightroom gives it. */
   list_spots: z.object({ uuid: z.string(), spots }),

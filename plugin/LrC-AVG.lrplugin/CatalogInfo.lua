@@ -51,6 +51,8 @@ local function features(catalog)
         Needs.check("AI Denoise", "14.5", "LrDevelopController.", LrDevelopController, { "getEnhancePanelState", "setEnhance", "changeDenoiseAmount" }))
     add("Reflection removal", "lr_set_reflection_removal",
         Needs.check("Reflection removal", "14.5", "LrDevelopController.", LrDevelopController, { "getReflectionRemovalPanelState", "toggleReflectionRemoval", "changeReflectionRemovalAmount", "changeReflectionRemovalQuality" }))
+    add("Raw Details and Super Resolution", "lr_set_enhance",
+        Needs.check("Raw Details and Super Resolution", "15.3", "LrDevelopController.", LrDevelopController, { "setEnhance", "getEnhancePanelState" }))
     return list
 end
 

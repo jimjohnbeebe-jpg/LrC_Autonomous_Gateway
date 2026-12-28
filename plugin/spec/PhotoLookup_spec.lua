@@ -112,7 +112,7 @@ describe("CatalogInfo.get", function()
         local info = helper.load('CatalogInfo', { Photos = { recordsHistory = function() return false end } }).get()
         assert.is_false(info.record_history)
         assert.are.equal("D:\\Main.lrcat", info.path)
-        assert.are.equal(10, #info.features)
+        assert.are.equal(11, #info.features)
         local by = {}
         for _, f in ipairs(info.features) do by[f.feature] = f end
         assert.is_true(by["Deleting empty masks"].available)

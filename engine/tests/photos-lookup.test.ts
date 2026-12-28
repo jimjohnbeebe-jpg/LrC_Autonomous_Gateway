@@ -143,8 +143,8 @@ describe("lr_get_catalog_info", () => {
   it("asks Needs.lua exactly what the features' own commands ask it", () => {
     const lua = (f: string) => readFileSync(path.join(avgPlugin, f), "utf8");
     const own = [...lua("CatalogInfo.lua").matchAll(/Needs\.(?:check|release)\(.*?\)(?=\))/g)].map(([call]) => call);
-    expect(own).toHaveLength(10);
-    const commands = ["Metadata.lua", "MaskControl.lua", "MaskClean.lua", "Remove.lua", "Denoise.lua", "LensBlur.lua", "PointColors.lua", "Reflection.lua", "Spots.lua"].map(lua).join("\n");
+    expect(own).toHaveLength(11);
+    const commands = ["Metadata.lua", "MaskControl.lua", "MaskClean.lua", "Remove.lua", "Denoise.lua", "Enhance.lua", "LensBlur.lua", "PointColors.lua", "Reflection.lua", "Spots.lua"].map(lua).join("\n");
     for (const call of own.filter((c) => !c.includes("AI mask"))) expect(commands).toContain(call);
     expect(lua("Masks.lua")).toContain('Needs.check("Computing an AI mask", "13.3"');
     expect(own).toContain('Needs.release("Computing an AI mask", 13, 3)');

@@ -9,7 +9,7 @@
 --      (through its own folder, then All Photographs, when it is outside the current source);
 --   3. waits for the Enhance panel; reads the photo's own Enhance digest, since right after a switch the
 --      panel may still describe the photo before [upstream claim: same PR];
---   4. answers unchanged (Denoise on at that amount) or skipped (the panel says Denoise is not available)
+--   4. answers unchanged (Denoise on at that amount) or skipped (the panel says Denoise is not available, or Super Resolution is on)
 --      with nothing written; else takes the snapshot `snapshot_name` and applies;
 --   5. counts the change as done only once the panel shows the amount and the digest changed: Lightroom can
 --      show a change and never save it [upstream claim: same PR]; else puts the amount back and answers failed;
@@ -64,9 +64,12 @@ end
 local function denoiseSelected(catalog, photo, amount, snapshotName, uuid)
     LrTasks.sleep(SETTLE_SECONDS)
     local panel
-    waitFor(function() panel = panelState(); return panel ~= nil and panel.denoiseEnabled end, PANEL_SECONDS)
+    -- Super Resolution on may still be the panel of the photo before (Greptile, PR #452), so it counts only once the wait is over.
+    waitFor(function() panel = panelState(); return panel ~= nil and panel.denoiseEnabled and panel.superResState ~= true end, PANEL_SECONDS)
     local before = digest(catalog, photo)
     if not panel then return { status = "failed", reason = "the Develop panel's Enhance state was not available" } end
+    -- Lightroom refuses the second of the two (Enhance.lua header; issue #422): told before the snapshot.
+    if panel.superResState == true then return { status = "skipped", reason = "Super Resolution is on, and Lightroom does not allow Denoise together with it: the user chooses one (lr_set_enhance turns Super Resolution off)" } end
     if not panel.denoiseEnabled then return { status = "skipped", reason = "Lightroom says Denoise is not available for this photo" } end
     local has = before ~= nil and panel.denoiseState == true
     if has and panel.denoiseAmount == amount then return { status = "unchanged" } end

@@ -181,6 +181,9 @@ describe("mcp server", () => {
       "lr_get_write_status",
       // Issue #356.
       "lr_set_reflection_removal",
+      // Issue #422.
+      "lr_set_enhance",
+      "lr_check_print_size",
       // Issue #418.
       "lr_undo_marks",
       // Issue #403.

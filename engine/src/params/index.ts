@@ -20,7 +20,7 @@ export { summarize } from "./mask-summary.js";
 export type { MaskSummary } from "./mask-summary.js";
 export { aiPartsComputed, hideMasks, maskNames, onlyMask, wholePhoto } from "./mask-xray.js";
 export { boundsOf, instanceOf, pickInstance, withInstance } from "./mask-person.js";
-export { CROP, IDENTITY, MIRRORED, NO_CROP, boxToView, cropDiffers, cropFrame, cropKeys, cropSettings, cropView, isIdentity, needsSize, toPhoto, toView, withMirrorMapping } from "./crop-frame.js";
+export { CROP, IDENTITY, MIRRORED, NO_CROP, boxToView, cropDiffers, cropFrame, cropKeys, cropSettings, cropShare, cropView, isIdentity, needsSize, toPhoto, toView, withMirrorMapping } from "./crop-frame.js";
 export type { CropFrame, CropRequest, CropView, UprightBox } from "./crop-frame.js";
 export { OUTSIDE_WARN, outsideShare, outsideWarnings } from "./crop-share.js";
 export type { Box } from "./mask-person.js";

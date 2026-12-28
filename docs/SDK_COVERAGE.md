@@ -32,6 +32,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | Removing photos from the catalog | 14.3 | lr_remove_photos; lr_compare_edits; lr_inspect_mask |
 | AI Denoise | 14.5 | lr_apply_denoise |
 | Reflection removal | 14.5 | lr_set_reflection_removal |
+| Raw Details and Super Resolution | 15.3 | lr_set_enhance |
 | Color grading in a mask | 16.0 | lr_create_mask grading; lr_edit_mask grading |
 | Glow in a mask | 16.0 | local.glow of lr_create_mask, lr_edit_mask and lr_create_mask_batch |
 | Glow and Reshape | 16.0 | settings of lr_step, lr_set_develop_settings, lr_compare_edits, looks, checkpoints and lr_sync_series |
@@ -123,7 +124,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | ID | Feature | SDK calls | Tool | Status | Issue | Priority | Version | Added |
 |---|---|---|---|---|---|---|---|---|
 | AI-01 | AI Denoise | `LrDevelopController.setEnhance`, `LrDevelopController.changeDenoiseAmount`, `LrDevelopController.getEnhancePanelState` | `lr_apply_denoise` | have | - | - | 1.1.0 | 2026-10-24 |
-| AI-02 | Raw Details and Super Resolution | `LrDevelopController.setEnhance` | none | planned #422 | [#422](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/422) | P2 | - | - |
+| AI-02 | Raw Details and Super Resolution, and whether a print needs it | `LrDevelopController.setEnhance`, `LrDevelopController.getEnhancePanelState` | `lr_set_enhance`, `lr_check_print_size` | have | [#422](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/422) | P2 | unreleased | 2026-12-28 |
 | AI-03 | Update AI edits | `photo:updateAISettings` | `lr_update_ai_settings` | have | - | - | unreleased | 2026-12-24 |
 | AI-04 | AI edit status and photo lock: a locked photo refuses a Develop write, the edits named on 16; not for snapshot deletion, copies, removal or metadata writes | `photo:needsUpdateAISettings`, `photo:isAvailableForEditing`, `catalog:getPhotosAvailableForEditing` | `lr_update_ai_settings` | partial | [#350](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/350) | P1 | unreleased | 2026-12-27 |
 | AI-05 | Remove tool spots | `LrDevelopController.getAllSpots`, `LrDevelopController.deleteSelectedSpot`, `LrDevelopController.setSelectedSpotParams` | `lr_spots` | have | - | - | unreleased | 2026-12-24 |

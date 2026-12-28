@@ -103,7 +103,14 @@ const passFields = {
   session_id: openSessionId,
   target: target.describe('Variants mode: masks go on the pick only (after lr_select_variant). Converge mode: "master" or left out'),
   rationale: z.string().min(1).max(500).describe("one line: what you saw and why this mask change"),
-  return_image: z.enum(["after", "before_after", "none"]).optional().describe('"after" (default), "before_after" or "none"'),
+  return_image: z
+    .enum(["after", "before_after", "change_map", "none"])
+    .optional()
+    .describe(
+      '"after" (default), "before_after", "none", or "change_map": the photo in grey with red where this pass changed the picture, beside the result, for every kind of mask and with no extra render. ' +
+        "Use it when the effect is too soft to place by eye. It shows what this pass changed, not the mask: a moved mask marks its old and new place, and the faint outer part of a feather stays grey. " +
+        "`change_map` in the result has the changed share of the picture and its box; shown false says why there is no map (undone, too small to show)",
+    ),
 };
 const name = z.string().min(1).max(60);
 const maskId = z.string().min(1).describe("the mask's id from lr_list_masks or a mask tool's result (`masks[].id`)");

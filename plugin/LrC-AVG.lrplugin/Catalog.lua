@@ -29,6 +29,7 @@ local LrDate = import 'LrDate'
 local LrTasks = import 'LrTasks'
 
 local Develop = require 'Develop'
+local Locks = require 'Locks'
 local Log = require 'Log'
 local Photos = require 'Photos'
 
@@ -157,6 +158,8 @@ local function copyOnce(catalog, master, masterInfo, name, owns)
         return copy, { code = "identity_mismatch", message = "the new photo is not a virtual copy of the master" ..
             (name and (" named " .. name) or "") }
     end
+    local held, released = Locks.release(catalog, master, returned[1]) -- issue #403: the source's lock stays its own
+    copy.edit_protected, copy.lock_released = held or nil, released or nil
     return copy, nil
 end
 

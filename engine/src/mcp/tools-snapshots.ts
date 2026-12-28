@@ -7,7 +7,7 @@
 import { randomUUID } from "node:crypto";
 import { CALL_BUDGET_MS } from "../library/index.js";
 import { WRITE_TIMEOUT_MS } from "../sync/target.js";
-import { ToolError } from "./errors.js";
+import { ToolError, UNLOCK_STEPS } from "./errors.js";
 import { withHeldView } from "./held-view.js";
 import { DEVELOP_PLUGIN, leftOpenOn, leftOpenReason, settingChanges } from "./tools-develop.js";
 import { eachInBudget, type Budget } from "./tools-files.js";
@@ -119,7 +119,7 @@ export function createVirtualCopies(ctx: ToolContext, args: VirtualCopiesArgs, b
       const photos: Array<Record<string, unknown>> = [];
       const { failed, left } = await eachInBudget(args.uuids, budget, () => photos, async (uuid) => {
         const r = await ctx.deps.client.request("copy_photo", { photo_uuid: uuid, ...(args.copy_name !== undefined ? { copy_name: args.copy_name } : {}) }, { timeoutMs: WRITE_TIMEOUT_MS });
-        photos.push({ uuid, status: r.status, copy_uuid: r.copy?.uuid ?? null, copy_name: r.copy?.copy_name ?? null, ...(r.reason ? { reason: r.reason } : {}) });
+        photos.push({ uuid, status: r.status, copy_uuid: r.copy?.uuid ?? null, copy_name: r.copy?.copy_name ?? null, ...(r.reason ? { reason: r.reason } : {}), ...(r.copy?.edit_protected ? { copy_edit_protected: true, copy_note: `The copy took over its source's lock, and LrC-AVG could not take it off. ${UNLOCK_STEPS}` } : {}), ...(r.copy?.lock_released ? { copy_note: "The photo it was made from is locked and stays so; this new copy is not locked, so it can be edited." } : {}) });
       });
       const json = {
         photos,

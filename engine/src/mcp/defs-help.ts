@@ -4,6 +4,7 @@
 // The clip_baseline, Variants, precedence and pipeline text moved here from lr_begin_session's description.
 // Item 3's "downscaling understates clipping at print size" is [inference]; "clip at export resolution" is tracked in issue #159.
 
+import { UNLOCK_STEPS } from "./errors.js";
 import { FRAME, MEASURED, noArgs, type ToolDef } from "./defs-shared.js";
 import { describeProfile, describeReadOnly } from "./profiles.js";
 import { DEFAULT_LONG_EDGE, EXPORT_MAX_LONG_EDGE } from "./tools-shared.js";
@@ -99,6 +100,11 @@ export const HELP_TEXT = [
     "source.settings, the other photos as targets, adaptive_exposure false, and parameter_mask [\"basic_tone\", \"tone_curve\", \"hsl\", \"grading\", \"effects\", " +
     "\"bw\", \"calibration\", \"camera_profile\"]: white balance, sharpening and noise, lens corrections, crop and masks stay each photo's own. Tell the user what " +
     "`not_transferable` lists (a raw reference on JPEG photos), and that the reference's masks were not copied if it has any.",
+  "",
+  "12. Locked photos. A photo or virtual copy can be locked against AI edits: the user does it in Lightroom's Metadata panel (LrC-AVG view, AI edits), or you do with " +
+    "lr_lock_photos when they ask. `edit_protected` true marks one. Every tool that edits, resets, syncs to, rotates or removes it answers EDIT_PROTECTED; reading, exports, ratings, " +
+    "keywords and other metadata still work, and so do the user's own edits and Undo. You cannot unlock, and must not offer to. Give the user the steps. " + UNLOCK_STEPS + " Or edit a new virtual " +
+    "copy, which is not locked.",
 ].join("\n");
 
 /** The server's instructions (MCP initialize result): a pointer to lr_help, kept short. */

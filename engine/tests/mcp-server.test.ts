@@ -174,6 +174,8 @@ describe("mcp server", () => {
       "lr_get_write_status",
       // Issue #356.
       "lr_set_reflection_removal",
+      // Issue #403.
+      "lr_lock_photos",
     ].sort());
     const sync = tools.find((t) => t.name === "lr_sync_series");
     expect(sync?.inputSchema.required).toEqual(["source", "targets", "adaptive_exposure"]);

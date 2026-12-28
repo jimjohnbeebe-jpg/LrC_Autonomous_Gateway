@@ -23,6 +23,7 @@ local LrDate = import 'LrDate'
 local LrTasks = import 'LrTasks'
 
 local Gate = require 'Gate'
+local Locks = require 'Locks'
 local Log = require 'Log'
 local Needs = require 'Needs'
 local Pending = require 'Pending'
@@ -193,6 +194,7 @@ function Develop.getContext(payload)
     ctx.sdk_available = signals.sdk_available
     ctx.file_exists = signals.file_exists
     ctx.record_history = Photos.recordsHistory(catalog) -- issue #362
+    ctx.edit_protected = Locks.isLocked(photo) or nil -- issue #403
     Log.info(string.format("get_context: photo %s (%s)", tostring(uuid), tostring(ctx.filename))) -- issue #324: which photo it was
     return ctx
 end

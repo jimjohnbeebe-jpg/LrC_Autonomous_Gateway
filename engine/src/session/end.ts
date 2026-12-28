@@ -71,7 +71,7 @@ export async function endSession(ctx: SessionContext, s: Session, args: FinishAr
       // Not while Lightroom computes an AI mask on the photo (ai-update.ts, D16); the plugin refuses it too.
       await settlePending(ctx, s);
       const t = performance.now();
-      const res = await bridge(s, s.master, () => client.request("apply_snapshot", { target_uuid: s.master.uuid, snapshot_id: s.snapshot.id }, { timeoutMs: WRITE_TIMEOUT_MS }));
+      const res = await bridge(s, s.master, () => client.request("apply_snapshot", { target_uuid: s.master.uuid, snapshot_id: s.snapshot.id, put_back: true }, { timeoutMs: WRITE_TIMEOUT_MS }));
       const revertMs = ms(t);
       const view = map.fromSdk(res.read_back);
       finalSettings = view.settings;
@@ -130,7 +130,7 @@ const KEPT_NOTE = (s: Session): string => `The snapshot "${s.snapshot.name}" is 
  */
 async function removeSnapshot(client: BridgeClient, s: Session): Promise<Record<string, unknown>> {
   try {
-    await client.request("delete_snapshot", { photo_uuid: s.master.uuid, snapshot_id: s.snapshot.id }, { timeoutMs: WRITE_TIMEOUT_MS });
+    await client.request("delete_snapshot", { photo_uuid: s.master.uuid, snapshot_id: s.snapshot.id, put_back: true }, { timeoutMs: WRITE_TIMEOUT_MS });
     return { snapshot_removed: true };
   } catch (err) {
     return { snapshot_removed: false, snapshot_note: `The snapshot "${s.snapshot.name}" could not be deleted (${err instanceof Error ? err.message : String(err)}); lr_delete_snapshot removes it.` };

@@ -143,6 +143,13 @@ describe("spec 5.3 and 6", () => {
     expect(none.band[0]).toBe("Target changed: No photo is selected. The AI's next call selects the edit's photo again; the edit is still open.");
   });
 
+  it("a locked photo's line (issue #403), and none for one that is not", () => {
+    const line = "Locked: f.NEF. Unlock in Lightroom's Metadata panel.";
+    const sel = { uuid: "U", name: "f.NEF", in_edit: true };
+    expect(show(st({ selection: { ...sel, locked: true } })).band).toContain(line);
+    expect(show(st({ selection: sel })).band).not.toContain(line);
+  });
+
   it("the photo's identity, and a copy's name after the pick", () => {
     expect(show(st({ stage: "converged" })).line2).toBe("f.NEF · ISO 100 · 1/250 s · f/8");
     expect(show(st({ stage: "converged", target: { uuid: "UB", filename: "f.NEF", copy_name: "AVG intent B" } })).line2).toBe("f.NEF / AVG intent B");

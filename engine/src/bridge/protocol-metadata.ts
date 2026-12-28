@@ -67,6 +67,8 @@ export const METADATA_RESULTS = {
     path: z.string().optional(),
     copy_name: z.string().optional(),
     virtual_copy: z.boolean().optional(),
+    /** Issue #403: true when the photo is locked against AI edits. */
+    edit_protected: z.boolean().optional(),
     ...targeted,
     filename: z.string().optional(),
     title: z.string().optional(),

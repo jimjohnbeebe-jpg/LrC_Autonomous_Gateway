@@ -24,6 +24,7 @@ local LrUndo = import 'LrUndo'
 local Develop = require 'Develop'
 local DevelopSession = require 'DevelopSession'
 local Gate = require 'Gate'
+local Locks = require 'Locks'
 local Log = require 'Log'
 local Needs = require 'Needs'
 local Photos = require 'Photos'
@@ -322,24 +323,24 @@ function DevelopTools.undoLastStep(payload)
     if payload.confirm ~= true then return fail("bad_request", "confirm must be true: Lightroom's undo history is shared with the user and other plug-ins") end
     local present, unavailable = Needs.check("Undo", "6.0", "LrUndo.", LrUndo, { "canUndo", "undo" })
     if not present then return nil, unavailable end
-    local could, err
+    local could, err, relocked
     if payload.photo_uuid ~= nil then
         local catalog, photo, _, bad = Develop.writeTarget(payload)
         if bad then return nil, bad end
         local result, busy = DevelopSession.withPhoto("undo_last_step", catalog, photo, function()
             LrTasks.sleep(SETTLE_SECONDS)
             if catalog:getTargetPhoto() ~= photo then return { status = "failed", reason = "another photo became active in Develop; nothing was undone" } end
-            could, err = undoOnce()
+            could, err, relocked = Locks.keep(catalog, undoOnce)
             return { status = "done" }
         end)
         if not result then return nil, busy end
         if result.status ~= "done" then return fail("undo_failed", tostring(result.reason)) end
     else
-        could, err = undoOnce()
+        could, err, relocked = Locks.keep(LrApplication.activeCatalog(), undoOnce) -- issue #403: an undo unlocks no photo
     end
     if err then return fail("undo_failed", err) end
     Log.info("undo_last_step: " .. (could and "undone" or "nothing to undo") .. (payload.photo_uuid and (" on " .. tostring(payload.photo_uuid)) or ""))
-    return { undone = could, can_undo = LrUndo.canUndo() == true }
+    return { undone = could, can_undo = LrUndo.canUndo() == true, locked_again = (relocked or 0) > 0 and relocked or nil }
 end
 
 return DevelopTools

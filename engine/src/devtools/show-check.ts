@@ -6,8 +6,10 @@
 
 import path from "node:path";
 import { SHOW_VIEWS, SHOW_ZOOMS } from "../mcp/tools-show.js";
+import { filterWords } from "../mcp/view-filter.js";
 import { call, step, type Json } from "./library-check.js";
 import { refusedAs, type PhotoCheck, type PhotoCheckPlan } from "./drawn-photo-check.js";
+import { undoShow } from "./show-undo.js";
 
 const rows = (j: Json, key: string): Json[] => (Array.isArray(j[key]) ? (j[key] as Json[]) : []);
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
@@ -18,13 +20,14 @@ const open = (j: Json): Json => rows(after(j), "sources")[0] ?? {};
 
 /** The selected photos, the active one first, as another tool reads them; [] for none. */
 const selected = async (c: PhotoCheck): Promise<unknown[]> => rows(await call(c.tools, "lr_get_selected_photos", {}), "photos").map((p) => p["uuid"]);
-/** An answer's `undo`, called. */
-async function undo(c: PhotoCheck, j: Json): Promise<Json> {
-  const args = /with (\{.*?\})\./.exec(String(j["undo"]))?.[1];
-  return args === undefined ? { code: "NO_UNDO", undo: j["undo"] } : show(c, JSON.parse(args) as Json);
-}
+const undo = (c: PhotoCheck, j: Json): Promise<Json> => undoShow(c.tools, j["undo"]);
+/** The Library filter as Lightroom has it now, in words; none when it hides nothing. */
+const filterNow = async (c: PhotoCheck): Promise<string[]> => filterWords((await c.client.request("get_active_sources", {})).filter ?? {});
 
-async function sources(c: PhotoCheck): Promise<Json> {
+/** The `undo` of the first call, which goes back to what the user had open and their filter; for the cleanup. */
+const start = new WeakMap<object, unknown>();
+
+async function sources(c: PhotoCheck): Promise<void> {
   const [one, two, three] = c.photos as [string, string, string];
   const made = await call(c.tools, "lr_create_collection", { name: c.prefix });
   const id = made["id"];
@@ -32,6 +35,7 @@ async function sources(c: PhotoCheck): Promise<Json> {
   let first: Json = {};
   await step(c, "a collection opened and two photos selected, the first one active", async () => {
     first = await show(c, { collection: c.prefix, uuids: [two, one], view: "grid" });
+    start.set(c.tools, first["undo"]);
     const now = await selected(c);
     return { checks: { "both shown, none hidden": first["shown"] === 2 && hidden(first).length === 0, "the collection is open": open(first)["id"] === id, "selected as asked": same(now, [two, one]), "no warnings": first["warnings"] === undefined }, detail: { first, now } };
   });
@@ -49,6 +53,32 @@ async function sources(c: PhotoCheck): Promise<Json> {
     const then = await selected(c);
     return { checks: { shown: j["shown"] === 1 && same(now, [three]), "All Photographs opened": open(j)["kind"] === "all_photographs", "back in the collection": open(back)["id"] === id && same(then, [one]) }, detail: { j, now, back, then } };
   });
+  await step(c, "a photo a Library filter hides is named with the filter; a switch of source and its undo leave the filter on", async () => {
+    // A filter belongs to its source: the check's collection is open for all of this.
+    await show(c, { collection_id: id, select_none: true, view: "grid" });
+    const { filter: earlier } = await c.client.request("get_active_sources", {});
+    if (earlier === undefined) throw new Error("the Library filter could not be read, so it was not changed");
+    // Its answer may be lost though Lightroom took the filter, so the earlier one goes back whatever this says. If that fails
+    // too, the filter goes with the collection, which the cleanup deletes.
+    const set = await call(c.tools, "lr_set_library_filter", { stars: 5 });
+    const stars = await filterNow(c);
+    const none = await show(c, { collection_id: id, uuids: [one] });
+    const said = ((none["details"] as Json | undefined)?.["library_filter"] as Json | undefined) ?? {};
+    // The third photo is not in the Quick Collection, so the collection is opened again after the switch.
+    const nothing = await show(c, { source: "quick_collection", uuids: [three] });
+    const kept = await filterNow(c);
+    const elsewhere = await show(c, { uuids: [three] });
+    const gone = await filterNow(c);
+    const undone = await undo(c, elsewhere);
+    const again = await filterNow(c);
+    c.say(`  ANSWER: after a switch of source the filter lets through only: ${gone.join("; ") || "everything (it is off)"}`);
+    const back = await call(c.tools, "lr_set_library_filter", { restore: earlier });
+    const then = await show(c, { collection_id: id, uuids: [one] });
+    return {
+      checks: { "the filter was set and put back": set["code"] === undefined && back["code"] === undefined, "refused, with the filter": none["code"] === "NOT_SHOWING" && same(said["shows_only"], ["5 stars or more"]), "on again after a switch that found nothing": nothing["code"] === "NOT_SHOWING" && same(kept, stars), "found elsewhere, and the filter named": elsewhere["shown"] === 1 && (same(gone, stars) || String(elsewhere["warnings"]).includes("5 stars or more")), "on again after undo": undone["code"] === undefined && open(undone)["id"] === id && same(again, stars), "shown again without it": then["shown"] === 1 },
+      detail: { set, stars, none, nothing, kept, elsewhere, gone, undone, again, back, then },
+    };
+  });
   await step(c, "nothing selected, a photo shown, and undo leaves nothing selected again", async () => {
     await show(c, { collection_id: id, select_none: true });
     const none = await selected(c);
@@ -61,7 +91,6 @@ async function sources(c: PhotoCheck): Promise<Json> {
     const j = await show(c, { folder: path.win32.dirname(file), uuids: [one, two, three] });
     return { checks: { "the folder is open": open(j)["kind"] === "folder", "all three shown": j["shown"] === 3 }, detail: { file, j } };
   });
-  return first;
 }
 
 async function quick(c: PhotoCheck): Promise<void> {
@@ -112,14 +141,19 @@ export const SHOW_CHECK: PhotoCheckPlan = {
   count: 3,
   needs: (client) => refusedAs(client, "show_photos", {}, /nothing to show/),
   steps: async (c) => {
-    const first = await sources(c);
+    await sources(c);
     await quick(c);
     await views(c);
-    await undo(c, first);
   },
   cleanup: async (c) => {
+    const back = start.has(c.tools) ? await undoShow(c.tools, start.get(c.tools)) : {};
+    start.delete(c.tools);
     await call(c.tools, "lr_add_to_collection", { quick_collection: true, uuids: c.photos, remove: true });
     const j = await call(c.tools, "lr_delete_collection", { collection: c.prefix, confirm: true });
-    return j["deleted"] === true ? null : `the collection ${c.prefix}`;
+    const left = [
+      ...(j["deleted"] === true ? [] : [`the collection ${c.prefix}`]),
+      ...(back["code"] === undefined ? [] : [`what was open before, with its Library filter (${String(back["message"] ?? back["code"])})`]),
+    ];
+    return left.length === 0 ? null : left.join("; ");
   },
 };

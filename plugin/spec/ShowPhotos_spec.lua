@@ -54,8 +54,17 @@ describe("ShowPhotos.show", function()
             for _, p in ipairs(lr.photos) do if onShow(p) then out[#out + 1] = p end end
             return out
         end
+        catalog.getCurrentViewFilter = function()
+            if lr.filterFails then error("closed", 0) end
+            return { filtersActive = next(lr.hidden) ~= nil or lr.on == true, minRating = lr.on ~= nil and 4 or nil, over = lr.sources[1] == "ALL" and "ALL" or lr.sources[1].path }
+        end
+        -- lr.on: the user's own filter; another source opens with it off, and so does the way back.
+        catalog.setViewFilter = function(_, f) if not lr.refuses then lr.on = f.filtersActive end end
         catalog.getActiveSources = function() return lr.sources end
-        catalog.setActiveSources = function(_, s) lr.sources, lr.selected = s, {} end
+        catalog.setActiveSources = function(_, s)
+            if lr.on ~= nil and s[1] ~= lr.sources[1] then lr.on = false end
+            lr.sources, lr.selected = s, {}
+        end
         import("LrApplication").activeCatalog = function() return catalog end
         local stubs = {
             Log = helper.log(), Folders = {},
@@ -72,6 +81,7 @@ describe("ShowPhotos.show", function()
         stubs.Catalog = helper.load('Catalog', stubs)
         stubs.DevelopSession = helper.load('DevelopSession', stubs)
         stubs.Needs = helper.load('Needs', stubs)
+        stubs.ViewFilter = helper.load('ViewFilter', stubs)
         ShowPhotos = helper.load('ShowPhotos', stubs)
     end)
 
@@ -122,6 +132,52 @@ describe("ShowPhotos.show", function()
         assert.are.equal("collapsed_stack", r.hidden[1].why)
         assert.are.equal("A", lr.sources[1].path)
         assert.is_false(r.switched)
+    end)
+
+    it("reads the filter where the hidden photos were last looked for, and only when some are hidden", function()
+        assert.is_nil(ShowPhotos.show({ uuids = { "U1" } }).filter)
+        lr.hidden = { U3 = true }
+        local r = ShowPhotos.show({ uuids = { "U3" } })
+        assert.are.same({ filtersActive = true, over = "ALL" }, r.filter)
+        assert.is_true(r.searched_all)
+        assert.are.equal("A", lr.sources[1].path)
+        r = ShowPhotos.show({ uuids = { "U3" }, source = { kind = "folder", path = "B" } })
+        assert.are.same({ filtersActive = true, over = "B" }, r.filter)
+        assert.is_nil(r.searched_all)
+        r = ShowPhotos.show({ uuids = { "U3" }, source = { kind = "all_photographs" } })
+        assert.is_true(r.searched_all)
+        assert.are.equal("ALL", r.filter.over)
+        lr.filterFails = true
+        r = ShowPhotos.show({ uuids = { "U3" } })
+        assert.is_nil(r.filter)
+        assert.are.equal("closed", r.filter_error)
+    end)
+
+    it("turns the user's filter on again when it goes back, and names it off when it stays elsewhere", function()
+        lr.on = true
+        local r = ShowPhotos.show({ uuids = { "U1" }, source = { kind = "folder", path = "B" } })
+        assert.are.same({}, r.shown)
+        assert.is_true(r.put_back)
+        assert.is_true(r.filter_back)
+        assert.is_true(lr.on)
+        assert.are.same({ a }, lr.selected)
+        r = ShowPhotos.show({ uuids = { "U3" } })
+        assert.are.same({ "U3" }, r.shown)
+        assert.is_true(r.before.filter.filtersActive)
+        assert.is_false(r.after.filter.filtersActive)
+        assert.is_nil(r.filter_back)
+        lr.sources, lr.on, lr.refuses = { { path = "A" } }, true, true
+        r = ShowPhotos.show({ uuids = { "U1" }, source = { kind = "folder", path = "B" } })
+        assert.is_false(r.filter_back)
+    end)
+
+    it("stays in All Photographs when that is open, so that the filter there stays on", function()
+        lr.sources, lr.on, lr.hidden = { "ALL" }, true, { U3 = true }
+        local r = ShowPhotos.show({ uuids = { "U3" } })
+        assert.is_true(r.searched_all)
+        assert.is_true(r.filter.filtersActive)
+        assert.is_true(lr.on)
+        assert.is_true(r.put_back)
     end)
 
     it("puts the view back when none of the photos can be shown", function()

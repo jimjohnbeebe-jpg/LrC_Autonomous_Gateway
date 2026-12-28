@@ -1,6 +1,9 @@
 -- The Library filter and the photos on show in the filmstrip (GitHub issues #375, #370).
 --
 -- ViewFilter.read(catalog): catalog:getCurrentViewFilter() as plain data, for get_active_sources; nil plus the error text.
+-- ViewFilter.isOn(filter), settled(catalog), putBack(catalog, filter): for a command that changes what is open. Lightroom keeps a
+--   filter for each source: after a switch it is off, and off too after the switch back, with its values kept [handle:
+--   docs\reports\phase11\SHOW-358-374.md "Observed"]. What the lock of the filter bar changes in that is [unverified].
 -- set_view_filter { filter, show_bar } -> { before, after, write_error, list, on_show }: filter is what catalog:setViewFilter takes; without it
 --   the present one is set again (to show or hide the bar alone). `before` and `after` are read. The engine sends it only
 --   for lr_set_library_filter: it changes what the user sees, no photo.
@@ -30,7 +33,9 @@ local MAX_DEPTH = 5
 -- How long the photos on show may take to change after a new filter, how long they must stay the same, and how long all of
 -- that may take [inference: the figures].
 local CHANGE_SECONDS, SAME_SECONDS, STEADY_SECONDS, SETTLE_SECONDS = 5, 1, 0.3, 12
-local READ_BACK_SECONDS = 2 -- how long the filter may take to read back as set [inference: the figure]
+-- How long the filter may take to read back as set, and how long one put back must stay, as Lightroom loads a source's own
+-- one late [inference: the figures].
+local READ_BACK_SECONDS, HOLD_SECONDS = 2, 2
 
 local function fail(code, message, recoverable)
     return nil, { code = code, message = message, recoverable = recoverable == true }
@@ -62,6 +67,42 @@ local function holds(now, want)
         if type(v) ~= "table" and now[k] ~= v then return false end
     end
     return true
+end
+
+function ViewFilter.isOn(filter)
+    return type(filter) == "table" and (filter.filtersActive == true or filter.searchStringActive == true or filter.columnBrowserActive == true)
+end
+
+-- The filter once it stays the same for SAME_SECONDS, or the last one read; nil plus the error text.
+function ViewFilter.settled(catalog)
+    local last, why, since
+    DevelopSession.waitFor(function()
+        local now
+        now, why = ViewFilter.read(catalog)
+        if not (now and last and holds(now, last) and holds(last, now)) then last, since = now, LrDate.currentTime() end
+        return LrDate.currentTime() - since >= SAME_SECONDS
+    end, CHANGE_SECONDS)
+    return last, why
+end
+
+-- Turns `filter` on again after the source it was on is open again, and sets it anew when Lightroom loads another one
+-- meanwhile. Returns whether it stayed for HOLD_SECONDS, and Lightroom's error text.
+function ViewFilter.putBack(catalog, filter)
+    local since, setAt, why
+    local held = DevelopSession.waitFor(function()
+        local now, t = ViewFilter.read(catalog), LrDate.currentTime()
+        if now and holds(now, filter) then
+            since = since or t
+            return t - since >= HOLD_SECONDS
+        end
+        since = nil
+        if not setAt or t - setAt >= READ_BACK_SECONDS then
+            local ok, err = LrTasks.pcall(function() return catalog:setViewFilter(filter) end)
+            setAt, why = t, (not ok) and tostring(err) or nil
+        end
+        return false
+    end, SETTLE_SECONDS)
+    return held, why
 end
 
 -- Every photo on show and a mark of the list, to tell one list from another; or nil plus the error text.

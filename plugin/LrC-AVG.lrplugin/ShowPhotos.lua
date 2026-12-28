@@ -5,9 +5,15 @@
 --   source { kind = "all_photographs" | "quick_collection" | "previous_import" | "collection" (id) | "folder" (path) };
 --   uuids: selected, the first that can be shown active; view: a key of VIEWS; zoom "fit", "fill" or "100";
 --   reveal: names of one Develop slider to try in turn, whose panel is opened (engine\src\params\develop-range.ts).
--- Answers { before, after, shown, hidden, selected, switched, view_error, zoom_error, reveal_error, revealed }: before and after
---   { module, sources, active, uuids, selected_count }, at most MAX_PHOTOS uuids; hidden { uuid, filename, why = "collapsed_stack" |
---   "not_showing" }. With none of the photos on show, nothing is shown and the user's view is put back (`put_back`).
+-- Answers { before, after, shown, hidden, filter, filter_error, searched_all, selected, switched, view_error, zoom_error, reveal_error, revealed }: before and after
+--   { module, sources, active, uuids, selected_count, filter }, at most MAX_PHOTOS uuids; hidden { uuid, filename, why = "collapsed_stack" |
+--   "not_showing" }; with hidden ones, `filter` is the Library filter where they were last looked for (ViewFilter.read), read
+--   there because Lightroom may keep another one for another source [unverified], and `searched_all` says that All Photographs
+--   was looked in. With none of the photos on show, nothing is shown and the user's view is put back (`put_back`).
+--
+-- A switch of source turns the user's Library filter off (ViewFilter.lua). Whenever this command goes back to what the user had
+-- open, it turns the filter on again (`filter_back`, with `filter_back_error`); when it stays elsewhere, `before.filter` and
+-- `after.filter` tell the engine, whose `undo` names it.
 --
 -- A selection works only within the source Lightroom shows [handle: docs\reports\phase11\DEVELOP-309.md, "The check could not
 -- select its photos"], so the source comes first, and what is on show is read before anything is selected: with several
@@ -32,6 +38,7 @@ local DevelopSession = require 'DevelopSession'
 local Needs = require 'Needs'
 local Photos = require 'Photos'
 local Sources = require 'Sources'
+local ViewFilter = require 'ViewFilter'
 
 local ShowPhotos = {}
 
@@ -88,8 +95,8 @@ local function resolve(catalog, uuids)
     return list
 end
 
--- What is open, from DevelopSession.captureView's record.
-local function stateOf(catalog, view)
+-- What is open, from DevelopSession.captureView's record, and the Library filter over it.
+local function stateOf(catalog, view, filter)
     local page = {}
     for i = 1, math.min(#(view.selection or {}), ShowPhotos.MAX_PHOTOS) do page[i] = view.selection[i] end
     local raw = #page > 0 and catalog:batchGetRawMetadata(page, { "uuid" }) or {}
@@ -99,7 +106,22 @@ local function stateOf(catalog, view)
         if uuid then uuids[#uuids + 1] = uuid end
         if photo.localIdentifier == view.active.localIdentifier then active = uuid end
     end
-    return { module = view.module, sources = Sources.describe(catalog, view.sources or {}), active = active, uuids = uuids, selected_count = #(view.selection or {}) }
+    return { module = view.module, sources = Sources.describe(catalog, view.sources or {}), active = active, uuids = uuids, selected_count = #(view.selection or {}), filter = filter }
+end
+
+-- The filter the user had, on again after their source was opened again. Returns whether there was one to turn on.
+local function filterBack(catalog, r)
+    if not ViewFilter.isOn(r.before.filter) then return false end
+    r.filter_back, r.filter_back_error = ViewFilter.putBack(catalog, r.before.filter)
+    return true
+end
+
+-- The user's view as `was` holds it, and their filter when the source was switched. Returns whether the selection held; it is made
+-- once more after the filter, which may change it [unverified].
+local function goBack(catalog, was, switched, r, owns)
+    local held = DevelopSession.restoreView(catalog, was, switched, owns)
+    if switched and filterBack(catalog, r) then held = DevelopSession.restoreView(catalog, was, false, owns) end
+    return held
 end
 
 -- `list` split into the photos on show and the others. Waits until all are, or the same part stayed for SAME_SECONDS.
@@ -142,23 +164,31 @@ local function toGrid(r)
     return r.to_grid
 end
 
--- Selects what of `list` is on show; fills r.shown, r.hidden and r.selected, and says whether a source was switched to.
+-- Selects what of `list` is on show; `named`: the source the call named, or nil. Fills r.shown, r.hidden and r.selected, and says whether a source was switched to.
 local function select(catalog, list, r, named, owns)
     local on, off = onShow(catalog, list)
     if #on == 0 and not r.to_grid and toGrid(r) then on, off = onShow(catalog, list) end
     local switched = false
-    if #off > 0 and not named then
-        local _, sources = LrTasks.pcall(function() return catalog:getActiveSources() end)
+    local _, sources = LrTasks.pcall(function() return catalog:getActiveSources() end)
+    local inAll = type(sources) == "table" and #sources == 1 and sources[1] == catalog.kAllPhotos
+    if #off > 0 and not named and not inAll then
         switched = LrTasks.pcall(function() catalog:setActiveSources({ catalog.kAllPhotos }) end)
         if switched then
             local more, less = onShow(catalog, list)
+            r.searched_all = true
+            if #less > 0 then r.filter, r.filter_error = ViewFilter.read(catalog) end
             if #more > #on then
                 on, off = more, less
             elseif type(sources) == "table" and #sources > 0 then -- nothing gained: back to what the user had open
                 switched = not LrTasks.pcall(function() catalog:setActiveSources(sources) end)
+                if not switched then filterBack(catalog, r) end
                 if #on > 0 then on, off = onShow(catalog, list) end
             end
         end
+    end
+    if #off > 0 and not r.searched_all then
+        r.filter, r.filter_error = ViewFilter.read(catalog)
+        r.searched_all = inAll or nil
     end
     r.hidden, r.shown = hiddenOf(catalog, off), {}
     if #on == 0 then return switched end
@@ -197,7 +227,7 @@ end
 
 local function show(catalog, want, owns)
     local was = DevelopSession.captureView(catalog)
-    local r = { before = stateOf(catalog, was) }
+    local r = { before = stateOf(catalog, was, (ViewFilter.read(catalog))) }
     local switched = false
     if want.source then
         local ok, err = LrTasks.pcall(function() catalog:setActiveSources({ want.source }) end)
@@ -206,15 +236,15 @@ local function show(catalog, want, owns)
     end
     local notDevelop = toModule(want.view, (want.view and want.view.develop) or want.reveal ~= nil)
     if notDevelop then
-        DevelopSession.restoreView(catalog, was, switched, owns)
+        goBack(catalog, was, switched, r, owns)
         return nil, notDevelop
     end
     if (#want.photos > 0 or want.none) and want.view and not want.view.develop then toGrid(r) end
     if #want.photos > 0 then
-        switched = select(catalog, want.photos, r, want.source ~= nil, owns) or switched
+        switched = select(catalog, want.photos, r, want.source, owns) or switched
         if #r.shown == 0 then
-            r.put_back = DevelopSession.restoreView(catalog, was, switched, owns)
-            r.after = stateOf(catalog, DevelopSession.captureView(catalog))
+            r.put_back = goBack(catalog, was, switched, r, owns)
+            r.after = stateOf(catalog, DevelopSession.captureView(catalog), (ViewFilter.read(catalog)))
             return r
         end
     end
@@ -226,7 +256,8 @@ local function show(catalog, want, owns)
     if want.zoom then r.zoom_error = tryView(want.zoom) end
     if want.reveal then reveal(want.reveal, r) end
     r.switched = switched
-    r.after = stateOf(catalog, DevelopSession.captureView(catalog))
+    local filter = switched and ViewFilter.settled(catalog) or ViewFilter.read(catalog)
+    r.after = stateOf(catalog, DevelopSession.captureView(catalog), filter)
     return r
 end
 

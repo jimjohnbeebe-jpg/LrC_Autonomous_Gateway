@@ -65,6 +65,33 @@ describe("ViewFilter", function()
         })
     end)
 
+    it("puts a filter back that Lightroom turns off once more when it loads the source's own late", function()
+        local mine, late = { filtersActive = true, minRating = 4 }, true
+        local read = catalog.getCurrentViewFilter
+        catalog.getCurrentViewFilter = function()
+            if late and now >= 1 then late, filter.filtersActive = false, false end
+            return read()
+        end
+        assert.is_true(ViewFilter.putBack(catalog, mine))
+        assert.is_true(filter.filtersActive)
+        assert.are.equal(2, #sent)
+        catalog.setViewFilter = function() error("closed", 0) end
+        filter.filtersActive = false
+        assert.are.same({ false, "closed" }, { ViewFilter.putBack(catalog, mine) })
+    end)
+
+    it("reads the filter once it stays the same, and knows one that is on", function()
+        local read = catalog.getCurrentViewFilter
+        catalog.getCurrentViewFilter = function()
+            if now >= 0.5 then filter.filtersActive = true end
+            return read()
+        end
+        assert.is_true(ViewFilter.settled(catalog).filtersActive)
+        assert.is_true(ViewFilter.isOn({ searchStringActive = true }))
+        assert.is_false(ViewFilter.isOn({ filtersActive = false, minRating = 4 }))
+        assert.is_false(ViewFilter.isOn(nil))
+    end)
+
     it("reads what JSON can carry, texts as they are", function()
         assert.are.same({ filtersActive = false, minRating = 0, pick = "<nil>", deep = { a = 1 } }, ViewFilter.read(catalog))
         catalog.getCurrentViewFilter = function() error("closed", 0) end

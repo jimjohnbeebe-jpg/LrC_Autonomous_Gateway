@@ -5,6 +5,7 @@
 import type { FilterLabel } from "../mcp/view-filter.js";
 import { call, step, type Json } from "./library-check.js";
 import { refusedAs, type PhotoCheck, type PhotoCheckPlan } from "./drawn-photo-check.js";
+import { undoShow } from "./show-undo.js";
 
 const rows = (j: Json, key: string): Json[] => (Array.isArray(j[key]) ? (j[key] as Json[]) : []);
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
@@ -52,17 +53,16 @@ async function shows(c: PhotoCheck, args: Json, want: number[]): Promise<{ ok: b
 }
 
 /** The filter there was and how to open again what was open, per run, for the cleanup. */
-const was = new WeakMap<object, { filter: Json; source: Json | null }>();
+const was = new WeakMap<object, { filter: Json; undo: unknown }>();
 
 /** All Photographs open, the filter there kept, then off, and one of the photos selected. Throws before the filter is touched when it cannot be kept. */
 async function prepare(c: PhotoCheck): Promise<void> {
   // lr_show_photos is pull request 443's: an engine without it goes on with what is open.
   const opened = await call(c.tools, "lr_show_photos", { source: "all_photographs" });
   if (opened["code"] !== undefined && opened["code"] !== "NO_SUCH_TOOL") throw new Error(`All Photographs could not be opened: ${JSON.stringify(opened)}`);
-  const args = /with (\{.*?\})\./.exec(String(opened["undo"] ?? ""))?.[1];
   const { filter, filter_error } = await c.client.request("get_active_sources", {});
   if (filter === undefined) throw new Error(`The Library filter could not be read (${filter_error ?? "no answer"}), so it was not changed.`);
-  was.set(c.tools, { filter, source: args === undefined ? null : (JSON.parse(args) as Json) });
+  was.set(c.tools, { filter, undo: opened["undo"] });
   const off = await setFilter(c, { clear: true });
   if (off["code"] !== undefined) throw new Error(`The Library filter could not be cleared: ${JSON.stringify(off)}`);
   await c.client.request("select_photo", { uuid: c.photos[0] as string }).catch((err: unknown) => {
@@ -126,8 +126,9 @@ async function cleanup(c: PhotoCheck): Promise<string | null> {
   if (kept === undefined) return null;
   was.delete(c.tools);
   const j = await setFilter(c, { restore: kept.filter });
-  // The filter first: it may belong to what is open [unverified].
-  if (kept.source) await call(c.tools, "lr_show_photos", kept.source);
+  // The filter of All Photographs first, then what was open before with its own: each source has one [handle: docs\reports\phase11\SHOW-358-374.md "Observed"].
+  const back = kept.undo === undefined ? {} : await undoShow(c.tools, kept.undo);
+  if (back["code"] !== undefined) return `What was open before the check is not open again as it was (${String(back["message"] ?? back["code"])}): open it in the Library, and set its filter in the filter bar.`;
   return j["code"] === undefined ? null : "The Library filter you had is not back: set it in the filter bar (Library, the \\ key).";
 }
 

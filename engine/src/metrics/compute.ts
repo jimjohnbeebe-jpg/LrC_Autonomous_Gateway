@@ -32,7 +32,8 @@
 // 12-bin histogram and the circular mean are formed from them [inference: each hue moves by less
 // than 0.5 degree to its bin centre, so their circular mean moves by less than 0.5 degree too].
 // Regions (lr_set_regions) get the same set, measured inside their box, and `lab`: the median of each channel, as CIE
-// L*a*b* (D65, perceptual.ts rgbToLab), from which delta.ts takes the region's CIEDE2000 differences (issue #396).
+// L*a*b* (D65, perceptual.ts rgbToLab), from which delta.ts takes the region's CIEDE2000 differences (issue #396). `lab`
+// is measured on the region's `patch` alone when it has one (patch.ts, issue #420), else on the whole box.
 
 import sharp from "sharp";
 import { measurePerceptual, rgbToLab } from "./perceptual.js";
@@ -56,9 +57,10 @@ export function computeMetrics(data: Uint8Array, width: number, height: number, 
   const regionStats = regions.map((region): RegionStats => {
     const rect = boxToRect(region.box, width, height);
     const acc = accumulate(data, width, channels, rect);
-    const median = (channel: Float64Array): number => percentile(channel, acc.pixels, 50);
-    const lab = rgbToLab(median(acc.r), median(acc.g), median(acc.b));
-    return { label: region.label, box: { ...region.box }, rect, pixels: acc.pixels, lab, ...finish(acc), sharpness: laplacianVariance(grid, rect) };
+    const spot = region.patch ? accumulate(data, width, channels, boxToRect(region.patch, width, height)) : acc;
+    const median = (channel: Float64Array): number => percentile(channel, spot.pixels, 50);
+    const lab = rgbToLab(median(spot.r), median(spot.g), median(spot.b));
+    return { label: region.label, box: { ...region.box }, rect, pixels: acc.pixels, lab, patch: region.patch ? { ...region.patch } : null, ...finish(acc), sharpness: laplacianVariance(grid, rect) };
   });
   return {
     width,

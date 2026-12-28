@@ -130,7 +130,7 @@
   {
     "name": "lr_get_photo_stats",
     "title": "Metrics of several photos",
-    "description": "Measure up to 20 photos named by uuid, without a session and without selecting them: each is exported at 800 px (about 1-3 s a photo) and measured. Returns `photos` in the order given, each with `metrics` (the summary lr_get_preview returns, sharpness included) or its own `error`. For culling: compare sharpness and exposure across frames of one scene. Returns no images. Not while a session is open. Changes nothing. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`. Metrics are measured on the rendered preview (8-bit sRGB, as Lightroom exported it), not on the raw file: clipping here can often be recovered with highlights/whites or shadows/blacks. clip_high_pct = % of pixels with any channel >= 253; clip_high_tone_pct = % with 2+ channels >= 253 (the high guard's); clip_low_pct = % with all channels <= 2; luma = Rec. 709 on the 8-bit values; luma_percentiles p1-p99 by nearest rank; dynamic_range = (p99 - p1) / 255; rb_ratio = mean red / mean blue; saturation_mean = mean HSV saturation, 0-100; hue_histogram = 12 bins of 30 degrees (bin i centred on i*30: 0 red, 60 yellow, 120 green, 180 cyan, 240 blue, 300 magenta), % of the chromatic pixels (HSV saturation and value >= 0.1, chromatic_pct of all); hue_mean = their circular mean hue in degrees; sharpness = Laplacian variance of luma at 512 px (more = detail or noise). Percentages are 0-100. `perceptual` (whole photo) is a set of reported measurements, not targets: L = CIE L* percentiles (0-100); zones = % of pixels in 11 L* zones (edges 3, 12, 22, 33, 44, 56, 68, 79, 90, 97); cast.sh / mid / hi (L* 5-35, 35-70, 70-95) = mean a* and b*, their chroma C and Lab hue h, and wheel, the Color Grading wheel hue whose tint has that hue (a measured fit, within about 20 degrees), null without pixels; bands = % of the chromatic pixels in each HSL band; cf = colourfulness (Hasler and Suesstrunk); rms = RMS contrast (std of L* / 100).",
+    "description": "Measure up to 20 photos named by uuid, without a session and without selecting them: each is exported at 800 px (about 1-3 s a photo) and measured. Returns `photos` in the order given, each with `metrics` (the summary lr_get_preview returns, sharpness included) or its own `error`. For culling: compare sharpness and exposure across frames of one scene. `color_boxes` measures one color across the photos (the same person's skin, the same dress): each photo's `color` has `lab` from one small, even patch in its box and `delta_e_00`, how far it is from the first box's photo (`total`, and `color` without lightness; lr_help section 4 has the scale). It checks consistency between these photos only: never correct skin toward an ideal tone. Returns no images. Not while a session is open. Changes nothing. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`. Metrics are measured on the rendered preview (8-bit sRGB, as Lightroom exported it), not on the raw file: clipping here can often be recovered with highlights/whites or shadows/blacks. clip_high_pct = % of pixels with any channel >= 253; clip_high_tone_pct = % with 2+ channels >= 253 (the high guard's); clip_low_pct = % with all channels <= 2; luma = Rec. 709 on the 8-bit values; luma_percentiles p1-p99 by nearest rank; dynamic_range = (p99 - p1) / 255; rb_ratio = mean red / mean blue; saturation_mean = mean HSV saturation, 0-100; hue_histogram = 12 bins of 30 degrees (bin i centred on i*30: 0 red, 60 yellow, 120 green, 180 cyan, 240 blue, 300 magenta), % of the chromatic pixels (HSV saturation and value >= 0.1, chromatic_pct of all); hue_mean = their circular mean hue in degrees; sharpness = Laplacian variance of luma at 512 px (more = detail or noise). Percentages are 0-100. `perceptual` (whole photo) is a set of reported measurements, not targets: L = CIE L* percentiles (0-100); zones = % of pixels in 11 L* zones (edges 3, 12, 22, 33, 44, 56, 68, 79, 90, 97); cast.sh / mid / hi (L* 5-35, 35-70, 70-95) = mean a* and b*, their chroma C and Lab hue h, and wheel, the Color Grading wheel hue whose tint has that hue (a measured fit, within about 20 degrees), null without pixels; bands = % of the chromatic pixels in each HSL band; cf = colourfulness (Hasler and Suesstrunk); rms = RMS contrast (std of L* / 100).",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -143,6 +143,49 @@
             "minLength": 1
           },
           "description": "1-20 photo uuids (from lr_search_photos or lr_get_selected_photos)"
+        },
+        "color_boxes": {
+          "description": "where the same thing (a face, a dress) is on each photo, a box in 0-1 of the preview you see (the photo as cropped in Lightroom, upright), from its top-left corner; the first photo given here is the one the others are compared with",
+          "minItems": 1,
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "uuid": {
+                "type": "string",
+                "minLength": 1
+              },
+              "box": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  },
+                  "w": {
+                    "type": "number"
+                  },
+                  "h": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "w",
+                  "h"
+                ],
+                "description": "a box in 0-1 of the preview you see (the photo as cropped in Lightroom, upright), from its top-left corner: {x, y, w, h}"
+              }
+            },
+            "required": [
+              "uuid",
+              "box"
+            ]
+          }
         }
       },
       "required": [
@@ -459,7 +502,7 @@
   {
     "name": "lr_set_regions",
     "title": "Set measured regions",
-    "description": "Name parts of the photo (skin, fur, sky or custom) as boxes in 0-1 of the preview you see (the photo as cropped in Lightroom, upright), from its top-left corner, as mask geometry is; their metrics appear in every later `metrics.regions[]`, starting with the last preview (returned now), with `lab`, the box's median color as CIE L*a*b* (D65). A pass's `delta_metrics.regions[].delta_e_00` is how far that color moved (CIEDE2000), for every region: `pass` from before the pass, `baseline` from now; each as `total` and `color` (lightness left out). Reported only: it undoes nothing. `preserve: true` guards a region: a pass that moves its mean hue more than 6 degrees or its mean saturation more than 8 points from now is undone. A mask pass's converged_by_metrics: every region's change is under the convergence thresholds (mean luma < 1/255, clipping < 0.1 point); false without regions or when the pass was undone; a signal only, the session goes on. The list replaces any earlier one. Does not touch Lightroom.",
+    "description": "Name parts of the photo (skin, fur, sky or custom) as boxes in 0-1 of the preview you see (the photo as cropped in Lightroom, upright), from its top-left corner, as mask geometry is; their metrics appear in every later `metrics.regions[]`, starting with the last preview (returned now), with `lab`, the color as CIE L*a*b* (D65) of one small, even patch in the box (`patch`; `colors` says how even it is), so hair, an edge or a highlight beside it does not count. Every pass measures the same patch; a box under 16 px a side has none and says so. A pass's `delta_metrics.regions[].delta_e_00` is how far that color moved (CIEDE2000), for every region: `pass` from before the pass, `baseline` from now; each as `total` and `color` (lightness left out). Reported only, unless the region has `max_delta_e`: a pass that takes `baseline.color` past it is undone (brightening alone hardly counts: +0.3 EV on skin is under 1.5, calculated). `preserve: true` guards a region: a pass that moves its mean hue more than 6 degrees or its mean saturation more than 8 points from now is undone. A mask pass's converged_by_metrics: every region's change is under the convergence thresholds (mean luma < 1/255, clipping < 0.1 point); false without regions or when the pass was undone; a signal only, the session goes on. The list replaces any earlier one. Does not touch Lightroom.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -516,6 +559,12 @@
               "preserve": {
                 "description": "true: guard this region's hue and saturation from here on",
                 "type": "boolean"
+              },
+              "max_delta_e": {
+                "description": "undo a pass that moves this region's color (delta_e_00.baseline.color, lightness left out) further than this from now; left out: no such limit",
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 20
               }
             },
             "required": [

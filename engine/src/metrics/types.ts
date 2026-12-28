@@ -37,8 +37,8 @@ export type Stats = {
 export type Lab = { L: number; a: number; b: number };
 /** CIEDE2000 (delta-e.ts): the whole difference, and the same without its lightness term. */
 export type DeltaE = { total: number; color: number };
-/** `lab`: the region's median colour, the median of each 8-bit channel in L*a*b* (issue #396). */
-export type RegionStats = { label: string; box: RegionBox; rect: PixelRect; pixels: number; lab: Lab } & Stats;
+/** `lab`: the region's median colour, the median of each 8-bit channel in L*a*b* (issue #396), of `patch` or, when that is null, of the whole box (issue #420). */
+export type RegionStats = { label: string; box: RegionBox; rect: PixelRect; pixels: number; lab: Lab; patch: RegionBox | null } & Stats;
 
 export type Metrics = {
   width: number;

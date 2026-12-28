@@ -94,6 +94,7 @@ const regionsArgs = z.object({
         label: z.string().min(1).max(40).describe("a short name, e.g. \"face\""),
         box,
         preserve: z.boolean().optional().describe("true: guard this region's hue and saturation from here on"),
+        max_delta_e: z.number().min(0.5).max(20).optional().describe("undo a pass that moves this region's color (delta_e_00.baseline.color, lightness left out) further than this from now; left out: no such limit"),
       }),
     )
     .max(8)
@@ -220,9 +221,10 @@ export const SESSION_DEFS: ToolDef[] = [
     title: "Set measured regions",
     description:
       `Name parts of the photo (skin, fur, sky or custom) as boxes in ${FRAME}, as mask geometry is; their metrics appear in every later ` +
-      "`metrics.regions[]`, starting with the last preview (returned now), with `lab`, the box's median color as CIE L*a*b* (D65). A pass's `delta_metrics.regions[].delta_e_00` is " +
+      "`metrics.regions[]`, starting with the last preview (returned now), with `lab`, the color as CIE L*a*b* (D65) of one small, even patch in the box (`patch`; `colors` says how even it is), so hair, an edge or a highlight beside it does not count. Every pass measures the same patch; a box under 16 px a side has none and says so. A pass's `delta_metrics.regions[].delta_e_00` is " +
       "how far that color moved (CIEDE2000), for every region: `pass` from before the pass, `baseline` from now; each as `total` and `color` (lightness left out). " +
-      "Reported only: it undoes nothing. `preserve: true` guards a region: a pass that moves " +
+      "Reported only, unless the region has `max_delta_e`: a pass that takes `baseline.color` past it is undone (brightening alone hardly counts: +0.3 EV on skin is under 1.5, calculated). " +
+      "`preserve: true` guards a region: a pass that moves " +
       "its mean hue more than 6 degrees or its mean saturation more than 8 points from now is undone. A mask pass's " +
       "converged_by_metrics: every region's change is under the convergence thresholds (mean luma < 1/255, clipping < 0.1 point); " +
       "false without regions or when the pass was undone; a signal only, the session goes on. The list replaces any " +

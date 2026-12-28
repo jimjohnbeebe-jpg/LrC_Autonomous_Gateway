@@ -4,7 +4,7 @@
 
 import type { GuardrailAction } from "../log/index.js";
 import { OTHERS_WRITTEN, ToolError, toToolError } from "../mcp/errors.js";
-import { summarize, type Metrics } from "../metrics/index.js";
+import { deltaE00, summarize, type Metrics } from "../metrics/index.js";
 import { canonicalValuesEqual, companionsBack, type CanonicalSettings, type CanonicalValue, type FromSdkResult, type ParamMap, type ReadbackMismatch, type SdkSettings } from "../params/index.js";
 import { historyName, read, render, write } from "./io.js";
 import { fixedCorrection, hueDistance, pullBack, type Change, type Limits } from "./plan.js";
@@ -165,13 +165,22 @@ export function clipBreach(s: Session, before: Metrics, after: Metrics): Breach 
   return null;
 }
 
-/** The first preserved region of photo `t` that drifted past REGION_PRESERVE, described; null when none did. */
+/**
+ * The first region of photo `t` that drifted past its limit, described; null when none did: a preserved one past
+ * REGION_PRESERVE, or one with max_delta_e whose colour, lightness left out, moved further than that from when it was set
+ * (issue #421: a limit on the whole difference would undo ordinary brightening [handle: tests\metrics-delta-e.test.ts "a plain +0.3 EV"]).
+ */
 export function regionDrift(s: Session, t: Target, metrics: Metrics): string | null {
   for (const r of s.regions) {
-    const baseline = r.baselines[t.id];
-    if (!r.preserve || !baseline) continue;
     const m = metrics.regions.find((x) => x.label === r.label);
     if (!m) continue;
+    const from = r.lab_baselines[t.id];
+    const moved = r.max_delta_e !== undefined && from ? deltaE00(from, m.lab).color : 0;
+    if (r.max_delta_e !== undefined && moved > r.max_delta_e) {
+      return `region "${r.label}" moved ${Math.round(moved * 100) / 100} in color (CIEDE2000 without its lightness term) from when it was set, over its max_delta_e of ${r.max_delta_e}`;
+    }
+    const baseline = r.baselines[t.id];
+    if (!r.preserve || !baseline) continue;
     // A region that had a hue and has none now (its pixels went below the chromatic threshold) has
     // lost its colour: a breach, not zero drift (Greptile, PR #23) [handle: tests\session-probe.test.ts
     // "undoes a pass that takes a preserved region's hue away"].

@@ -13,6 +13,7 @@ import type { Metrics } from "../metrics/index.js";
 import { KIND_LABELS, differingSettings, tableSettings, verifyTable, type CanonicalValue, type Correction, type FromSdkResult, type SdkSettings } from "../params/index.js";
 import { composite } from "../preview/index.js";
 import { settlePending } from "./ai-update.js";
+import { followGeometry, regionsOf } from "./patches.js";
 import { WRITE_TIMEOUT_MS, type Rendered, type ReturnImage, type Session, type SessionContext, type Target } from "./types.js";
 
 export const ms = (since: number): number => Math.round((performance.now() - since) * 10) / 10;
@@ -155,7 +156,7 @@ export async function render(ctx: SessionContext, s: Session, t: Target, view: P
       longEdge,
       quality: s.quality,
       targetUuid: t.uuid,
-      regions: s.regions.map((r) => ({ label: r.label, box: r.box })),
+      regions: regionsOf(s.regions, t),
       measureEdge: s.measureEdge,
     }),
   );
@@ -191,8 +192,9 @@ export async function render(ctx: SessionContext, s: Session, t: Target, view: P
  */
 export async function fresh(ctx: SessionContext, s: Session, t: Target, view: FromSdkResult): Promise<{ last: Rendered; refreshed: boolean }> {
   const last = t.last;
-  if (last && last.longEdge === s.longEdge && last.masks === view.masks.fingerprint && differingSettings(last.settings, view.settings).length === 0) return { last, refreshed: false };
-  return { last: await render(ctx, s, t, view), refreshed: true };
+  const current = last !== null && last.longEdge === s.longEdge && last.masks === view.masks.fingerprint && differingSettings(last.settings, view.settings).length === 0;
+  t.last = await followGeometry(s.regions, t, current ? last : await render(ctx, s, t, view));
+  return { last: t.last, refreshed: !current };
 }
 
 /** "AVG <id> pass n/N" (PRD FR-4.4); a copy's steps name the copy, "AVG <id> A pass n/N" [inference: the letter is this engine's addition]. */
@@ -239,7 +241,7 @@ export function reopenLog(s: Session): void {
 }
 
 export function saveLog(s: Session): void {
-  s.log.regions = s.regions.map((r) => ({ ...r, box: { ...r.box }, baselines: { ...r.baselines } }));
+  s.log.regions = s.regions.map((r) => ({ ...r, box: { ...r.box }, baselines: { ...r.baselines }, patches: { ...r.patches } }));
   s.files.writeLog(s.log);
 }
 

@@ -5,6 +5,7 @@
 // Item 3's "downscaling understates clipping at print size" is [inference]; "clip at export resolution" is tracked in issue #159.
 
 import { describeGuard } from "./catalog-guard.js";
+import { UNLOCK_STEPS } from "./errors.js";
 import { FRAME, MEASURED, noArgs, type ToolDef } from "./defs-shared.js";
 import { describeProfile, describeReadOnly } from "./profiles.js";
 import { DEFAULT_LONG_EDGE, EXPORT_MAX_LONG_EDGE } from "./tools-shared.js";
@@ -68,6 +69,9 @@ export const HELP_TEXT = [
     "sheet of the copies side by side as the image, and leaves the master as it is. Then one lr_step per copy " +
     "(target \"A\", …), the user picks with lr_select_variant, and the remaining passes go to the pick.",
   "",
+  "Looking back. lr_review_renders shows the original and any passes side by side from the engine's memory, during an edit or after it, " +
+    "without Lightroom. When the user likes the color of one pass and the tone of another, lr_step `from_passes` writes that as one pass.",
+  "",
   "6. Masks. A suggested name style is \"N. Subject - Purpose\", for example \"4. Lone Juniper - Foliage Separation\"; any " +
     "clear name works.",
   "",
@@ -105,6 +109,11 @@ export const HELP_TEXT = [
   "12. Approved catalogs. The user can list the catalogs LrC-AVG may change, on its Plug-in Manager page in Lightroom. In any other catalog every tool " +
     "that can change something, exports included, is refused whole with CATALOG_NOT_ALLOWED, and the tools that only read work. `approved_catalogs` here and in " +
     "lr_get_catalog_info say what is on the list. You cannot change it: tell the user which catalog is open and where the list is, and do not look for another way.",
+  "",
+  "13. Locked photos. A photo or virtual copy can be locked against AI edits: the user does it in Lightroom's Metadata panel (LrC-AVG view, AI edits), or you do with " +
+    "lr_lock_photos when they ask. `edit_protected` true marks one. Every tool that edits, resets, syncs to, rotates or removes it answers EDIT_PROTECTED; reading, exports, ratings, " +
+    "keywords and other metadata still work, and so do the user's own edits and Undo. You cannot unlock, and must not offer to. Give the user the steps. " + UNLOCK_STEPS + " Or edit a new virtual " +
+    "copy, which is not locked.",
 ].join("\n");
 
 /** The server's instructions (MCP initialize result): a pointer to lr_help, kept short. */

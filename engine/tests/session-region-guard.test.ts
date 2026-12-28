@@ -61,6 +61,7 @@ describe("a region's patch", () => {
     const t = { id: "master" as const, patchGeometry: geometryOf({ "lens.profile_enable": 0 }) };
     const after = await followGeometry([region], t, null, { metrics, settings: { "lens.profile_enable": 1 }, preview: { jpeg } });
     const now = after.metrics.regions[0]!;
+    expect(after.preview).toMatchObject({ metrics: after.metrics }); // lr_get_preview answers with it (Greptile, PR #453)
     expect(old.x).toBeLessThan(0.5);
     expect(now.patch!.x).toBeGreaterThanOrEqual(0.5);
     expect(region.patches.master).toEqual(now.patch);

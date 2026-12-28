@@ -61,7 +61,9 @@ export const deckRowSchema = z.strictObject({
 });
 
 /** The photo selected in Lightroom (E7): null uuid when none is selected; in_edit when it is one of `session_photos`. */
-export const deckSelectionSchema = z.strictObject({ uuid: id.nullable(), name: text.nullable(), in_edit: z.boolean() });
+export const deckSelectionSchema = z.strictObject({ uuid: id.nullable(), name: text.nullable(), in_edit: z.boolean(), /** Issue #403: locked against AI edits; only a Deck of LOCK_DECK or later is told. */ locked: z.literal(true).optional() });
+/** The first Deck that knows `selection.locked`; an older one refuses a state with a field it does not know (strictObject). */
+export const LOCK_DECK = "1.10.1";
 
 export const hudChannelStateSchema = hudUpdatePayloadSchema.omit({ open: true, seq: true }).extend({
   lightroom: z.enum(LIGHTROOM_STATES),

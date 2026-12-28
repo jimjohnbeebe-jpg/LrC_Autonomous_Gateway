@@ -52,7 +52,8 @@ export async function followGeometry<R extends Measured>(regions: readonly Place
     r.lab_baselines[t.id] = rounded(plus(newNow, drift, -1));
   }
   t.patchGeometry = geometry;
-  return { ...now, metrics };
+  // lr_get_preview answers with the nested preview: it must name the same spots (Greptile, PR #453).
+  return { ...now, metrics, preview: { ...now.preview, metrics } };
 }
 
 /** A render's metrics with the regions measured where photo `t` measures them now: a pass that chose the patches again compares like with like. */

@@ -19,6 +19,7 @@ local LrTasks = import 'LrTasks'
 local LrView = import 'LrView'
 
 local CatalogGuard = require 'CatalogGuard'
+local Locks = require 'Locks'
 local Prefs = require 'Prefs'
 
 local Provider = {}
@@ -146,6 +147,7 @@ function Provider.sectionsForTopOfDialog(f, _propertyTable)
             previewBox(f, prefs),
             folderBox(f, prefs),
             bridgeBox(f, prefs),
+            f:static_text { title = "Photos you locked against AI edits: only you can unlock them.\n" .. Locks.STEPS, width_in_chars = 70, height_in_lines = 3 },
             invalidLines(f, prefs),
         },
     }

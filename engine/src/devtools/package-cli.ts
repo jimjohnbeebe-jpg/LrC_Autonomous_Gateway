@@ -15,14 +15,14 @@
 
 import { execFileSync, execSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { PLUGIN_VERSION } from "../bridge/version.js";
 import { ENGINE_VERSION } from "../mcp/index.js";
-import { PRODUCT_ID, productInfoLua } from "../setup/plugin-id.js";
+import { PRODUCT_ID, makeProductPlugin } from "../setup/plugin-id.js";
 import { buildMcpb } from "./mcpb-build.js";
 import { expectedPackFiles, packProblems } from "./package-check.js";
 
@@ -77,8 +77,7 @@ let entries: string[];
 let zipProblems: string[];
 try {
   cpSync(path.join(pluginParent, PLUGIN_FOLDER), path.join(staged, PLUGIN_FOLDER), { recursive: true });
-  const info = path.join(staged, PLUGIN_FOLDER, "Info.lua");
-  writeFileSync(info, productInfoLua(readFileSync(info, "utf8")));
+  makeProductPlugin(path.join(staged, PLUGIN_FOLDER));
   execFileSync(tar, ["-a", "-cf", zip, "-C", staged, PLUGIN_FOLDER, "-C", repoRoot, "LICENSE"]);
   entries = execFileSync(tar, ["-tf", zip], { encoding: "utf8" }).split(/\r?\n/).filter((e) => e !== "" && !e.endsWith("/"));
   zipProblems = packProblems(entries, [...filesUnder(staged, PLUGIN_FOLDER), "LICENSE"]);

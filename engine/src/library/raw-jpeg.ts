@@ -10,12 +10,11 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { ToolError } from "../mcp/errors.js";
-import { RAW_EXTENSIONS, importFiles } from "./files.js";
+import { RAW_EXTENSIONS, importFiles, isJpeg } from "./files.js";
 
 /** The files to import, and the JPEGs left out, by the raw they belong to. */
 export type ImportListing = { files: string[]; jpegsOf: ReadonlyMap<string, readonly string[]> };
 
-const JPEG = new Set([".jpg", ".jpeg", ".jpe"]);
 const RAW = new Set(RAW_EXTENSIONS);
 const extension = (file: string): string => path.extname(file).toLowerCase();
 const stem = (file: string): string => file.slice(0, file.length - path.extname(file).length);
@@ -27,7 +26,7 @@ export function pairJpegs(listed: readonly string[]): ImportListing {
   const files: string[] = [];
   const jpegsOf = new Map<string, string[]>();
   for (const file of listed) {
-    const raw = JPEG.has(extension(file)) ? raws.get(stem(file)) : undefined;
+    const raw = isJpeg(file) ? raws.get(stem(file)) : undefined;
     if (raw === undefined) files.push(file);
     else jpegsOf.set(raw, [...(jpegsOf.get(raw) ?? []), file]);
   }
@@ -54,7 +53,7 @@ export async function listForImport(source: string, recursive: boolean, separate
   const listed = await importFiles(source, recursive);
   if (separateJpegs) return { files: listed, jpegsOf: new Map() };
   if (listed[0] !== source) return pairJpegs(listed); // a folder: its files' paths are longer than its own
-  if (JPEG.has(extension(source))) {
+  if (isJpeg(source)) {
     const raw = (await sameStem(source)).find((f) => RAW.has(extension(f)));
     if (raw === undefined) return { files: listed, jpegsOf: new Map() };
     throw new ToolError(
@@ -63,6 +62,6 @@ export async function listForImport(source: string, recursive: boolean, separate
       false,
     );
   }
-  const jpegs = RAW.has(extension(source)) ? (await sameStem(source)).filter((f) => JPEG.has(extension(f))) : [];
+  const jpegs = RAW.has(extension(source)) ? (await sameStem(source)).filter(isJpeg) : [];
   return { files: listed, jpegsOf: new Map(jpegs.length > 0 ? [[source, jpegs]] : []) };
 }

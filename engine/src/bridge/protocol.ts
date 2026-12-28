@@ -158,8 +158,8 @@ export type CommandPayloads = {
     /** Issue #351: more LrExportSession settings, "LR_…" keys from an export preset (library\export-preset-settings.ts); the plugin has its own allow-list. */
     settings?: Record<string, string | number | boolean>;
   };
-  /** An absolute file path; added in place. stack_with (plugin 1.9.0, issue #139): a photo's uuid; the file joins its stack, below it. */
-  import_photo: { path: string; stack_with?: string };
+  /** An absolute file path; added in place. stack_with (plugin 1.9.0, issue #139): a photo's uuid; the file joins its stack, below it. metadata_preset, develop_preset (issue #353): an id and a uuid the listings hold; an empty one is refused before anything else (mcp\import-presets.ts asks so). */
+  import_photo: { path: string; stack_with?: string; metadata_preset?: string; develop_preset?: string };
   get_prefs: Record<string, never>;
   /** Refused with bad_request when a field is unknown or of the wrong type (hud-protocol.ts). */
   hud_update: HudUpdatePayload;

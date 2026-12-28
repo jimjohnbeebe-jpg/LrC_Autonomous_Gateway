@@ -1,5 +1,5 @@
 // lr_import_photos, and the loop it shares with lr_export_photos (tools-export.ts) (GitHub issue #55, engine 0.17.0,
-// plugin 0.17.0 Transfer.lua): Automaat's export_photos and import_photos, added back. One plugin command per photo, so each has
+// plugin 0.17.0 Transfer.lua, Import.lua): Automaat's export_photos and import_photos, added back. One plugin command per photo, so each has
 // its own time limit and the call can stop between photos; the disk side is library\files.ts. Both run
 // between sessions, in the session queue, as lr_set_rating does (tools-catalog.ts): an import writes
 // the catalog, and an export would compete with a session's previews for Lightroom's exporter
@@ -9,7 +9,8 @@
 // lists what was done, and the photo that may still be exported or imported (`maybe_done`).
 // lr_import_photos' folder_template, name_template and dry_run: issue #139 gap 1 (library\capture-date.ts);
 // stack_gap_seconds: issue #139, the groups in library\stack-groups.ts, the stack made by the plugin's addPhoto;
-// separate_jpegs: issue #283, the RAW+JPEG pairs in library\raw-jpeg.ts.
+// separate_jpegs: issue #283, the RAW+JPEG pairs in library\raw-jpeg.ts; metadata_preset and develop_preset: issue #353,
+// import-presets.ts.
 
 import path from "node:path";
 import {
@@ -21,6 +22,7 @@ import {
   importDestination,
   joinsPrevious,
   listForImport,
+  sidecarCopies,
   type CaptureDate,
   type DateOf,
   type ImportListing,
@@ -28,10 +30,11 @@ import {
 } from "../library/index.js";
 import { UNANSWERED, mayHaveLanded } from "../sync/target.js";
 import { ToolError, toToolError } from "./errors.js";
+import { importPresets, type ImportPresetArgs } from "./import-presets.js";
 import { IMPORT_STACK_PLUGIN, TRANSFER_PLUGIN } from "./tools-collections.js";
 import { needPlugin, run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
-export type ImportPhotosArgs = {
+export type ImportPhotosArgs = ImportPresetArgs & {
   source: string;
   copy_to?: string | undefined;
   recursive?: boolean | undefined;
@@ -156,13 +159,14 @@ const mayStop = (r: Run) => async (i: number) => r.joins === null || !(await r.j
  * (Greptile, PR #263); with stack_gap_seconds, the `groups` of two or more files that would be stacked.
  */
 async function plan(r: Run, budget: Budget, start: number) {
-  const planned: Array<{ source: string; path: string; capture_date: string | null }> = [];
+  const planned: Array<{ source: string; path: string; capture_date: string | null; sidecars?: string[] }> = [];
   const groups: string[][] = [];
   let group: string[] = [];
   const { failed, left } = await eachInBudget(r.files, budget, () => ({ planned, groups }), async (file, i) => {
     if (r.joins === null || !(await r.joins(i))) group = [];
     const t = await importTarget(file, r.source, r.copyTo, r.templates, r.dateOf);
-    planned.push({ source: file, path: t.path, capture_date: t.date !== null ? `${t.date.yyyy}-${t.date.mm}-${t.date.dd} ${t.date.time}` : null });
+    const sidecars = r.copyTo !== null ? await sidecarCopies(file, t.path) : []; // issue #411
+    planned.push({ source: file, path: t.path, capture_date: t.date !== null ? `${t.date.yyyy}-${t.date.mm}-${t.date.dd} ${t.date.time}` : null, ...(sidecars.length > 0 ? { sidecars } : {}) });
     if (group.push(file) === 2) groups.push(group);
   }, start, mayStop(r));
   return { planned, failed, left, ...(r.joins !== null ? { groups } : {}) };
@@ -227,7 +231,8 @@ export async function importPhotos(ctx: ToolContext, args: ImportPhotosArgs, bud
     // Of the whole source, as `found` is, whatever resume_after.
     const skippedJpegs = [...jpegsOf.values()].flat().length;
     const skipped = skippedJpegs > 0 ? { skipped_sidecar_jpegs: skippedJpegs } : {};
-    const head = { source, ...(copyTo !== null ? { copied_to: copyTo } : {}), found: listed.length, ...skipped };
+    const presets = await importPresets(ctx, args); // before anything is copied or imported
+    const head = { source, ...(copyTo !== null ? { copied_to: copyTo } : {}), found: listed.length, ...skipped, ...presets.named };
     if (args.dry_run === true) {
       const { planned, failed, left, ...groups } = await plan(r, budget, start);
       const json = { ...head, dry_run: true, planned, ...groups, ...importTail(files, jpegsOf, failed, left) };
@@ -255,7 +260,7 @@ export async function importPhotos(ctx: ToolContext, args: ImportPhotosArgs, bud
             throw new ToolError("COPY_FAILED", (err as Error).message, false);
           }
         }
-        const a = await ctx.deps.client.request("import_photo", { path: target, ...(stackWith !== undefined ? { stack_with: stackWith } : {}) }, { timeoutMs: IMPORT_PHOTO_TIMEOUT_MS });
+        const a = await ctx.deps.client.request("import_photo", { path: target, ...presets.payload, ...(stackWith !== undefined ? { stack_with: stackWith } : {}) }, { timeoutMs: IMPORT_PHOTO_TIMEOUT_MS });
         const stack = stacks.after(file, a, stackWith);
         (a.status === "imported" ? imported : already).push({ uuid: a.uuid, filename: a.filename ?? null, path: target, source: file, capture_time: a.capture_time ?? null, ...(stack ? { stack } : {}), ...(differ.length > 0 ? { sidecar_jpegs_differ: differ } : {}) });
       }, start, mayStop(r)).catch((err: unknown) => { throw stoppedImport(err, jpegsOf); });

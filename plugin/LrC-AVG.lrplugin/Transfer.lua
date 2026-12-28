@@ -1,6 +1,6 @@
 -- Automaat's file and collection commands, added back (GitHub issue #55 [stated: Jim, 2026-10-02, "Need
 -- to add back original Automaat functionality that was dropped": export_photos, create_collection,
--- add_to_collection, import_photos]; plugin 0.17.0). Each handler runs in its own task (Dispatch.lua)
+-- add_to_collection, import_photos]; plugin 0.17.0; import_photo is in Import.lua). Each handler runs in its own task (Dispatch.lua)
 -- and returns a result table, or nil plus an error table { code, message, recoverable } (PRD NFR-7).
 --
 -- create_collection { name, set_path }: the collection `name` inside the collection sets `set_path`
@@ -15,20 +15,12 @@
 --   (engine\src\library\files.ts), so a name already there is handled by engine code, not by
 --   Lightroom's collision setting. `settings` (issue #351) are more export settings, from an export preset:
 --   only the keys of SETTINGS below, each value checked, anything else refused; the answer lists them.
--- import_photo { path }: one file added in place with addPhoto, unless the catalog already holds a
---   photo at that path (status "already"). With stack_with (plugin 1.9.0, issue #139), a photo's uuid, the
---   file goes below that photo in its stack, addPhoto(path, top, "below"), and its stack is read back. Which
---   files to stack is the engine's choice (engine\src\library\stack-groups.ts). Each import is its own write
---   gate, which S11 needed: the photo stacked with was committed in an earlier gate [handle:
---   docs\reports\phase8.5\S11.md "Pre-run findings", withWriteAccessDo; the S11 results, `import_stack`].
 --
 -- SDK facts: createCollection(name, parent, canReturnPrior), createCollectionSet(name, parent,
--- canReturnPrior) and addPhoto(path, ...) need write access; findPhotoByPath(path, caseSensitivity)
--- and getCollectionByLocalIdentifier need a task [handle: https://lrc.mcor.dev/modules/LrCatalog.html,
--- read 2026-10-04]. LrCollection addPhotos and removePhotos need write access and do nothing to a
--- smart collection [handle: https://lrc.mcor.dev/modules/LrCollection.html, read 2026-10-04]. The SDK
--- pages list no call that removes a photo from the catalog [handle: the LrCatalog page above], so an
--- import cannot be undone from code. Export settings: format "JPEG", "PNG", "TIFF" and size_resizeType
+-- canReturnPrior) need write access; getCollectionByLocalIdentifier needs a task [handle:
+-- https://lrc.mcor.dev/modules/LrCatalog.html, read 2026-10-04]. LrCollection addPhotos and removePhotos need write access and do nothing to a
+-- smart collection [handle: https://lrc.mcor.dev/modules/LrCollection.html, read 2026-10-04].
+-- Export settings: format "JPEG", "PNG", "TIFF" and size_resizeType
 -- "wh" are the values Lightroom wrote into its own presets, jpeg_quality on a 0-1 scale, and
 -- export_bitDepth a key it writes (16) [handle: %APPDATA%\Adobe\Lightroom\Export Presets\ "User
 -- Presets\PNG Preset.lrtemplate", "Lightroom Presets\For Email (Hard Drive).lrtemplate", "Lightroom
@@ -46,7 +38,6 @@ local LrUUID = import 'LrUUID'
 
 local Gate = require 'Gate'
 local KeywordTree = require 'KeywordTree'
-local Metadata = require 'Metadata'
 local Photos = require 'Photos'
 
 local Transfer = {}
@@ -344,45 +335,6 @@ function Transfer.exportPhoto(payload)
     if payload.format ~= "original" then removed = payload.remove_location ~= false end
     if #files == 0 then return fail("export_failed", "Lightroom's export wrote no file for " .. tostring(d.filename), true) end
     return { uuid = d.uuid, filename = d.filename, dir = dir, files = files, remove_location = removed, settings = keys, export_ms = (LrDate.currentTime() - t0) * 1000 }
-end
-
--- --- Import.
-
-function Transfer.importPhoto(payload)
-    local path, stackWith = payload.path, payload.stack_with
-    if not nonEmpty(path) then return fail("bad_request", "path must be a non-empty string") end
-    if stackWith ~= nil and not nonEmpty(stackWith) then return fail("bad_request", "stack_with must be a photo's uuid") end
-    if LrFileUtils.exists(path) ~= "file" then return fail("not_found", "no file at " .. path) end
-    local catalog = LrApplication.activeCatalog()
-    local okFind, existing = LrTasks.pcall(function() return catalog:findPhotoByPath(path) end)
-    if not okFind then return fail("lookup_failed", "findPhotoByPath: " .. tostring(existing), true) end
-    if existing then
-        local d = Photos.describe(catalog, existing)
-        return { status = "already", uuid = d.uuid, filename = d.filename, capture_time = d.capture_time }
-    end
-    local top -- found outside the gate (rule 03: yielding queries stay outside it)
-    if stackWith then
-        local okTop, found = LrTasks.pcall(function() return catalog:findPhotoByUuid(stackWith) end)
-        if not okTop then return fail("lookup_failed", "findPhotoByUuid: " .. tostring(found), true) end
-        if not found then return fail("unknown_photo", "no photo in the catalog has uuid " .. stackWith .. " to stack with; nothing was imported") end
-        top = found
-    end
-    local photo
-    local function add()
-        if top then photo = catalog:addPhoto(path, top, "below") else photo = catalog:addPhoto(path) end
-    end
-    local okAdd, status, err = LrTasks.pcall(Gate.write, catalog, "AVG import photo", add)
-    KeywordTree.forget() -- a file's own keywords may join the Keyword List on import [inference]: list_keywords walks again
-    if not okAdd then return fail("import_failed", "Lightroom did not import " .. path .. ": " .. tostring(status)) end
-    if not status then return nil, err end
-    if not photo then return fail("import_failed", "Lightroom added no photo for " .. path, true) end
-    -- capture_time (plugin 0.21.0, issue #139): whether Lightroom has read dateTimeOriginal this soon
-    -- after addPhoto is [unverified]; nil leaves it out, and the engine says null.
-    local d = Photos.describe(catalog, photo)
-    -- The stack read in a read gate of its own, after the write gate committed: false outside one, nil when the read fails.
-    local stack = nil
-    if top then stack = Metadata.stackOf(catalog, photo) end
-    return { status = "imported", uuid = d.uuid, filename = d.filename, capture_time = d.capture_time, stack = stack }
 end
 
 return Transfer

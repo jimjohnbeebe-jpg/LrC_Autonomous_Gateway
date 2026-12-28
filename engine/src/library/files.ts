@@ -3,15 +3,13 @@
 //
 // Export: the plugin exports one photo into a new folder of its own under <temp>\LrC-AVG\exports
 // (plugin\LrC-AVG.lrplugin\Transfer.lua exportPhoto); placeExport() moves those files into the user's
-// folder, a name already there renamed ("name-2.jpg"), overwritten or skipped as asked, and removes
-// the plugin's folder, or keeps it when placing fails (issue #76); purgeExports() empties the exports
-// folder at engine start and exit. It moves only files inside the exports folder, as the preview service reads
+// folder, a name already there renamed ("name-2.jpg"), overwritten or skipped as asked, a raw and its
+// sidecars as one (issue #411: "original" wrote a NEF and its .xmp [handle:
+// docs\reports\phase6\automaat-files-check\check.txt "original:"]), and removes the plugin's folder, or keeps it when placing fails (issue #76); purgeExports() empties the
+// exports folder at engine start and exit. It moves only files inside the exports folder, as the preview service reads
 // only inside its own (preview\service.ts isInside); the two temp folders are the same
 // (preview\service.ts header, Phase 1 handle).
-// Import: importFiles() lists the photo files under a folder; copyForImport() copies one to the path
-// importDestination() gives in `copy_to` (capture-date.ts), and never overwrites: a file already there with
-// the same contents (size, then SHA-256) is taken as the earlier copy, so calling again after a partial
-// run goes on where it stopped.
+// Import: importFiles() lists the photo files under a folder; import-copy.ts copies them for `copy_to`.
 //
 // Both tools stop starting photos after CALL_BUDGET_MS and say which are left, because Claude
 // Desktop's tool call has a time limit, not measured (issue #136). A 168.5 s call's result most likely
@@ -22,8 +20,8 @@
 // #155 (R3) the call itself answers `pending` at the call deadline (mcp\deadline.ts, 50 s) and the
 // work's result goes to the next identical call.
 
-import { createHash, randomUUID } from "node:crypto";
-import { constants, createReadStream, readdirSync, rmSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { constants, readdirSync, rmSync } from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -64,6 +62,15 @@ export const PHOTO_EXTENSIONS = new Set([
   ".jpg", ".jpeg", ".jpe", ".png", ".tif", ".tiff", ".dng", ".heic", ".heif", ".hif", ".avif", ".jxl", ".psd", ".psb",
 ]);
 
+/**
+ * What Lightroom keeps beside a raw under the raw's name (issue #411): its settings (.xmp) and its masks and AI edits (.acr)
+ * [handle: fixtures\20260906-_OZ80005.NEF with .acr and .xmp beside it, listed 2026-12-27; what the .acr holds: the page issue #411 names].
+ */
+export const isSidecar = (file: string): boolean => /\.(xmp|acr)$/i.test(file);
+export const isJpeg = (file: string): boolean => /\.jp(e|g|eg)$/i.test(file);
+/** What a photo and its sidecars share: folder and name without the extension, case aside. */
+export const stemOf = (file: string): string => file.slice(0, file.length - path.extname(file).length).toLowerCase();
+
 /** The plugin's export folder: <temp>\LrC-AVG\exports. */
 export function defaultExportDir(): string {
   return path.join(os.tmpdir(), "LrC-AVG", "exports");
@@ -83,7 +90,7 @@ export function isAbsoluteFolder(p: string): boolean {
 
 export type OnExisting = "rename" | "overwrite" | "skip";
 export type Placed = { file: string; status: "written" | "renamed" | "overwritten" | "skipped" };
-const exists = (p: string): Promise<boolean> => fs.access(p).then(() => true, () => false);
+export const exists = (p: string): Promise<boolean> => fs.access(p).then(() => true, () => false);
 
 /** Move, across drives too (rename gives EXDEV there). */
 async function move(from: string, to: string): Promise<void> {
@@ -96,67 +103,109 @@ async function move(from: string, to: string): Promise<void> {
   }
 }
 
+/** A file and the path it goes to. */
+type Move = readonly [from: string, to: string];
+
 /**
- * Replace the file at `to` with `from`, keeping `to` as it was if anything fails (CodeRabbit, PR #73):
- * the new file is first moved beside it under a temporary name, then renamed over it in one step.
+ * Replace the files at each `to` with `from`, keeping them as they were if a new one cannot be brought there (CodeRabbit,
+ * PR #73): the new files are first all moved beside them under temporary names, then renamed over them, each in one step.
  * fs.rename replaces an existing file on Windows [handle: Claude Code, 2026-10-04, Node v24.11.1:
  * renameSync("rn-a.txt", "rn-b.txt") over an existing rn-b.txt left rn-b.txt holding rn-a.txt's text].
  */
-async function replace(from: string, to: string): Promise<void> {
-  const staged = `${to}.avg-${randomUUID().slice(0, 8)}.tmp`;
-  await move(from, staged);
+async function replace(moves: readonly Move[]): Promise<void> {
+  const staged: Array<{ from: string; to: string; temp: string }> = [];
+  const replaced: string[] = [];
   try {
-    await fs.rename(staged, to);
+    for (const [from, to] of moves) {
+      const temp = `${to}.avg-${randomUUID().slice(0, 8)}.tmp`;
+      await move(from, temp);
+      staged.push({ from, to, temp });
+    }
+    // ponytail: a step for each file, not one for the group: when a later one is held open, the error names those already
+    // replaced. Backups of the old files would undo that.
+    for (let next = staged[0]; next; next = staged[0]) {
+      await fs.rename(next.temp, next.to);
+      staged.shift();
+      replaced.push(next.to);
+    }
   } catch (err) {
     // Back into the plugin's folder, which a failed placement keeps (issue #76). If that fails too, the
     // staged file is the only whole copy: it is kept and named (Greptile, PR #137).
-    const recovered = await move(staged, from).then(() => true, () => false);
-    if (!recovered) throw new Error(`${(err as Error).message}; the export is kept at ${staged}`);
-    throw err;
+    const stuck: string[] = [];
+    for (const { from, temp } of staged) await move(temp, from).catch(() => stuck.push(temp));
+    if (stuck.length === 0 && replaced.length === 0) throw err;
+    const already = replaced.length > 0 ? `; already replaced: ${replaced.join(", ")}` : "";
+    throw new Error(`${(err as Error).message}${already}${stuck.length > 0 ? `; the export is kept at ${stuck.join(", ")}` : ""}`);
   }
 }
 
 /**
- * Copy `from` to `to` only if nothing is there, then remove `from`; false, copying nothing, when
- * something is. COPYFILE_EXCL makes the check and the create one step, so a file another program
+ * Copy every `from` to its `to` only if nothing is at any of them, then remove the sources; false, leaving nothing
+ * copied, when something is. COPYFILE_EXCL makes the check and the create one step, so a file another program
  * makes in between is never replaced (issue #76), as fs.rename would replace it on Windows (replace()).
- * Once the copy landed the file is placed: a source that cannot be removed (EBUSY, EPERM) is left to
+ * Once the copies landed the files are placed: a source that cannot be removed (EBUSY, EPERM) is left to
  * placeExport's removal of the plugin's folder and the purge at the next engine start [inference], as
  * failing here would report a placed file as MOVE_FAILED and a retry would place it twice (review, 2026-10-11).
  */
-async function placeNew(from: string, to: string): Promise<boolean> {
-  try {
-    await fs.copyFile(from, to, constants.COPYFILE_EXCL);
-  } catch (err) {
-    // A folder of that name gives EPERM, not EEXIST [handle: Claude Code, 2026-10-11, Node v24.11.1:
-    // copyFileSync(a, <existing folder>, COPYFILE_EXCL) threw EPERM, onto an existing file EEXIST].
-    if ((err as NodeJS.ErrnoException).code === "EEXIST" || (await exists(to))) return false;
-    throw err;
+async function placeNew(moves: readonly Move[]): Promise<boolean> {
+  for (const [, to] of moves) if (await exists(to)) return false; // before a large raw is copied for nothing
+  const made: string[] = [];
+  for (const [from, to] of moves) {
+    try {
+      await fs.copyFile(from, to, constants.COPYFILE_EXCL);
+      made.push(to);
+    } catch (err) {
+      for (const copy of made) await fs.rm(copy, { force: true });
+      // A folder of that name gives EPERM, not EEXIST [handle: Claude Code, 2026-10-11, Node v24.11.1:
+      // copyFileSync(a, <existing folder>, COPYFILE_EXCL) threw EPERM, onto an existing file EEXIST].
+      if ((err as NodeJS.ErrnoException).code === "EEXIST" || (await exists(to))) return false;
+      throw err;
+    }
   }
-  await fs.rm(from, { force: true }).catch(() => undefined);
+  for (const [from] of moves) await fs.rm(from, { force: true }).catch(() => undefined);
   return true;
 }
 
-/** Place `file` in `folder` under its name, or under the first free "name-n.ext" (n from 2). */
-async function placeRenamed(file: string, folder: string): Promise<Placed> {
-  const name = path.basename(file);
-  if (await placeNew(file, path.join(folder, name))) return { file: path.join(folder, name), status: "written" };
-  const ext = path.extname(name);
-  const stem = name.slice(0, name.length - ext.length);
-  for (let n = 2; ; n++) {
-    const to = path.join(folder, `${stem}-${n}${ext}`);
-    if (await placeNew(file, to)) return { file: to, status: "renamed" };
+/**
+ * The files of one export as groups that keep one name (issue #411): a photo first, then its sidecars. A RAW+JPEG pair is not a
+ * group: the sidecars go with the file that is not the JPEG. A sidecar without its photo is a group of its own.
+ */
+function groupsOf(files: readonly string[]): string[][] {
+  const photos = files.filter((f) => !isSidecar(f));
+  const groups = new Map(photos.map((f) => [f, [f]]));
+  for (const f of files.filter(isSidecar)) {
+    const same = photos.filter((p) => stemOf(p) === stemOf(f));
+    const owner = same.find((p) => !isJpeg(p)) ?? same[0];
+    if (owner === undefined) groups.set(f, [f]);
+    else groups.get(owner)?.push(f);
   }
+  return [...groups.values()];
 }
 
-/** `written` (lower case) are the paths this export run has written: overwrite and skip are not for those, so such a name is renamed. */
-async function placeOne(file: string, folder: string, onExisting: OnExisting, written: ReadonlySet<string>): Promise<Placed> {
-  const to = path.join(folder, path.basename(file));
-  if (onExisting === "rename" || written.has(to.toLowerCase())) return placeRenamed(file, folder);
-  if (await placeNew(file, to)) return { file: to, status: "written" };
-  if (onExisting === "skip") return { file: to, status: "skipped" };
-  await replace(file, to);
-  return { file: to, status: "overwritten" };
+/**
+ * Place one group in `folder` under its own name, or, when a name of it is taken, as `onExisting` says: all of it replaced or
+ * skipped, or all of it under the first number n (from 2) for which every "name-n.ext" is free. `written` (lower case) are
+ * the paths this export run has written: overwrite and skip are not for those, so such a group is renamed.
+ */
+async function placeGroup(group: readonly string[], folder: string, onExisting: OnExisting, written: ReadonlySet<string>): Promise<Placed[]> {
+  const under = (suffix: string): Move[] =>
+    group.map((from) => {
+      const ext = path.extname(from);
+      return [from, path.join(folder, path.basename(from, ext) + suffix + ext)];
+    });
+  const all = (moves: readonly Move[], status: Placed["status"]): Placed[] => moves.map(([, file]) => ({ file, status }));
+  const own = under("");
+  if (await placeNew(own)) return all(own, "written");
+  if (onExisting !== "rename" && !own.some(([, to]) => written.has(to.toLowerCase()))) {
+    if (onExisting === "skip") return all(own, "skipped");
+    const there = await Promise.all(own.map(([, to]) => exists(to)));
+    await replace(own);
+    return own.map(([, file], i) => ({ file, status: there[i] ? "overwritten" : "written" }));
+  }
+  for (let n = 2; ; n++) {
+    const numbered = under(`-${n}`);
+    if (await placeNew(numbered)) return all(numbered, "renamed");
+  }
 }
 
 /** Plugin export folders a failed placement kept, by their first level below the exports folder (lower case). */
@@ -176,10 +225,11 @@ export async function placeExport(exportDir: string, dir: string, files: readonl
   const placed: Placed[] = [];
   try {
     await fs.mkdir(folder, { recursive: true });
-    for (const file of files) {
-      const p = await placeOne(file, folder, onExisting, written);
-      if (p.status !== "skipped") written.add(p.file.toLowerCase());
-      placed.push(p);
+    for (const group of groupsOf(files)) {
+      for (const p of await placeGroup(group, folder, onExisting, written)) {
+        if (p.status !== "skipped") written.add(p.file.toLowerCase());
+        placed.push(p);
+      }
     }
   } catch (err) {
     kept.add(topLevel(exportDir, dir));
@@ -224,77 +274,4 @@ export async function importFiles(source: string, recursive: boolean): Promise<s
     if (s?.isFile()) files.push(file);
   }
   return files.sort();
-}
-
-/** The XMP sidecar next to a photo file ("photo.xmp" for "photo.nef"), if there is one. */
-async function sidecar(file: string): Promise<string | null> {
-  const stem = file.slice(0, file.length - path.extname(file).length);
-  for (const ext of [".xmp", ".XMP"]) if (await exists(stem + ext)) return stem + ext;
-  return null;
-}
-
-/** The file's SHA-256, read as a stream. */
-async function digest(file: string): Promise<string> {
-  const hash = createHash("sha256");
-  for await (const chunk of createReadStream(file)) hash.update(chunk as Buffer);
-  return hash.digest("hex");
-}
-
-/**
- * Copy without overwriting; a file already at `to` with the same size and contents counts as the copy
- * (contents compared since CodeRabbit, PR #73). Throws on a different file there.
- */
-async function copyOnce(from: string, to: string): Promise<"copied" | "already"> {
-  const r = await copyMissing(from, to);
-  if (r === "differs") throw nameTaken(to);
-  return r;
-}
-
-const nameTaken = (to: string): Error => new Error(`a different file already has this name: ${to}`);
-
-/** copyOnce, but a different file at `to` is left there and answered as "differs". */
-async function copyMissing(from: string, to: string): Promise<"copied" | "already" | "differs"> {
-  try {
-    await fs.copyFile(from, to, constants.COPYFILE_EXCL);
-    return "copied";
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
-    return (await sameContents(from, to)) ? "already" : "differs";
-  }
-}
-
-async function sameContents(x: string, y: string): Promise<boolean> {
-  const [a, b] = await Promise.all([fs.stat(x), fs.stat(y)]);
-  return a.size === b.size && (await digest(x)) === (await digest(y));
-}
-
-/**
- * Copy `file` to `to` (capture-date.ts importDestination), with its XMP sidecar, which takes the
- * copy's name and keeps its own extension; returns the copy's path. `jpegs`, the JPEGs left out of the import beside
- * this raw (raw-jpeg.ts), are copied before a new raw, so that a different file at a JPEG's place throws with neither
- * copied. Beside an earlier copy of the raw a missing one is made up for, and a different one is left as it is and
- * named in `differ`: it may have been edited since, and the raw is still to be found in the catalog.
- */
-export async function copyForImport(file: string, to: string, jpegs: readonly string[] = []): Promise<{ path: string; copied: boolean; differ: string[] }> {
-  await fs.mkdir(path.dirname(to), { recursive: true });
-  const beside = (f: string) => to.slice(0, to.length - path.extname(to).length) + path.extname(f);
-  const isNew = !(await exists(to));
-  if (isNew) {
-    // All of them checked before any is copied: a raw may have both a .JPG and a .jpeg (Greptile, PR #311).
-    for (const jpeg of jpegs) if ((await exists(beside(jpeg))) && !(await sameContents(jpeg, beside(jpeg)))) throw nameTaken(beside(jpeg));
-    for (const jpeg of jpegs) await copyOnce(jpeg, beside(jpeg));
-  }
-  const done = await copyOnce(file, to);
-  const differ: string[] = [];
-  if (!isNew) for (const jpeg of jpegs) if ((await copyMissing(jpeg, beside(jpeg))) === "differs") differ.push(beside(jpeg));
-  const xmp = await sidecar(file);
-  if (xmp) {
-    const xmpTo = beside(xmp);
-    if (done === "copied") await copyOnce(xmp, xmpTo);
-    // An earlier copy's sidecar is left alone: Lightroom may have written to it since [inference: its
-    // "Automatically write changes into XMP" catalog setting]. One missing there, as when an earlier
-    // call copied the raw but not its sidecar, is copied now (issue #75).
-    else await fs.copyFile(xmp, xmpTo, constants.COPYFILE_EXCL).catch((err: NodeJS.ErrnoException) => { if (err.code !== "EEXIST") throw err; });
-  }
-  return { path: to, copied: done === "copied", differ };
 }

@@ -4,7 +4,7 @@ local Json = require 'Json'
 
 -- The handler modules Dispatch.lua requires; handleLine calls none of them, so each is an empty table here.
 local HANDLER_MODULES = { "Catalog", "CollectionEdit", "Copies", "Denoise", "Develop", "DevelopTools", "Folders", "Hud",
-    "KeywordEdit", "Library", "MaskClean", "Masks", "Metadata", "Pending", "PluginMetadata", "Prefs", "Presets", "Preview",
+    "Import", "KeywordEdit", "Library", "MaskClean", "Masks", "Metadata", "Pending", "PluginMetadata", "Prefs", "Presets", "Preview",
     "Snapshots", "Transfer" }
 
 describe("Dispatch.handleLine", function()

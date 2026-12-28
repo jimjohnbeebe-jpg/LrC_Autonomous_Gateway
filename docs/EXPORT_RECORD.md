@@ -22,6 +22,7 @@ A photo's row:
 | Field | Meaning |
 |---|---|
 | `uuid`, `filename` | The photo in the catalog, and its own file name (`null` when Lightroom did not give it) |
+| `copy_name` | A virtual copy's name; absent for any other photo |
 | `status` | `exported`, `skipped` (each of its names was taken and kept), `failed` (with `code` and `message`), `not_started` (time was up), `unknown` (Lightroom did not answer, so a file may exist) |
 | `files` | `path`, `status` (written, renamed, overwritten, skipped), `format` (the extension), `width`, `height` (as shown, after rotation) and `bytes` |
 

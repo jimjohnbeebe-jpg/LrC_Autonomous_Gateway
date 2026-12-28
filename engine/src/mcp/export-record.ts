@@ -17,7 +17,7 @@ export const defaultRecordDir = (): string => path.join(documentsFolder(), "LrC-
 /** How long all names of failed photos may take together; the rest stay null [inference: the figure, to end the call in time]. */
 const NAMES_MS = 3000;
 
-export type Exported = { uuid: string; filename: string | null; files: Placed[] };
+export type Exported = { uuid: string; filename: string | null; copy_name?: string; files: Placed[] };
 export type Outcome = {
   exported: readonly Exported[];
   failed: ReadonlyArray<{ item: string; code: string; message: string }>;
@@ -53,7 +53,7 @@ async function rowsOf(ctx: ToolContext, uuids: readonly string[], o: Outcome): P
   const rows = new Map<string, RecordPhoto>();
   for (const e of o.exported) {
     const status = e.files.length > 0 && e.files.every((f) => f.status === "skipped") ? "skipped" : "exported";
-    rows.set(e.uuid, { uuid: e.uuid, filename: e.filename, status, files: await fileRows(e.files) });
+    rows.set(e.uuid, { uuid: e.uuid, filename: e.filename, ...(e.copy_name !== undefined ? { copy_name: e.copy_name } : {}), status, files: await fileRows(e.files) });
   }
   // After an unanswered command Lightroom is not asked again.
   const known = o.unanswered === undefined ? o.failed.filter((f) => f.code !== "UNKNOWN_PHOTO").map((f) => f.item) : [];

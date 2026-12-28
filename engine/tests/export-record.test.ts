@@ -68,6 +68,17 @@ describe("the export record (issue #346)", () => {
     expect(readdirSync(folder).every((n) => n.endsWith(".jpg"))).toBe(true);
   });
 
+  it("names a virtual copy, in the answer and the record (issue #399)", async () => {
+    const real = plugin.handlers.get("export_photo")!;
+    plugin.handlers.set("export_photo", async (p, id) => {
+      const r = (await real(p, id)) as { payload: Record<string, unknown> };
+      return { ...r, payload: { ...r.payload, ...(p["photo_uuid"] === "SIM-LIB-3" ? { copy_name: "Copy 1" } : {}) } } as never;
+    });
+    const out = await run();
+    expect((out["exported"] as Array<{ copy_name?: string }>).map((e) => e.copy_name)).toEqual([undefined, "Copy 1"]);
+    expect(load(out["record"]).photos.map((p) => p.copy_name)).toEqual([undefined, "Copy 1"]);
+  });
+
   it("says a photo was skipped, without the size of the file that was there", async () => {
     await run();
     const r = load((await run({ on_existing: "skip" }))["record"]);

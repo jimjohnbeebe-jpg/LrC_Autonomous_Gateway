@@ -222,6 +222,8 @@ export const COMMAND_RESULTS = {
   export_photo: z.object({
     uuid: z.string(),
     filename: z.string().optional(),
+    /** Issue #399: a virtual copy's name; absent for a master, and from an older plugin. */
+    copy_name: z.string().optional(),
     dir: z.string().min(1),
     files: z.array(z.string().min(1)).min(1),
     remove_location: z.boolean().optional(),

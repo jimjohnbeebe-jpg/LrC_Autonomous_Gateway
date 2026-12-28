@@ -145,7 +145,7 @@ async function exportOne(ctx: ToolContext, uuid: string, payload: ReturnType<typ
   try {
     const files = await placeExport(ctx.deps.exportDir ?? defaultExportDir(), r.dir, r.files, folder, onExisting, written);
     const old = payload.format === "original" && onExisting === "overwrite" ? await oldSidecars(files, written) : [];
-    return { uuid, filename: r.filename ?? null, files, ...(old.length > 0 ? { old_sidecars: old } : {}) };
+    return { uuid, filename: r.filename ?? null, ...(r.copy_name ? { copy_name: r.copy_name } : {}), files, ...(old.length > 0 ? { old_sidecars: old } : {}) };
   } catch (err) {
     const keptIn = `What was not placed is kept in ${r.dir} until the engine next starts.`;
     throw new ToolError("MOVE_FAILED", `Lightroom exported ${r.filename ?? uuid}, but moving it into ${folder} failed: ${(err as Error).message} ${keptIn}`, false, err instanceof PlaceError ? { placed: err.placed } : undefined);

@@ -1,8 +1,9 @@
 // `npm run files:check`: the file features of the parity run (lane "Files") in Lightroom, one part for each issue; the
 // command line is files-check-cli.ts. Nothing is asked. Parts so far: #346 (export record), #423 (an older .acr),
-// #367 (client favorites), #282 (JPEG XL and AVIF).
+// #367 (client favorites), #282 (JPEG XL and AVIF), #399 (virtual copies as originals).
 // Report: docs\reports\phase11\FILES.md.
 
+import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { BridgeClient } from "../bridge/index.js";
@@ -193,7 +194,52 @@ async function newFormats(d: Deps): Promise<void> {
   });
 }
 
-export const PARTS: Record<string, (d: Deps) => Promise<void>> = { "346": exportRecord, "423": oldAcr, "367": favorites, "282": newFormats };
+/** Every file of the folder with its hash. */
+const hashes = (dir: string): Record<string, string> => Object.fromEntries(names(dir).map((n) => [n, createHash("sha256").update(readFileSync(path.join(dir, n))).digest("hex")]));
+/** The photo's own exposure in an XMP: an attribute or an element. */
+const exposureIn = (file: string): number => Number(/crs:Exposure2012(?:="|>)([-+]?[\d.]+)/.exec(readFileSync(file, "utf8"))?.[1] ?? Number.NaN);
+
+async function copyOriginals(d: Deps): Promise<void> {
+  const master = d.raws[0]; // it has masks, and an .xmp and .acr of its own beside it
+  await step(d, "#399: a raw and two virtual copies as originals, each with its own settings", async () => {
+    const look: Array<[uuid: string, ev: number]> = [];
+    for (const [name, ev] of [["AVG one", 1], ["AVG two", -1.5]] as const) {
+      const made = rows((await call(d.tools, "lr_create_virtual_copies", { uuids: [master], copy_name: name }))["photos"])[0];
+      const uuid = String(made?.["copy_uuid"]);
+      await call(d.tools, "lr_set_develop_settings", { uuids: [uuid], settings: { Exposure2012: ev } });
+      look.push([uuid, ev]);
+    }
+    const photos = path.join(d.dir, "photos");
+    const before = hashes(photos);
+    const folder = path.join(d.dir, "399-originals");
+    const args = { uuids: [master, ...look.map(([uuid]) => uuid)], folder, format: "original" };
+    const one = await call(d.tools, "lr_export_photos", args);
+    const wrote = hashes(folder);
+    const seen = rows(one["exported"]).map((e) => {
+      const files = rows(e["files"]).map((f) => String(f["file"]));
+      const xmp = files.find((f) => /\.xmp$/i.test(f));
+      return { uuid: e["uuid"], copy_name: e["copy_name"] ?? null, stems: new Set(files.map((f) => path.parse(f).name)).size, kinds: files.map((f) => path.extname(f).toLowerCase()).sort(), ev: xmp ? exposureIn(xmp) : null };
+    });
+    const again = await call(d.tools, "lr_export_photos", { ...args, on_existing: "skip" });
+    const afterSkip = hashes(folder);
+    const over = await call(d.tools, "lr_export_photos", { ...args, uuids: [look[1]?.[0]], on_existing: "overwrite" });
+    const first = names(folder).find((n) => /-a\.xmp$/i.test(n)); // the master's name: the copy's group now has it
+    return {
+      checks: {
+        "three raws, each with an .xmp and an .acr of its name": seen.length === 3 && seen.every((s) => s.stems === 1 && s.kinds.join() === ".acr,.nef,.xmp"),
+        "each copy's .xmp has its own exposure": look.every(([uuid, ev]) => seen.find((s) => s.uuid === uuid)?.ev === ev),
+        "the master's has neither": !look.some(([, ev]) => seen[0]?.ev === ev),
+        "the answer names the copies": JSON.stringify(seen.map((s) => s.copy_name)) === JSON.stringify([null, "AVG one", "AVG two"]),
+        "a second export with skip keeps every file as it was, and overwrites none": Object.entries(wrote).every(([n, h]) => afterSkip[n] === h),
+        "overwriting with the second copy replaces the raw's .xmp too": first !== undefined && exposureIn(path.join(folder, first)) === look[1]?.[1],
+        "the raw, .xmp and .acr in the catalog's folder did not change": JSON.stringify(hashes(photos)) === JSON.stringify(before),
+      },
+      detail: { seen, one, again, over, files: names(folder) },
+    };
+  });
+}
+
+export const PARTS: Record<string, (d: Deps) => Promise<void>> = { "346": exportRecord, "423": oldAcr, "367": favorites, "282": newFormats, "399": copyOriginals };
 
 /** The parts asked for (all without `only`); each runs whether the one before worked or not. */
 export async function runFiles(d: Deps, only: readonly string[] = Object.keys(PARTS)): Promise<void> {

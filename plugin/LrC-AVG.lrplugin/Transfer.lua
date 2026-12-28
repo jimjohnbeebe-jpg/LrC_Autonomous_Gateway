@@ -345,7 +345,8 @@ function Transfer.exportPhoto(payload)
     local removed = nil
     if payload.format ~= "original" then removed = payload.remove_location ~= false end
     if #files == 0 then return fail("export_failed", "Lightroom's export wrote no file for " .. tostring(d.filename), true) end
-    return { uuid = d.uuid, filename = d.filename, dir = dir, files = files, remove_location = removed, settings = keys, export_ms = (LrDate.currentTime() - t0) * 1000 }
+    -- copy_name (issue #399): only a virtual copy has one (Photos.lua); its XMP does not say it [handle: PARITY-PROBES.md "P6"].
+    return { uuid = d.uuid, filename = d.filename, copy_name = d.copy_name, dir = dir, files = files, remove_location = removed, settings = keys, export_ms = (LrDate.currentTime() - t0) * 1000 }
 end
 
 return Transfer

@@ -32,6 +32,8 @@ const photoRow = z.object({
   uuid: z.string(),
   /** The photo's own file name in the catalog; null when Lightroom did not give it. */
   filename: z.string().nullable(),
+  /** A virtual copy's name (issue #399). */
+  copy_name: z.string().optional(),
   /** unknown: Lightroom did not answer, so the export may still have been made. */
   status: z.enum(["exported", "skipped", "failed", "not_started", "unknown"]),
   code: z.string().optional(),

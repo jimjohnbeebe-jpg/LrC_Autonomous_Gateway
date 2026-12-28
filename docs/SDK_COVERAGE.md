@@ -101,7 +101,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | IO-07 | JPEG XL (also without loss) and AVIF output | `LrExportSession` | `lr_export_photos` | have | [#282](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/282) | P3 | unreleased | 2026-12-28 |
 | IO-08 | Video export | `LrExportSettings.applyVideoExportPreset`, `LrVideoExportPreset` | none | planned #381 | [#381](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/381) | P3 | - | - |
 | IO-09 | Publish status | `catalog:getPublishServices`, `publishedPhoto:getEditedFlag`, `LrPublishService`, `LrPublishedCollection`, `LrPublishedCollectionSet`, `LrPublishedPhoto` | `lr_get_publish_status` | have | - | - | unreleased | 2026-12-25 |
-| IO-10 | Publish now | `pubCollection:publishNow` | none | planned #377 | [#377](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/377) | P3 | - | - |
+| IO-10 | Publish now: one collection, after a yes, off by default | `pubCollection:publishNow`, `publishService:getPublishSettings` | `lr_publish_collection` | have | [#377](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/377) | P3 | unreleased | 2026-12-28 |
 
 ### Develop: global editing
 

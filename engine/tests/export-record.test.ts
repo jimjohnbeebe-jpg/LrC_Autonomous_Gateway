@@ -141,6 +141,18 @@ describe("the export record (issue #346)", () => {
     expect(load(details.record).photos.map((p) => p.status)).toEqual(["exported", "unknown", "not_started"]);
   });
 
+  it("keeps the catalog when the connection is lost during the export (Greptile, PR #461)", async () => {
+    openCatalog(client, "D:\\Checks.lrcat");
+    const real = client.request.bind(client);
+    vi.spyOn(client, "request").mockImplementation(((name: CommandName, payload: Record<string, unknown>, options?: object) => {
+      if (payload["photo_uuid"] !== "SIM-LIB-3") return real(name, payload as never, options);
+      vi.spyOn(client, "hello").mockReturnValue(null);
+      return Promise.reject(new BridgeError("disconnected", "export_photo: connection lost", true, "export_photo"));
+    }) as typeof client.request);
+    const e: ToolError = await run().then(() => { throw new Error("did not stop"); }, toToolError);
+    expect(load((e.details as { record: string }).record).catalog).toBe("D:\\Checks.lrcat");
+  });
+
   it("takes a new part after a continued call that stopped (Greptile, PR #430)", async () => {
     const one = await run({ uuids: ["SIM-LIB-2", "SIM-LIB-3", "SIM-UUID"] }, short());
     const real = client.request.bind(client);

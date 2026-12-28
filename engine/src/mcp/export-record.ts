@@ -28,7 +28,8 @@ export type Outcome = {
   /** The files a failed photo put in the folder before it failed: they hold it, whatever an older record says of the path (Greptile, PR #435). */
   partly?: ReadonlyMap<string, Placed[]>;
 };
-export type RecordHead = { run: RecordRun; folder: string; format: string; preset: string | null };
+/** `catalog`: the one open when the export began; a connection lost since then no longer says (Greptile, PR #461). */
+export type RecordHead = { run: RecordRun; catalog: string | null; folder: string; format: string; preset: string | null };
 
 /**
  * The file names of the photos that failed. All of them share NAMES_MS, and the first read Lightroom does not answer is the
@@ -73,7 +74,7 @@ export async function recordExport(ctx: ToolContext, head: RecordHead, uuids: re
     const file = await writeExportRecord(ctx.deps.exportRecordDir ?? defaultRecordDir(), {
       ...head.run,
       created: ctx.now().toISOString(),
-      catalog: ctx.deps.client.hello()?.catalog_path ?? null,
+      catalog: head.catalog ?? ctx.deps.client.hello()?.catalog_path ?? null,
       folder: head.folder,
       requested: { format: head.format, preset: head.preset },
       engine_version: ctx.deps.engineVersion ?? null,

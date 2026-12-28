@@ -34,6 +34,7 @@ Thirty-two new tools, 99 in all. Each group below was checked in Lightroom Class
 - **Undo a cull.** Claude can take back the ratings, flags and labels it set, a whole cull at once, and keeps whatever you changed since. Not yet checked in Lightroom ([Undoing an edit](#undoing-an-edit)).
 - **Locking finished photos.** Lock a photo or a virtual copy, and no AI edit reaches it until you unlock it in the Metadata panel. Not yet checked in Lightroom ([Locking finished photos](#locking-finished-photos)).
 - **Look through a card before import.** Claude shows the photos on a card or in a folder as numbered sheets, with Lightroom closed if you like: raws through the camera's own picture, a burst as one cell with its sharpest frame, brackets kept whole. You say which ones to import. Tested without Lightroom only.
+- **Publish one collection.** Claude names the service, the collection and how many photos wait, says when a GPS position would go along, and Lightroom publishes it after your yes. Off until you turn it on ([Settings](#settings)). Tested without Lightroom only.
 - **Presets at import.** Give new photos a metadata preset, a Develop preset or both as they are imported.
 - **Color drift per region.** Claude sees how far the color of skin, sky or another named area moved, for each pass and since the start. It only reports this. Tested without Lightroom only.
 - **Interrupted batches.** After a timeout, a lost connection or a restart, Claude can look up which photos of a batch were done, which are in doubt and which were not started, and go on with the rest.
@@ -173,6 +174,7 @@ What that means for you:
 
 - The engine and the plugin talk to each other only on this PC (127.0.0.1). The engine makes no internet connections, and LrC-AVG sends no usage data.
 - To judge an edit, the AI looks at preview JPEGs of your photo (1600 pixels on the long side by default). Your AI app sends them, with your chat, to its AI provider (Anthropic for Claude), as it does with any image you share in a chat.
+- Lightroom itself sends photos to a website only if you turn on **Publishing** on the [settings](#settings) page and say yes to publishing a collection (next release).
 - Your original files are never changed. Every edit is a Develop setting in your Lightroom catalog.
 
 ## Other AI apps
@@ -191,7 +193,7 @@ LrC-AVG has 99 tools. A long tool list costs the AI context and makes a wrong pi
 | `culling` (next release) | Contact sheets, duplicates, photo measurements, marks and collections |
 | `develop` (next release) | The edit session, looks, presets, snapshots, and Develop settings on several photos |
 | `masks` (next release) | The edit session and the mask tools |
-| `files` (next release) | Import, export, publish status and the check of exported files |
+| `files` (next release) | Import, export, publish status and the check of exported files and publishing |
 
 Combine names with commas: `edit,library` or `culling,files`. Each group brings the tools every kind of work needs: help, search, the selection, a photo's metadata, a preview, and the catalog and write status.
 
@@ -206,9 +208,9 @@ To use the `edit` profile with Claude Desktop, quit Claude Desktop, then run in 
 
 and start Claude Desktop again. `--tools full` goes back. Put several names in quotes, because PowerShell splits at a comma otherwise: `--tools "edit,library"`. Running the setup again, an update included, keeps the profile you chose. Other AI apps: add `"LRC_AVG_TOOLS": "edit"` to the `env` of the `lrc-avg` entry ([`docs/CLIENTS.md`](docs/CLIENTS.md)). The `.mcpb` bundle offers the profile as a setting when it is installed [unverified: not yet tried in Claude Desktop].
 
-**Read-only mode.** To let an AI look at your catalog and change nothing, add `"LRC_AVG_READ_ONLY": "true"` to the `env` of the `lrc-avg` entry and restart the app. The AI then sees only the tools that change nothing (31 of the 99 [handle: `TOOL_DEFS` with `readOnlyHint` true]); edits, ratings, keywords, presets and exports are refused before they reach Lightroom. Some of the reading tools show a photo in Develop for a moment and then put your view back. A value other than `true`, `1`, `false` or `0` stops the engine from starting, so a typing mistake cannot leave it open. Running the setup again keeps the switch.
+**Read-only mode.** To let an AI look at your catalog and change nothing, add `"LRC_AVG_READ_ONLY": "true"` to the `env` of the `lrc-avg` entry and restart the app. The AI then sees only the tools that change nothing (31 of the 99 [handle: `TOOL_DEFS` with `readOnlyHint` true]); edits, ratings, keywords, presets, exports and publishing are refused before they reach Lightroom. Some of the reading tools show a photo in Develop for a moment and then put your view back. A value other than `true`, `1`, `false` or `0` stops the engine from starting, so a typing mistake cannot leave it open. Running the setup again keeps the switch.
 
-**Approved catalogs.** To let the AI change some catalogs and only look at the others, open **File > Plug-in Manager** in Lightroom, select **LrC-AVG**, and under **Approved catalogs** click **Add the open catalog** for each catalog it may change. You can also type catalog files or folders, separated by `|`; a folder approves every catalog inside it. In any other catalog, edits, ratings, keywords and exports are refused, and searching, previews and measurements still work. Blank means any catalog. The AI cannot change the list. It does not stop your own clicks in Lightroom or in the HUD. If an entry is not a full path, every change is refused until you correct it [handle: `plugin/spec/CatalogGuard_spec.lua`].
+**Approved catalogs.** To let the AI change some catalogs and only look at the others, open **File > Plug-in Manager** in Lightroom, select **LrC-AVG**, and under **Approved catalogs** click **Add the open catalog** for each catalog it may change. You can also type catalog files or folders, separated by `|`; a folder approves every catalog inside it. In any other catalog, edits, ratings, keywords, exports and publishing are refused, and searching, previews and measurements still work. Blank means any catalog. The AI cannot change the list. It does not stop your own clicks in Lightroom or in the HUD. If an entry is not a full path, every change is refused until you correct it [handle: `plugin/spec/CatalogGuard_spec.lua`].
 
 ## What LrC-AVG covers
 
@@ -389,6 +391,7 @@ There are no keyboard shortcuts.
 | Temp preview folder | `%TEMP%\LrC-AVG\previews` | shown only; cannot be changed |
 | Intents folder | blank: `LrC-AVG\intents` in your Documents folder (usually `C:\Users\<you>\Documents\LrC-AVG\intents`) | any folder |
 | Log folder | blank: `%LOCALAPPDATA%\LrC-AVG\logs` | any folder |
+| Publishing (next release) | Off | Off, Ask me for each collection. Claude cannot change this setting |
 | Receive port / Send port | 8765 / 8766 | 1024-65535, different from each other and not 8767 (the engine's own); used from the next Lightroom start |
 
 If you opened this section before 1.2.0, it stored Max passes 4 then. 1.2.0 changes a stored 4 to 8 once, the first time the engine or this page reads the settings; a 4 you set after that stays.

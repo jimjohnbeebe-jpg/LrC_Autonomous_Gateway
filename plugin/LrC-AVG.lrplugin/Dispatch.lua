@@ -53,6 +53,7 @@ local Presets = require 'Presets'
 local QuickCollection = require 'QuickCollection'
 local Preview = require 'Preview'
 local Publish = require 'Publish'
+local PublishNow = require 'PublishNow'
 local Reflection = require 'Reflection'
 local Remove = require 'Remove'
 local Rotate = require 'Rotate'
@@ -169,6 +170,8 @@ function Dispatch.handlers(hello)
         get_catalog_info = CatalogInfo.get,
         catalog_guard = CatalogGuard.get,
         get_publish_status = Publish.status,
+        publish_info = PublishNow.info,
+        publish_now = PublishNow.start,
         audit_photos = Audit.photos,
         write_status = Writes.status,
     }

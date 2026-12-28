@@ -6,7 +6,7 @@
 import { z } from "zod";
 import { cropDiffers, cropFrame, cropInView, cropKeys, cropSettings, cropView, placeCrop, ratioOf, type CropFrame, type CropRequest, type CropView, type SdkSettings, type UprightBox } from "../params/index.js";
 import { contactSheet, cropRegion } from "../preview/index.js";
-import { WRITE_TIMEOUT_MS } from "../sync/target.js";
+import { UNANSWERED, WRITE_TIMEOUT_MS, mayHaveLanded } from "../sync/target.js";
 import { ToolError, toToolError } from "./errors.js";
 import { withHeldView } from "./held-view.js";
 import { DECISIONS_PLUGIN, developTool, leftOpenOn, leftOpenReason, realBudget, timeout } from "./tools-develop.js";
@@ -62,19 +62,25 @@ export function cropPhotos(ctx: ToolContext, args: CropPhotosArgs, budget: Budge
     const plan: Plan = item.subject ? shaped(aspect as string, now, item.subject) : { keys: cropSettings({ box: item.box ?? box, aspect, angle, reset }, now.frame, now.size) };
     const cut = plan.subject_cut ? { warnings: ["This shape cannot hold the whole subject: part of it is cut off."] } : {};
     const shown = (sdk: SdkSettings) => ({ before: now.view, after: cropView(cropFrame({ ...before, ...cropKeys(sdk) }, now.size), now.size) });
-    const see = async (): Promise<void> => {
-      if (wantImage) cells.push({ image: (await ctx.deps.previews.render({ longEdge: CELL_LONG_EDGE, quality: PREVIEW_QUALITY, photoUuid: uuid })).jpeg, label: String([...items.keys()].indexOf(uuid) + 1) });
+    // The crop is in Lightroom by then: a render that fails is said beside it, never in its place (Greptile, PR #457).
+    const see = async (): Promise<Record<string, unknown>> => {
+      if (!wantImage) return {};
+      try {
+        cells.push({ image: (await ctx.deps.previews.render({ longEdge: CELL_LONG_EDGE, quality: PREVIEW_QUALITY, photoUuid: uuid })).jpeg, label: String([...items.keys()].indexOf(uuid) + 1) });
+        return {};
+      } catch (err) {
+        return { preview_error: `No picture of this photo: ${toToolError(err).message}` };
+      }
     };
     if (!cropDiffers(plan.keys, before)) {
-      await see();
-      return { uuid, status: "unchanged", reason: "The photo already has this crop", read_back: before, ms: 0, crop: shown(before), ...cut };
+      return { ...(await see()), uuid, status: "unchanged", reason: "The photo already has this crop", read_back: before, ms: 0, crop: shown(before), ...cut };
     }
     const r = await ctx.deps.client.request("set_develop_settings", { photo_uuid: uuid, settings: plan.keys, history_name: `AVG crop ${name.slice(-6)}`, snapshot_name: name, direct: true }, timeout);
     const missing = cropDiffers(r.read_back, plan.keys) ? "the crop as asked" : null;
     const out = await putBackUnless(ctx, before, cropKeys, r, missing);
     const crop = shown(out.read_back);
-    if (out === r && r.status === "set") await see();
-    return { ...out, status: out.status === "set" ? "cropped" : out.status, crop, ...cut, decoded: { crop } };
+    const seen = out === r && r.status === "set" ? await see() : {};
+    return { ...out, ...seen, status: out.status === "set" ? "cropped" : out.status, crop, ...cut, decoded: { crop } };
   }, { plugin: DECISIONS_PLUGIN, why: "it has the set_develop_settings command" }).then(async (out) => {
     if (cells.length === 0) return out;
     const sheet = await contactSheet(cells, { longEdge: SHEET_LONG_EDGE, quality: PREVIEW_QUALITY });
@@ -96,15 +102,19 @@ function cropChoices(ctx: ToolContext, args: CropPhotosArgs, item: Item): Promis
       const plans = (args.choices as string[]).map((aspect) => ({ aspect, ...shaped(aspect, now, item.subject) }));
       const preview = await ctx.deps.previews.render({ longEdge: CHOICE_LONG_EDGE, quality: PREVIEW_QUALITY, photoUuid: item.uuid });
       const cells = [{ image: preview.jpeg, label: "NOW" }];
-      const choices: Array<Record<string, unknown>> = [];
-      for (const { aspect, keys, box, subject_cut } of plans) {
-        cells.push({ image: (await cropRegion(preview.jpeg, box, { longEdge: CHOICE_LONG_EDGE, quality: PREVIEW_QUALITY })).jpeg, label: aspect });
-        const after = cropView(cropFrame({ ...sdk, ...keys }, now.size), now.size);
-        const kept = args.keep ? { copy: await keepCopy(ctx, item.uuid, aspect, keys) } : {};
-        choices.push({ aspect, crop: after, subject_cut, ...kept });
-      }
+      for (const { aspect, box } of plans) cells.push({ image: (await cropRegion(preview.jpeg, box, { longEdge: CHOICE_LONG_EDGE, quality: PREVIEW_QUALITY })).jpeg, label: aspect });
       const sheet = await contactSheet(cells, { longEdge: SHEET_LONG_EDGE, quality: PREVIEW_QUALITY });
-      const next = args.keep
+      const choices: Array<Record<string, unknown>> = [];
+      let stopped = false;
+      for (const { aspect, keys, subject_cut } of plans) {
+        const after = cropView(cropFrame({ ...sdk, ...keys }, now.size), now.size);
+        const kept = !args.keep ? null : stopped ? { copy: { status: "not_started" } } : await keepCopy(ctx, item.uuid, aspect, keys);
+        if (kept && "unanswered" in kept && kept.unanswered) stopped = true;
+        choices.push({ aspect, crop: after, subject_cut, ...(kept ? { copy: kept.copy } : {}) });
+      }
+      const next = stopped
+        ? "Lightroom stopped answering, so the shapes after that one were not started. A copy with status maybe_done may still appear or be cropped later: look for it by its copy_name (lr_search_photos) before asking for that shape again, or there may be two."
+        : args.keep
         ? "The photo itself is as it was. lr_remove_photos with a copy's uuid removes that copy."
         : "Nothing was written. Show the user; then call again with only the shapes they want in `choices`, and keep: true, to make each a virtual copy.";
       return { json: { uuid: item.uuid, crop: now.view, choices, next }, image: sheet.jpeg, log: { uuid: item.uuid, choices: args.choices, kept: args.keep === true } };
@@ -113,8 +123,8 @@ function cropChoices(ctx: ToolContext, args: CropPhotosArgs, item: Item): Promis
   });
 }
 
-/** A virtual copy named after the shape, cropped. One failure does not stop the others. */
-async function keepCopy(ctx: ToolContext, uuid: string, aspect: string, keys: SdkSettings): Promise<Record<string, unknown>> {
+/** A virtual copy named after the shape, cropped. One failure does not stop the others, unless Lightroom did not answer: what it was sent may still be done. */
+async function keepCopy(ctx: ToolContext, uuid: string, aspect: string, keys: SdkSettings): Promise<{ copy: Record<string, unknown>; unanswered?: boolean }> {
   const copy_name = `AVG ${aspect}`;
   let made: string | undefined;
   try {
@@ -125,9 +135,11 @@ async function keepCopy(ctx: ToolContext, uuid: string, aspect: string, keys: Sd
     made = copy.uuid;
     const { read_back } = await ctx.deps.client.request("apply_settings", { photo_uuid: made, settings: keys, history_name: `AVG crop ${aspect}` }, timeout);
     if (cropDiffers(read_back, keys)) throw new Error("Lightroom did not take the crop on the copy");
-    return { status: "kept", uuid: made, copy_name };
+    return { copy: { status: "kept", uuid: made, copy_name } };
   } catch (err) {
+    const { code, message: reason } = toToolError(err);
+    if (mayHaveLanded(err)) return { copy: { status: "maybe_done", reason, copy_name, ...(made ? { uuid: made, note: "The copy is in the catalog; its crop may still follow." } : {}) }, unanswered: true };
     const left = made ? { uuid: made, copy_name, note: "The copy is in the catalog without the crop." } : {};
-    return { status: "failed", reason: toToolError(err).message, ...left };
+    return { copy: { status: "failed", reason, ...left }, unanswered: UNANSWERED.has(code) };
   }
 }

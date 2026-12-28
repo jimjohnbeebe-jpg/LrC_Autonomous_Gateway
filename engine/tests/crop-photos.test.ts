@@ -1,11 +1,12 @@
 // Issue #363: lr_crop outside a session (mcp\tools-crop.ts) on the simulated Lightroom.
 
 import sharp from "sharp";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { BridgeError } from "../src/bridge/index.js";
 import { SESSION_DEFS } from "../src/mcp/defs-session.js";
 import { cropPhotos, type CropPhotosArgs } from "../src/mcp/tools-crop.js";
 import { installCompare } from "./helpers/compare-sim.js";
-import { addCopy, clean, lr, plugin, sent, tools, useSyncHarness } from "./helpers/sync-harness.js";
+import { addCopy, clean, client, lr, plugin, sent, tools, useSyncHarness } from "./helpers/sync-harness.js";
 
 useSyncHarness();
 beforeEach(() => {
@@ -57,6 +58,13 @@ describe("many photos", () => {
     expect(r!.crop.after).toEqual(r!.crop.before);
   });
 
+  it("keeps the result and the snapshot of a crop whose picture failed (Greptile, PR #457)", async () => {
+    plugin.handlers.set("export_preview", () => ({ ok: false, error: { code: "export_failed", message: "disk full", recoverable: true } }));
+    const { json } = await go({ uuids: [lr.uuid], aspect: "1:1", return_image: "after" });
+    expect(json["failed"]).toEqual([]);
+    expect((json["photos"] as Row[])[0]).toMatchObject({ status: "cropped", snapshot: { id: expect.any(String) }, preview_error: expect.stringContaining("disk full") });
+  });
+
   it("resets, and gives one sheet when asked", async () => {
     await rows({ uuids: [lr.uuid], aspect: "1:1" });
     const out = await go({ uuids: [lr.uuid], reset: true, return_image: "after" });
@@ -85,6 +93,24 @@ describe("choices", () => {
     expect(kept.map((c) => [c.copy.status, c.copy.copy_name])).toEqual([["kept", "AVG 4:5"], ["kept", "AVG 1:1"]]);
     expect(lr.copies.get(kept[1]!.copy.uuid)!.settings["CropLeft"]).toBeGreaterThan(0.2);
     expect(lr.settings).toEqual(before);
+  });
+
+  it.each(["copy_photo", "apply_settings"] as const)("stops when Lightroom does not answer %s, and says that copy may still come (Greptile, PR #457)", async (command) => {
+    const real = client.request.bind(client);
+    let calls = 0;
+    const spy = vi.spyOn(client, "request").mockImplementation(((name: string, ...rest: unknown[]) =>
+      name === command && ++calls === 2 ? Promise.reject(new BridgeError("timeout", "no answer", true)) : (real as (...a: unknown[]) => Promise<unknown>)(name, ...rest)) as typeof client.request);
+    try {
+      const { json } = await on({ keep: true });
+      const copies = (json["choices"] as Array<{ copy: Record<string, unknown> }>).map((c) => c.copy);
+      expect(copies.map((c) => c["status"])).toEqual(["kept", "maybe_done", "not_started"]);
+      expect(copies[1]).toMatchObject({ copy_name: "AVG 1:1" });
+      expect(copies[1]!["uuid"] !== undefined).toBe(command === "apply_settings");
+      expect(json["next"]).toMatch(/may still appear/);
+      expect(lr.copies.size).toBe(command === "copy_photo" ? 1 : 2);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("never crops the photo itself when Lightroom hands it back as the copy, and names a copy left without its crop", async () => {

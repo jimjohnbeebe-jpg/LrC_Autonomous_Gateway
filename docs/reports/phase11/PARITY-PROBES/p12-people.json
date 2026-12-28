@@ -1,0 +1,24 @@
+{
+ "run": "run-2026-12-28T14-40-56-845Z",
+ "build": "a22a2c03cb+0af97bb967",
+ "title": "what people detection reports",
+ "findings": {
+  "a photo without people: detection": {
+   "open": {
+    "ms": 111.06085777283,
+    "tool": "dust"
+   },
+   "detected": {
+    "ms": 0,
+    "tool": "dust"
+   },
+   "settings_that_moved": {},
+   "ai_edits": [],
+   "spots": [
+    0,
+    0
+   ]
+  },
+  "a photo with people": "not measured: none in session-photos"
+ }
+}

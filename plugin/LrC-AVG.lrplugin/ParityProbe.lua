@@ -15,8 +15,6 @@
 --   "filter"   set?, restore?: catalog:getCurrentViewFilter(), after setViewFilter(set) when given; restore puts back the
 --              filter there was before the first set: { filter, changed? }
 --   "source"   opens the photo's folder; restore puts back the sources there were before: {}
---   "observe"  act "start" | "stop": counts what addAdjustmentChangeObserver calls back with the photo open in Develop, for
---              at most OBSERVE_SECONDS (issue #379): { times_ms, count }
 --   "spot"     moves spot `index` with moveSelectedSpot(leftOrRight, upOrDown, horizontal, vertical, source) (issue #372)
 --   "photoshop" LrDevelopController.editInPhotoshop(), in Jim's session only (issue #398)
 -- [handle: API Reference 16.1, modules\LrPhoto.html, LrCatalog.html, LrUndo.html, LrDevelopController.html].
@@ -26,7 +24,6 @@ local LrDate = import 'LrDate'
 local LrDevelopController = import 'LrDevelopController'
 local LrExportSession = import 'LrExportSession'
 local LrFileUtils = import 'LrFileUtils'
-local LrFunctionContext = import 'LrFunctionContext'
 local LrPathUtils = import 'LrPathUtils'
 local LrTasks = import 'LrTasks'
 local LrUUID = import 'LrUUID'
@@ -40,7 +37,6 @@ local Transfer = require 'Transfer'
 local ParityProbe = {}
 
 local MAX_UUIDS = 200
-local OBSERVE_SECONDS, MAX_TIMES = 300, 2000
 -- The callback of the last "remove".
 local last = {}
 
@@ -163,27 +159,6 @@ function ops.source(p, catalog, photo)
     return {}
 end
 
--- The callback only counts, as issue #379 asks of the real one.
-local watch
-function ops.observe(p)
-    if p.act == "start" then
-        if watch then watch.on = false end
-        local mine = { on = true, count = 0, times = {}, at = LrDate.currentTime() }
-        watch = mine
-        LrFunctionContext.postAsyncTaskWithContext("AVG parity probe observer", function(context)
-            LrDevelopController.addAdjustmentChangeObserver(context, mine, function(w)
-                w.count = w.count + 1
-                if #w.times < MAX_TIMES then w.times[#w.times + 1] = math.floor((LrDate.currentTime() - w.at) * 1000) end
-            end)
-            while mine.on and LrDate.currentTime() - mine.at < OBSERVE_SECONDS do LrTasks.sleep(0.2) end
-        end)
-        return {}
-    end
-    if not watch then return { count = 0, times_ms = {} } end
-    watch.on = false
-    return { count = watch.count, times_ms = watch.times }
-end
-
 function ops.spot(p)
     LrDevelopController.goToRemove()
     LrTasks.sleep(2)
@@ -199,8 +174,8 @@ function ops.photoshop()
     return {}
 end
 
-local OPEN_IN_DEVELOP = { mask = true, people = true, observe = true, spot = true, photoshop = true }
-local NEEDS_PHOTO = { export = true, metadata = true, property = true, mask = true, people = true, observe = true, spot = true, photoshop = true }
+local OPEN_IN_DEVELOP = { mask = true, people = true, spot = true, photoshop = true }
+local NEEDS_PHOTO = { export = true, metadata = true, property = true, mask = true, people = true, spot = true, photoshop = true }
 
 function ParityProbe.run(payload)
     local op = ops[payload.op]

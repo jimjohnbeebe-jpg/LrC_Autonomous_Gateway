@@ -1,7 +1,7 @@
 ---
 report: KEYWORDS-376
 phase: "11"
-status: ready to run
+status: WORKED, verdict open
 authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, 2026-12-28. Observed comes from a run in Lightroom. The verdict is Jim's."
 date: 2026-12-28
 ---
@@ -47,7 +47,11 @@ date: 2026-12-28
 
 ## Observed
 
-_Not run yet._
+2026-12-28, Lightroom Classic 16.1: `npm run keywords:check` WORKED and the photos were put back. Run on Jim's PC by the parity lead thread and relayed by it; this session did not open the result, `%TEMP%\LrC-AVG\keywords-check\run-2026-12-28T15-17-03-297Z\keywords_check.json` [handle: that file, on the PC only]. As relayed:
+
+- An exported file holds the keyword with Include on Export on, and not with it off.
+- Turning a parent's flag off leaves the child's own flag on.
+- The test keywords stay in the checks catalog.
 
 ## Numbers
 

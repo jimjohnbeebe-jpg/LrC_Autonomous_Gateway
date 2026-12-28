@@ -13,7 +13,8 @@
 -- within an asynchronous task"; the page names no write gate [handle: https://lrc.mcor.dev/modules/LrKeyword.html,
 -- setParent, read 2026-12-28]. A catalog change without one is unlikely [inference], so the move runs in a gate, and
 -- once more outside it only when Lightroom raised an error inside and the keyword did not move; the log says which one
--- moved it. [unverified] until `npm run keywords:check` has run. setAttributes leaves a nil field as it is, and
+-- moved it. The move works in Lightroom 16.1 [handle: docs\reports\phase11\KEYWORDS-376.md "Observed"]; by which of the two
+-- ways is [unverified]. setAttributes leaves a nil field as it is, and
 -- getAttributes returns the same table, with keywordType "person" for a face tag [handle: the same page].
 
 local LrApplication = import 'LrApplication'

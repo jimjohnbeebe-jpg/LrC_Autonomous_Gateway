@@ -37,6 +37,11 @@ describe("the names in a client's list", () => {
     expect(names("Name,Picked\nAnn,IMG_1.jpg")).toEqual(["IMG_1.jpg"]);
   });
 
+  it("keeps a name without its extension beside ones that have it, not the words around them (Greptile, PR #448)", () => {
+    const r = listedNames("Hi Jim\nIMG_1.jpg\nIMG_2\nDSC-0042\nThanks!");
+    expect([r.names.map((n) => n.name), r.passed_over]).toEqual([["IMG_1.jpg", "IMG_2", "DSC-0042"], 2]);
+  });
+
   it("takes every entry when none has an extension", () => {
     expect(names("IMG_0042, IMG_0043")).toEqual(["IMG_0042", "IMG_0043"]);
   });

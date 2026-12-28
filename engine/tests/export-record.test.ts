@@ -1,7 +1,7 @@
 // lr_export_photos' `record` (GitHub issue #346): a row for every photo asked for, a file for each call of a continued run,
 // nothing beside the exports, nothing overwritten, and an export that worked although its record could not be written.
 
-import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -93,24 +93,32 @@ describe("the export record (issue #346)", () => {
     expect(r.photos[0]).toMatchObject({ filename: expect.stringContaining("OZ80099"), status: "failed", code: "MOVE_FAILED" });
   });
 
-  it("names the files a photo replaced before its placement failed (Greptile, PR #435)", async () => {
+  it.each([false, true])("names the files a photo replaced before its placement failed; with masks of its own: %s (Greptile, PRs #435, #448)", async (masks) => {
     const real = client.request.bind(client);
     vi.spyOn(client, "request").mockImplementation((async (name: CommandName, payload: Record<string, unknown>, options?: object) => {
       const reply = (await real(name, payload as never, options)) as unknown as { dir: string; files: string[] };
       if (name !== "export_photo") return reply;
       const xmp = path.join(reply.dir, "20260907-_OZ80099.xmp");
       writeFileSync(xmp, "settings");
-      return { ...reply, files: [...reply.files, xmp] };
+      const acr = path.join(reply.dir, "20260907-_OZ80099.acr");
+      if (masks) writeFileSync(acr, "its own masks");
+      return { ...reply, files: [...reply.files, ...(masks ? [acr] : []), xmp] };
     }) as unknown as typeof client.request);
     mkdirSync(path.join(folder, "20260907-_OZ80099.xmp", "keep"), { recursive: true }); // cannot be replaced
     writeFileSync(path.join(folder, "20260907-_OZ80099.NEF"), "old");
     writeFileSync(path.join(folder, "20260907-_OZ80099.acr"), "another photo's masks");
     const out = await run({ uuids: ["SIM-LIB-2"], format: "original", on_existing: "overwrite" });
     // The new raw is there, so the older .acr must not attach to it (Greptile, PR #445).
-    expect(readFileSync(path.join(folder, "20260907-_OZ80099.acr.old"), "utf8")).toBe("another photo's masks");
-    expect(JSON.stringify(out["failed"])).toContain(".acr.old");
+    if (masks) {
+      expect(readFileSync(path.join(folder, "20260907-_OZ80099.acr"), "utf8")).toBe("its own masks");
+      expect(existsSync(path.join(folder, "20260907-_OZ80099.acr.old"))).toBe(false);
+    } else {
+      expect(readFileSync(path.join(folder, "20260907-_OZ80099.acr.old"), "utf8")).toBe("another photo's masks");
+      expect(JSON.stringify(out["failed"])).toContain(".acr.old");
+    }
     const r = load(out["record"]);
-    expect(r.photos[0]).toMatchObject({ status: "failed", code: "MOVE_FAILED", files: [{ path: path.join(folder, "20260907-_OZ80099.NEF"), status: "overwritten" }] });
+    expect(r.photos[0]).toMatchObject({ status: "failed", code: "MOVE_FAILED" });
+    expect(r.photos[0]?.files[0]).toMatchObject({ path: path.join(folder, "20260907-_OZ80099.NEF"), status: "overwritten" });
   });
 
   it("keeps one run over a continued export, a part for each call, also when the next call does not ask again", async () => {

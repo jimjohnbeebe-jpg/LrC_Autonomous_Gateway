@@ -142,7 +142,8 @@ async function exportOne(ctx: ToolContext, uuid: string, payload: ReturnType<typ
   if (settings && r.settings === undefined) {
     throw new ToolError("PLUGIN_TOO_OLD", "Lightroom runs an LrC-AVG plugin that does not take a preset's settings, so the file is not what the preset asks for: it was not put in the folder. Restart Lightroom so it loads the current plugin.", false);
   }
-  const setAside = async (placed: readonly Placed[]) => (payload.format === "original" && onExisting === "overwrite" ? oldSidecars(placed, written) : []);
+  // This photo's own files are never older ones; after a failure `written` does not have them yet (Greptile, PR #448).
+  const setAside = async (placed: readonly Placed[]) => (payload.format === "original" && onExisting === "overwrite" ? oldSidecars(placed, new Set([...written, ...placed.map((p) => p.file.toLowerCase())])) : []);
   try {
     const files = await placeExport(ctx.deps.exportDir ?? defaultExportDir(), r.dir, r.files, folder, onExisting, written);
     const old = await setAside(files);

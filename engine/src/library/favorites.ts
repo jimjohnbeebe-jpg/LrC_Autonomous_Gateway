@@ -43,6 +43,8 @@ export function cellsOf(text: string): string[][] {
 }
 
 const HEADER = /^(file|image|photo|picture)?[ _-]?(file)?names?$|^(files?|images?|photos?|pictures?)$/i;
+/** One word with a digit in it, such as IMG_2: a file name whose extension was left out, not a line of the message. */
+const NUMBERED = /^[\w()-]*\d[\w()-]*$/;
 const isPhotoName = (s: string): boolean => stripPhotoExtension(s) !== s;
 /** Without a bullet, a number before it ("3. IMG_1.jpg") and the folders of a path. */
 const bare = (s: string): string => (s.replace(/^\s*(?:[-*•]|\d{1,4}[.)])\s+/, "").split(/[\\/]/).at(-1) ?? "").trim();
@@ -62,7 +64,7 @@ export type ListedName = { name: string; words: string[] };
 
 /**
  * The names of a list, each once, in its order. A column headed "Filename" or the like is the only one read; without one,
- * the cells that name a photo file; and where no cell does, every cell, for galleries that leave the extension out.
+ * the cells that name a photo file or look like one without its extension (IMG_2); and where none names a file, every cell, for galleries that leave the extension out.
  */
 export function listedNames(text: string): { names: ListedName[]; passed_over: number } {
   const rows = cellsOf(text);
@@ -71,7 +73,7 @@ export function listedNames(text: string): { names: ListedName[]; passed_over: n
   const wordsOf = (s: string) => s.split(/[\s,;]+/).map((w) => bare(w.replace(/^[("'<[]+|[)"'>\],;:!?.]+$/g, ""))).filter(isPhotoName);
   const read = cells.map((c) => ({ name: bare(c), words: wordsOf(c) }));
   const withFile = read.filter((r) => isPhotoName(r.name) || r.words.length > 0);
-  const used = (column >= 0 || withFile.length === 0 ? read : withFile).filter((r) => r.name !== "" && (r.name.length <= MAX_NAME || r.words.length > 0));
+  const used = (column >= 0 || withFile.length === 0 ? read : read.filter((r) => withFile.includes(r) || NUMBERED.test(r.name))).filter((r) => r.name !== "" && (r.name.length <= MAX_NAME || r.words.length > 0));
   const names = new Map(used.map((r) => [nameKey(r.name), r]));
   return { names: [...names.values()], passed_over: cells.length - used.length };
 }

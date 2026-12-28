@@ -1,12 +1,13 @@
 // The shape of one mask, measured (issue #400, the mask X-ray): how much of its effect each pixel gets, 0 to 1. Lightroom
-// gives no picture of a mask, so the shape is read off renders of the same photo with every mask hidden and the whole
-// photo's exposure moved by nothing, half and all of a push, and one with this mask alone moving its area by the whole
-// push. Between the three known levels of a pixel, its level in the fourth says how much of the push it got.
+// gives no picture of a mask, so the shape is read off renders of the same photo: with every mask hidden, with a mask over
+// the whole photo moving its exposure by a quarter, half, three quarters and all of a push, and with this mask alone
+// moving its area by the whole push. Between the five known levels of a pixel, its level in the last says how much of the
+// push it got. The known levels come from a mask's exposure slider too, not the photo's: measured against the photo's
+// Exposure, a smooth gradient came out uneven, its strength following the picture under it [reported by the parity lead
+// thread from maskxray-check 2026-12-28T15-17-19-657Z, ramp.jpg, Lightroom 16.1; inference: the two sliders act differently].
 //
-// The curve through the three levels is g(s) = s (1 - m) / (s (1 - 2m) + m), s the share of the pixel's whole change and
-// m that share at half the push: it runs through (0, 0), (m, 1/2) and (1, 1) and only rises. On sRGB levels, where an
-// exposure of -4 EV leaves 2^(-4 / 2.4) of a level, it is within 0.01 of the true share [inference: at a quarter of the
-// push s = 0.366, m = 0.640, g = 0.245].
+// Each half of the push has its own curve through its three levels, g(s) = s (1 - m) / (s (1 - 2m) + m), s the share of the pixel's change in that
+// half and m that share at its middle: it runs through (0, 0), (m, 1/2) and (1, 1) and only rises.
 //
 // A pixel that hardly moves (black, or blown out) says nothing; it takes the average of the pixels around it that do,
 // and `unsure_pct` counts them.
@@ -17,8 +18,8 @@ import type { RegionBox } from "./regions.js";
 import { LUMA_WEIGHTS } from "./sharpness.js";
 import { round } from "./types.js";
 
-/** The renders, all JPEGs of one size: every mask hidden with the push at 0, half and all; and the mask alone with all of it. */
-export type MatteRenders = { off: Buffer; half: Buffer; full: Buffer; masked: Buffer };
+/** The renders, all JPEGs of one size: every mask hidden; the push on the whole photo at a quarter, half, three quarters and all; and the mask alone with all of it. */
+export type MatteRenders = { off: Buffer; whole: readonly [Buffer, Buffer, Buffer, Buffer]; masked: Buffer };
 export type MaskMatte = {
   width: number;
   height: number;
@@ -43,7 +44,8 @@ const EMPTY_PCT = 0.02;
 /** The share of the covered pixels left out at each side of `box`, so that a few stray ones do not stretch it. */
 const BOX_TRIM = 0.002;
 
-async function luma(jpeg: Buffer): Promise<{ width: number; height: number; plane: Float32Array }> {
+type Plane = { width: number; height: number; plane: Float32Array };
+async function luma(jpeg: Buffer): Promise<Plane> {
   const { data, info } = await sharp(jpeg).rotate().removeAlpha().toColourspace("srgb").raw().toBuffer({ resolveWithObject: true });
   const plane = new Float32Array(info.width * info.height);
   for (let i = 0, p = 0; p < plane.length; i += info.channels, p++) {
@@ -80,24 +82,34 @@ function span(counts: Uint32Array, total: number): [number, number] {
   return [from, to];
 }
 
+/** The share of the push at which a pixel has level `v`, from its `known` levels at 0, 1/4, 1/2, 3/4 and 1 (header). */
+function shareAt(v: number, known: readonly number[]): number {
+  const [v0, v1, v2, v3, v4] = known as [number, number, number, number, number];
+  const upper = (v - v2) * (v4 - v0) > 0;
+  const [from, mid, to] = upper ? [v2, v3, v4] : [v0, v1, v2];
+  const range = to - from;
+  if (Math.abs(range) < 1e-3) return upper ? 1 : 0.5;
+  const m = Math.min(0.95, Math.max(0.05, (mid - from) / range));
+  const s = Math.min(1, Math.max(0, (v - from) / range));
+  return ((s * (1 - m)) / (s * (1 - 2 * m) + m) + (upper ? 1 : 0)) / 2;
+}
+
 /** The mask's shape. Null when the renders are not of one size. */
 export async function maskMatte(renders: MatteRenders): Promise<MaskMatte | null> {
-  const [off, half, full, masked] = await Promise.all([renders.off, renders.half, renders.full, renders.masked].map(luma)) as [Awaited<ReturnType<typeof luma>>, Awaited<ReturnType<typeof luma>>, Awaited<ReturnType<typeof luma>>, Awaited<ReturnType<typeof luma>>];
+  const [off, masked, ...whole] = (await Promise.all([renders.off, renders.masked, ...renders.whole].map(luma))) as [Plane, Plane, ...Plane[]];
   const { width, height } = off;
-  if ([half, full, masked].some((p) => p.width !== width || p.height !== height)) return null;
+  if ([masked, ...whole].some((p) => p.width !== width || p.height !== height)) return null;
   const alpha = new Float32Array(width * height);
   const weight = new Float32Array(width * height);
   let unsure = 0;
   for (let i = 0; i < alpha.length; i++) {
-    const v0 = off.plane[i] as number;
-    const range = (full.plane[i] as number) - v0;
+    const known = [off, ...whole].map((p) => p.plane[i] as number);
+    const range = (known[4] as number) - (known[0] as number);
     if (Math.abs(range) < MIN_RANGE) {
       unsure++;
       continue;
     }
-    const m = Math.min(0.95, Math.max(0.05, ((half.plane[i] as number) - v0) / range));
-    const s = Math.min(1, Math.max(0, ((masked.plane[i] as number) - v0) / range));
-    alpha[i] = (s * (1 - m)) / (s * (1 - 2 * m) + m);
+    alpha[i] = shareAt(masked.plane[i] as number, known);
     weight[i] = Math.abs(range);
   }
   if (unsure > 0) fill(alpha, weight, width, height);

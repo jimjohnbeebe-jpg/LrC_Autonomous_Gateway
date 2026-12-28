@@ -3,6 +3,7 @@
 // names from mask-table.ts (rule 03).
 
 import { C, CARRIED, LOCAL_PARAMS, M, WHAT, components, computed, type Correction } from "./mask-table.js";
+import { newCorrection } from "./mask-ops.js";
 import { summarize, type MaskSummary } from "./mask-summary.js";
 
 const EXPOSURE = LOCAL_PARAMS.get("local.exposure")!;
@@ -24,6 +25,16 @@ export function onlyMask(entries: readonly Correction[], id: string, ev: number)
     for (const f of [...CARRIED, ...[...LOCAL_PARAMS.values()].map((p) => p.field)]) bare[f] = 0;
     return { ...bare, [C.refineSaturation]: 100, [EXPOSURE.field]: ev / EXPOSURE.scale, [C.active]: true, [C.amount]: 1 };
   });
+}
+
+/** A gradient over the photo's first thousandth: all the rest lies past its end, at full strength (the mask tools take points in 0-1 only). */
+const AT_TOP = { zero: { x: 0.5, y: 0 }, full: { x: 0.5, y: 0.001 } };
+export const WHOLE_PHOTO = "AVG xray whole photo";
+
+/** Every mask hidden, and a new one over the whole photo with `ev` stops of exposure: what onlyMask's push does to each pixel at full strength. */
+export function wholePhoto(entries: readonly Correction[], ev: number): Correction[] {
+  const whole = newCorrection("linear", WHOLE_PHOTO, AT_TOP, null, { [EXPOSURE.field]: ev / EXPOSURE.scale }, entries);
+  return [...hideMasks(entries, "all"), whole];
 }
 
 /** The masks by id, name and kind, for a refusal; the mask itself; and whether each of its AI parts has a result. */

@@ -8,10 +8,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { IntentLibrary } from "../src/intents/index.js";
 import type { LeftBehind } from "../src/mcp/compare-copies.js";
 import { Tools, toToolError, type ToolError } from "../src/mcp/index.js";
-import { inspectMask, pushFor, type InspectMaskArgs } from "../src/mcp/tools-inspect-mask.js";
+import { inspectMask, type InspectMaskArgs } from "../src/mcp/tools-inspect-mask.js";
 import type { ToolOutput } from "../src/mcp/tools-shared.js";
 import { AI_KINDS, MASK_TABLE_KEY, type Correction, type MaskKind } from "../src/params/index.js";
 import { newCorrection } from "../src/params/mask-ops.js";
+import { WHOLE_PHOTO } from "../src/params/mask-xray.js";
 import { PreviewService } from "../src/preview/index.js";
 import { addCopy, installCompare, refusal } from "./helpers/compare-sim.js";
 import { client, logDir, lr, map, plugin, tmp, useSessionHarness, userDir } from "./helpers/session-harness.js";
@@ -24,7 +25,7 @@ const H = 320;
 const clamp = (v: number): number => Math.min(1, Math.max(0, v));
 const disc = (r: number) => (x: number, y: number): number => clamp((r - Math.hypot(x - 240, y - 160)) / 3 + 0.5);
 /** Each mask's shape, by its name. */
-const shapes: Record<string, (x: number, y: number) => number> = { small: disc(76), exact: disc(80), nothing: () => 0, other: (x) => (x < 100 ? 1 : 0) };
+const shapes: Record<string, (x: number, y: number) => number> = { small: disc(76), exact: disc(80), nothing: () => 0, other: (x) => (x < 100 ? 1 : 0), [WHOLE_PHOTO]: () => 1 };
 
 /** The photo's level at a place: a dark round subject on a light ground. */
 let scene = (x: number, y: number): number => 200 - 130 * disc(80)(x, y);
@@ -39,8 +40,9 @@ async function draw(settings: Record<string, unknown>, file: string): Promise<vo
   const out = new Uint8Array(W * H * 3);
   for (let i = 0; i < W * H; i++) {
     const [x, y] = [i % W, Math.floor(i / W)];
-    const ev = Number(settings["Exposure2012"]) + shown.reduce((s, m) => s + m.ev * m.at(x, y), 0);
-    const level = (scene(x, y) / 255) ** 2.2 * 2 ** ev;
+    // A mask's exposure moves dark places less than the photo's own Exposure would.
+    const local = shown.reduce((s, m) => s + m.ev * m.at(x, y), 0) * (0.6 + (0.4 * scene(x, y)) / 255);
+    const level = (scene(x, y) / 255) ** 2.2 * 2 ** (Number(settings["Exposure2012"]) + local);
     out.fill(Math.round(255 * Math.min(1, level) ** (1 / 2.2)), i * 3, i * 3 + 3);
   }
   await sharp(out, { raw: { width: W, height: H, channels: 3 } }).jpeg({ quality: 90 }).toFile(file);
@@ -187,7 +189,21 @@ describe("lr_inspect_mask", () => {
     clean();
   });
 
-  it("moves the exposure where there is room", () => {
-    expect([pushFor(0, 50), pushFor(-2, 50), pushFor(-4, 50), pushFor(0, 10), pushFor(4, 10)]).toEqual([-4, -3, 3, 3, -4]);
+  it("gives a gradient the same strength on dark and bright places, and never moves the photo's Exposure", async () => {
+    shapes["ramp"] = (_x, y) => clamp((y - 96) / 128);
+    put(mask("ramp"));
+    const shape = (await inspect()).json["shape"] as { covered_pct: number; full_pct: number };
+    expect(Math.abs(shape.covered_pct - 68)).toBeLessThan(1.5);
+    expect(Math.abs(shape.full_pct - 32)).toBeLessThan(1.5);
+    expect(sent("apply_settings").every((p) => !("Exposure2012" in (p["settings"] as object)))).toBe(true);
+  });
+
+  it("pushes a dark photo up", async () => {
+    const measure = scene;
+    scene = (x, y) => measure(x, y) / 6;
+    put(mask("small"));
+    expect((await inspect()).json).toMatchObject({ empty: false });
+    expect(sent("apply_settings").some((p) => masks(p["settings"] as Record<string, unknown>).some((m) => m["LocalExposure2012"] === 0.75))).toBe(true);
+    scene = measure;
   });
 });

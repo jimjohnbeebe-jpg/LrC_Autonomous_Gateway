@@ -28,8 +28,8 @@ async function render(scene: Shape, ev: Shape): Promise<Buffer> {
   return sharp(out, { raw: { width: W, height: H, channels: 3 } }).jpeg({ quality: 75 }).toBuffer();
 }
 const matte = async (scene: Shape, alpha: Shape, push = -4): Promise<MaskMatte> => {
-  const [off, half, full, masked] = await Promise.all([render(scene, () => 0), render(scene, () => push / 2), render(scene, () => push), render(scene, (x, y) => push * alpha(x, y))]);
-  return (await maskMatte({ off: off as Buffer, half: half as Buffer, full: full as Buffer, masked: masked as Buffer })) as MaskMatte;
+  const [off, masked, ...whole] = await Promise.all([render(scene, () => 0), render(scene, (x, y) => push * alpha(x, y)), ...[0.25, 0.5, 0.75, 1].map((s) => render(scene, () => push * s))]);
+  return (await maskMatte({ off: off as Buffer, whole: whole as [Buffer, Buffer, Buffer, Buffer], masked: masked as Buffer })) as MaskMatte;
 };
 const error = (m: MaskMatte, alpha: Shape, where: (x: number, y: number) => boolean = () => true): number => {
   let sum = 0;
@@ -78,7 +78,7 @@ describe("maskMatte", () => {
   it("gives nothing for renders of different sizes", async () => {
     const a = await render(hills, () => 0);
     const small = await sharp(a).resize(320).jpeg().toBuffer();
-    expect(await maskMatte({ off: a, half: a, full: a, masked: small })).toBeNull();
+    expect(await maskMatte({ off: a, whole: [a, a, a, a], masked: small })).toBeNull();
   });
 });
 

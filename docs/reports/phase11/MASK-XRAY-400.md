@@ -16,23 +16,23 @@ Does `lr_inspect_mask` show in Lightroom the shape the mask really has, feather 
 
 ## Harness
 
-`npm run maskxray:check -- --fixtures <folder>` (`engine\src\devtools\maskxray-check-cli.ts`, on `photo-check.ts`). Lightroom Classic 15.0 or later, open on a catalog marked by `catalog:throwaway`, Claude Desktop quit. It imports a copy of one raw, leaves it in the catalog with its four masks and asks nothing. Steps:
+`npm run maskxray:check -- --fixtures <folder>` (`engine\src\devtools\maskxray-check-cli.ts`, on `photo-check.ts`). Lightroom Classic 15.0 or later, open on a catalog marked by `catalog:throwaway`, Claude Desktop quit. It imports a copy of one raw, leaves it in the catalog with its five masks and asks nothing. Steps:
 
-1. Four masks in one kept session: a linear one, a radial one, a brush and a sky.
-2. The linear mask: by its geometry it reaches 68 % of the picture and is full on 32 %.
-3. The radial mask: its box.
+1. Five masks in one kept session: a linear one, two radial ones (feather 0 and 50), a brush and a sky.
+2. The linear mask: nothing above its start, half midway, full below its end, and as strong all along a row.
+3. The radial mask with a hard edge: each side of its box. The one with feather 50 is only recorded.
 4. The brush: its stroke's ends and height.
 5. The sky mask at -1.5 EV: its shape and what the edge check says.
 6. The same at -0.3 EV: the same shape, and no more to see at the edge.
 
 Each look also checks that the photo's settings are the same before and after and that the temporary copy is gone, and records its seconds.
 
-Results: `%TEMP%\LrC-AVG\maskxray-check\<time>\` (`result.json`, `ramp.jpg`, `oval.jpg`, `brush.jpg`, `sky.jpg`, `sky-weak.jpg`).
+Results: `%TEMP%\LrC-AVG\maskxray-check\<time>\` (`result.json`, `ramp.jpg`, `hard-oval.jpg`, `oval.jpg`, `brush.jpg`, `sky.jpg`, `sky-weak.jpg`).
 
 ## Pre-run findings (Claude)
 
 - A mask looked the same on a virtual copy as on its photo for ten kinds: linear, radial, luminance, color range, brush, sky, landscape sky, mountains, ground and vegetation, at about 1.7 s a render [handle: `docs\reports\phase11\PARITY-PROBES.md` P10, on PR #442, Lightroom 16.1]. Subject and background found nothing on that landscape; people, objects and depth were not tried, so their shapes on a copy are [unverified].
-- On made-up renders with a known mask the measured strength was off by less than 0.03 on average, by less than 0.05 on a dark picture [handle: `engine\tests\mask-matte.test.ts` "measures a feathered shape within 3 %", "measures a dark picture with a push up"]. In Lightroom the mask's exposure and the photo's may not act quite alike, as with Highlights, Shadows or Clarity set [unverified]; step 2 measures it.
+- On made-up renders with a known mask the measured strength was off by less than 0.03 on average, by less than 0.05 on a dark picture [handle: `engine\tests\mask-matte.test.ts` "measures a feathered shape within 3 %", "measures a dark picture with a push up"]. The first version compared the mask with the photo's own Exposure slider, which failed in run 1; it now compares the mask with a mask over the whole photo [handle: same folder, `inspect-mask.test.ts` "gives a gradient the same strength on dark and bright places"].
 - The edge check found a rim and a spill of 5 pixels within 2, and nothing on a mask that fits [handle: same file, "maskEdges"].
 
 ## Steps for Jim
@@ -45,7 +45,12 @@ Results: `%TEMP%\LrC-AVG\maskxray-check\<time>\` (`result.json`, `ramp.jpg`, `ov
 
 ## Observed
 
-Not run yet.
+**Run 1**, 2026-12-28, Lightroom 16.1, before the change above [reported by the parity lead thread from `maskxray-check\2026-12-28T15-17-19-657Z\result.json`]: the brush step and both sky steps passed. Two failed:
+
+- Linear: covered 62.9 % and full on 42.2 %. In `ramp.jpg` the hills showed through a gradient that should be smooth, so the strength followed the photo's brightness. The mask's exposure slider and the photo's act differently [inference], so the known levels now come from a mask too. The shares expected then, 68 and 32 %, took the gradient to rise evenly, which nothing shows; the step now judges what follows from its geometry alone.
+- Radial, feather 50: its box reached 0.040 further left, 0.029 further right, 0.040 further up and 0.045 further down than the oval. How far a feather reaches is Lightroom's own, so the box is now judged on a hard oval.
+
+Run 2, with the change: not run yet.
 
 ## Numbers
 

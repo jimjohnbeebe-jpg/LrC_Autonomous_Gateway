@@ -1,7 +1,7 @@
 // lr_inspect_mask (GitHub issue #400): the real shape of one mask, feather included, and whether its edge sits on the
 // photo's. Lightroom gives no picture of a mask, so it is measured (metrics\mask-matte.ts): on a temporary virtual copy
-// every mask is hidden and the photo rendered with its exposure moved by nothing, half and all of a push, then with
-// this mask alone moving its area by the whole push. A mask keeps its shape on a virtual copy, the ten kinds tried
+// every mask is hidden and the photo rendered as it is and with a mask over all of it moving its exposure in four steps,
+// then with this mask alone moving its area by the whole push. A mask keeps its shape on a virtual copy, the ten kinds tried
 // (linear, radial, luminance, color range, brush, sky, landscape sky, mountains, ground, vegetation) [handle: docs\reports\
 // phase11\PARITY-PROBES.md P10, on PR #442, Lightroom 16.1]; other kinds are [unverified].
 // The photo itself is only read and rendered. Everything that can be refused is refused before the copy; from the copy
@@ -9,7 +9,7 @@
 
 import { randomUUID } from "node:crypto";
 import { VISIBLE, maskEdges, maskMatte, type EdgeCheck, type EdgeFault, type MaskMatte } from "../metrics/index.js";
-import { aiDigests, aiPartsComputed, hideMasks, maskNames, onlyMask, readTable, summarize, tableSettings, verifyTable, type Correction, type FromSdkResult, type MaskSummary, type SdkSettings } from "../params/index.js";
+import { aiDigests, aiPartsComputed, hideMasks, maskNames, onlyMask, readTable, summarize, tableSettings, verifyTable, wholePhoto, type Correction, type MaskSummary, type SdkSettings } from "../params/index.js";
 import { mattePanels, type RenderedPreview } from "../preview/index.js";
 import { callCancelled } from "./call-context.js";
 import { COPY_TIMING, TempCopies, type CopyTiming, type LeftBehind } from "./compare-copies.js";
@@ -22,16 +22,14 @@ import { DEFAULT_LONG_EDGE, PREVIEW_QUALITY, needPlugin, run, sessionTools, type
 
 export type InspectMaskArgs = { uuid: string; mask_id?: string | undefined; check_edge?: boolean | undefined };
 
-/** The exposure's own range (canonical.ts "exposure"); the mask's slider takes -4 to 4 (mask-table.ts LOCAL_PARAMS). */
-const EXPOSURE = { min: -5, max: 5 } as const;
-/** Down by default: it keeps bright places measurable. Up on a dark photo, where down leaves nothing to tell apart [inference: the figures]. */
-const PUSH = { down: -4, up: 3, least: 1.5 } as const;
+/** In stops; the mask's slider takes -4 to 4 (mask-table.ts LOCAL_PARAMS). Down by default: it keeps bright places measurable. Up on a dark photo, where down leaves nothing to tell apart [inference: the figures]. */
+const PUSH = { down: -4, up: 3 } as const;
 /** A photo whose median L* is under this is pushed up [inference]. */
 const DARK_L = 22;
 /** With more of the picture than this too dark or too bright to measure, nothing is said about the mask; over the second, an empty one is not called empty [inference]. */
 const UNSURE = { nothing: 90, empty: 5 } as const;
 
-type Photo = { filename: string | null; settings: SdkSettings; entries: Correction[]; mask: Correction; info: MaskSummary; view: FromSdkResult; now: RenderedPreview };
+type Photo = { filename: string | null; settings: SdkSettings; entries: Correction[]; mask: Correction; info: MaskSummary; now: RenderedPreview };
 type Shape = { matte: MaskMatte; edges: EdgeCheck | null; push: number };
 
 export function inspectMask(ctx: ToolContext, args: InspectMaskArgs, timing: CopyTiming = COPY_TIMING): Promise<ToolOutput> {
@@ -69,21 +67,14 @@ async function prepare(ctx: ToolContext, args: InspectMaskArgs): Promise<Photo> 
   const missing = originalMissing(photo);
   if (missing) throw missing;
   const settings = (await client.request("get_settings", { photo_uuid: args.uuid })).settings;
-  const view = map.fromSdk(settings); // a legacy or unknown process version is refused here
+  map.fromSdk(settings); // a legacy or unknown process version is refused here
   const entries = readTable(settings);
   const mask = pick(entries, args.mask_id);
   const info = summarize(mask);
   if (!aiPartsComputed(mask)) {
     throw new ToolError("AI_MASK_UNFINISHED", `Lightroom has no result for the mask "${info.name}": it has not computed it, or found nothing for it, so the mask is empty. No copy was made. lr_update_ai_settings computes it; if it stays like this, Lightroom found nothing.`, false, { mask_id: info.id });
   }
-  return { filename, settings, entries, mask, info, view, now: await render(ctx, args.uuid) };
-}
-
-/** How far, in stops, the exposure is moved for the measurement: with room on the slider, and not into black. */
-export function pushFor(exposure: number, medianL: number): number {
-  const room = { down: Math.max(PUSH.down, EXPOSURE.min - exposure), up: Math.min(PUSH.up, EXPOSURE.max - exposure) };
-  const [first, second] = medianL < DARK_L ? [room.up, room.down] : [room.down, room.up];
-  return Math.abs(first) >= PUSH.least ? first : second;
+  return { filename, settings, entries, mask, info, now: await render(ctx, args.uuid) };
 }
 
 async function inspect(ctx: ToolContext, args: InspectMaskArgs, timing: CopyTiming): Promise<ToolOutput> {
@@ -114,37 +105,34 @@ async function inspect(ctx: ToolContext, args: InspectMaskArgs, timing: CopyTimi
 
 /** The copy's renders and what they say. */
 async function measure(ctx: ToolContext, photo: Photo, copy: string, tag: string, timing: CopyTiming, checkEdge: boolean): Promise<Shape> {
-  const { client, map } = ctx.deps;
-  const { entries, info, view } = photo;
+  const { client } = ctx.deps;
+  const { entries, info } = photo;
   const digests = JSON.stringify(aiDigests(entries, info.id));
   const same = (sdk: SdkSettings): void => {
     if (JSON.stringify(aiDigests(readTable(sdk), info.id)) !== digests) throw new ToolError("COPY_DIFFERS", "Lightroom computed the mask again on the temporary copy, so what was measured may not be the photo's mask.", true);
   };
-  const exposure = Number(view.settings["exposure"] ?? 0);
-  const shown = async (table: Correction[], ev: number): Promise<RenderedPreview> => {
+  const shown = async (table: Correction[]): Promise<RenderedPreview> => {
     if (callCancelled()) throw new ToolError("CANCELLED", "The call was cancelled.", false);
-    const light = map.toSdk({ exposure: Math.round((exposure + ev) * 100) / 100 }, { processVersion: view.process_version, pipeline: view.pipeline, hdr: view.hdr });
     ctx.deps.allowQuiet?.();
-    const r = await client.request("apply_settings", { photo_uuid: copy, settings: { ...light, ...tableSettings(table, false) }, history_name: tag }, { timeoutMs: timing.writeMs });
-    const wrong = [...map.verifyReadback(light, r.read_back).map((m) => m.sdk_key), ...verifyTable(table, r.read_back)];
+    const r = await client.request("apply_settings", { photo_uuid: copy, settings: tableSettings(table, false), history_name: tag }, { timeoutMs: timing.writeMs });
+    const wrong = verifyTable(table, r.read_back);
     if (wrong.length > 0) throw new ToolError("WRITE_NOT_TAKEN", `Lightroom did not take the temporary copy's settings as written (${wrong.join("; ")}).`, true);
     return render(ctx, copy);
   };
   const own = (await client.request("get_settings", { photo_uuid: copy })).settings;
   same(own);
-  const hidden = hideMasks(entries, "all");
-  const off = await shown(hidden, 0);
-  const push = pushFor(exposure, off.metrics.perceptual.L.p50);
-  const half = await shown(hidden, push / 2);
-  const full = await shown(hidden, push);
-  const masked = await shown(onlyMask(entries, info.id, push), 0);
+  const off = await shown(hideMasks(entries, "all"));
+  const push = off.metrics.perceptual.L.p50 < DARK_L ? PUSH.up : PUSH.down;
+  const whole = async (share: number): Promise<Buffer> => (await shown(wholePhoto(entries, push * share))).jpeg;
+  const known = [await whole(0.25), await whole(0.5), await whole(0.75), await whole(1)] as const;
+  const masked = await shown(onlyMask(entries, info.id, push));
   same((await client.request("get_settings", { photo_uuid: copy })).settings); // computed again meanwhile
-  const matte = await maskMatte({ off: off.jpeg, half: half.jpeg, full: full.jpeg, masked: masked.jpeg });
+  const matte = await maskMatte({ off: off.jpeg, whole: known, masked: masked.jpeg });
   if (!matte) throw new ToolError("COPY_DIFFERS", "The temporary copy's renders are not all of one size, so the mask could not be measured.", true);
   if (matte.unsure_pct > UNSURE.nothing) throw new ToolError("MASK_NOT_MEASURED", `${matte.unsure_pct} % of the photo is too dark or too bright to tell whether a mask acts there, so its shape could not be measured. Try again with the photo's exposure nearer to normal.`, false, { unsure_pct: matte.unsure_pct });
   if (!checkEdge || !info.active || matte.covered_pct === 0) return { matte, edges: null, push };
   const alone = entries.every((e) => summarize(e).id === info.id || !summarize(e).active);
-  const without = alone ? off : await shown(hideMasks(entries, info.id), 0);
+  const without = alone ? off : await shown(hideMasks(entries, info.id));
   return { matte, edges: await maskEdges(matte, without.jpeg, photo.now.jpeg), push };
 }
 
@@ -188,7 +176,7 @@ async function answer(args: InspectMaskArgs, photo: Photo, shape: Shape, kept: R
     ...(nothing ? { empty_note: empty ? "The mask selects nothing on this photo: its sliders change nothing." : `Nothing was measured, but ${matte.unsure_pct} % of the photo is too dark or too bright to tell: the mask may lie there.` } : {}),
     shape: { covered_pct: matte.covered_pct, full_pct: matte.full_pct, soft_pct: matte.soft_pct, box: matte.box, unsure_pct: matte.unsure_pct },
     ...edgeReport(shape, info, args.check_edge !== false),
-    ...(panels ? { image: { width: panels.width, height: panels.height } } : { note }),
+    ...(panels ? { image: { width: panels.width, height: panels.height, panels: panels.panels } } : { note }),
     undo_note: "The photo itself was not changed. Lightroom's Edit > Undo may bring the removed copy back: do not call lr_undo_last_step for this.",
   };
   return { json, ...(panels ? { image: panels.jpeg } : {}), log: { mask_id: info.id, push, empty, covered_pct: matte.covered_pct, ...kept } };

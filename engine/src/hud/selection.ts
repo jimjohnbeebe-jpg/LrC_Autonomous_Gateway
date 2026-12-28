@@ -11,7 +11,7 @@
 import { BridgeError, type BridgeClient } from "../bridge/index.js";
 
 /** The selected photo, or null when none is selected. */
-export type Selected = { uuid: string; name: string | null } | null;
+export type Selected = { uuid: string; name: string | null; locked?: true } | null;
 
 /** [inference: a get_selection answer is one short catalog read] */
 const SELECTION_TIMEOUT_MS = 5000;
@@ -45,7 +45,7 @@ export class SelectionPoll {
       (r) => {
         const p = r.photos[0];
         // The engine's own work may have started meanwhile: then the answer may show its selection.
-        if (current()) this.onResult(p?.uuid ? { uuid: p.uuid, name: p.copy_name ?? p.filename ?? null } : null);
+        if (current()) this.onResult(p?.uuid ? { uuid: p.uuid, name: p.copy_name ?? p.filename ?? null, ...(p.edit_protected ? { locked: true as const } : {}) } : null);
       },
       (err: unknown) => {
         if (err instanceof BridgeError && err.code === "no_target_photo" && current()) this.onResult(null);

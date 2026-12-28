@@ -84,11 +84,12 @@ export async function getActivePhotoContext(ctx: ToolContext): Promise<ToolOutpu
       filename: field("filename"),
       path: field("path"),
       // Plugin 0.21.0 (issue #139): null for none; an older plugin sends no gps, and gps_notice says so.
-      ...(pluginVersionAtLeast(hello?.plugin_version, WHERE_PLUGIN) ? { gps: gps.success ? gps.data : null } : { gps_notice: WHERE_NOTICE }),
+      ...(pluginVersionAtLeast(hello?.plugin_version, WHERE_PLUGIN) ? { gps: gps.success ? gps.data : null, gps_altitude: field("gps_altitude"), gps_direction: field("gps_direction") } : { gps_notice: WHERE_NOTICE }),
       // Plugin 0.19.0 (fix/offline-original): null from an older plugin; true means lr_begin_session refuses the photo, and the note says what to tell the user.
       original_missing: photo.available === undefined ? null : !photo.available,
       ...(missing ? { original_missing_note: missing.message } : {}),
       smart_preview: field("smart_preview"),
+      edit_protected: photo.edit_protected === true, // issue #403: true means the tools that edit refuse it
       copy_name: field("copy_name"),
       is_virtual_copy: field("is_virtual_copy"),
       file_format: field("file_format"),

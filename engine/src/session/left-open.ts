@@ -139,7 +139,7 @@ export async function endLeftOpen(ctx: SessionContext, left: LeftOpen, outcome: 
 async function revert(ctx: SessionContext, log: SessionLogData): Promise<Record<string, unknown>> {
   const { client, map } = ctx.deps;
   const t = performance.now();
-  const res = await client.request("apply_snapshot", { photo_uuid: log.target.uuid, snapshot_id: log.snapshot.id }, { timeoutMs: WRITE_TIMEOUT_MS });
+  const res = await client.request("apply_snapshot", { photo_uuid: log.target.uuid, snapshot_id: log.snapshot.id, put_back: true }, { timeoutMs: WRITE_TIMEOUT_MS });
   const view = map.fromSdk(res.read_back);
   const before = log.start?.settings ?? log.passes[0]?.settings_before ?? null;
   const differing = before ? [...differingFromStored(before, view.settings), ...(log.start && view.masks.fingerprint !== log.start.masks ? ["masks"] : [])] : [];

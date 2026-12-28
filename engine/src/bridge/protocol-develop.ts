@@ -68,8 +68,9 @@ export const DEVELOP_RESULTS = {
   edit_point_colors: z.object({ ...developAnswer, status: panelStatus }),
   /** LrDevelopController.getAllSpots() as Lightroom gives it. */
   list_spots: z.object({ uuid: z.string(), spots }),
-  /** spots: the list after the change, when it was read. */
+  /** spots: the list after the change, when it was read; acted: whether the spot read otherwise after an `act`. */
   edit_spot: z.object({ ...developAnswer, status: panelStatus, spots: spots.optional(), warning: z.string().optional() }),
+  act_on_spot: z.object({ ...developAnswer, status: panelStatus, spots: spots.optional(), warning: z.string().optional(), acted: z.boolean().optional() }),
   undo_last_step: z.object({ undone: z.boolean(), can_undo: z.boolean(), /** Issue #403: photos the undo unlocked, locked again. */ locked_again: z.number().optional() }),
   redo_last_step: z.object({ redone: z.boolean(), can_redo: z.boolean() }),
   // Issue #309 (DevelopRange.lua): per slider asked for, Lightroom's range and value, or why it has none.

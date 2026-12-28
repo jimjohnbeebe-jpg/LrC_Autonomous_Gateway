@@ -1,4 +1,4 @@
-// GitHub issue #309: lr_set_lens_blur, lr_edit_point_colors, lr_spots (tools-develop-panels.ts, params\develop-panels.ts)
+// GitHub issue #309: lr_set_lens_blur, lr_edit_point_colors (tools-develop-panels.ts), lr_spots (tools-spots.ts; issue #372's part: spots.test.ts), params (params\develop-panels.ts)
 // and the decoded parts of lr_get_metadata raw, against the simulated Lightroom with stand-ins for the plugin's commands.
 
 import path from "node:path";
@@ -7,7 +7,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { IntentLibrary } from "../src/intents/index.js";
 import { PANEL_DEFS } from "../src/mcp/defs-develop-panels.js";
 import { Tools } from "../src/mcp/index.js";
-import { editPointColors, setLensBlur, spots, type SetLensBlurArgs } from "../src/mcp/tools-develop-panels.js";
+import { editPointColors, setLensBlur, type SetLensBlurArgs } from "../src/mcp/tools-develop-panels.js";
+import { spots } from "../src/mcp/tools-spots.js";
 import type { ToolOutput } from "../src/mcp/tools-shared.js";
 import { lensBlurOf, lensBlurStored, lensBlurWrites, spotsOf, spotsTook } from "../src/params/index.js";
 import { PreviewService } from "../src/preview/index.js";

@@ -5227,8 +5227,8 @@
   },
   {
     "name": "lr_spots",
-    "title": "List, fade or delete Remove spots",
-    "description": "The Remove tool's spots on one photo. \"list\" gives each spot's index, id, type (heal_patchmatch is Remove, heal, clone), opacity 0-1 and, where Lightroom stores them, fill and `at` (x, y of its first brush dab, 0-1). \"set_opacity\" sets one spot's opacity, on type heal only. \"delete\" removes one spot and needs confirm: true: ask the user first. \"set_opacity\" and \"delete\" need the spot's index and id as listed; a spot at that index with another id is refused, since deleting a spot renumbers the ones after it. An applied change gives `spots`, the new list; otherwise list again. No spot can be added. Every action opens the photo in Develop. `status`: applied, unchanged (it was so already), not_taken (Lightroom did not store it as asked, so the photo was put back from its snapshot; `put_back` says whether that worked), skipped or failed, with `reason`. Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after the last one, and `selection_restored` false means they were not: tell the user. Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is older than this engine reads), with the `snapshot` taken just before, which puts it back; `undo` says how. Not while a session is open, and a photo a stopped session left open is refused. Needs Lightroom Classic 14.1 or later. Show the user the result. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
+    "title": "List, move, change or delete Remove spots",
+    "description": "The Remove tool's spots on one photo. \"list\" gives each spot's index, id, type (heal_patchmatch is Remove, heal, clone), opacity 0-1 and, where Lightroom stores them, fill (\"firefly\" is generative AI) and `at` (x, y of its first brush dab, 0-1). \"set_opacity\" sets one spot's opacity, on type heal only. \"move\" brings a spot to a place on the preview and answers where it and its source are then (it takes a few steps, some 20 s). \"set_type\" makes it Remove, Heal or Clone. \"refresh\" asks for new results of a generative AI spot; lr_spot_variations compares the ones it has. \"delete\" removes one spot and needs confirm: true: ask the user first. Every action but list needs the spot's index and id as listed; a spot at that index with another id is refused, since deleting a spot renumbers the ones after it. An applied change gives `spots`, the new list; otherwise list again. No spot can be added. Every action opens the photo in Develop. `status`: applied, unchanged (it was so already), not_taken (Lightroom did not store it as asked, so the photo was put back from its snapshot; `put_back` says whether that worked), skipped or failed, with `reason`. Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after the last one, and `selection_restored` false means they were not: tell the user. Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is older than this engine reads), with the `snapshot` taken just before, which puts it back; `undo` says how. Not while a session is open, and a photo a stopped session left open is refused. Needs Lightroom Classic 14.1 or later. Move, set_type and refresh are [unverified] in Lightroom. Show the user the result. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5242,17 +5242,20 @@
           "enum": [
             "list",
             "set_opacity",
-            "delete"
+            "delete",
+            "move",
+            "set_type",
+            "refresh"
           ]
         },
         "index": {
-          "description": "set_opacity, delete: the spot, 1 = the first in action \"list\"",
+          "description": "every action but list: the spot, 1 = the first in action \"list\"",
           "type": "integer",
           "minimum": 1,
           "maximum": 9007199254740991
         },
         "id": {
-          "description": "set_opacity, delete: that spot's id from action \"list\"",
+          "description": "every action but list: that spot's id from action \"list\"",
           "type": "string",
           "minLength": 1
         },
@@ -5261,6 +5264,43 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1
+        },
+        "to": {
+          "description": "move: where the spot's middle goes, 0-1 of the preview from its top left",
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ]
+        },
+        "move_source": {
+          "description": "move: true moves the place it copies from along; left out, that stays",
+          "type": "boolean"
+        },
+        "type": {
+          "description": "set_type",
+          "type": "string",
+          "enum": [
+            "remove",
+            "heal",
+            "clone"
+          ]
+        },
+        "generative_ai": {
+          "description": "set_type remove: true has Adobe's servers make new content, only when the user asked for generative AI; left out: Lightroom fills in from the photo itself",
+          "type": "boolean"
         },
         "confirm": {
           "description": "delete: must be true, the user agreed to remove this spot",
@@ -5370,6 +5410,48 @@
     },
     "annotations": {
       "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_spot_variations",
+    "title": "Compare the results of a generative Remove spot",
+    "description": "A spot removed with generative AI has several results, and Lightroom shows one at a time. This renders each and gives one picture with all of them side by side, cut around the spot: A is the one the photo has. The photo is put back afterwards (`put_back`). Show the user the picture and let them choose, then call again with pick = that `variation_id`: the photo then keeps it. `status`: compared, no_variations (Lightroom has no other; lr_spots action \"refresh\" asks for new ones), applied (the pick), unchanged, not_taken, skipped or failed, with `reason`. A spot made without generative AI is refused. Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after the last one, and `selection_restored` false means they were not: tell the user. Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is older than this engine reads), with the `snapshot` taken just before, which puts it back; `undo` says how. Not while a session is open, and a photo a stopped session left open is refused. Some 5 s for each result. Needs Lightroom Classic 14.1 or later. [unverified] in Lightroom. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string",
+          "minLength": 1,
+          "description": "the photo's uuid (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)"
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "the spot, from lr_spots action \"list\""
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "that spot's id from the same list"
+        },
+        "pick": {
+          "description": "the variation_id the user chose; left out: show them all",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "uuid",
+        "index",
+        "id"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
       "openWorldHint": false
     }
   },

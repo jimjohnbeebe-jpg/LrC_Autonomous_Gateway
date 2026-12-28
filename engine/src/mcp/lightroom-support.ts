@@ -32,7 +32,7 @@ export const LRC_FEATURES: readonly LrcFeature[] = [
   // Not refused in lr_create_mask: sky, subject and background have a second route on 11.0 calls (session\ai-masks.ts).
   { name: "Computing an AI mask", since: "13.3", calls: ["photo:updateAISettings"], tools: { lr_update_ai_settings: true, lr_create_mask_batch: true }, also: "AI kinds in lr_create_mask and lr_edit_mask, AI masks of a preset in lr_apply_preset" },
   { name: "Deleting empty masks", since: "14.0", calls: ["catalog:deleteAllEmptyMasks"], tools: { lr_delete_empty_masks: true } },
-  { name: "The Remove tool's spots", since: "14.1", calls: dev("getAllSpots", "goToRemove", "getSelectedSpotIndex", "setSelectedSpotIndex", "getSelectedSpotParams", "setSelectedSpotParams", "deleteSelectedSpot"), tools: { lr_spots: true } },
+  { name: "The Remove tool's spots", since: "14.1", calls: dev("getAllSpots", "goToRemove", "getSelectedSpotIndex", "setSelectedSpotIndex", "getSelectedSpotParams", "setSelectedSpotParams", "deleteSelectedSpot", "moveSelectedSpot", "setSelectedSpotType", "gotoNextVariation", "gotoPreviousVariation", "refreshSelectedSpot"), tools: { lr_spots: true, lr_spot_variations: true } },
   // lr_compare_edits, lr_inspect_mask: a Lightroom that cannot remove their temporary copies must not make them. With an unreadable version it
   // does, and names the ones left behind.
   { name: "Removing photos from the catalog", since: "14.3", calls: ["LrSelection.removeFromCatalog"], tools: { lr_remove_photos: true, lr_compare_edits: true, lr_inspect_mask: true } },

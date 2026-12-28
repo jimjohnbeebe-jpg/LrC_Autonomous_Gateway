@@ -164,6 +164,7 @@ describe("mcp server", () => {
       "lr_edit_point_colors",
       "lr_set_lens_blur",
       "lr_spots",
+      "lr_spot_variations",
       "lr_set_upright_guides",
       "lr_create_mask_batch",
       "lr_compare_edits",

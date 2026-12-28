@@ -88,6 +88,9 @@ type Target = { target_uuid?: string; photo_uuid?: never; expect?: never } | { p
  */
 export type LoadWatch = { filled: string[]; unset: number; profile: string; rendered: string };
 
+/** One LrDevelopController call on the selected spot (Spots.lua ACTS); `seconds`: how long its change may take. */
+export type SpotAct = ({ call: "move"; side: "left" | "right"; up_down: "up" | "down"; x: number; y: number; source: boolean } | { call: "type"; type: string; gen_ai: boolean } | { call: "next" | "previous" | "refresh" }) & { seconds?: number };
+
 export type CommandPayloads = {
   hello: { protocol: number; engine_version: string; load_watch?: LoadWatch };
   ping: { nonce?: string };
@@ -214,9 +217,11 @@ export type CommandPayloads = {
   set_reflection_removal: { photo_uuid: string; snapshot_name: string; active: boolean; amount?: number | undefined; quality?: "preview" | "standard" | "best" | undefined };
   /** Issue #309 (PointColors.lua): the photo's own swatches; refused when Develop does not show `count` of them. */
   edit_point_colors: { photo_uuid: string; snapshot_name: string; swatches: SwatchOp & { count: number } };
-  /** Issue #309 (Spots.lua). expect: spot `index` as list_spots gave it; set: the fields to change, left out to delete the spot. */
+  /** Issue #309 (Spots.lua). expect: spot `index` as list_spots gave it; set: the fields to change; without it the spot is deleted. */
   list_spots: { photo_uuid: string };
   edit_spot: { photo_uuid: string; snapshot_name: string; index: number; expect: Record<string, unknown>; set?: Record<string, unknown> };
+  /** Issue #372: a command of its own, because edit_spot without `set` deletes, which a plugin from before `act` would do. */
+  act_on_spot: { photo_uuid: string; snapshot_name: string; index: number; expect: Record<string, unknown>; act: SpotAct; snapshot_id?: string };
   /** Decision D2 (DevelopTools.lua): LrUndo.undo() once, when LrUndo.canUndo(); with photo_uuid, while that photo is active in Develop. */
   undo_last_step: { confirm: true; photo_uuid?: string };
   /** Issue #378 (DevelopTools.lua): LrUndo.redo() once, when LrUndo.canRedo(); photo_uuid as for the undo it takes back. */

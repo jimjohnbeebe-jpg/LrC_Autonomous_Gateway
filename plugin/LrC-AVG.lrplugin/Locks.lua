@@ -49,7 +49,7 @@ end
 Locks.CHECKED = set [[
     apply_settings apply_settings_ai create_snapshot apply_snapshot delete_snapshot update_ai_settings create_ai_mask_dc
     delete_empty_masks mask_controller apply_denoise apply_auto reset_develop set_process_version set_develop_settings
-    set_approved_settings set_lens_blur set_reflection_removal set_enhance edit_point_colors edit_spot undo_last_step
+    set_approved_settings set_lens_blur set_reflection_removal set_enhance edit_point_colors edit_spot act_on_spot undo_last_step
     redo_last_step set_upright_guides remove_photos apply_preset rotate_photo batch_probe enhance_probe parity_probe
 ]]
 

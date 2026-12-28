@@ -68,6 +68,7 @@ const GATED: Array<[string, object, string]> = [
   ["lr_create_mask_batch", { uuids: ["A"], kind: "sky", sliders: { "local.exposure": -1 } }, "13.3"],
   ["lr_delete_empty_masks", { uuids: ["A"] }, "14.0"],
   ["lr_spots", { uuid: "A", action: "list" }, "14.1"],
+  ["lr_spot_variations", { uuid: "A", index: 1, id: "S" }, "14.1"],
   ["lr_remove_photos", { uuids: ["A"], confirm: true }, "14.3"],
   ["lr_compare_edits", { uuid: "A", variants: [{ label: "x", settings: { exposure: 1 } }] }, "14.3"],
   ["lr_inspect_mask", { uuid: "A" }, "14.3"],

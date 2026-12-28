@@ -10,7 +10,7 @@ Built and tested on one Windows 11 PC with Lightroom Classic 15.5.1, 15.6 and 16
 
 ### Next release (in this repository, not in the download yet)
 
-Twenty-five new tools, 92 in all. Each group below was checked in Lightroom Classic 16.1 in December 2026, except where it says otherwise.
+Twenty-six new tools, 93 in all. Each group below was checked in Lightroom Classic 16.1 in December 2026, except where it says otherwise.
 
 - **Lens Blur, Point Color and Remove spots.** Turn on Lens Blur with a bokeh shape and the range of distances that stays sharp; shift one colour of the whole photo; list, fade or delete the spots you removed.
 - **Reflection Removal.** Turn Lightroom's own Reflection Removal on or off on photos taken through glass, with its amount and quality. Checked on Lightroom 16.1.
@@ -25,6 +25,7 @@ Twenty-five new tools, 92 in all. Each group below was checked in Lightroom Clas
 - **Catalog audit.** Look through the whole catalog for missing originals, missing Smart Previews, unfinished AI masks, shared file names, missing copyright and edits not published yet.
 - **Your own marks stay.** Ask Claude to set ratings, flags or colour labels only on photos that have none; the cull prompt does so for flags.
 - **Look through a card before import.** Claude shows the photos on a card or in a folder as numbered sheets, with Lightroom closed if you like: raws through the camera's own picture, a burst as one cell with its sharpest frame, brackets kept whole. You say which ones to import. Tested without Lightroom only.
+- **Publish one collection.** Claude names the service, the collection and how many photos wait, says when a GPS position would go along, and Lightroom publishes it after your yes. Off until you turn it on ([Settings](#settings)). Tested without Lightroom only.
 - **Presets at import.** Give new photos a metadata preset, a Develop preset or both as they are imported.
 - **Color drift per region.** Claude sees how far the color of skin, sky or another named area moved, for each pass and since the start. It only reports this. Tested without Lightroom only.
 - **Interrupted batches.** After a timeout, a lost connection or a restart, Claude can look up which photos of a batch were done, which are in doubt and which were not started, and go on with the rest.
@@ -163,6 +164,7 @@ What that means for you:
 
 - The engine and the plugin talk to each other only on this PC (127.0.0.1). The engine makes no internet connections, and LrC-AVG sends no usage data.
 - To judge an edit, the AI looks at preview JPEGs of your photo (1600 pixels on the long side by default). Your AI app sends them, with your chat, to its AI provider (Anthropic for Claude), as it does with any image you share in a chat.
+- Lightroom itself sends photos to a website only if you turn on **Publishing** on the [settings](#settings) page and say yes to publishing a collection (next release).
 - Your original files are never changed. Every edit is a Develop setting in your Lightroom catalog.
 
 ## Other AI apps
@@ -171,7 +173,7 @@ LrC-AVG is a standard MCP server, so other MCP clients can start it as well: Cla
 
 ## Tool profiles
 
-LrC-AVG has 92 tools. A long tool list costs the AI context and makes a wrong pick likelier, above all for smaller models (issue #165). So the engine offers two profiles, and groups in between:
+LrC-AVG has 93 tools. A long tool list costs the AI context and makes a wrong pick likelier, above all for smaller models (issue #165). So the engine offers two profiles, and groups in between:
 
 | Profile | Tools the AI sees |
 |---|---|
@@ -181,7 +183,7 @@ LrC-AVG has 92 tools. A long tool list costs the AI context and makes a wrong pi
 | `culling` (next release) | Contact sheets, duplicates, photo measurements, marks and collections |
 | `develop` (next release) | The edit session, looks, presets, snapshots, and Develop settings on several photos |
 | `masks` (next release) | The edit session and the mask tools |
-| `files` (next release) | Import, export and publish status |
+| `files` (next release) | Import, export, publish status and publishing |
 
 Combine names with commas: `edit,library` or `culling,files`. Each group brings the tools every kind of work needs: help, search, the selection, a photo's metadata, a preview, and the catalog and write status.
 
@@ -196,7 +198,7 @@ To use the `edit` profile with Claude Desktop, quit Claude Desktop, then run in 
 
 and start Claude Desktop again. `--tools full` goes back. Put several names in quotes, because PowerShell splits at a comma otherwise: `--tools "edit,library"`. Running the setup again, an update included, keeps the profile you chose. Other AI apps: add `"LRC_AVG_TOOLS": "edit"` to the `env` of the `lrc-avg` entry ([`docs/CLIENTS.md`](docs/CLIENTS.md)). The `.mcpb` bundle offers the profile as a setting when it is installed [unverified: not yet tried in Claude Desktop].
 
-**Read-only mode.** To let an AI look at your catalog and change nothing, add `"LRC_AVG_READ_ONLY": "true"` to the `env` of the `lrc-avg` entry and restart the app. The AI then sees only the tools that change nothing (31 of the 92 [handle: `TOOL_DEFS` with `readOnlyHint` true]); edits, ratings, keywords, presets and exports are refused before they reach Lightroom. Some of the reading tools show a photo in Develop for a moment and then put your view back. A value other than `true`, `1`, `false` or `0` stops the engine from starting, so a typing mistake cannot leave it open. Running the setup again keeps the switch.
+**Read-only mode.** To let an AI look at your catalog and change nothing, add `"LRC_AVG_READ_ONLY": "true"` to the `env` of the `lrc-avg` entry and restart the app. The AI then sees only the tools that change nothing (31 of the 93 [handle: `TOOL_DEFS` with `readOnlyHint` true]); edits, ratings, keywords, presets, exports and publishing are refused before they reach Lightroom. Some of the reading tools show a photo in Develop for a moment and then put your view back. A value other than `true`, `1`, `false` or `0` stops the engine from starting, so a typing mistake cannot leave it open. Running the setup again keeps the switch.
 
 ## What LrC-AVG covers
 
@@ -360,6 +362,7 @@ There are no keyboard shortcuts.
 | Temp preview folder | `%TEMP%\LrC-AVG\previews` | shown only; cannot be changed |
 | Intents folder | blank: `LrC-AVG\intents` in your Documents folder (usually `C:\Users\<you>\Documents\LrC-AVG\intents`) | any folder |
 | Log folder | blank: `%LOCALAPPDATA%\LrC-AVG\logs` | any folder |
+| Publishing (next release) | Off | Off, Ask me for each collection. Claude cannot change this setting |
 | Receive port / Send port | 8765 / 8766 | 1024-65535, different from each other and not 8767 (the engine's own); used from the next Lightroom start |
 
 If you opened this section before 1.2.0, it stored Max passes 4 then. 1.2.0 changes a stored 4 to 8 once, the first time the engine or this page reads the settings; a 4 you set after that stays.
@@ -546,7 +549,7 @@ The evidence behind the behaviour this page describes. Paths are in this reposit
 | Known limitations | A call still working at 50 s answers `pending` and hands the result to the same call made again | [handle: `engine/src/mcp/deadline.ts` `CALL_DEADLINE_MS`, `createDeadline`; `engine/tests/mcp-deadline.test.ts`, against the simulated plugin]; that every client's model calls again [unverified] until `npm run clients:check` |
 | Known limitations | Undo line after a disconnect; Tab, Space and Enter; a long note cut with "..." | [handle: `HudText.lua:72-73`; `HudView.lua:76-81`]; all three in Lightroom 15.6 [handle: `docs/reports/phase6/hud-p1-check/check.txt` section 3] |
 | Tool profiles, What's new | What a Lightroom version is too old for: refused before anything is sent, whole tools not listed | [handle: `engine/src/mcp/lightroom-support.ts`; `engine/tests/lightroom-support.test.ts`, versions 13.1 to 16.1, simulated]; which AI apps ask for the list again when told it changed is [unverified] |
-| Tool profiles | 92 tools, 16 under `edit` | [handle: `engine/tests/mcp-v1-client.test.ts` pins 92; `EDIT_TOOLS` in `engine/src/mcp/profiles.ts` lists 16] |
+| Tool profiles | 93 tools, 16 under `edit` | [handle: `engine/tests/mcp-v1-client.test.ts` pins 93; `EDIT_TOOLS` in `engine/src/mcp/profiles.ts` lists 16] |
 | Tool profiles | The five groups, alone or combined, each with the tools every group needs; `edit` alone unchanged | [handle: `TOOL_GROUPS` in `engine/src/mcp/defs-shared.ts`; `engine/tests/tool-profiles.test.ts` "the groups (issue #366)"]; in Claude Desktop [unverified] |
 | Tool profiles | `full` by default, `edit` the 16 named tools, LRC_AVG_TOOLS, the setup's `--tools` kept on a rerun, the .mcpb setting | [handle: `engine/src/mcp/profiles.ts`, `engine/src/mcp/server.ts` `createServer`, `engine/src/setup/desktop-config.ts` `keepProfile`, `engine/src/devtools/mcpb-manifest.ts`; `engine/tests/tool-profiles.test.ts`; the setup-cli.js path: `hud/src-tauri/windows/hooks.nsh:26`]; in Claude Desktop [unverified] |
 | What LrC-AVG covers | Each SDK 16.1 feature with its tool or its issue | [handle: `docs/SDK_COVERAGE.md`, checked against `docs/sdk/sdk-16.1.json` and `TOOL_DEFS` by `engine/tests/sdk-coverage.test.ts`]; "have" there means in the code, not run in Lightroom |

@@ -171,6 +171,7 @@ describe("mcp server", () => {
       "lr_client_favorites",
       "lr_list_export_presets",
       "lr_get_publish_status",
+      "lr_publish_collection",
       // Issue #309 group 4.
       "lr_audit_catalog",
       "lr_get_write_status",

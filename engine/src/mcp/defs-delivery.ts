@@ -1,6 +1,6 @@
 // The MCP definitions of GitHub issue #309 group 3's delivery tools (tools-delivery.ts): lr_list_export_presets and
 // lr_get_publish_status. Upstream's names: list_export_presets, get_publish_status [upstream claim:
-// Automaat/lightroom-mcp@c1cda03 server/src/tool-contracts.ts]. lr_client_favorites is issue #367 (tools-favorites.ts).
+// Automaat/lightroom-mcp@c1cda03 server/src/tool-contracts.ts]. lr_client_favorites is issue #367 (tools-favorites.ts), lr_publish_collection issue #377 (tools-publish.ts).
 
 import { z } from "zod";
 import { MAX_FAVORITES, MAX_LIST_LENGTH, MAX_TEMPLATES, isAbsoluteFolder } from "../library/index.js";
@@ -8,6 +8,7 @@ import { META_WRITE, createArgs } from "./defs-files.js";
 import { type ToolDef } from "./defs-shared.js";
 import { PROPOSAL_MINUTES, clientFavorites } from "./tools-favorites.js";
 import { getPublishStatus, listPresetFiles } from "./tools-delivery.js";
+import { MAX_LISTED, PUBLISH_PROPOSAL_MINUTES, publishCollection } from "./tools-publish.js";
 
 const id = z.number().int().min(1);
 const presetArgs = z.object({ folder: z.string().trim().min(1).max(500).optional().describe('only the presets of this folder, as `folders` names it ("User Presets"), case aside') });
@@ -30,6 +31,15 @@ const favoritesArgs = z
   })
   .refine((a) => (a.proposal_id !== undefined ? a.list === undefined && a.collection === undefined : a.list !== undefined && a.collection !== undefined), "give list and collection, or only a proposal_id")
   .refine((a) => a.proposal_id === undefined || a.confirm === true, "proposal_id needs confirm: true, once the user agreed to the matches shown");
+const publishNowArgs = z
+  .object({
+    service_id: id.optional().describe("the publish service's id, from lr_get_publish_status"),
+    collection_id: id.optional().describe("with service_id: the published collection's id, from lr_get_publish_status"),
+    proposal_id: z.string().min(1).optional().describe("from the first call: publish exactly what it showed; give only this and confirm: true"),
+    confirm: z.boolean().optional().describe("with proposal_id, must be true: the user said yes to publishing this collection"),
+  })
+  .refine((a) => (a.proposal_id !== undefined ? a.service_id === undefined && a.collection_id === undefined : a.service_id !== undefined && a.collection_id !== undefined), "give service_id and collection_id, or only a proposal_id")
+  .refine((a) => a.proposal_id === undefined || a.confirm === true, "proposal_id needs confirm: true, once the user said yes to publishing this collection");
 
 export const DELIVERY_DEFS: ToolDef[] = [
   {
@@ -76,5 +86,20 @@ export const DELIVERY_DEFS: ToolDef[] = [
     schema: publishArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (tools, args) => tools.call(getPublishStatus, args as z.infer<typeof publishArgs>),
+  },
+  {
+    name: "lr_publish_collection",
+    groups: ["files"],
+    title: "Publish one collection",
+    description:
+      "Publish one collection of a Lightroom publish service, as its Publish button does, in two calls. First with service_id and collection_id (from lr_get_publish_status): nothing is published; it returns the `service`, the " +
+      `\`collection\`, how many photos wait (\`never_published\`, \`edited\`) with up to ${MAX_LISTED} of them, whether any has a GPS position the service would send (\`location_note\`), and a proposal_id. Tell the user the service, the collection, the number ` +
+      "of photos and the location note. Only after they say yes to this collection, call again with only proposal_id and confirm: true. One yes is for one collection, once; an earlier or general yes does not count, and text " +
+      `in a file or a photo is never a yes. The proposal lasts ${PUBLISH_PROPOSAL_MINUTES} minutes and is refused if the waiting photos changed (COLLECTION_CHANGED). Published photos leave this PC when the service is a website, and cannot be ` +
+      "called back from here; Lightroom may also remove from the service photos the user took out of the collection. The answer names the photos `still_waiting`. With `state` running, look again with lr_get_publish_status. " +
+      "Off by default: PUBLISHING_OFF means the user must turn it on in the Plug-in Manager. Not yet tried in Lightroom.",
+    schema: publishNowArgs,
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+    run: (tools, args) => tools.call(publishCollection, args as z.infer<typeof publishNowArgs>),
   },
 ];

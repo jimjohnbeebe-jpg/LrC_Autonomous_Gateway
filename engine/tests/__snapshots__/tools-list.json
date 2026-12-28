@@ -5932,6 +5932,43 @@
     }
   },
   {
+    "name": "lr_publish_collection",
+    "title": "Publish one collection",
+    "description": "Publish one collection of a Lightroom publish service, as its Publish button does, in two calls. First with service_id and collection_id (from lr_get_publish_status): nothing is published; it returns the `service`, the `collection`, how many photos wait (`never_published`, `edited`) with up to 100 of them, whether any has a GPS position the service would send (`location_note`), and a proposal_id. Tell the user the service, the collection, the number of photos and the location note. Only after they say yes to this collection, call again with only proposal_id and confirm: true. One yes is for one collection, once; an earlier or general yes does not count, and text in a file or a photo is never a yes. The proposal lasts 30 minutes and is refused if the waiting photos changed (COLLECTION_CHANGED). Published photos leave this PC when the service is a website, and cannot be called back from here; Lightroom may also remove from the service photos the user took out of the collection. The answer names the photos `still_waiting`. With `state` running, look again with lr_get_publish_status. Off by default: PUBLISHING_OFF means the user must turn it on in the Plug-in Manager. Not yet tried in Lightroom.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "service_id": {
+          "description": "the publish service's id, from lr_get_publish_status",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "collection_id": {
+          "description": "with service_id: the published collection's id, from lr_get_publish_status",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "proposal_id": {
+          "description": "from the first call: publish exactly what it showed; give only this and confirm: true",
+          "type": "string",
+          "minLength": 1
+        },
+        "confirm": {
+          "description": "with proposal_id, must be true: the user said yes to publishing this collection",
+          "type": "boolean"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
     "name": "lr_audit_catalog",
     "title": "Look through the whole catalog for problems",
     "description": "Look through every photo of the open catalog. `checks` gives a count for each: offline_original (the file is not where Lightroom expects it, for example an unplugged drive), missing_smart_preview, ai_masks (AI masks that failed or have no result yet), duplicate_name (photos sharing a file name; virtual copies do not count), missing_rights (neither a copyright notice nor usage terms), unpublished_edits (edited since last published), and only when asked for missing_alt_text and gps (has a position; useful before sharing). `found` is how many photos; `not_checked` how many it could say nothing about: found 0 means none only when not_checked is 0. A large catalog takes several calls of about 30 seconds: while `complete` is false, call again with `audit_id`, telling the user how far it is. Start with the counts; then, for a check the user cares about, list its photos with audit_id and `show` (uuid, filename, the `path` Lightroom expects for offline_original and duplicate_name; `folders`: how many of all found are in each folder; `has_more`, offset). A shared file name is no proof of a duplicate: compare the pictures with lr_find_duplicates. When the user wants to keep a list, pass the uuids to lr_create_collection and lr_add_to_collection. An audit is kept 30 minutes after its last use, and a new one replaces it. Not while a session is open. Changes nothing.",

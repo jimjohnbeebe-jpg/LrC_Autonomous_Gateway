@@ -1,8 +1,8 @@
 ---
 report: EXPORTS-401
 phase: "11"
-status: ready for the test session
-authored_by: "Claude Code (Opus 5.6), 2026-12-28: purpose, harness, pre-run findings. Observed: run 1 stopped in its set-up, run 2 failed on two measurements."
+status: "automatic check WORKED on 2026-12-28; Jim's part and verdict open"
+authored_by: "Claude Code (Opus 5.6), 2026-12-28: purpose, harness, pre-run findings. Observed: run 1 stopped in its set-up, run 2 failed on two measurements, run 3 on the white balance, run 4 worked."
 date: 2026-12-28
 ---
 
@@ -105,14 +105,14 @@ The estimate took the two sliders as independent, and one step of a slider as on
 - **The strength**, 1.2, is a compromise. A file moves further than the light does, by a factor that differs per photo. In 24 changes of Temp of raw photos in the logs of Phases 3 to 8, with no colour grading or HSL change among them, the middle factor was 1.05, and 17 of the 24 lay between 0.8 and 1.4. Most of them changed Vibrance or other sliders too [handle: Claude Code, 2026-12-28, a script over every pass with `settings_before`, `settings_after` and `channel_mean` in `docs\reports\**\*.json`, not kept]. This photo has about 1.3.
 - With both, run 3's own levels give proposals that are off by about 4 mired and 4 Tint for each copy [handle: `engine\tests\export-odd.test.ts`, "goes back to where the sliders were"]. That is this same photo again, not a proof for others. On a photo with a factor of 1.0, about 17 % of the cast would stay; at 1.45, it would go about 20 % too far [inference]. The tool calls the values estimates and asks for a second check.
 
-**Run 4:** not run yet.
+**Run 4, 2026-12-28 (ab341fa): WORKED** [reported from the run on Jim's PC by the parity lead thread, run-2026-12-28T18-40-59-603Z; the run file was not read here]. All four odd files were found, each only for its own reason; exported again with the proposed values, none stood out. One raw and its copies: other light and other cameras are not covered.
 
 | Copy | Off by | Proposed value off by |
 |---|---|---|
-| One stop brighter | +1 EV | |
-| One stop darker | -1 EV | |
-| Warmer | 45 mired | |
-| More magenta | 30 Tint | |
+| One stop brighter | +1 EV | -0.05 EV |
+| One stop darker | -1 EV | 0 |
+| Warmer | 45 mired | +4.83 mired, -4 Tint |
+| More magenta | 30 Tint | +4.83 mired, -5 Tint |
 
 ## Verdict
 

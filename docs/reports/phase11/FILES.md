@@ -49,6 +49,8 @@ PHASES.md has no rule for an issue check; proposed [inference]: **go** when the 
 
 2026-12-28, Lightroom 16.1, on the lead session's combined build of batch 1: the parts #346 and #423 **WORKED**, photos put back [reported by that session: `%TEMP%\LrC-AVG\files-check\2026-12-28T15-00-31-247Z\files_check.json` on the PC; the file was not read here]. #367, #282, #399 and #405 have not run yet.
 
+2026-12-28, Lightroom 16.1, on 980bd7d (pull request #464): the part #405 **WORKED** [reported from the run on Jim's PC by the parity lead thread; `%TEMP%\LrC-AVG\parity\auto\run-2026-12-28T18-03-39-621Z\results.json` was not opened here]. Jim's look at sharpness (`files-405` of `npm run parity:session`) is not run yet.
+
 ## Numbers
 
 ## Verdict

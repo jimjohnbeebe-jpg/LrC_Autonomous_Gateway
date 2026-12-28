@@ -38,6 +38,7 @@ export const LRC_FEATURES: readonly LrcFeature[] = [
   { name: "Removing photos from the catalog", since: "14.3", calls: ["LrSelection.removeFromCatalog"], tools: { lr_remove_photos: true, lr_compare_edits: true } },
   // Adobe documents setEnhance from 15.3 only; whether 14.5 to 15.2 have it is [unverified], so the plugin looks (Needs.lua).
   { name: "AI Denoise", since: "14.5", calls: dev("getEnhancePanelState", "setEnhance", "changeDenoiseAmount"), tools: { lr_apply_denoise: true } },
+  { name: "Reflection removal", since: "14.5", calls: dev("getReflectionRemovalPanelState", "toggleReflectionRemoval", "changeReflectionRemovalAmount", "changeReflectionRemovalQuality"), tools: { lr_set_reflection_removal: true } },
   // The 14 names are in the 16.1 SDK and not in 15.3's [handle: docs\reports\phase11\SDK16-BASELINE.md].
   { name: "Color grading in a mask", since: "16.0", tools: { lr_create_mask: ["grading"], lr_edit_mask: ["grading"] } },
   // Refused by the photo's own keys, not here (params\absent.ts, which has the handle).

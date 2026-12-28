@@ -31,6 +31,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | The Remove tool's spots | 14.1 | lr_spots |
 | Removing photos from the catalog | 14.3 | lr_remove_photos; lr_compare_edits |
 | AI Denoise | 14.5 | lr_apply_denoise |
+| Reflection removal | 14.5 | lr_set_reflection_removal |
 | Color grading in a mask | 16.0 | lr_create_mask grading; lr_edit_mask grading |
 | Glow and Reshape | 16.0 | settings of lr_step, lr_set_develop_settings, lr_compare_edits, looks, checkpoints and lr_sync_series |
 | Copying AI masks to other photos | 16.0 | lr_sync_series masks |
@@ -126,7 +127,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | AI-04 | AI edit status and photo lock: a locked photo refuses a Develop write, the edits named on 16; not for snapshot deletion, copies, removal or metadata writes | `photo:needsUpdateAISettings`, `photo:isAvailableForEditing`, `catalog:getPhotosAvailableForEditing` | `lr_update_ai_settings` | partial | [#350](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/350) | P1 | unreleased | 2026-12-27 |
 | AI-05 | Remove tool spots | `LrDevelopController.getAllSpots`, `LrDevelopController.deleteSelectedSpot`, `LrDevelopController.setSelectedSpotParams` | `lr_spots` | have | - | - | unreleased | 2026-12-24 |
 | AI-06 | Move spots, change type, step variations | `LrDevelopController.moveSelectedSpot`, `LrDevelopController.setSelectedSpotType`, `LrDevelopController.gotoNextVariation` | none | planned #372 | [#372](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/372) | P3 | - | - |
-| AI-07 | Reflection removal | `LrDevelopController.toggleReflectionRemoval`, `LrDevelopController.changeReflectionRemovalAmount` | none | planned #356 | [#356](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/356) | P2 | - | - |
+| AI-07 | Reflection removal | `LrDevelopController.toggleReflectionRemoval`, `LrDevelopController.changeReflectionRemovalAmount`, `LrDevelopController.changeReflectionRemovalQuality`, `LrDevelopController.getReflectionRemovalPanelState` | `lr_set_reflection_removal` | have | - | - | unreleased | 2026-12-27 |
 | AI-08 | Distracting people removal | `LrDevelopController.detectDistractingPeople`, `LrDevelopController.applyRemovalOnDetectedDistractingPeople` | none | planned #373 | [#373](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/373) | P3 | - | - |
 
 ### Masking

@@ -9,6 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { TOOL_DEFS } from "../mcp/index.js";
 
 const TEMP = path.join(os.tmpdir(), "LrC-AVG");
 const OUT = path.join(TEMP, "version-check", new Date().toISOString().replace(/[:.]/g, "-"));
@@ -66,7 +67,7 @@ try {
   if (typeof version === "string") {
     if (!version.startsWith("16.1")) console.log("  Expected Lightroom Classic 16.1: the two lines below are for that version.");
     step("every feature of 16.1 is available", off.length === 0 && Array.isArray(open.info["features"]), off.length === 0 ? "none missing" : off.join(", "));
-    step("no tool is left out of the list", open.tools.length === 89, `${open.tools.length} of 89 tools; the engine was ready in ${(open.start_ms / 1000).toFixed(1)} s`);
+    step("no tool is left out of the list", open.tools.length === TOOL_DEFS.length, `${open.tools.length} of ${TOOL_DEFS.length} tools; the engine was ready in ${(open.start_ms / 1000).toFixed(1)} s`);
     console.log("\nNow quit Lightroom (File > Exit). This goes on by itself about 40 seconds after it has closed.");
     if (await lightroomQuit()) {
       const closed = await ask();

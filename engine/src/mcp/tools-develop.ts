@@ -77,7 +77,9 @@ async function eachPhoto(ctx: ToolContext, uuids: string[], budget: Budget, send
     ctx.deps.allowQuiet?.();
     try {
       const { read_back, compare, decoded, ...answer } = await send(uuid, before);
-      const changes = settingChanges(ctx.deps.map, before, read_back, compare);
+      // Lightroom fills in a new photo's white balance when Develop opens it, which is no change of ours [handle: docs\reports\phase11\AI-PANELS-356.md "Observed"].
+      const wrote = answer.snapshot !== undefined || !["skipped", "unchanged"].includes(answer.status);
+      const changes = settingChanges(ctx.deps.map, wrote ? before : read_back, read_back, compare);
       for (const [name, p] of Object.entries(decoded ?? {})) if (!isDeepStrictEqual(p.before, p.after)) changes.changed[name] = p;
       photos.push({ ...answer, ...changes });
     } finally {

@@ -4,7 +4,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { buildName, pluginProblem, type PluginFiles } from "../src/devtools/parity/build.js";
 import { Skip, type Kit, type Outcome } from "../src/devtools/parity/check.js";
 import { attempt, type Lightroom } from "../src/devtools/parity/kit.js";
@@ -13,6 +13,9 @@ import { IntentLibrary } from "../src/intents/index.js";
 import { Tools, type BridgeGate } from "../src/mcp/index.js";
 import { PreviewService } from "../src/preview/index.js";
 import { client, lr, map, plugin, tmp, userDir, useSessionHarness } from "./helpers/session-harness.js";
+
+const jim = vi.hoisted(() => ({ says: "y" }));
+vi.mock("../src/devtools/mask-carry-probe.js", async (original) => ({ ...(await original<object>()), ask: () => Promise.resolve(jim.says) }));
 
 useSessionHarness();
 const quiet = (): void => undefined;
@@ -160,5 +163,13 @@ describe("a check in the simulated Lightroom", () => {
     expect(await run(async (kit) => kit.step("does not", () => Promise.resolve({ checks: { no: false }, detail: null })))).toMatchObject({ status: "FAILED", why: "does not" });
     expect(await run(() => Promise.reject(new Skip("no photo")))).toMatchObject({ status: "SKIPPED", why: "no photo" });
     expect(await run(() => Promise.resolve())).toMatchObject({ status: "FAILED", why: "the check looked at nothing" });
+  });
+
+  it("counts Jim's y or n as something looked at, not a question nobody answered (Greptile, PR #442)", async () => {
+    leftover();
+    const asks = (): Promise<Outcome> => run(async (kit) => void (await kit.ask("Does a slider show 37?")));
+    expect(await asks()).toMatchObject({ status: "WORKED", result: { answers: { "Does a slider show 37?": "y" } } });
+    jim.says = "no answer";
+    expect(await asks()).toMatchObject({ status: "FAILED", why: "the check looked at nothing" });
   });
 });

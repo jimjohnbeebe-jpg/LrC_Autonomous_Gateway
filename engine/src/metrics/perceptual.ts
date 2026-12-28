@@ -69,6 +69,20 @@ export function rgbToLab(r: number, g: number, b: number): Lab {
   return { L: round(116 * fy - 16, 2), a: round(500 * (at([XR, XG, XB]) - fy), 2), b: round(200 * (fy - at([ZR, ZG, ZB])), 2) };
 }
 
+/** The L*a*b* colour of every pixel of interleaved 8-bit sRGB data, as three planes (change-map.ts). */
+export function labPlanes(data: Uint8Array, channels: number): [Float32Array, Float32Array, Float32Array] {
+  const n = Math.floor(data.length / channels);
+  const planes: [Float32Array, Float32Array, Float32Array] = [new Float32Array(n), new Float32Array(n), new Float32Array(n)];
+  for (let i = 0, p = 0; p < n; i += channels, p++) {
+    const r8 = data[i] as number, g8 = data[i + 1] as number, b8 = data[i + 2] as number;
+    const fy = labFast((YR[r8] as number) + (YG[g8] as number) + (YB[b8] as number));
+    planes[0][p] = 116 * fy - 16;
+    planes[1][p] = 500 * (labFast((XR[r8] as number) + (XG[g8] as number) + (XB[b8] as number)) - fy);
+    planes[2][p] = 200 * (fy - labFast((ZR[r8] as number) + (ZG[g8] as number) + (ZB[b8] as number)));
+  }
+  return planes;
+}
+
 type Sums = { n: number; a: number; b: number; L: number };
 
 /** The perceptual set of interleaved 8-bit pixels; `hue` is the 360-bin HSV hue histogram of the chromatic pixels (stats.ts accumulate). */

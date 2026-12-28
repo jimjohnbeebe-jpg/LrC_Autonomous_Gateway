@@ -29,6 +29,7 @@ local LrTasks = import 'LrTasks'
 local Catalog = require 'Catalog'
 local DevelopSession = require 'DevelopSession'
 local Folders = require 'Folders'
+local Locks = require 'Locks'
 local Log = require 'Log'
 local Needs = require 'Needs'
 local Photos = require 'Photos'
@@ -147,6 +148,8 @@ local function removeSelected(catalog, photos, owns)
     if LrApplicationView.getCurrentModuleName() ~= "library" or not exactly(catalog, photos) or not owns() then
         return { status = "failed", source = source, reason = "the selection or the module changed before the removal; nothing was removed" }, photos
     end
+    local late = Locks.late(catalog, photos)
+    if late then return { status = "failed", source = source, reason = late.message }, photos end
     LrSelection.removeFromCatalog()
     local gone = DevelopSession.waitFor(function() return #surviving(catalog, photos) == 0 end, GONE_SECONDS)
     if gone then return { status = "removed", source = source }, {} end

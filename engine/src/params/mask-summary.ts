@@ -9,7 +9,7 @@ import { ellipseOf } from "./mask-build.js";
 import { modeOf } from "./mask-combine.js";
 import { boundsOf, instanceOf, type Box } from "./mask-person.js";
 import { pointColorsOf, type Swatch } from "./mask-point-colors.js";
-import { BRUSH, C, IMAGE, LINEAR, LOCAL_PARAMS, M, RADIAL, RANGE, WHAT, componentKind, components, computed, type Component, type Correction } from "./mask-table.js";
+import { BRUSH, C, IMAGE, LINEAR, LOCAL_PARAMS, M, RADIAL, RANGE, WHAT, componentKind, components, amountPct, computed, type Component, type Correction } from "./mask-table.js";
 
 export type MaskSummary = {
   id: string;
@@ -20,6 +20,8 @@ export type MaskSummary = {
   components: number;
   /** Local sliders not at 0, in the panel's units. */
   sliders: Record<string, number>;
+  /** The mask's Amount slider in %, when it is not at 100 (issue #426). */
+  amount?: number;
   geometry?: Record<string, unknown>;
   /** AI kinds: whether Lightroom has computed the mask. */
   computed?: boolean;
@@ -125,6 +127,7 @@ export function summarize(e: Correction, frame: CropFrame = IDENTITY): MaskSumma
     inverted: parts.length > 0 && parts.every(invertedOf),
     components: parts.length,
     sliders,
+    ...(amountPct(e) !== 100 ? { amount: amountPct(e) } : {}),
     ...(geometry ? { geometry } : {}),
     ...(ai.length > 0 ? { computed: ai.every(computed) } : {}),
     ...(instance !== null ? { instance } : {}),

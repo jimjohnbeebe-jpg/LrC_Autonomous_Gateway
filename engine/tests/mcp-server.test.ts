@@ -111,10 +111,13 @@ describe("mcp server", () => {
       "lr_list_collections",
       "lr_list_intents",
       "lr_list_keywords",
+      "lr_balance_mask",
       "lr_list_masks",
       "lr_list_presets",
       "lr_list_snapshots",
       "lr_probe",
+      "lr_review_renders",
+      "lr_redo_last_step",
       "lr_reset",
       "lr_delete_empty_masks",
       "lr_save_intent",
@@ -149,6 +152,8 @@ describe("mcp server", () => {
       "lr_create_metadata_preset",
       "lr_apply_metadata_preset",
       "lr_set_keyword_synonyms",
+      // Issue #376.
+      "lr_edit_keyword",
       // Issues #111, #112.
       "lr_get_contact_sheet",
       // Issue #309 group 1.
@@ -176,6 +181,10 @@ describe("mcp server", () => {
       "lr_get_write_status",
       // Issue #356.
       "lr_set_reflection_removal",
+      // Issue #418.
+      "lr_undo_marks",
+      // Issue #403.
+      "lr_lock_photos",
     ].sort());
     const sync = tools.find((t) => t.name === "lr_sync_series");
     expect(sync?.inputSchema.required).toEqual(["source", "targets", "adaptive_exposure"]);
@@ -196,10 +205,10 @@ describe("mcp server", () => {
     expect(del?.inputSchema.required).toEqual(["id", "confirmed"]);
     expect(del?.description).toMatch(/ONLY call this after the user has explicitly approved/);
     const step = tools.find((t) => t.name === "lr_step");
-    expect(step?.inputSchema.required).toEqual(["settings", "rationale"]);
+    expect(step?.inputSchema.required).toEqual(["rationale"]); // `settings` or `from_passes` (issue #407)
     expect(step?.description).toMatch(/CHANGE for numeric sliders/);
     const gps = tools.find((t) => t.name === "lr_set_gps");
-    expect(gps?.inputSchema.required).toEqual(["uuids", "position"]);
+    expect(gps?.inputSchema.required).toEqual(["uuids"]);
     expect(tools.find((t) => t.name === "lr_set_keywords")?.description).toMatch(/A plain name always means the top-level keyword/);
   });
 

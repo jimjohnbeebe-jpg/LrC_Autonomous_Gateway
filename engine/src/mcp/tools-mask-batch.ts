@@ -9,7 +9,7 @@
 
 import { applyOp, correctionIds, KIND_LABELS, precheck, readTable, tableSettings, verifyTable, type AiKind, type CreateOp, type SdkSettings } from "../params/index.js";
 import { CALL_BUDGET_MS } from "../library/index.js";
-import { computeWithin, type AiTimings } from "../session/index.js";
+import { checkNewerSliders, computeWithin, type AiTimings } from "../session/index.js";
 import { WRITE_TIMEOUT_MS, mayHaveLanded } from "../sync/target.js";
 import { ToolError, originalMissing, toToolError } from "./errors.js";
 import { DEVELOP_PLUGIN, developTool } from "./tools-develop.js";
@@ -48,7 +48,7 @@ async function takeOut(ctx: ToolContext, uuid: string, id: string, last: SdkSett
 /** A table Lightroom did not take, put back from the snapshot; the settings after, and `left`: why it may not be back. */
 async function putBack(ctx: ToolContext, uuid: string, snapshot_id: string, before: SdkSettings, last: SdkSettings): Promise<{ read_back: SdkSettings; left?: string }> {
   try {
-    const { read_back } = await ctx.deps.client.request("apply_snapshot", { photo_uuid: uuid, snapshot_id, restore_view: true }, timeout);
+    const { read_back } = await ctx.deps.client.request("apply_snapshot", { photo_uuid: uuid, snapshot_id, restore_view: true, put_back: true }, timeout);
     const problems = verifyTable(readTable(before), read_back);
     return problems.length > 0 ? { read_back, left: problems.join("; ") } : { read_back };
   } catch (err) {
@@ -66,6 +66,7 @@ export async function createMaskBatch(ctx: ToolContext, args: MaskBatchArgs, bud
   const need = { plugin: DEVELOP_PLUGIN, why: "it refuses other writes to a photo while its AI mask computes" };
   return developTool(ctx, "lr_create_mask_batch", args, args.uuids, "pre-mask-batch", clock, async (uuid, before, snapshotName) => {
     const t0 = performance.now();
+    checkNewerSliders(client.hello(), args.sliders); // issue #426: Glow
     await checkPhoto(ctx, uuid, before);
     const snapshot = { id: (await client.request("create_snapshot", { photo_uuid: uuid, name: snapshotName }, timeout)).snapshot_id, name: snapshotName };
     const history_name = `AVG mask batch ${snapshotName.slice(-6)} ${args.kind}`;

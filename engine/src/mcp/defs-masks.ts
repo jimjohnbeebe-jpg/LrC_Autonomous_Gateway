@@ -11,8 +11,8 @@
 // `npm run masks:crop` (docs\reports\phase9\issue179.md).
 
 import { z } from "zod";
-import { AI_KINDS, BRUSH_LIMITS, BRUSH_RADIUS, CURVE_CHANNELS, CURVE_LIMITS, LOCAL_PARAMS, MODE_NAMES, REFUSED_KINDS, VERIFIED_FORMS } from "../params/index.js";
-import { AI_PART_PLUGIN, CONTROLLER_PLUGIN, MASKS_PLUGIN } from "../session/index.js";
+import { AI_KINDS, AMOUNT_RANGE, BRUSH_LIMITS, BRUSH_RADIUS, CURVE_CHANNELS, CURVE_LIMITS, LOCAL_PARAMS, MODE_NAMES, REFUSED_KINDS, VERIFIED_FORMS } from "../params/index.js";
+import { AI_PART_PLUGIN, CONTROLLER_PLUGIN, DEFAULT_AMOUNTS, MASKS_PLUGIN, MAX_AMOUNTS } from "../session/index.js";
 import { grading } from "./defs-mask-grading.js";
 import { FRAME, openSessionId, target, type ToolDef } from "./defs-shared.js";
 
@@ -28,7 +28,7 @@ const geometry = z
     bottom: unit.optional(),
     feather: z.number().min(0).max(100).optional().describe("radial: feather 0-100 (new radial: 50)"),
     lum_range: z.array(unit).length(4).optional().describe("luminance: [a, b, c, d] in 0-1, each at least the one before: luminance a..d is masked, fully from b to c (at least 0.01 wide)"),
-    depth_range: z.array(unit).length(4).optional().describe("depth_range: as lum_range, in distances, 0 the nearest; only on photos with a depth map (DEPTH_MAP_MISSING otherwise). That check works on Lightroom 15.6 only: from 16.0 a warning comes instead, and without a depth map the mask selects nothing"),
+    depth_range: z.array(unit).length(4).optional().describe("depth_range: as lum_range, in distances, 0 the nearest; only on photos that carry their own depth, as phone portraits do; on others DEPTH_MAP_MISSING, the masks are put back, the pass is not used, and the message names masks to use instead"),
     color_amount: z.number().gt(0).max(1).optional().describe("color_range: how far the selection reaches from the sampled colour (Lightroom's Refine), above 0 to 1, default 0.5 (with copy_sample_from: the source's)"),
     sample: z
       .object({ l: unit, a: unit, b: unit })
@@ -57,7 +57,12 @@ const geometry = z
   );
 const sliders = z
   .record(z.string(), z.number())
-  .describe(`local slider -> the value to SET (not a change), in the Masking panel's units: ${[...LOCAL_PARAMS].map(([k, p]) => `${k} ${p.min}..${p.max}`).join(", ")}`);
+  .describe(`local slider -> the value to SET (not a change), in the Masking panel's units: ${[...LOCAL_PARAMS].map(([k, p]) => `${k} ${p.min}..${p.max}${p.since ? ` (Lightroom Classic ${p.since} or later)` : ""}`).join(", ")}`);
+const amount = z
+  .number()
+  .min(AMOUNT_RANGE.min)
+  .max(AMOUNT_RANGE.max)
+  .describe(`the mask's Amount slider in %, ${AMOUNT_RANGE.min}-${AMOUNT_RANGE.max}, 100 = its sliders as they stand: fades or strengthens the whole mask at once and leaves its sliders alone. To choose one by eye: lr_balance_mask`);
 // Issue #217 rows 3 and 4 (params\mask-controller.ts, session\mask-controller.ts): curves and Point Color go through
 // LrDevelopController on the photo open in Develop; main and red curves and an added swatch seen in LrC 15.6 [handle: docs\reports\phase11\MASK-CONTROLLER.md].
 const DEVELOP_NOTE = "Goes through Lightroom's Develop module: the session's photo must be selected and open in Develop (NOT_IN_DEVELOP otherwise: ask the user to press D in Lightroom). Look at the result.";
@@ -103,7 +108,14 @@ const passFields = {
   session_id: openSessionId,
   target: target.describe('Variants mode: masks go on the pick only (after lr_select_variant). Converge mode: "master" or left out'),
   rationale: z.string().min(1).max(500).describe("one line: what you saw and why this mask change"),
-  return_image: z.enum(["after", "before_after", "none"]).optional().describe('"after" (default), "before_after" or "none"'),
+  return_image: z
+    .enum(["after", "before_after", "change_map", "none"])
+    .optional()
+    .describe(
+      '"after" (default), "before_after", "none", or "change_map": the photo in grey with red where this pass changed the picture, beside the result, for every kind of mask and with no extra render. ' +
+        "Use it when the effect is too soft to place by eye. It shows what this pass changed, not the mask: a moved mask marks its old and new place, and the faint outer part of a feather stays grey. " +
+        "`change_map` in the result has the changed share of the picture and its box; shown false says why there is no map (undone, too small to show)",
+    ),
 };
 const name = z.string().min(1).max(60);
 const maskId = z.string().min(1).describe("the mask's id from lr_list_masks or a mask tool's result (`masks[].id`)");
@@ -152,6 +164,7 @@ const createArgs = z.object({
     .optional()
     .describe(`${group("person_")}: a point on that person (on the face, for face skin); color_range: where the mask's pin goes (with copy_sample_from, default the source's pin); in ${FRAME}. ${PERSON_NOTE}`),
   sliders: sliders.optional(),
+  amount: amount.optional(),
   grading: grading.optional(),
   copy_sample_from: z
     .object({
@@ -170,6 +183,7 @@ const editArgs = z.object({
   inverted: z.boolean().optional().describe("true inverts the mask (a radial's inversion checked in Lightroom; other kinds not yet: look at the preview)"),
   geometry: geometry.optional(),
   sliders: sliders.optional(),
+  amount: amount.optional(),
   combine: z
     .object({ mode: z.enum(MODE_NAMES), kind: z.enum(KINDS).optional(), geometry: geometry.optional() })
     .optional()
@@ -187,6 +201,12 @@ const editArgs = z.object({
   point_colors: pointColors.optional(),
   curves: curves.optional(),
   grading: grading.optional(),
+});
+const balanceArgs = z.object({
+  session_id: openSessionId,
+  target: target.describe('Variants mode: the pick only (after lr_select_variant). Converge mode: "master" or left out'),
+  mask_id: maskId,
+  amounts: z.array(z.number().min(AMOUNT_RANGE.min).max(AMOUNT_RANGE.max)).min(1).max(MAX_AMOUNTS).optional().describe(`the Amounts to show, in %, up to ${MAX_AMOUNTS}; default ${DEFAULT_AMOUNTS.join(", ")}`),
 });
 const deleteArgs = z.object({ ...passFields, mask_id: maskId });
 
@@ -284,6 +304,18 @@ export const MASK_DEFS: ToolDef[] = [
     schema: editArgs,
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     run: (tools, args) => tools.editMask(args as z.infer<typeof editArgs>),
+  },
+  {
+    name: "lr_balance_mask",
+    groups: ["masks"],
+    title: "One mask at several strengths, on one sheet",
+    description:
+      "Show the photo with one mask at two to six Amounts on one labelled sheet, the current one always included, so the strength can be picked by eye; then the photo is put back as it was. " +
+      "Then set the pick with lr_edit_mask `amount`. Uses no pass. Each Amount other than the current one is written, rendered (about 3.5 s each) and measured: `amounts[]` has its metrics, and `over_limit` when it would go over a clipping limit or move a preserved region, so that lr_edit_mask would undo it. " +
+      "History shows \"AVG <id> mask balance <n> %\" steps and \"mask balance revert\". The other masks stay as they are. A hidden mask is refused: show it first. If the masks change in Lightroom meanwhile: MASKS_CHANGED, and the change made there is left alone.",
+    schema: balanceArgs,
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    run: (tools, args) => tools.balanceMask(args as z.infer<typeof balanceArgs>),
   },
   {
     name: "lr_delete_mask",

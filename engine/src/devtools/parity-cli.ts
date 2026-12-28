@@ -58,12 +58,14 @@ async function main(): Promise<number> {
   const fixtures = path.resolve(value("--fixtures") ?? "fixtures");
   say(`Parity ${stage}, build ${build}: ${state.planned.length} checks${before ? `, going on with the run of ${state.started}` : ""}. Do not click in Lightroom unless asked.`);
 
+  /** What a command's args can name: the test photos, and the commit for the checks that take --build. */
+  const filled: Record<string, string> = { "{fixtures}": fixtures, "{build}": build.split("+")[0] as string };
   const one = (r: Registered): Promise<Outcome> => {
     const run = runOf(r.check);
     const place = { root: ROOT, out: path.join(dir, r.id), fixtures, say };
     // A command check goes through the same guard first: Lightroom open, the checks catalog, this build's plugin.
     return attempt(run ?? (async (kit) => kit.finding("guard", "passed")), place, guarded).then((out) =>
-      "stop" in out || out.status === "FAILED" || !("command" in r.check) ? out : command(r.check.command, (r.check.args ?? []).map((a) => (a === "{fixtures}" ? fixtures : a))));
+      "stop" in out || out.status === "FAILED" || !("command" in r.check) ? out : command(r.check.command, (r.check.args ?? []).map((a) => filled[a] ?? a)));
   };
   mkdirSync(ROOT, { recursive: true });
   const stopped = await runAll({ dir, state, checks, attempt: one, say });

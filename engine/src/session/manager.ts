@@ -41,20 +41,23 @@ import { checkBegin, openSession, runPass0 } from "./begin.js";
 import { dryRun } from "./dry-run.js";
 import { endSession, readSessionLog } from "./end.js";
 import { abortedNote, userAction, userEnded, type ActionHost, type UserAction, type UserEnded } from "./hud-actions.js";
+import { OpQueue } from "./op-queue.js";
 import { closeNote, endedAlike, endedError, idleStage, withHudActions } from "./hud-notes.js";
 import { abortError, checkAbort, read, render } from "./io.js";
-import { PhotoHistory, activeError } from "./history.js";
+import { PhotoHistory, activeError, notOpenError } from "./history.js";
 import { endLeftOpen, findLeftOpen, type LeftOpen } from "./left-open.js";
 import { cropPass } from "./crop.js";
 import { createMask, deleteMask, editMask, listMasks } from "./masks.js";
 import { selectVariant } from "./pick.js";
 import { probe } from "./probe.js";
+import { balanceMask } from "./mask-balance.js";
 import { setRegions } from "./regions.js";
+import { reviewRenders, type ReviewArgs } from "./review.js";
 import { showCopy, type ShowRecord } from "./show-copy.js";
 import { revertIfRestarted, watchRestarts, type RestartHost } from "./restart.js";
 import { step } from "./step.js";
 import { focus, resolveTarget } from "./targets.js";
-import { folderOf, type ApproveArgs, type BeginArgs, type CreateMaskArgs, type CropArgs, type DeleteMaskArgs, type EditMaskArgs, type EndArgs, type ListMasksArgs, type ProbeArgs, type RegionArgs, type SelectArgs, type Session, type SessionContext, type SessionDeps, type SessionOutput, type StepArgs, type TargetId, type VariantId } from "./types.js";
+import { folderOf, type ApproveArgs, type BalanceMaskArgs, type BeginArgs, type CreateMaskArgs, type CropArgs, type DeleteMaskArgs, type EditMaskArgs, type EndArgs, type ListMasksArgs, type ProbeArgs, type RegionArgs, type SelectArgs, type Session, type SessionContext, type SessionDeps, type SessionOutput, type StepArgs, type TargetId, type VariantId } from "./types.js";
 import { runVariants } from "./variants.js";
 import { sessionView, type SessionView } from "./view.js";
 
@@ -64,16 +67,16 @@ const ENGINE_END_CLOSE_S = 10;
 export class SessionManager {
   private readonly ctx: SessionContext;
   private session: Session | null = null;
+  /** The open session, or the last one until the next begins: its renders can still be looked at (review.ts). */
+  private latest: Session | null = null;
   /** Log files of sessions that ended in this engine run, by id. */
   private readonly ended = new Map<string, string>();
   /** Sessions the user ended from the HUD or the menu, by id. */
   private readonly endedByUser = new Map<string, UserEnded>();
   /** Sessions the engine ended itself (ai-revert.ts autoRevert), by id: why. */
   private readonly endedByEngine = new Map<string, string>();
-  /** The end of the queue of session operations (exclusive()). */
-  private tail: Promise<unknown> = Promise.resolve();
-  /** Operations of the queue running now (0 or 1). */
-  private running = 0;
+  /** The session operations, one at a time; the HUD's stage follows each. */
+  private readonly queue = new OpQueue((error) => this.afterOperation(error));
   private readonly restartHost: RestartHost;
   /** The sessions that ended on each photo in this engine run (history.ts, issues #163 and #167). */
   private readonly history = new PhotoHistory();
@@ -93,7 +96,7 @@ export class SessionManager {
 
   /** An operation of the session queue runs now (the Deck's selection poll waits for an idle queue, hud\selection.ts). */
   busy(): boolean {
-    return this.running > 0;
+    return this.queue.busy();
   }
 
   /** What the running operation tells the HUD (e.g. that Lightroom computes an AI mask), for MCP progress notifications; null when none runs. */
@@ -155,7 +158,7 @@ export class SessionManager {
         return dryRun(this.ctx, checked, this.history.advisory(checked.photo.uuid));
       }
       const opened = await openSession(this.ctx, args);
-      this.session = opened.s;
+      this.session = this.latest = opened.s;
       // The HUD opens by itself once, at lr_begin_session (PHASE5_PLAN decision 6).
       this.ctx.deps.hud?.stage(opened.s, "begin", { open: true });
       const out = await (opened.s.mode === "variants" ? runVariants(this.ctx, opened, args) : runPass0(this.ctx, opened, args));
@@ -180,7 +183,7 @@ export class SessionManager {
     return this.exclusive(() => this.withNotices(args.session_id, (s) => setRegions(s, args)));
   }
 
-  /** The mask tools (masks.ts): a listing, and one pass per change. */
+  /** The mask tools (masks.ts): a listing, and one pass per change; lr_balance_mask (mask-balance.ts) uses none. */
   listMasks(args: ListMasksArgs): Promise<SessionOutput> {
     return this.exclusive(() => this.withNotices(args.session_id, (s) => listMasks(this.ctx, s, args)));
   }
@@ -197,9 +200,18 @@ export class SessionManager {
     return this.exclusive(() => this.withNotices(args.session_id, (s) => deleteMask(this.ctx, s, args)));
   }
 
+  balanceMask(args: BalanceMaskArgs): Promise<SessionOutput> {
+    return this.exclusive(() => this.withNotices(args.session_id, (s) => balanceMask(this.ctx, s, args)));
+  }
+
   /** lr_crop (crop.ts, issue #115): one pass. */
   crop(args: CropArgs): Promise<SessionOutput> {
     return this.exclusive(() => this.withNotices(args.session_id, (s) => cropPass(this.ctx, s, args)));
+  }
+
+  /** lr_review_renders (review.ts, issue #407): no Lightroom call, and outside the queue, as lr_approve_pass. */
+  review(args: ReviewArgs): Promise<SessionOutput> {
+    return reviewRenders(this.latest, args);
   }
 
   /**
@@ -208,7 +220,7 @@ export class SessionManager {
    * waiting for it"].
    */
   approvePass(args: ApproveArgs): Promise<SessionOutput> {
-    return this.withNotices(args.session_id, async (s) => approvePass(this.ctx, s, args, this.running > 0));
+    return this.withNotices(args.session_id, async (s) => approvePass(this.ctx, s, args, this.queue.busy()));
   }
 
   end(args: EndArgs): Promise<SessionOutput> {
@@ -258,7 +270,7 @@ export class SessionManager {
       ctx: this.ctx,
       session: () => this.session,
       ended: (id) => this.endedByUser.get(id),
-      busy: () => this.running > 0,
+      busy: () => this.queue.busy(),
       queue: (fn) => void this.exclusive(fn).catch(() => undefined),
       close: (s, ended) => this.close(s, ended),
       restarted: (s) => revertIfRestarted(this.restartHost, s),
@@ -352,38 +364,12 @@ export class SessionManager {
     if (byEngine !== undefined) {
       throw new ToolError("SESSION_ENDED", `The engine ended session ${sessionId}: ${byEngine}. The photo was put back as it was before the session. Start a new session only if the user asks.`, false, { session_id: sessionId, ended_by: "engine", reason: byEngine });
     }
-    if (!s || s.id !== sessionId) {
-      throw new ToolError(
-        "SESSION_NOT_ACTIVE",
-        s ? `Session ${sessionId} is not the open one: call again with session_id "${s.id}".` : `No session is open (asked for ${sessionId}); start one with lr_begin_session.`,
-        true, { session_id: sessionId, open_session_id: s?.id ?? null },
-      );
-    }
+    if (!s || s.id !== sessionId) throw notOpenError(s, sessionId);
     return s;
   }
 
-  /**
-   * Run session operations one at a time, in the order called (Greptile, PR #23: parallel steps
-   * could share a pass number) [handle: tests\session-step.test.ts "runs steps sent at the same time one
-   * after the other, each with its own pass number"].
-   */
   private exclusive<T>(fn: () => Promise<T>): Promise<T> {
-    const task = async (): Promise<T> => {
-      this.running++;
-      let error: unknown = undefined;
-      try {
-        return await fn();
-      } catch (err) {
-        error = err;
-        throw err;
-      } finally {
-        this.running--;
-        this.afterOperation(error);
-      }
-    };
-    const run = this.tail.then(task, task);
-    this.tail = run.catch(() => undefined);
-    return run;
+    return this.queue.run(fn);
   }
 
   /** Once an operation is over, the HUD's stage for the session still open (hud-actions.ts idleStage). */

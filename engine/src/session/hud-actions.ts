@@ -41,7 +41,7 @@ import type { Session, SessionContext, UserEnd, UserSource, VariantId } from "./
 export type UserAction = HudEvent & { received: Date; t0: number };
 
 /** A session the user ended from the HUD or the menu, for the calls that still name it. `put_back`: the HUD's Put back did it (put-back.ts); `abandoned`: an Abort while an AI mask had no result (abandon.ts), `ai_finishing` when Lightroom was likely still computing it (guard "kept"). */
-export type UserEnded = { session_id: string; outcome: "aborted" | "accept" | "put_back" | "abandoned"; source: UserSource; at: string; log_path: string; snapshot: string; ai_finishing?: true };
+export type UserEnded = { session_id: string; outcome: "aborted" | "accept" | "put_back" | "abandoned"; source: UserSource; at: string; log_path: string; snapshot: string; ai_finishing?: true; /** On an accept: what the user set by hand, and the offer to keep it (user-moves.ts correctionsJson). */ user_corrections?: unknown; user_corrections_note?: unknown };
 
 /** What the actions need from the session manager (manager.ts). */
 export type ActionHost = {
@@ -249,8 +249,8 @@ async function finishAccept(host: ActionHost, s: Session, by: UserEnd, counted: 
   }
   try {
     await connected(ctx, s, "accept (reconnect)");
-    await endSession(ctx, s, { session_id: s.id, outcome: "accept" }, by);
-    host.close(s, userEnded(ctx, s, "accept", by));
+    const { user_corrections, user_corrections_note } = (await endSession(ctx, s, { session_id: s.id, outcome: "accept" }, by)).json;
+    host.close(s, { ...userEnded(ctx, s, "accept", by), ...(user_corrections ? { user_corrections, user_corrections_note } : {}) });
     const kept = s.mode === "variants" ? `copy ${s.picked ?? "?"} is kept; the other copies stay in the catalog` : "the edit is kept";
     ctx.deps.hud?.stage(s, "accepted", { note: `Accepted: ${kept}.` });
   } catch {

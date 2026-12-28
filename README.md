@@ -385,6 +385,7 @@ Lock a photo or a virtual copy you are done with, and LrC-AVG no longer changes 
 - **What a lock stops:** every Develop change, mask, preset, sync, reset, snapshot change, rotation and removal by LrC-AVG. A sync or batch leaves the locked photos out and names them.
 - **What it does not stop:** ratings, flags, keywords and other metadata, exports, anything you do in Lightroom yourself, and other plugins. If you lock a photo while Claude is editing it, the edits still to come are refused, and Claude can still put it back as it was before the edit.
 - **Copies:** a virtual copy Claude makes of a locked photo is not locked, so you can try another look on it. A copy you make yourself takes over the lock.
+- **No way back to an older LrC-AVG:** this version adds the lock to the catalogs you open. After that, LrC-AVG 1.10.0 and earlier no longer work with them: Lightroom says it could not upgrade the plug-in metadata and switches the plugin off. Your photos and edits are not affected. To get it working again, install the newer version and enable LrC-AVG in **File > Plug-in Manager**.
 - **The lock is kept in the catalog,** not in the photo or its `.xmp`: it does not travel to another catalog as a file does.
 - **Undo:** when Claude undoes Lightroom's last step, a photo that was locked stays locked. If that step was an edit of a locked photo, the undo is taken back and Claude says so. With more than 200 photos locked, Claude does not undo Lightroom's last step: press Ctrl+Z yourself.
 

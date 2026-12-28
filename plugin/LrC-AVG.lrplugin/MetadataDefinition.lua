@@ -18,6 +18,7 @@
 -- photos differ, and it cannot be chosen for them all [community: C.Cella and johnrellis,
 -- https://community.adobe.com/t5/lightroom-classic-discussions/custom-metadata-datatype-enum-value-does-not-appear-as-lt-mixed-gt-for-current-selection/m-p/15208713].
 -- A photo nobody touched holds no value, and the panel shows a blank. No updateFromEarlierSchemaVersion: no field changed.
+-- There is no way back: a build with a lower schemaVersion is switched off by Lightroom (docs\DEVELOPMENT.md "The plugin's photo fields").
 
 return {
     schemaVersion = 2,

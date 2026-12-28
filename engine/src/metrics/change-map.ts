@@ -15,13 +15,20 @@ import { round } from "./types.js";
 export const CHANGE_THRESHOLD = 0.8;
 /** The averaging box's half side, as a share of the long edge (3 px at 1600). */
 const RADIUS_SHARE = 1 / 500;
+/**
+ * Lone marks away from the change come from Lightroom's own rendering: on 16.1 a few beside an oval mask at +1 EV
+ * stretched its box by 4 % of the width [reported by the check run of 2026-12-28, changemap-check result.json]. A
+ * patch of changed pixels shorter than this share of the long edge both ways (40 px at 1600) is left out, unless there
+ * is nothing else; a fine line is longer than that one way.
+ */
+const LONE = 1 / 40;
 /** The share of the changed pixels left out at each side of `box`, so that a few stray ones do not stretch it. */
 const BOX_TRIM = 0.005;
 
 export type ChangeMap = {
   width: number;
   height: number;
-  /** The averaged L*a*b* distance of every pixel. */
+  /** The averaged L*a*b* distance of every pixel, 0 for a lone mark (LONE). */
   distance: Float32Array;
   /** The % of the picture's pixels at or over CHANGE_THRESHOLD. */
   changed_pct: number;
@@ -60,6 +67,35 @@ function span(counts: Uint32Array, total: number): [number, number] {
   return [from, to];
 }
 
+/** The changed pixels that lie in patches at least `reach` long one way, touching ones joined; the others' distance is set to 0. All of them when no patch is that long. */
+function patches(distance: Float32Array, width: number, height: number, reach: number): number[] {
+  const seen = new Uint8Array(distance.length);
+  const kept: number[] = [];
+  const lone: number[] = [];
+  for (let start = 0; start < distance.length; start++) {
+    if (seen[start] === 1 || (distance[start] as number) < CHANGE_THRESHOLD) continue;
+    const patch = [start];
+    seen[start] = 1;
+    let [left, right, top, bottom] = [width, 0, height, 0];
+    for (let k = 0; k < patch.length; k++) {
+      const i = patch[k] as number;
+      const x = i % width;
+      const y = Math.floor(i / width);
+      [left, right, top, bottom] = [Math.min(left, x), Math.max(right, x), Math.min(top, y), Math.max(bottom, y)];
+      for (const j of [x > 0 ? i - 1 : -1, x < width - 1 ? i + 1 : -1, i - width, i + width]) {
+        if (j < 0 || j >= distance.length || seen[j] === 1 || (distance[j] as number) < CHANGE_THRESHOLD) continue;
+        seen[j] = 1;
+        patch.push(j);
+      }
+    }
+    const list = Math.max(right - left, bottom - top) + 1 >= reach ? kept : lone;
+    for (const i of patch) list.push(i);
+  }
+  if (kept.length === 0) return lone;
+  for (const i of lone) distance[i] = 0;
+  return kept;
+}
+
 /** Compare two renders. Null when their sizes differ: a crop between them moved every pixel. */
 export async function changeMap(before: Buffer, after: Buffer): Promise<ChangeMap | null> {
   const [a, b] = await Promise.all([read(before), read(after)]);
@@ -75,20 +111,18 @@ export async function changeMap(before: Buffer, after: Buffer): Promise<ChangeMa
     const mean = blurLines(blurLines(plane, height, width, width, 1, radius), width, height, 1, width, radius);
     for (let i = 0; i < mean.length; i++) distance[i] = (distance[i] as number) + (mean[i] as number) ** 2;
   });
+  for (let i = 0; i < distance.length; i++) distance[i] = Math.sqrt(distance[i] as number);
+  const at = patches(distance, width, height, Math.max(width, height) * LONE);
+  if (at.length === 0) return { width, height, distance, changed_pct: 0, box: null, strength: 0 };
+  const changed = at.map((i) => distance[i] as number);
   const columns = new Uint32Array(width);
   const rows = new Uint32Array(height);
-  const changed: number[] = [];
-  for (let i = 0; i < distance.length; i++) {
-    const d = Math.sqrt(distance[i] as number);
-    distance[i] = d;
-    if (d < CHANGE_THRESHOLD) continue;
-    changed.push(d);
+  for (const i of at) {
     columns[i % width]! += 1;
     rows[Math.floor(i / width)]! += 1;
   }
-  if (changed.length === 0) return { width, height, distance, changed_pct: 0, box: null, strength: 0 };
-  const [left, right] = span(columns, changed.length);
-  const [top, bottom] = span(rows, changed.length);
+  const [left, right] = span(columns, at.length);
+  const [top, bottom] = span(rows, at.length);
   const sorted = Float32Array.from(changed).sort();
   return {
     width,

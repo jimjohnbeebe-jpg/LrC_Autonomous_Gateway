@@ -11,13 +11,13 @@ import { ID, clean, lr, manager, plugin, useSessionHarness } from "./helpers/ses
 const W = 600;
 const H = 400;
 /** A noisy picture, `gain` brighter in the box x 60-240, y 100-300, as a JPEG at the engine's default quality. */
-async function picture(gain: number, width = W): Promise<Buffer> {
+async function picture(gain: number, width = W, specks: Array<[number, number]> = []): Promise<Buffer> {
   let seed = 7;
   const noise = (): number => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32 - 0.5;
   const px = Buffer.alloc(width * H * 3);
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < width; x++) {
-      const inside = x >= 60 && x < 240 && y >= 100 && y < 300;
+      const inside = (x >= 60 && x < 240 && y >= 100 && y < 300) || specks.some(([a, b]) => Math.abs(x - a) < 2 && Math.abs(y - b) < 2);
       const level = 110 + 30 * Math.sin(x / 9) + 40 * noise();
       for (let c = 0; c < 3; c++) px[(y * width + x) * 3 + c] = Math.max(0, Math.min(255, (level + 10 * noise()) * (inside ? gain : 1)));
     }
@@ -37,6 +37,14 @@ describe("changeMap", () => {
     let far = 0;
     map?.distance.forEach((d, i) => { if (d >= 0.8 && i % W >= 260) far++; });
     expect(far).toBe(0);
+  });
+
+  it("leaves lone marks out, of the map and of the box (the Lightroom check of 2026-12-28)", async () => {
+    const marks: Array<[number, number]> = [[10, 200], [25, 40], [420, 380], [560, 20], [590, 210]];
+    const map = await changeMap(await picture(1), await picture(1.6, W, marks));
+    const clean = await changeMap(await picture(1), await picture(1.6));
+    expect(map?.box).toEqual(clean?.box);
+    for (const [x, y] of marks) expect(map?.distance[y * W + x]).toBe(0);
   });
 
   it("finds nothing between two equal renders, and cannot compare two sizes", async () => {

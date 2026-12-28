@@ -33,9 +33,16 @@ Results: `%TEMP%\LrC-AVG\changemap-check\<time>\` (`result.json`, `radial.jpg`, 
 - The map uses the two renders a mask pass makes anyway: one export per pass, as before [handle: `engine\tests\change-map.test.ts` "shows where the pass changed the photo"].
 - It reads pixels, not the mask, so a brush whose strokes Lightroom stores compressed should show like any other [inference]. The check paints its brush through the engine; a brush made by hand is not covered.
 
+- Lone marks are left out of the map, the box and the percentage: touching changed pixels that span less than 1/40 of the long edge both ways (40 px at 1600), unless the photo has no larger change. A real change that small beside a larger one is therefore not shown [handle: `engine\src\metrics\change-map.ts` `patches`; test "leaves lone marks out"].
+
 ## Observed
 
-Not run yet.
+**2026-12-28, Lightroom 16.1, the radial step FAILED** [reported by the parity lead thread from `%TEMP%\LrC-AVG\changemap-check\2026-12-28T14-59-56-780Z\result.json`; the file is on Jim's PC and was not read here]. The oval was drawn at x 0.10-0.40, y 0.35-0.65; the box came back at x 0.057-0.420, y 0.318-0.683, and the check allowed 0.02. The red sat on the oval, reached a little past it on all sides, and had a few specks around it.
+
+- The specks were a fault of the map: a user reads that box. They are now left out (above).
+- The even reach above (0.032) and below (0.033) is wider than the map's own averaging, 3 px of 1600 or 0.002 [inference: from `RADIUS_SHARE`], so it is taken for Lightroom's soft edge at feather 50 [inference]. The check now allows 0.04, which the failed run's left side (0.043) would still not pass.
+
+Not run again since the fix.
 
 ## Numbers
 

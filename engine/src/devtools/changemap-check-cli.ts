@@ -9,9 +9,9 @@ type Shown = { shown?: boolean; reason?: string; box?: Box; changed_pct?: number
 
 const OVAL = { left: 0.1, top: 0.35, right: 0.4, bottom: 0.65, feather: 50 };
 const MOVED = { ...OVAL, left: 0.6, right: 0.9 };
-/** Whether `inner` lies inside `outer`, with a little room for the render's rounding. */
+/** Whether `inner` lies inside `outer`, with room for the soft edge: on 16.1 an oval at feather 50 changed 0.032 above and 0.033 below its geometry [reported by the check run of 2026-12-28]. */
 const within = (inner: Box | undefined, outer: Box): boolean =>
-  inner !== undefined && inner.x >= outer.x - 0.02 && inner.y >= outer.y - 0.02 && inner.x + inner.w <= outer.x + outer.w + 0.02 && inner.y + inner.h <= outer.y + outer.h + 0.02;
+  inner !== undefined && inner.x >= outer.x - 0.04 && inner.y >= outer.y - 0.04 && inner.x + inner.w <= outer.x + outer.w + 0.04 && inner.y + inner.h <= outer.y + outer.h + 0.04;
 
 async function run(c: PhotoCheck): Promise<void> {
   const uuid = c.uuids[0] as string;

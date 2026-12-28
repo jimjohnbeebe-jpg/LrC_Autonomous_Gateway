@@ -212,9 +212,11 @@ export type CommandPayloads = {
   set_reflection_removal: { photo_uuid: string; snapshot_name: string; active: boolean; amount?: number | undefined; quality?: "preview" | "standard" | "best" | undefined };
   /** Issue #309 (PointColors.lua): the photo's own swatches; refused when Develop does not show `count` of them. */
   edit_point_colors: { photo_uuid: string; snapshot_name: string; swatches: SwatchOp & { count: number } };
-  /** Issue #309 (Spots.lua). expect: spot `index` as list_spots gave it; set: the fields to change, act: one call on it instead (issue #372); neither: the spot is deleted. snapshot_id: the snapshot an earlier step of the same change took, so none is taken. */
+  /** Issue #309 (Spots.lua). expect: spot `index` as list_spots gave it; set: the fields to change; without it the spot is deleted. */
   list_spots: { photo_uuid: string };
-  edit_spot: { photo_uuid: string; snapshot_name: string; index: number; expect: Record<string, unknown>; set?: Record<string, unknown>; act?: SpotAct; snapshot_id?: string };
+  edit_spot: { photo_uuid: string; snapshot_name: string; index: number; expect: Record<string, unknown>; set?: Record<string, unknown> };
+  /** Issue #372: a command of its own, because edit_spot without `set` deletes, which a plugin from before `act` would do. */
+  act_on_spot: { photo_uuid: string; snapshot_name: string; index: number; expect: Record<string, unknown>; act: SpotAct; snapshot_id?: string };
   /** Decision D2 (DevelopTools.lua): LrUndo.undo() once, when LrUndo.canUndo(); with photo_uuid, while that photo is active in Develop. */
   undo_last_step: { confirm: true; photo_uuid?: string };
   /** Issue #309 (Upright.lua): `settings`, then `mode` through LrDevelopController, then the wait for a fresh `transform` (params\upright.ts uprightWrite). */

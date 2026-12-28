@@ -13,7 +13,7 @@ import { ToolError } from "./errors.js";
 import { IMAGE_MAX_EDGE } from "./image-cap.js";
 import { asItWas, putBackUnless, supported } from "./tools-develop-panels.js";
 import { developTool, realBudget, type Answer } from "./tools-develop.js";
-import { act, findSpot, refused, type Acted, type Found } from "./tools-spots.js";
+import { findSpot, leftAsIs, refused, step, type Found, type Stepped } from "./tools-spots.js";
 import { PREVIEW_QUALITY, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
 export type SpotVariationsArgs = { uuid: string; index: number; id: string; pick?: string | undefined };
@@ -55,13 +55,12 @@ async function compare(ctx: ToolContext, f: Found, name: string, sheet: (image: 
   };
   const seen: Seen[] = [{ print: spotPrint(f.spot), image: await picture() }];
   let spot = f.spot;
-  let last = null as Acted | null;
+  let last = null as Stepped | null;
   let stopped: string | null = null;
   try {
     while (seen.length < MAX_VARIATIONS) {
       if (callCancelled()) throw new ToolError("CANCELLED", "The call was cancelled.", false);
-      const r: Acted = await act(ctx, f, spot, name, { call: "next", seconds: STEP_SECONDS }, last?.snapshot?.id);
-      last = { ...r, snapshot: r.snapshot ?? last?.snapshot };
+      const r: Stepped = (last = await step(ctx, f, spot, name, { call: "next", seconds: STEP_SECONDS }, last));
       const now = r.spots?.[f.index - 1];
       if (r.status === "failed" || r.status === "skipped" || !now) {
         stopped = r.reason ?? "Lightroom did not answer with the spots";
@@ -76,9 +75,9 @@ async function compare(ctx: ToolContext, f: Found, name: string, sheet: (image: 
     stopped = err instanceof Error ? err.message : String(err);
   }
   if (!last) throw new ToolError("SPOT_NOT_CHANGED", `No variation could be shown: ${stopped ?? "Lightroom did not answer"}. Nothing was changed.`, true);
-  // Put back whatever happened: `missing` is never null here, so that the snapshot is used.
-  const { spots: _spots, acted: _acted, ...answer } = last;
-  const back = last.snapshot ? await putBackUnless(ctx, f.before, putBackPart, { ...answer, status: "applied" }, "nothing") : { ...answer, put_back: true };
+  // Put back, unless the user changed the spots meanwhile: `missing` is never null here, so that the snapshot is used.
+  const { spots: _spots, acted: _acted, stays, ...answer } = last;
+  const back = stays ? { ...answer, put_back: false } : last.snapshot ? await putBackUnless(ctx, f.before, putBackPart, { ...answer, status: "applied" }, "nothing") : { ...answer, put_back: true };
   const only = seen.length === 1;
   if (!only) sheet((await contactSheet(seen.map((s, i) => ({ image: s.image, label: `${label(i)}${i === 0 ? " NOW" : ""}` })), { longEdge: IMAGE_MAX_EDGE, quality: PREVIEW_QUALITY })).jpeg);
   return {
@@ -96,11 +95,10 @@ async function choose(ctx: ToolContext, f: Found, name: string, pick: string): P
   if (spotPrint(f.spot) === pick) return { ...asItWas(f.uuid, f.before), spots: spotsOf(f.listed) };
   const seen = new Set([spotPrint(f.spot)]);
   let spot = f.spot;
-  let last = null as Acted | null;
+  let last = null as Stepped | null;
   let found = false;
   while (!found && seen.size <= MAX_VARIATIONS) {
-    const r: Acted = await act(ctx, f, spot, name, { call: "next", seconds: STEP_SECONDS }, last?.snapshot?.id);
-    last = { ...r, snapshot: r.snapshot ?? last?.snapshot };
+    const r: Stepped = (last = await step(ctx, f, spot, name, { call: "next", seconds: STEP_SECONDS }, last));
     const now = r.spots?.[f.index - 1];
     if (r.status === "failed" || r.status === "skipped" || !now) break;
     const print = spotPrint(now);
@@ -109,7 +107,8 @@ async function choose(ctx: ToolContext, f: Found, name: string, pick: string): P
     spot = now;
     found = print === pick;
   }
-  const { spots: after, acted: _acted, ...answer } = last as Acted;
+  if (last?.stays) return leftAsIs(last);
+  const { spots: after, acted: _acted, ...answer } = last as Stepped;
   const took = found && after !== undefined && othersKept(f.listed, after, f.index);
   const out = await putBackUnless(ctx, f.before, putBackPart, answer, took ? null : `variation ${pick} of spot ${f.index}; compare them again, as new results replace the old ones`);
   return { ...out, ...(out.status === "applied" && after ? { spots: spotsOf(after) } : {}) };

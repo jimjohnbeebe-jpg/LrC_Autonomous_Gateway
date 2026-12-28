@@ -12,7 +12,7 @@ import {
 } from "../params/index.js";
 import { frameFor } from "../session/crop.js";
 import { AI_WRITE_TIMEOUT_MS } from "../sync/masks.js";
-import { ToolError } from "./errors.js";
+import { ToolError, toToolError } from "./errors.js";
 import { withHeldView } from "./held-view.js";
 import { asItWas, putBackUnless, supported } from "./tools-develop-panels.js";
 import { developTool, realBudget, timeout, type Answer } from "./tools-develop.js";
@@ -60,7 +60,28 @@ export type Acted = Answer & { spots?: SdkSettings[] | undefined; acted?: boolea
 /** One call on the spot, with a snapshot unless an earlier step of the same change took it. */
 export async function act(ctx: ToolContext, f: Pick<Found, "uuid" | "index">, spot: SdkSettings, name: string, call: SpotAct, snapshot: string | undefined): Promise<Acted> {
   ctx.deps.allowQuiet?.();
-  return ctx.deps.client.request("edit_spot", { photo_uuid: f.uuid, snapshot_name: name, index: f.index, expect: expectOf(spot), act: call, ...(snapshot !== undefined ? { snapshot_id: snapshot } : {}) }, call.seconds ? generateTimeout : timeout);
+  return ctx.deps.client.request("act_on_spot", { photo_uuid: f.uuid, snapshot_name: name, index: f.index, expect: expectOf(spot), act: call, ...(snapshot !== undefined ? { snapshot_id: snapshot } : {}) }, call.seconds ? generateTimeout : timeout);
+}
+
+/**
+ * `act` as one of several steps, `last` being the one before. What earlier steps did must not stay behind unsaid: when this
+ * call throws, it answers "failed" with the first step's snapshot, so that the photo is put back; when the plugin skipped it,
+ * the user changed the spots or opened another photo, so nothing is written over that (`stays`).
+ */
+export async function step(ctx: ToolContext, f: Found, spot: SdkSettings, name: string, call: SpotAct, last: Stepped | null): Promise<Stepped> {
+  try {
+    const r = await act(ctx, f, spot, name, call, last?.snapshot?.id);
+    return { ...r, snapshot: r.snapshot ?? last?.snapshot, ...(last && r.status === "skipped" ? { stays: true } : {}) };
+  } catch (err) {
+    if (!last?.snapshot) throw err;
+    return { ...last, status: "failed", reason: toToolError(err).message, spots: undefined };
+  }
+}
+export type Stepped = Acted & { stays?: true };
+/** The answer when a later step was skipped: the earlier ones are still on the photo. */
+export function leftAsIs(r: Stepped): Answer {
+  const { spots: _spots, acted: _acted, stays: _stays, ...answer } = r;
+  return { ...answer, status: "failed", put_back: false, reason: `${r.reason ?? "Lightroom did not take the next step"}; the steps before it are still on the photo: lr_apply_snapshot with id ${r.snapshot?.id} puts back how it was` };
 }
 
 const spotsPart = (s: SdkSettings): unknown => unstamped(storedSpots(s));
@@ -108,11 +129,10 @@ async function move(ctx: ToolContext, f: Found, name: string, to: Point, source:
   const goal = toPhoto(frame, to);
   const from = toView(frame, start);
   if (goal.x < 0 || goal.x > 1 || goal.y < 0 || goal.y > 1) throw refused("That place lies outside the photo.");
-  let [at, spot, last]: [Point, SdkSettings, Acted | null] = [start, f.spot, null];
+  let [at, spot, last]: [Point, SdkSettings, Stepped | null] = [start, f.spot, null];
   const go = async (u: SpotUnits): Promise<boolean> => {
     const call: SpotAct = { call: "move", side: u.right < 0 ? "left" : "right", up_down: u.down < 0 ? "up" : "down", x: Math.abs(u.right), y: Math.abs(u.down), source };
-    const r = await act(ctx, f, spot, name, call, last?.snapshot?.id);
-    last = { ...r, snapshot: r.snapshot ?? last?.snapshot };
+    const r = (last = await step(ctx, f, spot, name, call, last));
     const now = r.spots?.[f.index - 1];
     const where = now && spotAt(now);
     if (r.status === "failed" || r.status === "skipped" || !now || !where) return false;
@@ -142,8 +162,9 @@ async function move(ctx: ToolContext, f: Found, name: string, to: Point, source:
       near = reached(at, goal, response);
     }
   }
-  const r = last as Acted | null;
+  const r = last as Stepped | null;
   if (!r) throw new ToolError("INTERNAL_ERROR", "No move was made.", false);
+  if (r.stays) return leftAsIs(r);
   const alone = r.spots !== undefined && othersKept(f.listed, r.spots, f.index);
   const missing = right === null || down === null ? `a move of spot ${f.index}: it stays where it was` : !near ? `spot ${f.index} at that place` : !alone ? `the move of spot ${f.index} alone` : null;
   const out = await judged(ctx, f.before, { ...r, status: r.status === "unchanged" ? "applied" : r.status }, missing);

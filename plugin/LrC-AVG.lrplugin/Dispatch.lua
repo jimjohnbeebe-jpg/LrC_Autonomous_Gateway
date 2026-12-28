@@ -114,6 +114,7 @@ function Dispatch.handlers(hello)
         edit_point_colors = PointColors.edit,
         list_spots = Spots.list,
         edit_spot = Spots.edit,
+        act_on_spot = Spots.act,
         undo_last_step = DevelopTools.undoLastStep,
         get_develop_range = DevelopRange.get,
         set_upright_guides = Upright.setGuides,

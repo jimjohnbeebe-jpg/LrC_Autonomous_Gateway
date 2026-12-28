@@ -5,7 +5,9 @@
 --   edit_spot { photo_uuid, snapshot_name, index, expect, set? }: with `set` (fields the engine names, rule 03) those
 --     fields of spot `index`, else the spot deleted. `expect` is that spot as listed just before: another one at the
 --     index means the spots changed since, and nothing is written. The answer adds `spots`, the list after.
---     With `act` (issue #372) one call on the spot instead, and `acted`, whether the spot then read otherwise:
+--   act_on_spot { photo_uuid, snapshot_name, index, expect, act, snapshot_id? } (issue #372): one call on the spot, and
+--     `acted`, whether the spot then read otherwise. A command of its own: edit_spot without `set` deletes, which is what a
+--     plugin from before `act` would do with it.
 --       { call = "move", side = "left" | "right", up_down = "up" | "down", x, y, source }: x and y units;
 --       { call = "type", type, gen_ai }; { call = "next" }, { call = "previous" }, a generated spot's variation;
 --       { call = "refresh" }, new variations. `seconds`: how long the change may take. With `snapshot_id` no snapshot is taken.
@@ -112,19 +114,18 @@ local function withSpot(index, guard, warn, body)
     if not ok then error(err, 0) end
 end
 
-function Spots.edit(payload)
-    local index, expect, set, act = payload.index, payload.expect, payload.set, payload.act
+local function edit(name, payload, act)
+    local index, expect, set = payload.index, payload.expect, payload.set
     if type(index) ~= "number" or type(expect) ~= "table" or next(expect) == nil or (set ~= nil and type(set) ~= "table") then
         return nil, { code = "bad_request", recoverable = false, message = "index and expect must name a listed spot" }
     end
-    if act ~= nil and (type(act) ~= "table" or not ACTS[act.call] or set ~= nil) then return nil, { code = "bad_request", recoverable = false, message = "no such act: " .. tostring(type(act) == "table" and act.call or act) } end
     local present, unavailable = available()
     if not present then return nil, unavailable end
     local after, warning, acted
     local function changed() -- reads the spots; a reason when spot `index` is not the one listed
         if not isListed(readSpots()[index], expect) then return "spot " .. index .. " is not the one listed (the spots changed since)" end
     end
-    local result, err = DevelopTools.controller("edit_spot", payload, "the spot change", changed, function(guard)
+    local result, err = DevelopTools.controller(name, payload, "the spot change", changed, function(guard)
         withSpot(index, guard, function(text) warning = text end, function()
             local why = changed()
             if why then error(why, 0) end
@@ -158,6 +159,19 @@ function Spots.edit(payload)
     end)
     if result then result.spots, result.warning, result.acted = after, warning, acted end
     return result, err
+end
+
+function Spots.edit(payload)
+    if payload.act ~= nil then return nil, { code = "bad_request", recoverable = false, message = "act goes with act_on_spot" } end
+    return edit("edit_spot", payload)
+end
+
+function Spots.act(payload)
+    local act = payload.act
+    if type(act) ~= "table" or not ACTS[act.call] or payload.set ~= nil then
+        return nil, { code = "bad_request", recoverable = false, message = "no such act: " .. tostring(type(act) == "table" and act.call or act) }
+    end
+    return edit("act_on_spot", payload, act)
 end
 
 return Spots

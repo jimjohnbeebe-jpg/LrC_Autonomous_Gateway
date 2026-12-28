@@ -136,7 +136,7 @@ describe("Develop panel commands", function()
     local function spot(extra)
         local p = { photo_uuid = "U1", snapshot_name = "AVG pre-spot 1", index = 1, expect = { SpotType = "heal", Opacity = 0.8, Seed = 1 } }
         for k, v in pairs(extra or {}) do p[k] = v end
-        return helper.load('Spots').edit(p)
+        return helper.load('Spots')[p.act and "act" or "edit"](p)
     end
 
     it("lists the spots without opening the Remove tool", function()
@@ -185,6 +185,9 @@ describe("Develop panel commands", function()
         assert.are.same({ "next 0", "clone false" }, lr.sets)
         local _, e = spot({ act = { call = "jump" } })
         assert.are.equal("bad_request", e.code)
+        _, e = helper.load('Spots').edit({ index = 1, expect = { SpotType = "heal" }, act = { call = "next" } })
+        assert.are.equal("bad_request", e.code) -- never taken for a deletion
+        assert.are.equal(2, #lr.spots)
     end)
 
     it("reselects the spot from before by its new number after a deletion", function()

@@ -54,7 +54,7 @@ beforeEach(() => {
   delete lr.settings["RemoveAreas"];
   lr.settings["RetouchAreas"] = structuredClone([...HEALS, GENERATED]);
   plugin.handlers.set("list_spots", (p) => ({ ok: true, payload: { uuid: p["photo_uuid"], spots: structuredClone(areas()) } }));
-  plugin.handlers.set("edit_spot", async (p, id) => {
+  plugin.handlers.set("act_on_spot", async (p, id) => {
     const snap = p["snapshot_id"] ?? ((await plugin.handlers.get("create_snapshot")!({ photo_uuid: p["photo_uuid"], name: p["snapshot_name"] }, id)) as unknown as { payload: { snapshot_id: string } }).payload.snapshot_id;
     const was = JSON.stringify(areas());
     acts(areas()[Number(p["index"]) - 1]!, p["act"] as SpotAct);
@@ -91,8 +91,8 @@ describe("lr_spots move", () => {
     expect(p).toMatchObject({ status: "applied", moved: { from: { x: 0.1364, y: 0.1068 } }, source: { from: { x: 0.141 }, to: { x: 0.141 } } });
     expect(spotAt(areas()[0])!.x).toBeCloseTo(0.6, 2);
     expect(spotAt(areas()[0])!.y).toBeCloseTo(0.4, 2);
-    expect(new Set(sent("edit_spot").map((c) => c["snapshot_id"])).size).toBe(2); // none, then the first one's
-    expect(sent("edit_spot").length).toBeLessThanOrEqual(5);
+    expect(new Set(sent("act_on_spot").map((c) => c["snapshot_id"])).size).toBe(2); // none, then the first one's
+    expect(sent("act_on_spot").length).toBeLessThanOrEqual(5);
     expect(sent("apply_snapshot")).toEqual([]);
   });
 
@@ -110,8 +110,8 @@ describe("lr_spots move", () => {
     unit = { right: { x: 0, y: 0 }, down: { x: 0, y: 0 } };
     expect(photo(await change(1, { action: "move", to: { x: 0.6, y: 0.4 } }))).toMatchObject({ status: "not_taken", put_back: true, reason: expect.stringMatching(/stays where it was/) });
     unit = { right: { x: 0.001, y: 0 }, down: { x: 0, y: 0.001 } };
-    const real = plugin.handlers.get("edit_spot")!;
-    plugin.handlers.set("edit_spot", async (p, id) => {
+    const real = plugin.handlers.get("act_on_spot")!;
+    plugin.handlers.set("act_on_spot", async (p, id) => {
       const r = await real(p, id);
       areas()[1]!["Opacity"] = 0.3;
       if (r !== "silent" && r.ok) (r.payload as { spots: Spot[] }).spots[1]!["Opacity"] = 0.3;
@@ -121,10 +121,30 @@ describe("lr_spots move", () => {
     expect(areas()[1]!["Opacity"]).toBe(1);
   });
 
+  it("puts the photo back when a later step fails, and leaves it alone when the user changed the spots meanwhile", async () => {
+    const had = JSON.stringify(areas());
+    const real = plugin.handlers.get("act_on_spot")!;
+    let n = 0;
+    plugin.handlers.set("act_on_spot", (p, id) => (++n === 3 ? { ok: false, error: { code: "develop_busy", message: "busy", recoverable: true } } : real(p, id)));
+    expect(photo(await change(1, { action: "move", to: { x: 0.6, y: 0.4 } }))).toMatchObject({ status: "failed", put_back: true, reason: expect.stringMatching(/busy.*put back/) });
+    expect(JSON.stringify(areas())).toBe(had);
+    n = 0;
+    plugin.handlers.set("act_on_spot", (p, id) => (++n === 3 ? { ok: true, payload: { uuid: p["photo_uuid"], status: "skipped", reason: "the spots changed since", read_back: structuredClone(lr.settings), ms: 1 } } : real(p, id)));
+    const before = sent("apply_snapshot").length;
+    expect(photo(await change(1, { action: "move", to: { x: 0.6, y: 0.4 } }))).toMatchObject({ status: "failed", put_back: false, reason: expect.stringMatching(/still on the photo: lr_apply_snapshot/) });
+    expect(sent("apply_snapshot")).toHaveLength(before);
+  });
+
+  it("changes nothing with a plugin from before these actions, whose edit_spot would delete the spot", async () => {
+    plugin.handlers.set("act_on_spot", () => ({ ok: false, error: { code: "unknown_command", message: "unknown command act_on_spot", recoverable: false } }));
+    expect(failure(await change(1, { action: "move", to: { x: 0.6, y: 0.4 } }))).toMatch(/Update the plugin/);
+    expect(sent("edit_spot")).toEqual([]);
+  });
+
   it("refuses a move without a place, and a wrong id, before anything is sent", async () => {
     expect(failure(await change(1, { action: "move" }))).toMatch(/needs to/);
     expect(failure(await tools.call(spots, { uuid: lr.uuid, action: "move", index: 1, id: "X", to: { x: 0, y: 0 } }))).toMatch(/spots changed since/);
-    expect(sent("edit_spot")).toEqual([]);
+    expect(sent("act_on_spot")).toEqual([]);
   });
 });
 
@@ -134,13 +154,13 @@ describe("lr_spots set_type and refresh", () => {
     expect(photo(await change(1, { action: "set_type", type: "clone" }))["status"]).toBe("unchanged");
     expect(photo(await change(1, { action: "set_type", type: "remove" }))["status"]).toBe("applied");
     expect(photo(await change(1, { action: "set_type", type: "remove", generative_ai: true }))).toMatchObject({ status: "applied", spots: [{ fill: "firefly" }, {}, {}] });
-    expect(sent("edit_spot").map((p) => (p["act"] as { gen_ai: boolean }).gen_ai)).toEqual([false, false, true]);
+    expect(sent("act_on_spot").map((p) => (p["act"] as { gen_ai: boolean }).gen_ai)).toEqual([false, false, true]);
     expect(failure(await change(1, { action: "set_type", type: "heal", generative_ai: true }))).toMatch(/only with set_type and type remove/);
   });
 
   it("puts the photo back when Lightroom generated without being asked", async () => {
-    const real = plugin.handlers.get("edit_spot")!;
-    plugin.handlers.set("edit_spot", (p, id) => real({ ...p, act: { ...(p["act"] as object), gen_ai: true } }, id));
+    const real = plugin.handlers.get("act_on_spot")!;
+    plugin.handlers.set("act_on_spot", (p, id) => real({ ...p, act: { ...(p["act"] as object), gen_ai: true } }, id));
     expect(photo(await change(1, { action: "set_type", type: "remove" }))).toMatchObject({ status: "not_taken", put_back: true });
   });
 
@@ -174,9 +194,9 @@ describe("lr_spot_variations", () => {
 
   it("puts the photo back when the pick is not among them any more, and after a step that fails", async () => {
     expect(photo(await variation(3, "gone"))).toMatchObject({ status: "not_taken", put_back: true });
-    const real = plugin.handlers.get("edit_spot")!;
+    const real = plugin.handlers.get("act_on_spot")!;
     let n = 0;
-    plugin.handlers.set("edit_spot", (p, id) => (++n === 2 ? { ok: false, error: { code: "develop_busy", message: "busy", recoverable: true } } : real(p, id)));
+    plugin.handlers.set("act_on_spot", (p, id) => (++n === 2 ? { ok: false, error: { code: "develop_busy", message: "busy", recoverable: true } } : real(p, id)));
     expect(photo(await variation(3))).toMatchObject({ status: "compared", put_back: true, reason: expect.stringMatching(/not all of them/) });
     expect(areas()[2]!["pm_patch"]).toBe(GENERATED["pm_patch"]);
   });

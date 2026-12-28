@@ -34,6 +34,8 @@ describe("splitScenes", () => {
   });
   it("starts a scene after an hour, whatever the light", () => {
     expect(cut(shoot({ n: 10 }, { n: 10, pause: 3700 }))).toEqual([[10, "start"], [10, "pause"]]);
+    expect(cut(shoot({ n: 10 }, { n: 10, pause: 4200 }), { gap_minutes: 90 })).toEqual([[10, "start"], [10, "pause"]]);
+    expect(cut(shoot({ n: 10 }, { n: 2, pause: 4200 }), { gap_minutes: 90 })).toEqual([[10, "start"], [2, "pause"]]);
   });
   it("starts one after a short pause when the light is another", () => {
     expect(cut(shoot({ n: 10, ev: 14 }, { n: 10, ev: 12.9, pause: 300 }))).toEqual([[10, "start"], [10, "pause"]]);

@@ -28,8 +28,14 @@ export const KEEP_MS = 4 * 3_600_000;
 export const ROWS = 12;
 const COLS = 6;
 const THUMB_EDGE = 320;
-/** Lightroom can take seconds to say that it has no preview. After this many in a row the rest is not asked for [inference: the figure]. */
-const GIVE_UP_AFTER = 8;
+/**
+ * Lightroom can take seconds to say that it has no preview. After this many in a row only some of the next photos are asked for, further
+ * and further apart; where one has a preview, those before it are read back to the first without one, then all that follow
+ * [inference: the figures].
+ */
+const THIN_OUT_AFTER = 8;
+const FIRST_STRIDE = 10;
+const WIDEST_STRIDE = 200;
 
 export type ScenesArgs = SourceArgs & {
   scene_id?: string | undefined;
@@ -52,6 +58,10 @@ type Kept = {
   looked: number;
   /** Photos in a row without a cached preview. */
   missed: number;
+  /** Not 0: photos were left out just before `looked`, down to `floor`; `back`: the next one to read of those. */
+  stride: number;
+  floor: number;
+  back: number | null;
   options: { gap_minutes: number; sensitivity: Sensitivity };
   scenes: Scene[] | null;
   read_ms: number;
@@ -64,7 +74,7 @@ function keptFor(ctx: ToolContext, args: ScenesArgs, now: number): Kept {
   const open = ctx.deps.client.hello()?.catalog_path;
   if (args.scene_id === undefined) {
     const k: Kept = {
-      id: randomUUID(), until: now + KEEP_MS, catalog: open, list: new PhotoList(ctx.deps.client, args, MAX_SCENE_PHOTOS, true), frames: null, looked: 0, missed: 0, scenes: null, read_ms: 0,
+      id: randomUUID(), until: now + KEEP_MS, catalog: open, list: new PhotoList(ctx.deps.client, args, MAX_SCENE_PHOTOS, true), frames: null, looked: 0, missed: 0, stride: 0, floor: -1, back: null, scenes: null, read_ms: 0,
       left_out: { videos: 0, no_capture_time: 0, no_uuid: 0 }, options: { gap_minutes: args.gap_minutes ?? DEFAULT_GAP_MINUTES, sensitivity: args.sensitivity ?? "normal" },
     };
     kept.set(ctx, k);
@@ -110,13 +120,23 @@ async function look(ctx: ToolContext, f: Seen): Promise<void> {
 async function advance(ctx: ToolContext, k: Kept): Promise<void> {
   if (!k.list.complete) return k.list.next();
   k.frames ??= framesOf(k);
-  const f = k.frames[k.looked];
+  const at = k.back ?? k.looked;
+  const f = k.frames[at];
   if (!f) return;
   await look(ctx, f);
-  k.missed = f.look ? 0 : k.missed + 1;
-  k.looked = k.missed >= GIVE_UP_AFTER ? k.frames.length : k.looked + 1;
+  if (k.back !== null) {
+    k.back = f.look && at - 1 > k.floor ? at - 1 : null;
+  } else if (f.look) {
+    if (k.stride > 0 && at - 1 > k.floor) k.back = at - 1;
+    [k.missed, k.stride, k.looked] = [0, 0, at + 1];
+  } else {
+    k.missed++;
+    if (k.missed >= THIN_OUT_AFTER) [k.stride, k.floor] = [k.stride === 0 ? FIRST_STRIDE : Math.min(WIDEST_STRIDE, k.stride * 2), at];
+    // The last photo is always asked for.
+    k.looked = k.stride === 0 || at === k.frames.length - 1 ? at + 1 : Math.min(k.frames.length - 1, at + k.stride);
+  }
 }
-const done = (k: Kept): boolean => k.frames !== null && k.looked >= k.frames.length;
+const done = (k: Kept): boolean => k.frames !== null && k.looked >= k.frames.length && k.back === null;
 
 const brief = (f: Frame) => ({ uuid: f.uuid, filename: f.filename, ...(f.copy_name ? { copy_name: f.copy_name } : {}) });
 const round = (n: number): number => Math.round(n * 10) / 10;
@@ -192,7 +212,7 @@ async function finished(k: Kept, args: ScenesArgs): Promise<ToolOutput> {
   const head = {
     ok: true, scene_id: k.id, complete: true, photos: frames.length, scenes: scenes.length, options: k.options,
     ...(Object.keys(left).length > 0 ? { left_out: left } : {}),
-    ...(blind > 0 ? { no_preview: blind, no_preview_note: "Lightroom gave no cached preview of these photos, so only their exposure settings placed them and they are missing on the sheet. Previews come from Library > Previews > Build Standard-Sized Previews; then start again without scene_id." } : {}),
+    ...(blind > 0 ? { no_preview: blind, no_preview_note: `Lightroom gave no cached preview of these photos (after ${THIN_OUT_AFTER} in a row without one, only some of the next are asked for), so only their exposure settings placed them and they are missing on the sheet. Previews come from Library > Previews > Build Standard-Sized Previews; then start again without scene_id.` } : {}),
   };
   const log = { complete: true, photos: frames.length, scenes: scenes.length, options: k.options, no_preview: blind, read_ms: k.read_ms };
   if (args.show !== undefined) return { json: { ...head, shown: shown(scenes, args) }, log };

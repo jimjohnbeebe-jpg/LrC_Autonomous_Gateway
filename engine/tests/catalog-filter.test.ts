@@ -15,7 +15,7 @@ useSyncHarness();
 
 const ok = (payload: unknown) => ({ ok: true as const, payload });
 /** As probe P13 read it with no filter on. */
-const NONE = { pick: "<nil>", edit: "<nil>", ratingOp: ">=", label1: false, label2: false, label3: false, label4: false, label5: false, noLabel: false, customLabel: false, searchStringActive: false, minRating: 0, columnBrowserActive: false, filtersActive: false, labelOp: "any", searchTarget: "all", searchString: "", searchOp: "all", gpsLocation: false };
+const NONE = { pick: "<nil>", edit: "<nil>", whichCopies: "<nil>", stack: "<nil>", export: "<nil>", likes: "<nil>", comments: "<nil>", ratingOp: ">=", label1: false, label2: false, label3: false, label4: false, label5: false, noLabel: false, customLabel: false, searchStringActive: false, minRating: 0, columnBrowserActive: false, filtersActive: false, labelOp: "any", searchTarget: "all", searchString: "", searchOp: "all", gpsLocation: false };
 let filter: Record<string, unknown>;
 let selectedCount: number;
 let marks: Record<string, { stars: number; label?: string; name: string }>;
@@ -92,6 +92,17 @@ describe("lr_set_library_filter", () => {
     expect(filter).toEqual({ ...NONE, filtersActive: true, label2: true });
     expect(await set({ clear: true })).toMatchObject({ library_filter: { on: false } });
     expect(filter).toMatchObject({ label2: true, filtersActive: false });
+  });
+
+  it("takes the earlier filter's flag out, keeps it for the bar alone, and names one that stays", async () => {
+    filter = { ...NONE, filtersActive: true, pick: 1 };
+    await set({ show_filter_bar: true });
+    expect(filter["pick"]).toBe(1);
+    const j = await set({ stars: 3 });
+    expect(j).toMatchObject({ library_filter: { shows_only: ["3 stars or more"] }, before: { shows_only: ["pick 1"] } });
+    expect(j).not.toHaveProperty("still_on");
+    plugin.handlers.set("set_view_filter", (p) => ok({ before: filter, after: { ...NONE, ...(p["filter"] as object), pick: 1 } }));
+    expect(await set({ stars: 4 })).toMatchObject({ still_on: ["pick"], still_on_note: expect.stringContaining("filter bar") });
   });
 
   it("keeps a text that reads as Lightroom's word for no value", async () => {

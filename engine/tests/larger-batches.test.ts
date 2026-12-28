@@ -80,6 +80,16 @@ describe("lr_export_metadata over several calls", () => {
     expect(await codeOf(run({ collection_id: 4, folder: path.join(tmp, "e") }))).toBe("NO_PHOTOS");
   });
 
+  it("keeps an unfinished export while another one is started and ends", async () => {
+    photos(130);
+    const first = await run({ collection_id: 4, folder: path.join(tmp, "one") }, -1);
+    expect(first["complete"]).toBe(false);
+    photos(130);
+    let second = await run({ collection_id: 4, folder: path.join(tmp, "two") }, -1);
+    while (second["complete"] === false) second = await run({ export_id: String(second["export_id"]) });
+    expect(await run({ export_id: String(first["export_id"]) })).toMatchObject({ file: first["file"], complete: true, exported: 130 });
+  });
+
   it("takes only arguments that belong together", () => {
     const { schema } = ORGANIZE_DEFS.find((d) => d.name === "lr_export_metadata")!;
     const ok = (a: unknown): boolean => schema.safeParse(a).success;

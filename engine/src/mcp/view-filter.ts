@@ -26,6 +26,14 @@ const KNOWN: ReadonlySet<string> = new Set([
 
 /** How Lightroom answers a field that holds no value (p13-filmstrip.json). */
 const NO_VALUE = "<nil>";
+/**
+ * The conditions whose values no probe has seen (flag, edits, copies, stacks): a new filter sends each as Lightroom answers it when
+ * it is not set, so that one the user made does not go on hiding photos (Greptile, PR #464). A filter set back with these words read
+ * the same [handle: p13-filmstrip.json "filter put back"]; that they also take a set condition out is [unverified], so one
+ * that stays is named in the answer.
+ */
+const UNSET = ["pick", "edit", "whichCopies", "stack", "export", "likes", "comments"] as const;
+const isUnset = (k: string): boolean => (UNSET as readonly string[]).includes(k);
 
 function attributeWords(f: FilterData): string[] {
   const stars = Number(f["minRating"] ?? 0);
@@ -89,12 +97,13 @@ function filterOf(args: SetFilterArgs): FilterData | undefined {
     labelOp: "any",
     ...Object.fromEntries(FILTER_LABELS.map((l) => [LABEL_FIELDS[l], labels.includes(l)])),
     gpsLocation: false,
+    ...Object.fromEntries(UNSET.map((k) => [k, NO_VALUE])),
     ...(args.text !== undefined ? { searchStringActive: true, searchString: args.text, searchOp: "all", searchTarget: "all" } : {}),
   };
 }
 
 /** The fields Lightroom did not take. */
-const refused = (want: FilterData, after: FilterData): string[] => Object.keys(want).filter((k) => JSON.stringify(after[k]) !== JSON.stringify(want[k]));
+const refused = (want: FilterData, after: FilterData): string[] => Object.keys(want).filter((k) => !(isUnset(k) && want[k] === NO_VALUE) && JSON.stringify(after[k]) !== JSON.stringify(want[k]));
 
 /** Lightroom stores a filter at once and changes the photos on show later; the plugin waits for that (ViewFilter.lua settle). */
 const LIST_NOTES = {
@@ -118,7 +127,8 @@ export async function setLibraryFilter(ctx: ToolContext, args: SetFilterArgs): P
       if (kept.length > 0) throw new ToolError("FILTER_NOT_SET", `Lightroom did not take ${kept.join(", ")}: \`after\` is the filter now. ${undo}`, false, { before: r.before, after: r.after });
       const before = filterWords(r.before);
       const note = r.list === undefined ? undefined : LIST_NOTES[r.list];
-      const json = { ...filterFields({ filter: r.after }), before: { on: before.length > 0, shows_only: before }, ...(r.on_show !== undefined ? { on_show: r.on_show } : {}), ...(note !== undefined ? { on_show_note: note } : {}), undo };
+      const old = filter === undefined || args.restore !== undefined || args.clear === true ? [] : UNSET.filter((k) => (r.after?.[k] ?? NO_VALUE) !== NO_VALUE);
+      const json = { ...filterFields({ filter: r.after }), before: { on: before.length > 0, shows_only: before }, ...(r.on_show !== undefined ? { on_show: r.on_show } : {}), ...(note !== undefined ? { on_show_note: note } : {}), ...(old.length > 0 ? { still_on: old, still_on_note: "These conditions of the earlier filter are still on and hide photos too: Lightroom did not take them out. Tell the user, who can click them off in the filter bar." } : {}), undo };
       return { json, log: { before: r.before, after: r.after, list: r.list, on_show: r.on_show } };
     });
   });

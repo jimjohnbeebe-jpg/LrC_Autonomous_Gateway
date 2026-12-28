@@ -24,6 +24,8 @@ const planSchema = z.object({
 });
 export type ScenePlan = z.infer<typeof planSchema>;
 export type PlannedScene = ScenePlan["scenes"][number];
+/** The code of a photo tried before whose settings could not be read this time: its last try stays the one that counts. */
+export const NOT_READ = "NOT_READ";
 const progressLine = z.object({ uuid: z.string(), started: z.literal(true).optional(), was: z.string().optional(), code: z.string().optional(), is: z.string().optional() });
 /** The last try of a photo: its settings before (`was`) and, when it failed, after (`is`), as fingerprints; `ended`: Lightroom answered. */
 export type Attempt = { was?: string | undefined; is?: string | undefined; ended: boolean };
@@ -68,7 +70,7 @@ export class PlanFile {
     for (const l of this.lines()) {
       const begun = out.get(l.uuid);
       if (l.started) out.set(l.uuid, { was: l.was, ended: false });
-      else if (begun) out.set(l.uuid, { was: begun.was, is: l.is ?? begun.is, ended: true });
+      else if (begun) out.set(l.uuid, { was: begun.was, is: l.is ?? begun.is, ended: begun.ended || l.code !== NOT_READ }); // not looked at: as it was
     }
     return out;
   }

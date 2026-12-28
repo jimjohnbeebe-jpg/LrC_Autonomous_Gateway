@@ -161,6 +161,10 @@ async function writeScenes(ctx: ToolContext, args: SyncScenesArgs, logDir: strin
   const skipped: Skip[] = [];
   const attempts = file.attempts();
   const over = (): boolean => budget.now() - start > budget.ms;
+  const stopped = (err: unknown): never => {
+    const e = toToolError(err);
+    throw new ToolError(e.code, `${e.message} The plan is kept: call again with plan_id "${plan.id}" to go on.`, e.recoverable, { ...(typeof e.details === "object" ? e.details : {}), plan_id: plan.id, written });
+  };
   let begun = false;
   for (const s of plan.scenes) {
     const uuids = s.photos.map((p) => p.uuid).filter((u) => isLeft(before, u, args.retry_failed === true));
@@ -173,7 +177,7 @@ async function writeScenes(ctx: ToolContext, args: SyncScenesArgs, logDir: strin
     // One at a time, so that each is in the progress file before the next one starts.
     for (const [i, uuid] of uuids.entries()) {
       if (callCancelled() || (i > 0 && over())) break;
-      const raw = await readRaw(ctx, uuid);
+      const raw = await readRaw(ctx, uuid).catch(stopped);
       const run = { ...runOf(uuid), keepSnapshot: attempts.has(uuid) };
       const now = changed(uuid) ?? verdict(attempts.get(uuid), raw, run);
       if (now === "done") file.add(uuid);
@@ -185,12 +189,9 @@ async function writeScenes(ctx: ToolContext, args: SyncScenesArgs, logDir: strin
         if (callCancelled()) break;
         file.begin(uuid, raw === null ? undefined : fingerprint(raw));
         const failures = skipped.length;
-        written += (await syncAll(run, [uuid], skipped, budget, start).catch((err: unknown) => {
-          const e = toToolError(err);
-          throw new ToolError(e.code, `${e.message} The plan is kept: call again with plan_id "${plan.id}" to go on.`, e.recoverable, { ...(typeof e.details === "object" ? e.details : {}), plan_id: plan.id, written });
-        })).results.length;
+        written += (await syncAll(run, [uuid], skipped, budget, start).catch(stopped)).results.length;
         const failure = skipped[failures];
-        const left = failure ? await readRaw(ctx, uuid) : null;
+        const left = failure ? await readRaw(ctx, uuid).catch(() => null) : null;
         file.add(uuid, failure?.code, left === null ? undefined : fingerprint(left));
       }
     }

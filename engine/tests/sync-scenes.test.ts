@@ -204,6 +204,19 @@ describe("lr_sync_scenes, between two calls", () => {
     expect(copy(photo(2).uuid)["Contrast2012"]).toBe(-7);
   });
 
+  it("does not try a photo again whose settings cannot be read, and looks again later", async () => {
+    const [make, read] = [plugin.handlers.get("create_snapshot")!, plugin.handlers.get("get_settings")!];
+    plugin.handlers.set("create_snapshot", () => ({ ok: false as const, error: { code: "snapshot_failed", message: "no", recoverable: false } }));
+    await one();
+    plugin.handlers.set("create_snapshot", make);
+    edit(2, { Contrast2012: -7 });
+    let fails = 1;
+    plugin.handlers.set("get_settings", (p, id) => (p["photo_uuid"] === photo(2).uuid && fails-- > 0 ? { ok: false as const, error: { code: "read_failed", message: "no", recoverable: true } } : read(p, id)));
+    expect(await one({ retry_failed: true })).toMatchObject({ written: 0, failed: { photos: [{ uuid: photo(2).uuid, code: "NOT_READ" }] } });
+    expect(copy(photo(2).uuid)["Contrast2012"]).toBe(-7);
+    expect(await one({ retry_failed: true })).toMatchObject({ failed: { photos: [{ code: "EDITED_SINCE" }] } });
+  });
+
   it("after a crash, counts a photo that has the look as done and writes one that was not reached", async () => {
     const real = PlanFile.prototype.add;
     PlanFile.prototype.add = () => { throw new Error("the engine stopped here"); };

@@ -10,6 +10,17 @@ export const SOURCES = ["20260907-_OZ80093.NEF", "20260907-_OZ80093.jpg"] as con
 const PLACES = [0.15, 0.42, 0.7].flatMap((y) => [0.15, 0.42, 0.7].map((x) => ({ x, y, w: 0.15, h: 0.15 })));
 const MAX_RENDERS = 6;
 
+/** Nine places of the photo with the chroma measured in each, the most colorful first. */
+export async function colorfulPlaces(tools: EditCheck["tools"], uuid: string): Promise<Array<{ box: (typeof PLACES)[number]; chroma: number }>> {
+  const seen: Array<{ box: (typeof PLACES)[number]; chroma: number }> = [];
+  for (const box of PLACES) {
+    const j = answered(await call(tools, "lr_get_photo_stats", { uuids: [uuid], color_boxes: [{ uuid, box }] }));
+    const lab = ((j["photos"] as Json[])[0]?.["color"] as { lab: Lab } | undefined)?.lab;
+    if (lab) seen.push({ box, chroma: Math.round(Math.hypot(lab.a, lab.b) * 10) / 10 });
+  }
+  return seen.sort((a, b) => b.chroma - a.chroma);
+}
+
 export async function run(c: EditCheck): Promise<void> {
   const [raw, jpeg] = c.uuids as [string, string];
   await openedSettings(c, jpeg);
@@ -17,13 +28,8 @@ export async function run(c: EditCheck): Promise<void> {
   const start = await settingsOf(c, jpeg);
   let box: (typeof PLACES)[number] | undefined;
   await step(c, "a colorful place on the raw", async () => {
-    const seen: Array<{ box: (typeof PLACES)[number]; chroma: number }> = [];
-    for (const place of PLACES) {
-      const j = answered(await call(c.tools, "lr_get_photo_stats", { uuids: [raw], color_boxes: [{ uuid: raw, box: place }] }));
-      const lab = ((j["photos"] as Json[])[0]?.["color"] as { lab: Lab } | undefined)?.lab;
-      if (lab) seen.push({ box: place, chroma: Math.round(Math.hypot(lab.a, lab.b) * 10) / 10 });
-    }
-    const best = seen.sort((a, b) => b.chroma - a.chroma)[0];
+    const seen = await colorfulPlaces(c.tools, raw);
+    const best = seen[0];
     box = best?.box;
     return { checks: { "chroma at least 15": (best?.chroma ?? 0) >= 15 }, detail: seen };
   });

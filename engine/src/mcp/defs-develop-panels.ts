@@ -68,6 +68,7 @@ const STATUS =
 export const PANEL_DEFS: ToolDef[] = [
   {
     name: "lr_set_lens_blur",
+    groups: ["develop"],
     title: "Set Lens Blur",
     description:
       "Set Develop's Lens Blur on photos named by uuid: on or off, amount, bokeh shape, Cat Eye, Boost and the range of depths that stays sharp, each absolute. Give at least one. " +
@@ -80,6 +81,7 @@ export const PANEL_DEFS: ToolDef[] = [
   // Negative amounts are Adobe's range; what they show is [unverified]. A change took 11 to 24 s [handle: docs\reports\phase11\AI-PANELS-356.md, run 2].
   {
     name: "lr_set_reflection_removal",
+    groups: ["develop"],
     title: "Set Reflection Removal",
     description:
       "Set Develop's Reflection Removal, for photos taken through glass, on photos named by uuid: on or off, amount and quality. It sets that state, so calling it again with the same values changes nothing. " +
@@ -91,6 +93,7 @@ export const PANEL_DEFS: ToolDef[] = [
   },
   {
     name: "lr_edit_point_colors",
+    groups: ["develop"],
     title: "Edit Point Color",
     description:
       "Change the photo's own Point Color swatches (Color Mixer > Point Color), up to 8: add one, update or delete one by index, or clear them all. " +
@@ -102,6 +105,7 @@ export const PANEL_DEFS: ToolDef[] = [
   },
   {
     name: "lr_match_color",
+    groups: ["develop"],
     title: "Match one color across photos",
     description:
       "Make one thing the same color in several photos (\"this dress the same red in all of them\"): its color is measured in the reference photo, then in each photo a Point Color swatch is adjusted, rendered and measured again until the difference is small or stops shrinking. " +
@@ -115,6 +119,7 @@ export const PANEL_DEFS: ToolDef[] = [
   },
   {
     name: "lr_spots",
+    groups: ["develop"],
     title: "List, fade or delete Remove spots",
     description:
       'The Remove tool\'s spots on one photo. "list" gives each spot\'s index, id, type (heal_patchmatch is Remove, heal, clone), opacity 0-1 and, where Lightroom stores them, fill and `at` (x, y of its first brush dab, 0-1). ' +

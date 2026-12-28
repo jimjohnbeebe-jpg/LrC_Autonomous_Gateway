@@ -15,12 +15,13 @@ export const check: ParityCheck = {
   run: async (kit) => {
     const uuid = lastCopy(LAST);
     if (uuid === null) throw new Skip("no locked copy is known: npm run parity:auto makes it");
-    await kit.client.request("select_photo", { uuid });
+    // Through Develop: the copy can be outside the source Library shows, where a plain select_photo selects nothing.
+    await kit.client.request("select_photo", { uuid, in_develop: true }, { timeoutMs: 60_000 });
     const answer = async (name: string, question: string): Promise<void> => {
       const said = await kit.ask(question);
       await kit.step(name, async () => ({ checks: { yes: /^y/i.test(said) }, detail: said }));
     };
-    kit.say('In Library, the copy named "AVG lock check" is selected. In the Metadata panel, open the menu at the top left and choose LrC-AVG.');
+    kit.say('Press G for the Library: the copy named "AVG lock check" is selected. In the Metadata panel, open the menu at the top left and choose LrC-AVG.');
     await answer("the panel shows the lock", "Does AI edits read Locked?");
     kit.say("Set AI edits to Allowed, then to Locked again. Touch nothing else in Lightroom.");
     await answer("the user can lock", "Does AI edits read Locked again?");

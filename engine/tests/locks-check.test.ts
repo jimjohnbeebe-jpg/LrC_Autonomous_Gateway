@@ -5,14 +5,14 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { expect, it } from "vitest";
 import type { Step } from "../src/devtools/library-check.js";
-import { afterSteps, lockSteps, onLastCopy, undoSteps } from "../src/devtools/locks-check.js";
+import { afterSteps, differences, lockSteps, onLastCopy, undoSteps } from "../src/devtools/locks-check.js";
 import { installLocks } from "./helpers/locks-sim.js";
 import { clean, client, lr, plugin, tmp, tools, useSyncHarness } from "./helpers/sync-harness.js";
 
 useSyncHarness();
 
 /** The three runs in a row; between them the user locks, then unlocks, the copy the first run made. */
-async function run(broken: boolean): Promise<Step[]> {
+async function run(broken: boolean, again = false): Promise<Step[]> {
   clean();
   await client.waitConnected(2000);
   lr.pluginVersion = "0.41.0";
@@ -47,8 +47,15 @@ async function run(broken: boolean): Promise<Step[]> {
   const outDir = path.join(tmp, "check", "t");
   mkdirSync(outDir, { recursive: true });
   const c = { client, tools, steps, say: () => undefined, catalogPath: "D:\\Checks\\Checks.lrcat", outDir, stamp: "t" };
-  await lockSteps(c);
+  await lockSteps(c, 0);
   expect([...locked]).toEqual(["SIM-COPY-1"]);
+  if (again) {
+    // A second run takes the locked copy of the first, and leaves no other.
+    steps.length = 0;
+    await lockSteps(c, 0);
+    expect([...locked]).toEqual(["SIM-COPY-1"]);
+    expect([...lr.copies.keys()]).toEqual(["SIM-COPY-1"]);
+  }
   await onLastCopy(undoSteps)(c);
   locked.clear();
   await onLastCopy(afterSteps)(c);
@@ -64,4 +71,15 @@ it("passes with a plugin that holds the lock, and leaves nothing behind after it
 
 it("fails with a plugin that names the lock and edits the photo anyway", async () => {
   expect((await run(true)).filter((s) => !s.ok).map((s) => s.step)).toEqual(expect.arrayContaining([expect.stringContaining("refuses the bare commands")]));
+});
+
+it("takes the copy an earlier run left locked, instead of leaving another", async () => {
+  const steps = await run(false, true);
+  expect(steps.filter((s) => !s.ok)).toEqual([]);
+  expect(steps).toHaveLength(8);
+});
+
+it("names each setting that differs with both values, whatever the order of the names", () => {
+  expect(differences({ a: 1, b: { x: 1, y: [2] } }, { b: { y: [2], x: 1 }, a: 1 })).toEqual({});
+  expect(differences({ a: 1, b: 2, c: [1] }, { a: 1, b: 3, c: [1, 2], d: false })).toEqual({ b: { before: 2, after: 3 }, c: { before: [1], after: [1, 2] }, d: { before: null, after: false } });
 });

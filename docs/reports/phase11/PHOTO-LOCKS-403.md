@@ -1,7 +1,7 @@
 ---
 report: PHOTO-LOCKS-403
 phase: "11"
-status: built, not yet run in Lightroom
+status: first run FAILED in two of six steps; to be run again
 authored_by: "Claude Code (Opus 5.6), 2026-12-28: purpose, harness, pre-run findings. Observed and Verdict wait for the run and for Jim."
 date: 2026-12-28
 ---
@@ -36,7 +36,7 @@ Reported by the thread that ran it on Lightroom 16.1, in the checks catalog, 202
 
 ## Harness
 
-`npm run locks:check` (`engine\src\devtools\locks-check.ts`). It asks nothing and takes a catalog marked with `npm run catalog:throwaway` that holds at least one photo. It edits no photo that was there: it makes a virtual copy, "AVG lock check", locks that, and tries the tools and the bare commands on it. Nothing can unlock the copy but the user, so it stays, locked, for Jim's part. Two short runs follow his steps: `-- --undo` and `-- --after`; the last one removes the copy.
+`npm run locks:check` (`engine\src\devtools\locks-check.ts`). It asks nothing and takes a catalog marked with `npm run catalog:throwaway` that holds at least one photo. It edits no photo that was there: it makes a virtual copy, "AVG lock check", locks that, and tries the tools and the bare commands on it. Nothing can unlock the copy but the user, so it stays, locked, for Jim's part. A later run takes that copy again instead of leaving another; its edit then goes in as the engine's own put-back, the one edit a locked photo takes [handle: `engine\tests\locks-check.test.ts` "takes the copy an earlier run left locked"]. Two short runs follow his steps: `-- --undo` and `-- --after`; the last one removes the copy.
 
 Results: `%TEMP%\LrC-AVG\locks-check\<time>\result.json`.
 
@@ -64,7 +64,16 @@ Between the questions it checks by itself that an undo leaves the lock on, and a
 
 ## Observed
 
-Not run yet.
+### Run 1, 2026-12-28, Lightroom 16.1: FAILED, two of six steps
+
+Run by the project's PC session on the checks catalog, result `%TEMP%\LrC-AVG\locks-check\2026-12-28T15-29-18-848Z\result.json` on Jim's PC. The author of this page has not seen the file; what follows is that session's account [unverified].
+
+1. **"an undo of an edit under the lock is taken back".** The undo was refused with `edit_protected` and the plugin's log says it was taken back, but the check read other settings than before. It did not save which. On an unlocked copy, undo and then redo gave the same settings back.
+   - The check compared the two answers as text, so another order of the same names counted as a difference. It also took its "before" ahead of the lock, not right before the undo. Either can fail with nothing lost, and so can a real loss: which one it was is not known.
+   - Now the check compares name by name and saves each differing setting with both values, in three parts: before the undo, by the undo, and up to 3 s after it.
+   - The plugin took one reading that matched as proof that the photo was back. It now wants three in a row, and otherwise says that Redo did not bring the photo back [handle: `plugin\spec\Locks_spec.lua` "says so when the photo changes again after a redo had brought it back", against a stand-in].
+2. **"the tools that edit, rotate or remove refuse it"** stopped at the check's own `select_photo`: "Lightroom did not select photo 62623 (active photo nil, 1 selected)". So `lr_begin_session` on a locked photo was not tried. A plain `select_photo` selects nothing when the photo is outside the source Lightroom shows [handle: `docs\reports\phase11\DEVELOP-309.md` "Run 1"]; that this was the cause here is [inference]. The check now opens the copy through its folder (`in_develop`).
+   - `lr_begin_session` itself selects nothing: it reads the selected photo and refuses a locked one before the snapshot [handle: `engine\src\session\begin.ts` `checkBegin`, `editProtected`].
 
 ## Verdict
 

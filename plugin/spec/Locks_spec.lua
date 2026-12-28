@@ -168,6 +168,40 @@ describe("Locks", function()
         assert.is_true((keep(function() b.settings = { v = 1 }; return true end)))
     end)
 
+    it("says so when the photo changes again after a redo had brought it back", function()
+        local a, seen = photo("A", true), 0
+        local undone, redone = false, false
+        a.getDevelopSettings = function()
+            if redone then seen = seen + 1 end
+            local back = redone and seen == 1 -- as before for one reading only
+            return { v = (back or not undone) and 2 or 1 }
+        end
+        local done, err = keep(function() undone = true; return true end, function() redone = true end)
+        assert.is_nil(done)
+        assert.are.equal("undo_failed", err.code)
+    end)
+
+    it("passes over one reading that fails after the undo, and does not redo for it", function()
+        local a, reads = photo("A", true), 0
+        a.getDevelopSettings = function()
+            reads = reads + 1
+            if reads == 2 then error("busy") end
+            return { v = 0 }
+        end
+        assert.is_true((keep(function() return true end)))
+    end)
+
+    it("holds the locks through a redo as well, and says redo", function()
+        local a = photo("A", true)
+        local _, err = Locks.keep(lr.catalog, function() a.settings = { v = 1 }; return true end, function() a.settings = { v = 0 } end, same, "redo")
+        assert.are.equal("edit_protected", err.code)
+        assert.truthy(err.message:find("the redo was taken back", 1, true))
+        a.getDevelopSettings = function() error("busy") end
+        _, err = Locks.keep(lr.catalog, function() error("no redo expected") end, nil, same, "redo")
+        assert.are.equal("redo_failed", err.code)
+        assert.truthy(err.message:find("nothing was redone", 1, true))
+    end)
+
     it("undoes nothing when the locked photos cannot be listed, read, or are too many", function()
         local a = photo("A", true)
         local undone = false

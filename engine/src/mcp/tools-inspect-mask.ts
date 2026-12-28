@@ -2,8 +2,8 @@
 // photo's. Lightroom gives no picture of a mask, so it is measured (metrics\mask-matte.ts): on a temporary virtual copy
 // every mask is hidden and the photo rendered with its exposure moved by nothing, half and all of a push, then with
 // this mask alone moving its area by the whole push. A mask keeps its shape on a virtual copy, the ten kinds tried
-// (linear, radial, luminance, color range, brush, sky, landscape sky, mountains, ground, vegetation) [reported by probe
-// P10 on Lightroom 16.1, 2026-12-28; its code is not in the repo yet]; other kinds are [unverified].
+// (linear, radial, luminance, color range, brush, sky, landscape sky, mountains, ground, vegetation) [handle: docs\reports\
+// phase11\PARITY-PROBES.md P10, on PR #442, Lightroom 16.1]; other kinds are [unverified].
 // The photo itself is only read and rendered. Everything that can be refused is refused before the copy; from the copy
 // on, a failure still removes it (compare-copies.ts) and names it when that fails.
 
@@ -28,6 +28,8 @@ const EXPOSURE = { min: -5, max: 5 } as const;
 const PUSH = { down: -4, up: 3, least: 1.5 } as const;
 /** A photo whose median L* is under this is pushed up [inference]. */
 const DARK_L = 22;
+/** With more of the picture than this too dark or too bright to measure, nothing is said about the mask; over the second, an empty one is not called empty [inference]. */
+const UNSURE = { nothing: 90, empty: 5 } as const;
 
 type Photo = { filename: string | null; settings: SdkSettings; entries: Correction[]; mask: Correction; info: MaskSummary; view: FromSdkResult; now: RenderedPreview };
 type Shape = { matte: MaskMatte; edges: EdgeCheck | null; push: number };
@@ -139,6 +141,7 @@ async function measure(ctx: ToolContext, photo: Photo, copy: string, tag: string
   same((await client.request("get_settings", { photo_uuid: copy })).settings); // computed again meanwhile
   const matte = await maskMatte({ off: off.jpeg, half: half.jpeg, full: full.jpeg, masked: masked.jpeg });
   if (!matte) throw new ToolError("COPY_DIFFERS", "The temporary copy's renders are not all of one size, so the mask could not be measured.", true);
+  if (matte.unsure_pct > UNSURE.nothing) throw new ToolError("MASK_NOT_MEASURED", `${matte.unsure_pct} % of the photo is too dark or too bright to tell whether a mask acts there, so its shape could not be measured. Try again with the photo's exposure nearer to normal.`, false, { unsure_pct: matte.unsure_pct });
   if (!checkEdge || !info.active || matte.covered_pct === 0) return { matte, edges: null, push };
   const alone = entries.every((e) => summarize(e).id === info.id || !summarize(e).active);
   const without = alone ? off : await shown(hideMasks(entries, info.id), 0);
@@ -151,13 +154,15 @@ const pct = (v: number): number => Math.round(v);
 function advice(kind: "halo" | "spill", f: EdgeFault, mask: MaskSummary): string {
   const keep = Math.max(5, Math.floor((VISIBLE / f.visible) * 90));
   const what = kind === "halo" ? `Along ${pct(f.share_pct)} % of the checked edge a rim about ${f.width_px} px wide keeps its old look` : `Along ${pct(f.share_pct)} % of the checked edge the edit reaches about ${f.width_px} px too far`;
-  const shaped = mask.kind === "radial" || mask.kind === "linear" ? ` Or move its edge ${kind === "halo" ? "out" : "in"} with lr_edit_mask geometry, or give it a wider feather.` : "";
+  // An inverted radial selects outside its oval, so its edge moves the other way.
+  const outward = (kind === "halo") !== (mask.kind === "radial" && mask.inverted);
+  const shaped = mask.kind === "radial" || mask.kind === "linear" ? ` Or move its edge ${outward ? "out" : "in"} with lr_edit_mask geometry, or give it a wider feather.` : "";
   return `${what}. Sliders at about ${keep} % of their values would hide it.${shaped} If the user wants the full strength, they can ${kind === "halo" ? "add to" : "subtract from"} the mask with a brush at the boxed places in Lightroom.`;
 }
 
 function edgeReport({ matte, edges }: Shape, mask: MaskSummary, asked: boolean): Record<string, unknown> {
   if (!asked) return {};
-  if (matte.covered_pct === 0) return { edge: { checked: false, reason: "The mask is empty." } };
+  if (matte.covered_pct === 0) return { edge: { checked: false, reason: "No part of the mask was measured, so it has no edge to check." } };
   if (!mask.active) return { edge: { checked: false, reason: "The mask is hidden, so its edit does not show on the photo." } };
   if (!edges) return { edge: { checked: false, reason: "The renders were not of one size." } };
   if (edges.checked_pct < 5) return { edge: { checked: false, reason: edges.soft_pct > 50 ? "The mask's edge is soft, so there is no line to compare with the photo's." : "The photo has no clear edge where the mask ends.", ...edges } };
@@ -169,7 +174,8 @@ function edgeReport({ matte, edges }: Shape, mask: MaskSummary, asked: boolean):
 async function answer(args: InspectMaskArgs, photo: Photo, shape: Shape, kept: Record<string, unknown>): Promise<ToolOutput> {
   const { matte, edges, push } = shape;
   const { info } = photo;
-  const empty = matte.covered_pct === 0;
+  const nothing = matte.covered_pct === 0;
+  const empty = nothing && matte.unsure_pct > UNSURE.empty ? null : nothing;
   let note: string | null = null;
   const panels = await mattePanels(photo.now.jpeg, matte, { halo: edges?.halo?.places ?? [], spill: edges?.spill?.places ?? [] }, { longEdge: IMAGE_MAX_EDGE, quality: PREVIEW_QUALITY })
     .catch((err: unknown) => void (note = `The image could not be put together: ${toToolError(err).message}`));
@@ -179,7 +185,7 @@ async function answer(args: InspectMaskArgs, photo: Photo, shape: Shape, kept: R
     ...kept,
     mask: { id: info.id, name: info.name, kind: info.kind, active: info.active },
     empty,
-    ...(empty ? { empty_note: "The mask selects nothing that can be measured on this photo: its sliders change nothing." } : {}),
+    ...(nothing ? { empty_note: empty ? "The mask selects nothing on this photo: its sliders change nothing." : `Nothing was measured, but ${matte.unsure_pct} % of the photo is too dark or too bright to tell: the mask may lie there.` } : {}),
     shape: { covered_pct: matte.covered_pct, full_pct: matte.full_pct, soft_pct: matte.soft_pct, box: matte.box, unsure_pct: matte.unsure_pct },
     ...edgeReport(shape, info, args.check_edge !== false),
     ...(panels ? { image: { width: panels.width, height: panels.height } } : { note }),

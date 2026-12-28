@@ -121,6 +121,12 @@ describe("maskEdges", () => {
     expect(box.y + box.h / 2).toBeCloseTo(0.5, 1);
   });
 
+  it("reads a mask with a gap just inside its edge without making its effect up", async () => {
+    const ring: Shape = (x, y) => Math.max(disc(100)(x, y) * (1 - disc(94)(x, y)), disc(90)(x, y));
+    const e = await check(ring);
+    for (const f of [e.halo, e.spill]) if (f) expect(f.visible).toBeLessThan(40);
+  });
+
   it("does not check a feathered mask, and calls an edit nobody can see neither", async () => {
     expect(await check(oval)).toMatchObject({ checked_pct: 0, halo: null, spill: null });
     expect(await check(disc(95), 0.05)).toMatchObject({ halo: null, spill: null });

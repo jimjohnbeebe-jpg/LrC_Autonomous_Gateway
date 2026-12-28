@@ -88,7 +88,7 @@ function photoEdge(p: Profile): number | null {
 function read(p: Profile): Reading | null {
   const at = photoEdge(p);
   if (at === null) return null;
-  const strong = p.change.filter((_, i) => (p.alpha[i] as number) > 0.8).map((d, i) => d / (p.alpha[i] as number));
+  const strong = p.change.flatMap((d, i) => ((p.alpha[i] as number) > 0.8 ? [d / (p.alpha[i] as number)] : []));
   const effect = middle(strong);
   const out: Reading = { halo: 0, haloShown: 0, spill: 0, spillShown: 0 };
   p.alpha.forEach((a, i) => {

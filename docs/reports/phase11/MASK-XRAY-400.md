@@ -31,7 +31,7 @@ Results: `%TEMP%\LrC-AVG\maskxray-check\<time>\` (`result.json`, `ramp.jpg`, `ov
 
 ## Pre-run findings (Claude)
 
-- A mask looked the same on a virtual copy as on its photo for ten kinds: linear, radial, luminance, color range, brush, sky, landscape sky, mountains, ground and vegetation, at about 1.7 s a render [reported by probe P10 on Lightroom 16.1, 2026-12-28; its code and output are not in the repo yet]. Subject and background found nothing on that landscape; people, objects and depth were not tried, so their shapes on a copy are [unverified].
+- A mask looked the same on a virtual copy as on its photo for ten kinds: linear, radial, luminance, color range, brush, sky, landscape sky, mountains, ground and vegetation, at about 1.7 s a render [handle: `docs\reports\phase11\PARITY-PROBES.md` P10, on PR #442, Lightroom 16.1]. Subject and background found nothing on that landscape; people, objects and depth were not tried, so their shapes on a copy are [unverified].
 - On made-up renders with a known mask the measured strength was off by less than 0.03 on average, by less than 0.05 on a dark picture [handle: `engine\tests\mask-matte.test.ts` "measures a feathered shape within 3 %", "measures a dark picture with a push up"]. In Lightroom the mask's exposure and the photo's may not act quite alike, as with Highlights, Shadows or Clarity set [unverified]; step 2 measures it.
 - The edge check found a rim and a spill of 5 pixels within 2, and nothing on a mask that fits [handle: same file, "maskEdges"].
 

@@ -18,7 +18,7 @@ export const INSPECT_MASK_DEFS: ToolDef[] = [
     description:
       "Show the real shape of one mask, feather and AI masks included: the mask in black and white beside the photo with the mask in red, as Lightroom's own overlay does. " +
       "It is measured, not drawn: on a temporary virtual copy \"AVG xray …\" the exposure is moved with this mask alone and rendered, and the copy is removed again before the call answers; the photo is only read. " +
-      "`empty`: the mask selects nothing. `shape`: the % of the picture it covers, at full strength and softly, and its box (0-1 of the preview); `unsure_pct` was too dark or too bright to measure and is filled in from around it. " +
+      "`empty`: the mask selects nothing (null: it may lie where the photo is too dark or too bright to measure). `shape`: the % of the picture it covers, at full strength and softly, and its box (0-1 of the preview); `unsure_pct` was too dark or too bright to measure and is filled in from around it. " +
       "`edge` compares a sharp mask edge with the photo's own: halo (a rim of the subject keeps its old look; yellow boxes) and spill (the edit reaches past the edge; cyan boxes), each with its share of the edge, width, how visible it is " +
       "(an L*a*b* difference; about 2.3 is just noticeable) and `fixes`. A soft edge, or one where the photo has no edge, is not checked and says so. " +
       "Use it between sessions, after a mask pass whose edge matters or when a mask seems to do nothing. If `left_behind` is in the result, tell the user first. " +

@@ -26,6 +26,9 @@ const disc = (r: number) => (x: number, y: number): number => clamp((r - Math.hy
 /** Each mask's shape, by its name. */
 const shapes: Record<string, (x: number, y: number) => number> = { small: disc(76), exact: disc(80), nothing: () => 0, other: (x) => (x < 100 ? 1 : 0) };
 
+/** The photo's level at a place: a dark round subject on a light ground. */
+let scene = (x: number, y: number): number => 200 - 130 * disc(80)(x, y);
+
 let tools: Tools;
 let user: string;
 let original: string;
@@ -37,7 +40,7 @@ async function draw(settings: Record<string, unknown>, file: string): Promise<vo
   for (let i = 0; i < W * H; i++) {
     const [x, y] = [i % W, Math.floor(i / W)];
     const ev = Number(settings["Exposure2012"]) + shown.reduce((s, m) => s + m.ev * m.at(x, y), 0);
-    const level = ((200 - 130 * disc(80)(x, y)) / 255) ** 2.2 * 2 ** ev;
+    const level = (scene(x, y) / 255) ** 2.2 * 2 ** ev;
     out.fill(Math.round(255 * Math.min(1, level) ** (1 / 2.2)), i * 3, i * 3 + 3);
   }
   await sharp(out, { raw: { width: W, height: H, channels: 3 } }).jpeg({ quality: 90 }).toFile(file);
@@ -109,11 +112,33 @@ describe("lr_inspect_mask", () => {
 
   it("says that a mask is empty, hidden, or not to be edge-checked", async () => {
     put(mask("nothing"));
-    expect((await inspect()).json).toMatchObject({ empty: true, shape: { covered_pct: 0, box: null }, edge: { checked: false, reason: expect.stringMatching(/empty/) } });
+    expect((await inspect()).json).toMatchObject({ empty: true, shape: { covered_pct: 0, box: null }, edge: { checked: false, reason: expect.stringMatching(/no edge to check/) } });
     put(mask("small", "radial", { CorrectionActive: false }));
     expect((await inspect()).json).toMatchObject({ empty: false, edge: { checked: false, reason: expect.stringMatching(/hidden/) } });
     expect((await inspect({ check_edge: false })).json["edge"]).toBeUndefined();
     clean();
+  });
+
+  it("does not call a mask empty where the photo is too dark to tell, and refuses a black one", async () => {
+    put(mask("nothing"));
+    const measure = scene;
+    scene = (x, y) => (x < 120 ? 0 : measure(x, y));
+    expect((await inspect()).json).toMatchObject({ empty: null, empty_note: expect.stringMatching(/may lie there/) });
+    scene = () => 0;
+    expect((await fails(inspect())).code).toBe("MASK_NOT_MEASURED");
+    scene = measure;
+    clean();
+  });
+
+  it("tells an inverted radial's edge to move the other way", async () => {
+    shapes["outside"] = (x, y) => 1 - disc(84)(x, y);
+    const inverted = mask("outside");
+    (inverted["CorrectionMasks"] as Array<Record<string, unknown>>)[0]!["MaskInverted"] = true;
+    (inverted["CorrectionMasks"] as Array<Record<string, unknown>>)[0]!["Flipped"] = false; // as Lightroom stores it
+    put(inverted);
+    const out = await inspect();
+    expect(out.json).toMatchObject({ edge: { verdict: "halo" } });
+    expect((out.json["edge"] as { fixes: string[] }).fixes[0]).toMatch(/move its edge in with/);
   });
 
   it("refuses before any copy: no masks, an unknown id, an AI mask without a result, an open session", async () => {

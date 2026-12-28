@@ -148,6 +148,18 @@ describe("lr_balance_mask", () => {
     expect(lr.history.at(-1)).toBe(`AVG ${SHORT} mask balance revert`);
   });
 
+  it("puts the masks back when the original goes offline during a render", async () => {
+    const id = await twoMasks();
+    const before = structuredClone(masks());
+    let n = 0;
+    wrap("export_preview", (real) => async (p, rid) => {
+      if (++n === 2) lr.missing.add(lr.uuid);
+      return real(p, rid);
+    });
+    expect(await fails(manager.balanceMask({ session_id: ID, mask_id: id }))).toMatchObject({ code: "ORIGINAL_MISSING" });
+    expect(masks()).toEqual(before);
+  });
+
   it("puts the masks back when Lightroom does not keep an Amount", async () => {
     const id = await twoMasks();
     const before = structuredClone(masks());

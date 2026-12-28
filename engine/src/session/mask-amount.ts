@@ -25,7 +25,7 @@ export async function putBackUnless(ctx: SessionContext, s: Session, t: Target, 
     const e = toToolError(err);
     const asked = op.op === "delete" ? [] : [...(op.amount !== undefined ? ["amount"] : []), ...newerSliders(op.sliders).map((p) => p.name)];
     if (e.code !== "WRITE_NOT_TAKEN" || asked.length === 0) throw err;
-    const back = await writeTable(ctx, s, t, before, undoName, true).then(() => null, (second: unknown) => toToolError(second).message);
+    const back = await writeTable(ctx, s, t, before, undoName, true, true).then(() => null, (second: unknown) => toToolError(second).message);
     const outcome = back === null ? `The masks were put back ("${undoName}") and the pass is not used` : `Putting the masks back failed too (${back})`;
     throw new ToolError(e.code, `${e.message} It was asked for ${asked.join(" and ")}, which this Lightroom may not take that way. ${outcome}; the other changes work without ${asked.join(" and ")}.`, false, e.details);
   }

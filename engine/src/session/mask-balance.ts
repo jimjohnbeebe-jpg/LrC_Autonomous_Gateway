@@ -50,7 +50,7 @@ async function putBack(w: Work): Promise<void> {
   if (!w.left) return;
   if (!(await stillOurs(w))) throw masksChanged(w.s);
   const name = `${w.prefix} revert`;
-  await writeTable(w.ctx, w.s, w.t, w.before, name, false);
+  await writeTable(w.ctx, w.s, w.t, w.before, name, false, true); // an original gone offline meanwhile does not stop it (Greptile, PR #436)
   w.historyNames.push(name);
   w.left = null;
 }

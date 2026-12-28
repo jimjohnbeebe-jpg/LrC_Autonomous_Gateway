@@ -28,7 +28,7 @@ export class SimFiles {
   dropCollection = false;
   /** collection_photos cannot read the collection back: after_error with this text, no after_in. */
   readBackError: string | null = null;
-  /** A plugin from before issue #327: it exports with the position and does not say so. */
+  /** A plugin from before issues #327 and #353: it exports with the position and does not say so, and drops import presets. */
   oldPlugin = false;
   private exportCount = 0;
   private nextId = 900;
@@ -91,6 +91,9 @@ export class SimFiles {
 
   private import(p: Record<string, unknown>): FakeReply {
     const file = String(p["path"]);
+    // Import.lua (issue #353); an older plugin knows no presets.
+    if (!this.oldPlugin && p["metadata_preset"] === "") return fail("bad_request", "metadata_preset must be a preset's id");
+    if (file === "") return fail("bad_request", "path must be a non-empty string");
     if (file.endsWith(".bad.jpg")) return fail("import_failed", `Lightroom did not import ${file}: unsupported`);
     const known = this.byPath.get(file);
     if (known) return ok({ status: "already", uuid: known, filename: path.basename(file), capture_time: this.library.meta(known)["capture_time"] });

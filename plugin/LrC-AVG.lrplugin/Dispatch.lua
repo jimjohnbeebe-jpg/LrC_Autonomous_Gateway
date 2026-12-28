@@ -25,6 +25,7 @@ local DevelopSession = require 'DevelopSession'
 local DevelopTools = require 'DevelopTools'
 local Folders = require 'Folders'
 local Hud = require 'Hud'
+local Import = require 'Import'
 local Json = require 'Json'
 local KeywordEdit = require 'KeywordEdit'
 local LensBlur = require 'LensBlur'
@@ -86,7 +87,7 @@ function Dispatch.handlers(hello)
         create_collection = Transfer.createCollection,
         collection_photos = Transfer.collectionPhotos,
         export_photo = Transfer.exportPhoto,
-        import_photo = Transfer.importPhoto,
+        import_photo = Import.photo,
         get_prefs = Prefs.getPrefs,
         hud_update = Hud.update,
         hud_deck = Hud.deck,

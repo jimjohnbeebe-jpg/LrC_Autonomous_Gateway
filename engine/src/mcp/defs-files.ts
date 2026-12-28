@@ -106,6 +106,8 @@ const importArgs = z
       .max(60)
       .optional()
       .describe("stack brackets and bursts as they are imported: files next to each other (in path order) whose capture dates lie within this many seconds of the one before form one stack, the first on top; 0.5-60; with dry_run, `groups` lists them. Omit to stack nothing"),
+    metadata_preset: z.string().trim().min(1).optional().describe("a metadata preset to apply to each photo as it is imported (copyright, contact, ...): its id or name, from lr_list_presets with kind \"metadata\""),
+    develop_preset: z.string().trim().min(1).optional().describe("a Develop preset of Lightroom's to apply to each photo as it is imported: its uuid or name, from lr_list_presets"),
     separate_jpegs: z.boolean().optional().describe("true: import a JPEG beside a raw of the same name as a photo of its own too; default false: it stays the raw's sidecar"),
   })
   .refine((a) => a.copy_to !== undefined || (a.folder_template === undefined && a.name_template === undefined), "folder_template and name_template need copy_to");
@@ -164,7 +166,7 @@ export const FILE_DEFS: ToolDef[] = [
       "date, which the engine reads from NEF, DNG and the other TIFF-based raws, TIFF and JPEG; a file it cannot read (CR3, RAF, HEIC, PNG, PSD) fails " +
       "alone with NO_CAPTURE_DATE. stack_gap_seconds stacks each group of frames shot close together (a file with no " +
       "date it can read joins none); a photo the catalog held already is not stacked (`not_stacked`): stacking photos already in the catalog, and " +
-      "unstacking, have no plugin call (Photo > Stacking in Lightroom). dry_run: true shows where each file would go and changes nothing. No develop or metadata preset is passed to the import; lr_remove_photos removes photos from " +
+      "unstacking, have no plugin call (Photo > Stacking in Lightroom). dry_run: true shows where each file would go and changes nothing. metadata_preset and develop_preset are applied to the photos in `imported` only, never to those in `already_in_catalog`; the answer names them, a dry run's too, and an unknown or ambiguous one is refused before anything is copied. Not yet tried in Lightroom: whether the import computes a Develop preset's AI masks, and whether it uses the preset as saved or at the strength last used, so look at an imported photo before saying either. LrC-AVG's own checkpoints cannot be used here. lr_remove_photos removes photos from " +
       `the catalog again. ${TIMED} Here \`resume_after\` comes with \`not_yet\`: pass it back to go on ` +
       `from the next file. ${META_WRITE}`,
     schema: importArgs,

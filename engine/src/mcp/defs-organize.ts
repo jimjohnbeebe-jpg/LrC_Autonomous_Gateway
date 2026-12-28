@@ -6,11 +6,12 @@ import { z } from "zod";
 import { MAX_KEYWORD_LENGTH, MAX_KEYWORD_PATH_LENGTH, MAX_PAGE, MAX_PHOTOS, keywordKey } from "../library/index.js";
 import { COLLECTION_NAMES, FILTERS, WRITE_RULES, collectionName, datesInOrder, keyword, limit, offset, uuids } from "./defs-catalog.js";
 import { META_WRITE, createArgs } from "./defs-files.js";
+import { SOURCE, oneCollection } from "./defs-scenes.js";
 import type { ToolDef } from "./defs-shared.js";
 import { editCollection } from "./tools-collection-edit.js";
 import { createSmartCollection, deleteCollection } from "./tools-collections.js";
 import { listFolders } from "./tools-catalog.js";
-import { exportMetadata } from "./tools-export-metadata.js";
+import { MAX_EXPORTED, exportMetadata, namesPhotos } from "./tools-export-metadata.js";
 import { removeKeywordSubtree, renameKeyword, setKeywordSynonyms } from "./tools-keywords.js";
 
 const smartArgs = createArgs.extend(FILTERS).refine(datesInOrder, "start_date must be on or before end_date");
@@ -60,14 +61,27 @@ const synonymArgs = z
   })
   .refine((a) => (a.synonyms !== undefined) !== (a.add !== undefined || a.remove !== undefined), "give synonyms, or add and/or remove")
   .refine((a) => !(a.add ?? []).some((s) => (a.remove ?? []).map(keywordKey).includes(keywordKey(s))), "a synonym cannot be both added and removed");
-const exportArgs = z.object({
-  uuids: z.array(z.string().min(1)).min(1).max(MAX_PAGE).optional().describe(`the photos, 1-${MAX_PAGE}; left out, the photos selected in Lightroom`),
-  folder: z.string().trim().min(1).optional().describe("an absolute folder for the file; left out, %TEMP%\\LrC-AVG\\metadata"),
-  develop: z
-    .union([z.boolean(), z.array(z.string().min(1)).min(1).max(200)])
-    .optional()
-    .describe('also the Develop settings: true for all, or the canonical names wanted (["exposure", "hsl.orange.sat"], as in lr_get_active_photo_context `settings`)'),
-});
+const exportArgs = z
+  .object({
+    uuids: z.array(z.string().min(1)).min(1).max(MAX_PAGE).optional().describe(`the photos, 1-${MAX_PAGE}; left out, those named below, else the photos selected in Lightroom`),
+    collection_id: SOURCE.collection_id,
+    collection: SOURCE.collection,
+    from_folder: SOURCE.folder,
+    include_subfolders: z.boolean().optional().describe("with from_folder: the photos of its subfolders too (default false)"),
+    start_date: SOURCE.start_date,
+    end_date: SOURCE.end_date,
+    export_id: z.string().min(1).optional().describe("the `export_id` of an answer with `not_yet`, alone: goes on with that file"),
+    folder: z.string().trim().min(1).optional().describe("an absolute folder for the file; left out, %TEMP%\\LrC-AVG\\metadata"),
+    develop: z
+      .union([z.boolean(), z.array(z.string().min(1)).min(1).max(200)])
+      .optional()
+      .describe('also the Develop settings: true for all, or the canonical names wanted (["exposure", "hsl.orange.sat"], as in lr_get_active_photo_context `settings`)'),
+  })
+  .refine(datesInOrder, "start_date must be on or before end_date")
+  .refine(oneCollection, "give collection or collection_id, not both")
+  .refine((a) => a.include_subfolders === undefined || a.from_folder !== undefined, "include_subfolders needs from_folder")
+  .refine((a) => a.uuids === undefined || !namesPhotos(a), "give uuids, or a collection, folder or days, not both")
+  .refine((a) => a.export_id === undefined || Object.values(a).filter((v) => v !== undefined).length === 1, "export_id goes alone: it already names the photos, the file and the settings");
 
 export const ORGANIZE_DEFS: ToolDef[] = [
   {
@@ -162,10 +176,10 @@ export const ORGANIZE_DEFS: ToolDef[] = [
     groups: ["library", "files"],
     title: "Export photos' metadata to a JSON file",
     description:
-      `Write the catalog metadata of photos (named by uuid, else the selection; at most ${MAX_PAGE}) to a new JSON file: per photo what ` +
+      `Write the catalog metadata of up to ${MAX_EXPORTED} photos (named by uuid, a collection, a folder or days, else the selection) to a new JSON file: per photo what ` +
       "lr_get_metadata reads, keyword paths included. With `develop`, each photo also has `develop`: process_version, pipeline and `settings` by canonical name " +
       "(true adds `sdk`, every setting under Lightroom's own key; with chosen names, one the photo does not have is left out). The file is new each time (lrc-avg-metadata-<time>.json); no file is ever overwritten. " +
-      "Returns its path. Photos not reached in about 30 seconds are in `not_yet`. Changes nothing in the catalog.",
+      "Returns its path. A call works for about 30 seconds: while `not_yet` counts photos left, call again with only `export_id`, which adds them to the same file, and tell the user how far it is. `failed` lists photos Lightroom could not read. Changes nothing in the catalog.",
     schema: exportArgs,
     // Not read-only: each call writes a new file (a retry after `pending` must not be treated as disposable).
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },

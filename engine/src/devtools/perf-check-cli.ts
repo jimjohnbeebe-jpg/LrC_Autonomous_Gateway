@@ -7,6 +7,8 @@
 // limit 100), get_metadata (first photo of the unfiltered search), get_selection with max 500 (the bridge's
 // cap; `count` says how many photos are selected: select 1,000 in the Library grid for #212's case, the
 // call returns at most 500 of them), list_keywords (limit 100).
+// -- --batches instead (issue #369, perf-batches.ts): long name lists, many photos' metadata, and whether the bridge
+// still answers meanwhile; a few minutes on a large catalog.
 // Results: %TEMP%\LrC-AVG\perf\perf_<label>_<time>.json (Claude Code collects them into the report).
 
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -14,6 +16,7 @@ import os from "node:os";
 import path from "node:path";
 import { BridgeClient } from "../bridge/index.js";
 import { acquireInstanceLock, BridgeGate, devOverrides, ENGINE_VERSION } from "../mcp/index.js";
+import { measureBatches } from "./perf-batches.js";
 import { line, sample, summarize, type Timing } from "./perf-check.js";
 import { describeError } from "./phase1-check.js";
 import { redactHome } from "./phase2-check.js";
@@ -63,7 +66,7 @@ async function main(say: (l: string) => void): Promise<number> {
   let worked = false;
   try {
     await gate.ready();
-    await measure(client, say, r);
+    await (process.argv.includes("--batches") ? measureBatches(client, say, r) : measure(client, say, r));
     worked = true;
   } catch (err) {
     r["errors"] = [describeError(err)];

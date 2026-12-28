@@ -13,6 +13,9 @@ export const gpsPosition = z.object({ latitude: z.number(), longitude: z.number(
  */
 export const gpsWire = z.union([gpsPosition, z.literal(false)]);
 
+/** A photo's exposure settings (Photos.lua exposureFrom): seconds, f-number, ISO, EV; a part it has not got is left out, false for none. */
+export const exposureSettings = z.union([z.literal(false), z.object({ shutter_speed: z.number(), aperture: z.number(), iso: z.number(), bias: z.number() }).partial()]);
+
 const targeted = { uuid: z.string().min(1) };
 
 /**
@@ -59,7 +62,7 @@ export const METADATA_RESULTS = {
     // Issue #309 group 3: the capture time in the same seconds, false for none; an older plugin sends neither.
     capture_seconds: z.union([z.number(), z.literal(false)]).optional(),
     // Issue #336: seconds, f-number, ISO and EV, each when the photo has it, false for none; an older plugin sends nothing.
-    exposure: z.union([z.literal(false), z.object({ shutter_speed: z.number(), aperture: z.number(), iso: z.number(), bias: z.number() }).partial()]).optional(),
+    exposure: exposureSettings.optional(),
     catalog_path: z.string().optional(),
     label: z.string().optional(),
     rating: z.number().optional(),

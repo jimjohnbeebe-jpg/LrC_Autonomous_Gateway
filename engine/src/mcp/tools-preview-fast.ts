@@ -15,6 +15,8 @@ import { DEFAULT_LONG_EDGE, PREVIEW_QUALITY, describe, type ToolContext, type To
 
 /** The plugin's refusals that make a fast preview fall back to the export; unknown_command: a plugin without thumbnail_preview. */
 const FALL_BACK = new Set(["thumbnail_failed", "thumbnail_timeout", "unknown_command"]);
+/** Of those, the two that say this photo has no cached preview. */
+export const NO_CACHED_PREVIEW: ReadonlySet<string> = new Set(["thumbnail_failed", "thumbnail_timeout"]);
 
 /**
  * A cached preview of one single tone is no picture yet: shortly after an import and an edit Lightroom sent a wholly white

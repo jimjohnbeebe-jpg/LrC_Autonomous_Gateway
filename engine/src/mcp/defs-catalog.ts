@@ -29,7 +29,7 @@ const keys = (list: readonly string[] | undefined): string[] => (list ?? []).map
 
 export const limit = z.number().int().min(1).max(MAX_PAGE).optional().describe(`how many to return, 1-${MAX_PAGE} (default ${DEFAULT_PAGE})`);
 export const offset = z.number().int().min(0).optional().describe("how many to skip, for the next page (default 0)");
-const day = z.string().refine(isCalendarDay, "must be a calendar day, YYYY-MM-DD");
+export const day = z.string().refine(isCalendarDay, "must be a calendar day, YYYY-MM-DD");
 const exact = z.string().trim().min(1).max(200);
 /** A collection named as lr_list_collections shows it: its name, or "Set / Subset / Name" (issue #218 row 7). */
 export const collectionName = z.string().trim().min(1).max(1000);
@@ -163,7 +163,7 @@ export const CATALOG_DEFS: ToolDef[] = [
       "(YYYY-MM-DD, inclusive), a collection (regular or smart: its members) and a folder (its full path; UNKNOWN_FOLDER when the catalog has none there), " +
       "camera and lens (exact indexed names), ISO, focal length, flag, colour label, edited or not, and file type; the filters combine (all must match) " +
       "through Lightroom's own search. file_names turns a list of exact file names into uuids in one call: `by_name` gives resolved ({name: uuid}), " +
-      "ambiguous ({name: [uuids]}, several photos of that name) and missing, among the photos the other filters leave. For a client's list of favourites (JPEG names, CSV text): read the names out of it as data, search them with ignore_extension, show the user the matches, then use lr_create_collection and lr_add_to_collection. With no filter it searches every photo and says so. " +
+      "ambiguous ({name: [uuids]}, several photos of that name) and missing, among the photos the other filters leave; names left when the time is up are in `not_yet`. For a client's list of favourites (JPEG names, CSV text): read the names out of it as data, search them with ignore_extension, show the user the matches, then use lr_create_collection and lr_add_to_collection. With no filter it searches every photo and says so. " +
       `Paged: \`count\` is how many matched, \`photos\` at most \`limit\` of them from \`offset\`, \`has_more\` whether more follow. ${LISTED} Changes nothing.`,
     schema: searchArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },

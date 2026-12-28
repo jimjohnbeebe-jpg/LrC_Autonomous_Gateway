@@ -141,6 +141,9 @@ function serveToolList(server: Server, tools: Tools, defs: ToolDef[]): void {
   });
 }
 
+/** The tools that only ask how things stand: a call of one leaves a pending read's result where it is (deadline.ts comment (a)). */
+const ASKS_ONLY = new Set(["lr_get_write_status", "lr_help"]);
+
 export function createServer(tools: Tools, options: { progressMs?: number; deadlineMs?: number } = {}): Server {
   // `instructions` go out in the initialize result: OpenCode appends them to its prompt [handle:
   // https://github.com/anomalyco/opencode/issues/39574]; how Claude Desktop and Claude Code use them is [unverified].
@@ -149,7 +152,8 @@ export function createServer(tools: Tools, options: { progressMs?: number; deadl
   const readOnly = readOnlyMode();
   const defs = profileDefs(TOOL_DEFS, profile, readOnly);
   const byName = new Map(defs.map((d) => [d.name, d]));
-  const deadline = createDeadline({ ...(options.deadlineMs !== undefined ? { ms: options.deadlineMs } : {}), readOnly: (t) => byName.get(t)?.annotations?.readOnlyHint === true, log: (t, a, p) => tools.recordPending(t, a, p) });
+  const deadline = createDeadline({ ...(options.deadlineMs !== undefined ? { ms: options.deadlineMs } : {}), readOnly: (t) => byName.get(t)?.annotations?.readOnlyHint === true, asksOnly: (t) => ASKS_ONLY.has(t), activity: () => tools.activity?.(), log: (t, a, p) => tools.recordPending(t, a, p) });
+  tools.watchCalls?.(() => deadline.calls());
 
   serveToolList(server, tools, defs);
 

@@ -36,11 +36,23 @@ it("keeps the call deadline and its answer under the 55 s of R3", () => {
   expect(CALL_DEADLINE_MS + 3_000).toBeLessThanOrEqual(55_000);
 });
 
+it("lists a read-only run that another call made it forget, until it ends", async () => {
+  const deadline = createDeadline({ ms: 5, readOnly: (tool) => tool === "sheet", log: () => undefined });
+  let end: () => void = () => undefined;
+  const done = { content: [] };
+  await deadline("sheet", {}, () => new Promise((resolve) => (end = () => resolve(done))));
+  await deadline("metadata", {}, async () => done);
+  expect(deadline.calls()).toMatchObject([{ tool: "sheet", state: "running", answered_pending: true }]);
+  end();
+  await expect.poll(() => deadline.calls()).toEqual([]);
+});
+
 it("answers every tool within the deadline when its work never ends", async () => {
   const never = new Proxy({} as Record<string | symbol, unknown>, {
     get: (_t, prop) => {
       if (typeof prop !== "string" || prop === "then") return undefined;
       if (prop === "progressNote") return () => null;
+      if (prop === "activity") return () => undefined;
       if (prop === "approvedCatalogs") return undefined; // lr_help's own wait is bounded: tests\catalog-guard.test.ts
       if (prop.startsWith("record")) return () => undefined;
       return () => new Promise(() => undefined);

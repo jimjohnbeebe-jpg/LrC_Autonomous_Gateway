@@ -228,6 +228,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | SAFE-02 | Read-only mode (LRC_AVG_READ_ONLY) | - | `lr_help` | have | - | - | unreleased | 2026-12-26 |
 | SAFE-03 | Tool profiles: full and edit; groups that combine (library, culling, develop, masks, files; unreleased, 2026-12-28) | - | `lr_help` | have | [#366](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/366) | P2 | 1.10.0 | 2026-10-28 |
 | SAFE-05 | Interrupted writes | - | `lr_get_write_status` | have | - | - | unreleased | 2026-12-25 |
+| SAFE-10 | What Lightroom is doing now, and a newer engine on disk | - | `lr_get_write_status` | have | - | - | unreleased | 2026-12-28 |
 | SAFE-06 | Built-in help and prompts | - | `lr_help` | have | - | - | 1.1.0 | 2026-10-16 |
 | SAFE-08 | macOS | - | none | not planned | - | - | - | - |
 | X01 | Deck opens on Lightroom's monitor | - | none | planned #308 | [#308](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/308) | P3 | - | - |

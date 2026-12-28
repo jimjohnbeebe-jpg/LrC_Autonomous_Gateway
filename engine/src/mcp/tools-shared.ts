@@ -16,6 +16,7 @@ import type { PreviewRequest, PreviewService, RenderedPreview } from "../preview
 import { SessionManager, endedError } from "../session/index.js";
 import type { KnownLogFolders, PageSettings } from "../settings/index.js";
 import { callLogFields } from "./call-context.js";
+import { guardedBridge } from "./catalog-guard.js";
 import type { RunningCall } from "./deadline.js";
 import { collectionPhotos } from "./collection-find.js";
 import { ToolError, toToolError } from "./errors.js";
@@ -73,6 +74,8 @@ export type ToolsDeps = {
   logFolders?: KnownLogFolders;
   /** The plugin's export folder (library\files.ts defaultExportDir when absent); lr_export_photos moves files only from inside it. */
   exportDir?: string;
+  /** Where lr_export_photos puts its export records (export-record.ts defaultRecordDir when absent). */
+  exportRecordDir?: string;
   /** Where lr_export_photos looks for export presets (library\export-presets.ts exportPresetRoots when absent). */
   exportPresetRoots?: readonly PresetRoot[];
   /** Lightroom's preset folder (presets\folder.ts defaultPresetDir); lr_create_preset_from_active refuses without it. */
@@ -113,7 +116,10 @@ export type ToolsDeps = {
 
 /** One engine run's tools: their dependencies and state, passed to every tool function. */
 export type ToolContext = {
+  /** `ensureBridge` also refuses a tool that can change something while a catalog is open that is not approved (catalog-guard.ts). */
   readonly deps: ToolsDeps;
+  /** `ensureBridge` as given, for what only needs the connection. */
+  readonly connect: ToolsDeps["ensureBridge"];
   readonly historyPrefix: string;
   readonly now: () => Date;
   /** Null when the engine was started without intents or a log folder. */
@@ -149,7 +155,7 @@ export const ms = (since: number): number => Math.round((performance.now() - sin
 export function createContext(deps: ToolsDeps): ToolContext {
   const historyPrefix = deps.historyPrefix ?? `AVG ${randomUUID().slice(0, 4)}`;
   if (!historyPrefix.startsWith("AVG ")) throw new Error(`history prefix must start with "AVG ": ${historyPrefix}`);
-  const ctx: ToolContext = { deps, historyPrefix, now: deps.now ?? (() => new Date()), sessions: null, writes: 0, last: null, hud: null, deck: null, lastWrite: null, lastPhotos: [], calls: () => [] };
+  const ctx: ToolContext = { deps: { ...deps, ensureBridge: guardedBridge(deps.client, deps.ensureBridge) }, connect: deps.ensureBridge, historyPrefix, now: deps.now ?? (() => new Date()), sessions: null, writes: 0, last: null, hud: null, deck: null, lastWrite: null, lastPhotos: [], calls: () => [] };
   if (deps.journal) deps.client.observe = observeCommand;
   const settings = deps.settings;
   const withSessions = deps.intents !== undefined && deps.sessionLogDir !== undefined;
@@ -260,7 +266,7 @@ export async function readPageFolders(ctx: ToolContext): Promise<string | null> 
   const kept = (): string => (settings.last() ? "the page's folder as read before" : "no page read yet");
   const deadline = performance.now() + PAGE_WAIT_MS;
   try {
-    await ctx.deps.ensureBridge(PAGE_WAIT_MS);
+    await ctx.connect(PAGE_WAIT_MS);
     const r = await settings.read(Math.max(MIN_PAGE_REQUEST_MS, Math.round(deadline - performance.now())));
     return r.read ? "read now" : `not read (${r.note ?? "no answer"}); ${kept()}`;
   } catch (err) {

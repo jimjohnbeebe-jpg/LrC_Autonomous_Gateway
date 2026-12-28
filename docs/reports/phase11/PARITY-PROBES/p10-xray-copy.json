@@ -1,0 +1,158 @@
+{
+ "run": "run-2026-12-28T14-31-13-375Z",
+ "build": "a742352f86",
+ "title": "one mask's shape from a pushed virtual copy, for each kind",
+ "findings": {
+  "kinds not on this photo or not computed": [
+   "subject",
+   "background"
+  ],
+  "kinds not tried": [
+   "depth_range (P1)",
+   "landscape_architecture",
+   "landscape_artificial_ground",
+   "landscape_water",
+   "landscape_snow",
+   "people_face_skin",
+   "people_iris_pupil",
+   "people_body_skin",
+   "people_hair",
+   "people_lips",
+   "people_facial_hair",
+   "people_eye_sclera",
+   "people_eyebrows",
+   "people_clothes",
+   "people_teeth",
+   "person_entire",
+   "person_face_skin",
+   "person_iris_pupil",
+   "person_body_skin",
+   "person_hair",
+   "person_lips",
+   "person_facial_hair",
+   "person_eye_sclera",
+   "person_eyebrows",
+   "person_clothes",
+   "person_teeth"
+  ],
+  "photo and untouched copy, difference 0-255": {
+   "mean": 0,
+   "p999": 0,
+   "max": 0
+  },
+  "masks on the photo and on the copy": [
+   12,
+   12
+  ],
+  "linear": {
+   "share": 0.338,
+   "middle_from_top": 0.829,
+   "overlap_with_the_photo": 1,
+   "difference": {
+    "mean": 0,
+    "p999": 0,
+    "max": 0
+   },
+   "ms": 1802
+  },
+  "radial": {
+   "share": 0.176,
+   "middle_from_top": 0.501,
+   "overlap_with_the_photo": 1,
+   "difference": {
+    "mean": 0,
+    "p999": 0,
+    "max": 0
+   },
+   "ms": 1703
+  },
+  "luminance": {
+   "share": 0.61,
+   "middle_from_top": 0.534,
+   "overlap_with_the_photo": 1,
+   "difference": {
+    "mean": 0,
+    "p999": 0,
+    "max": 0
+   },
+   "ms": 1695
+  },
+  "color_range": {
+   "share": 0.826,
+   "middle_from_top": 0.527,
+   "overlap_with_the_photo": 1,
+   "difference": {
+    "mean": 0,
+    "p999": 0,
+    "max": 0
+   },
+   "ms": 1725
+  },
+  "brush": {
+   "share": 0.077,
+   "middle_from_top": 0.812,
+   "overlap_with_the_photo": 1,
+   "difference": {
+    "mean": 0,
+    "p999": 0,
+    "max": 0
+   },
+   "ms": 1745
+  },
+  "sky": {
+   "share": 0.214,
+   "middle_from_top": 0.115,
+   "overlap_with_the_photo": 1,
+   "difference": {
+    "mean": 0,
+    "p999": 0,
+    "max": 0
+   },
+   "ms": 1700
+  },
+  "landscape_mountains": {
+   "share": 0.433,
+   "middle_from_top": 0.421,
+   "overlap_with_the_photo": 1,
+   "difference": {
+    "mean": 0,
+    "p999": 0,
+    "max": 0
+   },
+   "ms": 1719
+  },
+  "landscape_natural_ground": {
+   "share": 0.794,
+   "middle_from_top": 0.599,
+   "overlap_with_the_photo": 1,
+   "difference": {
+    "mean": 0,
+    "p999": 0,
+    "max": 0
+   },
+   "ms": 1679
+  },
+  "landscape_vegetation": {
+   "share": 0.423,
+   "middle_from_top": 0.78,
+   "overlap_with_the_photo": 1,
+   "difference": {
+    "mean": 0,
+    "p999": 0,
+    "max": 0
+   },
+   "ms": 1764
+  },
+  "landscape_sky": {
+   "share": 0.214,
+   "middle_from_top": 0.115,
+   "overlap_with_the_photo": 1,
+   "difference": {
+    "mean": 0,
+    "p999": 0,
+    "max": 0
+   },
+   "ms": 1871
+  }
+ }
+}

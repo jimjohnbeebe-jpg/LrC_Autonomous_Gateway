@@ -125,6 +125,10 @@ export const regionEntrySchema = z.strictObject({
   baselines: z.partialRecord(targetIdSchema, regionBaselineSchema),
   /** Every region's median colour when it was set, per photo (issue #396, the engine after 1.10.0). */
   lab_baselines: z.partialRecord(targetIdSchema, labSchema).optional(),
+  /** Where in the box that colour is measured, per photo (issue #420); null: the whole box, too small for a patch. */
+  patches: z.partialRecord(targetIdSchema, box.nullable()).optional(),
+  /** The colour drift that undoes a pass (issue #421); absent: no such limit. */
+  max_delta_e: z.number().optional(),
 });
 
 export const variantEntrySchema = z.strictObject({

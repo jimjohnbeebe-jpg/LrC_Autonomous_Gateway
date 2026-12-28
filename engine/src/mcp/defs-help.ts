@@ -11,14 +11,15 @@ import { DEFAULT_LONG_EDGE, EXPORT_MAX_LONG_EDGE } from "./tools-shared.js";
 
 /** Issue #396. The rough scale is guidance, not a CIE rule [inference]; the skin example is computed [handle: tests\metrics-delta-e.test.ts "a plain +0.3 EV"]. */
 const REGION_COLOR =
-  "A region (lr_set_regions) also has `lab`, the median color of its box (each channel's median, as CIE L*a*b*, D65), and every lr_step and mask pass reports " +
+  "A region (lr_set_regions) also has `lab`, the color (each channel's median, as CIE L*a*b*, D65) of one small, even patch the engine picks in its box (`patch`, the same on every pass; chosen again when a lens profile correction moved the picture), and every lr_step and mask pass reports " +
   "`delta_metrics.regions[].delta_e_00`, the CIEDE2000 difference of that color: `pass` against the photo just before the pass, `baseline` against the photo when " +
   "lr_set_regions was last called (each call sets every region's baseline again; in Variants mode each copy has its own; lr_crop clears the regions). A pass that was undone reads about 0 from the pass before, " +
   "since the photo was put back; an lr_probe result has only `pass`, against the photo before the probe. Both hold " +
   "`total`, the whole difference, and `color`, the same without its lightness term. Making a region brighter or darker on purpose raises `total` far more than `color`, so " +
   "read `color` to see whether skin, a product or a fabric kept its color. As rough guidance, not a CIE rule: under 1 is hard to see, 1-2 shows side by side, " +
-  "2-5 is noticeable, over 5 is plain. The number is for the median of the whole box: a box with hair, background or clipped pixels says less than one on an even patch, " +
-  "and a small shift of part of the box may not show. It is a measurement for you to judge, not a limit: only `preserve` undoes a pass.";
+  "2-5 is noticeable, over 5 is plain. The number is for that patch, not the whole box: a change elsewhere in the box may not show, and a box too small for a patch (under 16 px a side) is measured whole. " +
+  "It is a measurement for you to judge; it undoes a pass only for a region with `max_delta_e` (a limit on `baseline.color` that you choose) or `preserve` (hue and saturation of the whole box). " +
+  "To compare one color across photos, such as a person's skin or a dress, use lr_get_photo_stats with `color_boxes`: it checks consistency between your photos, never against an ideal tone.";
 
 export const HELP_TEXT = [
   "LrC-AVG: how it works. The mechanics are below; how to edit the photo (the craft) is left to the AI.",

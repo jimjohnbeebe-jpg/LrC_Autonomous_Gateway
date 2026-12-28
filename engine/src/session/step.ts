@@ -14,6 +14,7 @@ import type { CanonicalValue, FromSdkResult } from "../params/index.js";
 import { approveEachPass, awaitApproval } from "./approval.js";
 import { clipBreach, correct, regionDrift, undo, undoRefused } from "./guardrail.js";
 import { brief, describe, failed, fresh, historyName, image, ms, read, recordPass, render, write } from "./io.js";
+import { keepSpots, measuredNow } from "./patches.js";
 import { awaitingPick, checkVariantStep, pickRound } from "./pick.js";
 import { applyProjectedGuardrail, convergedByMetrics, planStep, type StepPlan } from "./plan.js";
 import { gapJson } from "./references.js";
@@ -52,7 +53,7 @@ export async function step(ctx: SessionContext, s: Session, args: StepArgs): Pro
   try {
     const beforeRender = baseline.last;
     const done = await apply(ctx, s, t, n, plan, beforeView, beforeRender);
-    const delta = deltaMetrics(beforeRender.metrics, done.rendered.metrics, labBaselines(s, t));
+    const delta = deltaMetrics(await measuredNow(s.regions, t, beforeRender), done.rendered.metrics, labBaselines(s, t));
     done.actions.push(...sharpnessAdvisory(plan.changes, beforeRender.metrics, done.rendered.metrics)); // issue #216
     const converged = convergedByMetrics(delta, plan.changes, t.pipeline);
     t.passes = n;
@@ -146,14 +147,16 @@ function refuseEmpty(s: Session, plan: StepPlan): never {
  * undone at once and the step fails (undoRefused, issue #187).
  */
 async function apply(ctx: SessionContext, s: Session, t: Target, n: number, plan: StepPlan, beforeView: FromSdkResult, before: Rendered): Promise<Applied> {
+  const spotsBack = keepSpots(s.regions, t); // a lens switch in this pass chooses the patches again (patches.ts)
   try {
-    return await applyPass(ctx, s, t, n, plan, beforeView, before);
+    return await applyPass(ctx, s, t, n, plan, beforeView, before, spotsBack);
   } catch (err) {
+    spotsBack();
     throw await undoRefused(ctx, s, t, n, beforeView, err);
   }
 }
 
-async function applyPass(ctx: SessionContext, s: Session, t: Target, n: number, plan: StepPlan, beforeView: FromSdkResult, before: Rendered): Promise<Applied> {
+async function applyPass(ctx: SessionContext, s: Session, t: Target, n: number, plan: StepPlan, beforeView: FromSdkResult, before: Rendered, spotsBack: () => void): Promise<Applied> {
   const historyNames: string[] = [];
   const name = historyName(s, t, n);
   const values: Record<string, CanonicalValue> = Object.fromEntries(plan.changes.map((c) => [c.name, c.after]));
@@ -164,6 +167,7 @@ async function applyPass(ctx: SessionContext, s: Session, t: Target, n: number, 
 
   const drift = regionDrift(s, t, corrected.rendered.metrics);
   const breach = clipBreach(s, before.metrics, corrected.rendered.metrics) ?? (drift ? { limit: "region" as const, reason: drift } : null);
+  if (breach) spotsBack();
   const undone = breach ? await undo(ctx, s, t, n, beforeView, corrected.view, breach, historyNames) : null;
   if (!undone) return { view: corrected.view, rendered: corrected.rendered, actions, historyNames };
   actions.push(undone.action);

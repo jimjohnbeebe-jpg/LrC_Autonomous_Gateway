@@ -1,5 +1,5 @@
--- People.lua (GitHub issue #373) on a stand-in for LrDevelopController: the panel opened, the waits that end, the callback,
--- the snapshot before the removal and the tool put back. The clock moves only by sleep.
+-- People.lua (GitHub issue #373) on a stand-in for LrDevelopController: the waits that end, the callback, the snapshot before the
+-- removal, and the Remove tool closed again whatever happened. The clock moves only by sleep.
 local helper = require 'spec_helper'
 
 describe("distracting people", function()
@@ -10,14 +10,15 @@ describe("distracting people", function()
         lr.active = lr.photo
         import("LrDate").currentTime = function() return lr.now end
         import("LrTasks").sleep = function(s)
-            lr.now = lr.now + s
+            lr.now = lr.now + s + (lr.closed and lr.slow or 0)
             if lr.due and lr.now >= lr.due then lr.due = nil; lr.stored = lr.stored + 1; if lr.callback then lr.callback() end end
         end
+        import("LrApplicationView").getCurrentModuleName = function() return "develop" end
         import("LrApplication").versionString = function() return "16.1" end
         LDC = import("LrDevelopController")
         LDC.stopTracking = function() end
         LDC.getSelectedTool = function() return lr.tool end
-        LDC.selectTool = function(t) lr.tool = t end
+        LDC.selectTool = function(t) if not lr.stuck then lr.tool = t; lr.closed = t ~= "dust" end end
         LDC.goToRemove = function(_, feature) lr.calls[#lr.calls + 1] = feature; lr.tool = "dust" end
         LDC.detectDistractingPeople = function() assert(lr.tool == "dust"); lr.calls[#lr.calls + 1] = "detect" end
         LDC.applyRemovalOnDetectedDistractingPeople = function(done)
@@ -38,33 +39,38 @@ describe("distracting people", function()
 
     local function remove() return People.remove({ photo_uuid = "U1", snapshot_name = "AVG pre-people 1" }) end
 
-    it("has Lightroom look, and leaves the tool open for the user", function()
-        local r = People.find({ photo_uuid = "U1" })
-        assert.are.same({ uuid = "U1", open = true, changed = false }, r)
-        assert.are.same({ "distractingPeopleRemoval", "detect" }, lr.calls)
-        assert.are.equal("dust", lr.tool)
-        assert.are.equal(0, lr.snapshots)
-        assert.is_true(lr.now <= 25)
-    end)
-
-    it("says why it could not look, and refuses a photo that is not the one open", function()
-        LDC.detectDistractingPeople = function() error("generative AI is off", 0) end
-        local r = People.find({ photo_uuid = "U1" })
-        assert.is_false(r.open)
-        assert.are.equal("generative AI is off", r.error)
-        lr.active = {}
-        local _, e = People.find({ photo_uuid = "U1" })
-        assert.are.equal("target_changed", e.code)
-    end)
-
     it("removes after a snapshot, waits for Lightroom's answer, and puts the tool back", function()
         lr.takes = 30
         local r = remove()
         assert.are.equal("applied", r.status)
         assert.is_true(r.answered)
+        assert.is_true(r.closed)
+        assert.is_true(r.calm)
         assert.are.equal("S1", r.snapshot.id)
         assert.are.same({ "distractingPeopleRemoval", "detect", "remove", "manualRemove" }, lr.calls)
         assert.are.equal("loupe", lr.tool)
+    end)
+
+    it("closes the Remove tool also after an error and with another photo active, and says when it stays open", function()
+        lr.takes = 30
+        local detect = LDC.detectDistractingPeople
+        LDC.detectDistractingPeople = function() detect(); lr.active = {} end
+        local r = remove()
+        assert.are.equal("failed", r.status)
+        assert.is_true(r.closed)
+        assert.are.equal("loupe", lr.tool)
+        lr.active, lr.stuck = lr.photo, true
+        LDC.detectDistractingPeople = detect
+        r = remove()
+        assert.is_false(r.closed)
+        assert.is_false(r.calm)
+    end)
+
+    it("says when Lightroom does not answer promptly after the removal", function()
+        lr.takes, lr.slow = 30, 2
+        local r = remove()
+        assert.is_true(r.closed)
+        assert.is_false(r.calm)
     end)
 
     it("takes a change that holds still as done when Lightroom never answers", function()
@@ -77,7 +83,7 @@ describe("distracting people", function()
     it("stops waiting when nothing happens, and says that nothing changed", function()
         local r = remove()
         assert.are.equal("unchanged", r.status)
-        assert.is_true(lr.now < 100)
+        assert.is_true(lr.now < 110)
     end)
 
     it("needs Lightroom 14.5, and answers an error of the removal as failed with the tool put back", function()

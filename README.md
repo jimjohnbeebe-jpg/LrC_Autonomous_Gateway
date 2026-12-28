@@ -13,7 +13,7 @@ Built and tested on one Windows 11 PC with Lightroom Classic 15.5.1, 15.6 and 16
 Twenty-three new tools, 90 in all. Each group below was checked in Lightroom Classic 16.1 in December 2026, except where it says otherwise.
 
 - **Lens Blur, Point Color and Remove spots.** Turn on Lens Blur with a bokeh shape and the range of distances that stays sharp; shift one colour of the whole photo; list, fade or delete the spots you removed.
-- **Distracting people.** Have Lightroom find the strangers in the background, look at whom it marked, and remove them; the answer shows in red exactly what was altered and warns when that reaches somebody you wanted to keep. Not yet checked in Lightroom.
+- **Distracting people.** Have Lightroom find the strangers in the background and remove them; the answer shows in red exactly what was altered and warns when that reaches somebody you wanted to keep. Not yet checked in Lightroom.
 - **Reflection Removal.** Turn Lightroom's own Reflection Removal on or off on photos taken through glass, with its amount and quality. Checked on Lightroom 16.1.
 - **Straighten buildings.** Claude reads the leaning lines off the preview and sets Lightroom's Guided Upright.
 - **One AI mask on many photos.** "Add a sky mask at -0.5 exposure to the selected photos."

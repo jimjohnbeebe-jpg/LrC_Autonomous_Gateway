@@ -4803,7 +4803,7 @@
   {
     "name": "lr_remove_people",
     "title": "Remove distracting people",
-    "description": "Lightroom's Distracting People: strangers in the background found and removed with generative AI. Two steps. \"find\" has Lightroom mark them and leaves the photo open in Develop, in the Remove tool, for the user to look at; Lightroom does not tell whom it found or how many, so ask the user. Nothing is removed. \"remove\" needs confirm: true. Look at lr_get_preview first and box the subjects that must stay in `protect`. It takes a snapshot, removes everybody Lightroom marked (single ones cannot be chosen) and returns a picture: in red exactly what was altered, beside the photo now. `protected.touched` and `warning` say when that reaches a protected box: show the user and ask whether to keep it. `status`: applied, nothing_removed (nobody was found, or generative AI is off in Lightroom's Preferences, or there is no internet), skipped or failed, with `reason`. It can take two minutes. Runs between sessions only. Needs Lightroom Classic 14.5 or later and generative AI allowed in its Preferences. [unverified] in Lightroom on a photo with people. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
+    "description": "Lightroom's Distracting People: strangers in the background found and removed with generative AI, in one go. Lightroom does not tell a plug-in whom it found or how many, so they cannot be shown before: tell the user that and ask; confirm: true is their yes. Look at lr_get_preview first and box the subjects that must stay in `protect`. It takes a snapshot, removes everybody Lightroom takes for distracting (single ones cannot be chosen) and returns a picture: in red exactly what was altered, beside the photo now. `protected.touched` and `warning` say when that reaches a protected box: show the user and ask whether to keep it. `status`: applied, nothing_removed (nobody was found, or generative AI is off in Lightroom's Preferences, or there is no internet), skipped or failed, with `reason`. `restart_lightroom`: Lightroom did not recover; stop and ask the user to restart it. It can take two minutes. Runs between sessions only. Needs Lightroom Classic 14.5 or later and generative AI allowed in its Preferences. [unverified] in Lightroom on a photo with people. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4812,20 +4812,13 @@
           "minLength": 1,
           "description": "the photo's uuid (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)"
         },
-        "action": {
-          "type": "string",
-          "enum": [
-            "find",
-            "remove"
-          ]
-        },
         "confirm": {
-          "description": "remove: must be true, the user saw who is marked in Lightroom and agreed",
+          "description": "must be true: the user was told that Lightroom does not say whom it will remove, and agreed",
           "type": "boolean",
           "const": true
         },
         "protect": {
-          "description": "remove: the people and things that must stay as they are, each boxed in 0-1 of the preview from its top left; [] when there are none",
+          "description": "The people and things that must stay as they are, each boxed in 0-1 of the preview from its top left; [] when there are none",
           "maxItems": 10,
           "type": "array",
           "items": {
@@ -4876,8 +4869,7 @@
         }
       },
       "required": [
-        "uuid",
-        "action"
+        "uuid"
       ]
     },
     "annotations": {

@@ -1,9 +1,9 @@
-// lr_remove_people (GitHub issue #373): Lightroom's Distracting People, in two steps, and the proof. "find" has Lightroom mark
-// the people in its own Remove tool, where the user looks at them: the SDK gives neither a count nor a place, so nothing
-// about them is claimed here. "remove" needs the user's yes, takes a snapshot, has Lightroom remove them, and compares the
-// photo before and after (metrics\change-map.ts): the picture shows exactly what was altered, and a warning says when that
-// reaches a subject the caller boxed. The plugin's part is People.lua. On a photo with people all of it is [unverified] in
-// Lightroom (docs\reports\phase11\PEOPLE-373.md).
+// lr_remove_people (GitHub issue #373): Lightroom's Distracting People, and the proof. The SDK gives neither a count nor a
+// place of the people it finds, so the user is told that they cannot be shown, and says yes to that; then the plugin finds
+// and removes them in one command (People.lua says why not in two). The photo is compared before and after
+// (metrics\change-map.ts): the picture shows exactly what was altered, and a warning says when that reaches a subject the
+// caller boxed. It is rendered only once the plugin has closed the Remove tool and Lightroom answers promptly. On a photo
+// with people all of it is [unverified] in Lightroom (docs\reports\phase11\PEOPLE-373.md).
 
 import { changeMap, changedInside, type ChangeMap, type RegionBox } from "../metrics/index.js";
 import { changePanels, type RenderedPreview } from "../preview/index.js";
@@ -11,10 +11,10 @@ import { AI_WRITE_TIMEOUT_MS } from "../sync/masks.js";
 import { ToolError, toToolError } from "./errors.js";
 import { IMAGE_MAX_EDGE } from "./image-cap.js";
 import { putBackUnless, supported } from "./tools-develop-panels.js";
-import { DEVELOP_PLUGIN, developTool, leftOpenOn, leftOpenReason, realBudget, timeout, type Answer } from "./tools-develop.js";
-import { DEFAULT_LONG_EDGE, PREVIEW_QUALITY, needPlugin, run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
+import { developTool, realBudget, type Answer } from "./tools-develop.js";
+import { DEFAULT_LONG_EDGE, PREVIEW_QUALITY, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
-export type RemovePeopleArgs = { uuid: string; action: "find" | "remove"; confirm?: true | undefined; protect?: Array<{ label: string; box: RegionBox }> | undefined };
+export type RemovePeopleArgs = { uuid: string; confirm?: true | undefined; protect?: Array<{ label: string; box: RegionBox }> | undefined };
 
 /** Below this % of the picture a change is taken for noise, as in a mask pass's change map (session\change-view.ts) [inference]. */
 const LEAST_PCT = 0.01;
@@ -24,31 +24,6 @@ const SETTING = "Lightroom's Preferences have to allow generative AI features (E
 const NOBODY = `Lightroom removed nothing: it found no distracting people, or gave no answer in time (should somebody still disappear later, the snapshot puts the photo back). ${SETTING}`;
 
 const refused = (message: string): ToolError => new ToolError("INVALID_ARGUMENTS", `${message} Nothing was changed.`, false);
-
-function find(ctx: ToolContext, args: RemovePeopleArgs): Promise<ToolOutput> {
-  return run(ctx, "lr_remove_people", args, async () => {
-    const sessions = sessionTools(ctx);
-    await ctx.deps.ensureBridge();
-    needPlugin(ctx, "lr_remove_people", DEVELOP_PLUGIN, "it drives the Develop module");
-    // Not in a held view: the photo stays open, since the user looks at what Lightroom marked.
-    return sessions.whenIdle("lr_remove_people", async () => {
-      const open = leftOpenOn(ctx, args.uuid);
-      if (open) throw new ToolError("SESSION_LEFT_OPEN", `Nothing was changed: ${leftOpenReason(open.session_id)}.`, false, { session_id: open.session_id });
-      supported(ctx, (await ctx.deps.client.request("get_settings", { photo_uuid: args.uuid })).settings);
-      await ctx.deps.client.request("select_photo", { uuid: args.uuid, in_develop: true }, timeout);
-      const r = await ctx.deps.client.request("find_people", { photo_uuid: args.uuid }, timeout);
-      if (!r.open) throw new ToolError("DETECTION_FAILED", `Lightroom could not look for people: ${r.error ?? "no reason given"}. ${SETTING}.`, true);
-      const json = {
-        uuid: r.uuid,
-        status: "look_in_lightroom",
-        found: null,
-        settings_changed: r.changed,
-        next: "Lightroom does not tell a plug-in whom it found. The photo is open in Develop with the Remove tool's Distracting People: ask the user to look at who is marked there. Nothing was removed. When they agree, call again with action remove, confirm true and protect.",
-      };
-      return { json, log: { changed: r.changed } };
-    });
-  });
-}
 
 type Proof = { json: Record<string, unknown>; image: Buffer };
 /** What the two renders say was altered, and which protected subjects that reaches. */
@@ -69,7 +44,7 @@ async function prove(before: RenderedPreview, after: RenderedPreview, protect: N
   };
 }
 
-async function remove(ctx: ToolContext, args: RemovePeopleArgs): Promise<ToolOutput> {
+export async function removePeople(ctx: ToolContext, args: RemovePeopleArgs): Promise<ToolOutput> {
   let image: Buffer | undefined;
   const render = (): Promise<RenderedPreview> => {
     ctx.deps.allowQuiet?.();
@@ -77,11 +52,15 @@ async function remove(ctx: ToolContext, args: RemovePeopleArgs): Promise<ToolOut
   };
   const out = await developTool(ctx, "lr_remove_people", args, [args.uuid], "pre-people", realBudget(), async (uuid, before, name): Promise<Answer> => {
     supported(ctx, before);
-    if (args.confirm !== true) throw refused("remove needs confirm: true, after the user saw who is marked in Lightroom and agreed.");
-    if (!args.protect) throw refused("remove needs protect: the boxes of the people and things that must stay as they are, [] when there are none.");
+    if (args.confirm !== true) throw refused("This needs confirm: true. Lightroom does not tell whom it takes for distracting, so say so to the user and ask whether it may remove them; the picture afterwards shows what was altered, and the snapshot puts the photo back.");
+    if (!args.protect) throw refused("This needs protect: the boxes of the people and things that must stay as they are, [] when there are none.");
     const was = await render();
     ctx.deps.allowQuiet?.();
-    const { answered, ...r } = await ctx.deps.client.request("remove_people", { photo_uuid: uuid, snapshot_name: name }, { timeoutMs: AI_WRITE_TIMEOUT_MS });
+    const { answered, closed, calm, ...r } = await ctx.deps.client.request("remove_people", { photo_uuid: uuid, snapshot_name: name }, { timeoutMs: AI_WRITE_TIMEOUT_MS });
+    if (!closed || !calm) {
+      const why = closed ? "Lightroom did not answer promptly afterwards" : "Lightroom's Remove tool did not close";
+      return { ...r, restart_lightroom: true, proof: { shown: false, reason: `${why}, so nothing was rendered` }, warning: `${why}. Do nothing more in Lightroom now: ask the user to look at it and restart it. ${r.status === "applied" ? "The photo was changed; its snapshot puts it back." : "No removal was stored."}` };
+    }
     if (r.status === "unchanged") return { ...r, status: "nothing_removed", reason: answered ? `Lightroom finished and removed nothing: it found no distracting people. ${SETTING}` : NOBODY };
     if (r.status !== "applied") return putBackUnless(ctx, before, (s) => s, r, null);
     try {
@@ -94,5 +73,3 @@ async function remove(ctx: ToolContext, args: RemovePeopleArgs): Promise<ToolOut
   });
   return image ? { ...out, image } : out;
 }
-
-export const removePeople = (ctx: ToolContext, args: RemovePeopleArgs): Promise<ToolOutput> => (args.action === "find" ? find(ctx, args) : remove(ctx, args));

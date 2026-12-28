@@ -72,7 +72,7 @@ const GATED: Array<[string, object, string]> = [
   ["lr_compare_edits", { uuid: "A", variants: [{ label: "x", settings: { exposure: 1 } }] }, "14.3"],
   ["lr_apply_denoise", { uuids: ["A"], amount: 50 }, "14.5"],
   ["lr_set_reflection_removal", { uuids: ["A"], active: true }, "14.5"],
-  ["lr_remove_people", { uuid: "A", action: "find" }, "14.5"],
+  ["lr_remove_people", { uuid: "A", confirm: true, protect: [] }, "14.5"],
   ["lr_create_mask", LINEAR, "16.0"],
   ["lr_edit_mask", { ...PASS, mask_id: "M", grading: { balance: 10 } }, "16.0"],
 ];

@@ -41,7 +41,7 @@ export function guardedBridge(client: BridgeClient, ensureBridge: (waitMs?: numb
 
 /** What lr_help and lr_get_catalog_info say about the list. */
 export function describeGuard(g: CatalogGuardState | null | undefined): Record<string, unknown> {
-  if (!g) return { known: false, note: "Not known: Lightroom is not connected, or its plugin is older and has no list.", switch: GUARD_HOW };
+  if (!g) return { known: false, note: "Not known: Lightroom is not connected, did not answer in time, or its plugin is older and has no list.", switch: GUARD_HOW };
   return {
     known: true,
     limited: g.limited,
@@ -53,7 +53,16 @@ export function describeGuard(g: CatalogGuardState | null | undefined): Record<s
   };
 }
 
-/** For lr_help, which connects to nothing: the list if Lightroom happens to be connected. */
+/** How long lr_help waits for Lightroom before it says the list is not known [inference: the figure]. */
+export const HELP_WAIT_MS = 1500;
+
+/** For lr_help, which connects to nothing: the list if Lightroom happens to be connected and answers soon. */
 export async function guardForHelp(client: BridgeClient): Promise<Record<string, unknown>> {
-  return describeGuard(await readGuard(client).catch(() => null));
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<null>((resolve) => (timer = setTimeout(() => resolve(null), HELP_WAIT_MS)));
+  try {
+    return describeGuard(await Promise.race([readGuard(client).catch(() => null), late]));
+  } finally {
+    clearTimeout(timer);
+  }
 }

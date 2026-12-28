@@ -7,6 +7,7 @@ import path from "node:path";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { COMMANDS } from "../src/bridge/index.js";
+import { HELP_WAIT_MS } from "../src/mcp/catalog-guard.js";
 import { createServer } from "../src/mcp/index.js";
 import { READS } from "../src/mcp/write-record.js";
 import { avgPlugin } from "./helpers/lua-code.js";
@@ -104,6 +105,16 @@ describe("approved catalogs", () => {
     expect((await call("lr_help"))["approved_catalogs"]).toMatchObject(told);
     plugin.handlers.set("get_catalog_info", () => ({ ok: true, payload: { path: OPEN, platform: "windows", guard: state } }));
     expect((await call("lr_get_catalog_info"))["approved_catalogs"]).toMatchObject(told);
+  });
+
+  it("does not keep lr_help waiting for a Lightroom that does not answer", async () => {
+    withPlugin(true);
+    plugin.handlers.set("catalog_guard", () => new Promise(() => undefined));
+    const started = performance.now();
+    const help = await call("lr_help");
+    expect(performance.now() - started).toBeLessThan(HELP_WAIT_MS + 1500);
+    expect(help["help"]).toEqual(expect.any(String));
+    expect(help["approved_catalogs"]).toMatchObject({ known: false });
   });
 });
 

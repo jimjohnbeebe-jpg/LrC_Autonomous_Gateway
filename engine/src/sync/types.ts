@@ -75,7 +75,7 @@ export type SyncRun = {
   masks: SourceMasks | null;
   longEdge: number;
   quality: number;
-  /** The photo was tried before under this `short`: its snapshot from then stays, as a new one of the same name would replace it (lr_sync_scenes). */
+  /** The photo was tried before under this `short`: its snapshot from then stays, as a new one of the same name takes its place [inference: createDevelopSnapshot(name, true) in Develop.lua] (lr_sync_scenes). */
   keepSnapshot?: boolean;
 };
 

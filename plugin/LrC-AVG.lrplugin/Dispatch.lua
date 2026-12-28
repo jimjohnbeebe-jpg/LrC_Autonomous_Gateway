@@ -30,6 +30,7 @@ local KeywordEdit = require 'KeywordEdit'
 local LensBlur = require 'LensBlur'
 local Library = require 'Library'
 local Log = require 'Log'
+local Marks = require 'Marks'
 local MaskClean = require 'MaskClean'
 local MaskControl = require 'MaskControl'
 local Masks = require 'Masks'
@@ -120,6 +121,7 @@ function Dispatch.handlers(hello)
         apply_preset = Presets.apply,
         create_checkpoint = Presets.createCheckpoint,
         set_color_label = Metadata.setColorLabel,
+        fill_mark = Marks.fill,
         list_metadata_presets = MetadataPresets.list,
         apply_metadata_preset = MetadataPresets.apply,
         create_metadata_preset = MetadataPresets.create,

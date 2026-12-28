@@ -9,6 +9,7 @@
 //   --brackets-presets: copies of ten of Jim's own photos instead, and the steps of brackets-presets-steps.ts (issues #336,
 //   #330); it asks for one Lightroom restart when Lightroom does not list a new metadata preset by itself, and deletes the
 //   two preset files it made.
+//   --marks: three photos it draws instead, and the steps of marks-steps.ts (issue #404).
 //   --read-only: any catalog, the audit and five keyword listings (issue #325) only. It sends only commands that read, and keeps counts and times, no photo's name.
 
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -27,6 +28,7 @@ import { BRACKET_FILES, runBracketsPresets } from "./brackets-presets-steps.js";
 import { requireBuild } from "./develop-panels-probe.js";
 import { keywordReads, runFixSteps } from "./fix-steps.js";
 import { call, verdict, type StepLog } from "./library-check.js";
+import { MARK_PHOTOS, drawMarkPhotos, runMarksSteps } from "./marks-steps.js";
 import { ask } from "./mask-carry-probe.js";
 import { describeError } from "./phase1-check.js";
 import { redactHome } from "./phase2-check.js";
@@ -69,10 +71,22 @@ async function copyPhotos(tools: Tools, uuids: string[]): Promise<(end: string) 
   if (lost.length > 0) throw new Error(`These photos are not there: ${lost.join(", ")}. Nothing was written.`);
   mkdirSync(PHOTOS_DIR, { recursive: true });
   for (const f of BRACKET_FILES) copyFileSync(f, path.join(PHOTOS_DIR, `AVG${run}-${path.basename(f)}`));
+  return importAll(tools, uuids, BRACKET_FILES.length);
+}
+
+/** The three photos of the marks steps, drawn and imported. */
+async function markPhotos(tools: Tools, uuids: string[]): Promise<(end: string) => string> {
+  mkdirSync(PHOTOS_DIR, { recursive: true });
+  await drawMarkPhotos(PHOTOS_DIR, `AVG${run}-`);
+  return importAll(tools, uuids, MARK_PHOTOS.length);
+}
+
+/** Imports PHOTOS_DIR; answers a photo's uuid by the end of its file name. */
+async function importAll(tools: Tools, uuids: string[], count: number): Promise<(end: string) => string> {
   const j = await call(tools, "lr_import_photos", { source: PHOTOS_DIR });
   const got = (j["imported"] as Array<{ uuid: string; path: string }> | undefined) ?? [];
   uuids.push(...got.map((p) => p.uuid));
-  if (got.length !== BRACKET_FILES.length) throw new Error(`the import did not bring every photo in: ${JSON.stringify(j)}`);
+  if (got.length !== count) throw new Error(`the import did not bring every photo in: ${JSON.stringify(j)}`);
   return (end) => got.find((p) => p.path.endsWith(end))?.uuid ?? "";
 }
 
@@ -109,13 +123,28 @@ async function needPlugin(client: BridgeClient): Promise<void> {
   if (code === "unknown_command") throw new Error("Lightroom still runs the older plugin. Quit Lightroom, start it again, then run this again. Nothing was written.");
 }
 
+/** As needPlugin, for fill_mark: this build's plugin refuses a field it does not know, before it writes. */
+async function needMarks(client: BridgeClient): Promise<void> {
+  const code = await client.request("fill_mark", { photo_uuid: "none", field: "none" as "rating", value: 0 }).then(() => "", (err: unknown) => String((err as { code?: unknown }).code));
+  if (code !== "bad_request") throw new Error("Lightroom still runs the older plugin. Quit Lightroom, start it again, then run this again. Nothing was written.");
+}
+
+async function marksRun(client: BridgeClient, c: StepLog, uuids: string[]): Promise<void> {
+  const photo = await markPhotos(c.tools, uuids);
+  const race = async (uuid: string): Promise<void> => {
+    await Promise.all([client.request("fill_mark", { photo_uuid: uuid, field: "rating", value: 2 }), client.request("set_rating", { photo_uuid: uuid, rating: 5 })]);
+  };
+  await runMarksSteps({ ...c, photos: { marked: photo("marked.JPG"), fresh: photo("fresh.JPG"), custom: photo("custom.JPG") }, race });
+}
+
 async function main(say: (l: string) => void): Promise<number> {
   const argv = process.argv.slice(2);
   const reads = argv.includes("--read-only");
   const rest = argv.includes("--fixes-rest");
   const fixes = rest || argv.includes("--fixes");
   const brackets = argv.includes("--brackets-presets");
-  const title = brackets ? "Brackets and presets check" : fixes ? "Fixes check" : "Audit check";
+  const marks = argv.includes("--marks");
+  const title = marks ? "Marks check" : brackets ? "Brackets and presets check" : fixes ? "Fixes check" : "Audit check";
   const build = requireBuild(argv);
   say(`${title}${reads ? ", reading only" : ""}, build ${build.slice(0, 7)}`);
   const dev = devOverrides();
@@ -126,7 +155,7 @@ async function main(say: (l: string) => void): Promise<number> {
   const tools = new Tools({ client, map, previews, intents: new IntentLibrary({ map }), sessionLogDir: mkdtempSync(path.join(os.tmpdir(), "lrc-avg-audit-check-")), engineVersion: ENGINE_VERSION, ensureBridge: (waitMs) => gate.ready(waitMs), hud: false, journal: new WriteJournal(path.join(OUT_DIR, "writes.jsonl")) });
   mkdirSync(OUT_DIR, { recursive: true });
   const c: StepLog = { tools, say, steps: [] };
-  const r: Record<string, unknown> = { check: brackets ? "brackets-presets-check" : fixes ? "fixes-check" : "audit-check", read_only: reads, build, started: stamp, node: process.version, engine_version: ENGINE_VERSION };
+  const r: Record<string, unknown> = { check: marks ? "marks-check" : brackets ? "brackets-presets-check" : fixes ? "fixes-check" : "audit-check", read_only: reads, build, started: stamp, node: process.version, engine_version: ENGINE_VERSION };
   const uuids: string[] = [];
   const answers: string[] = [];
   let back = { ok: reads, answer: null as unknown };
@@ -143,10 +172,12 @@ async function main(say: (l: string) => void): Promise<number> {
       // Asked before anything is written: an older plugin does not know the command.
       await client.request("audit_photos", { offset: 0, limit: 1, seconds: 1, reads: [] });
       if (fixes || brackets) await needPlugin(client);
+      if (marks) await needMarks(client);
       writes = true;
-      say(`Importing ${brackets ? "ten" : "four"} photos: do not click in Lightroom until this window ${brackets ? "asks you something, or " : ""}says WORKED or FAILED.`);
-      const photos = brackets ? null : await makePhotos(tools, uuids);
-      if (!photos) {
+      say(`Importing ${marks ? "three" : brackets ? "ten" : "four"} photos: do not click in Lightroom until this window ${brackets ? "asks you something, or " : ""}says WORKED or FAILED.`);
+      const photos = brackets || marks ? null : await makePhotos(tools, uuids);
+      if (marks) await marksRun(client, c, uuids);
+      else if (!photos) {
         const photo = await copyPhotos(tools, uuids);
         await runBracketsPresets({ ...c, photo, uuids: [...uuids], run, ask, answers, reconnect: () => gate.ready(120_000) });
       } else if (fixes) {

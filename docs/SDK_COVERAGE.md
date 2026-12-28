@@ -70,7 +70,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | ID | Feature | SDK calls | Tool | Status | Issue | Priority | Version | Added |
 |---|---|---|---|---|---|---|---|---|
 | MET-01 | Read metadata | `photo:getRawMetadata`, `photo:getFormattedMetadata` | `lr_get_metadata`, `lr_get_active_photo_context` | have | - | - | 1.1.0 | 2026-09-26 |
-| MET-02 | Ratings and flags; color labels (1.10.0, 2026-10-27) | `photo:setRawMetadata` | `lr_set_rating`, `lr_set_flag`, `lr_set_color_label` | have | - | - | 1.1.0 | 2026-10-02 |
+| MET-02 | Ratings and flags; color labels (1.10.0, 2026-10-27); only on photos without such a mark (unreleased, 2026-12-27) | `photo:setRawMetadata` | `lr_set_rating`, `lr_set_flag`, `lr_set_color_label` | have | - | - | 1.1.0 | 2026-10-02 |
 | MET-03 | Core text fields | `photo:setRawMetadata` | `lr_set_iptc` | have | - | - | 1.1.0 | 2026-10-13 |
 | MET-04 | Extended IPTC and PLUS fields | `photo:setRawMetadata` | none | planned #359 | [#359](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/359) | P2 | - | - |
 | MET-05 | GPS position | `photo:setRawMetadata` | `lr_set_gps` | have | - | - | 1.1.0 | 2026-10-03 |

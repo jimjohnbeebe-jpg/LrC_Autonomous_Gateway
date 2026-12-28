@@ -55,10 +55,10 @@ export function shootPromptText(name: string, request: string | undefined): stri
       "1. lr_get_selected_photos with limit 500 for the uuids and capture times.",
       `2. ${SHEETS}`,
       "3. Judge focus, eyes, exposure and bursts from the images and each cell's metrics; keep one pick per burst unless I said otherwise. lr_find_duplicates groups a burst's frames and suggests the sharpest: check it on the sheet.",
-      "4. lr_get_metadata on the photos for their current flags.",
+      "4. lr_get_metadata on the photos for their current flags. A flag that is already there is mine: propose flags only for the photos without one, unless I asked you to judge the flagged ones again.",
       `5. Show a table (photo, current flag, proposed flag, why) and the counts ("N photos: K picks, R rejects"). ${WAIT}`,
-      "6. lr_set_flag per flag value, then lr_set_ai_metadata with the reason for each photo.",
-      `7. Report each photo's \`before\` and how to put it back: lr_set_flag with the before values. ${NO_STACK_WRITE}`,
+      "6. lr_set_flag per flag value with protection_mode fill_empty_fields, which keeps a flag I set meanwhile; leave the mode out only for flagged photos I agreed to change. Then lr_set_ai_metadata with the reason for each photo you flagged.",
+      `7. Report each photo's \`before\`, the photos in \`passed_over\`, and how to put it back: lr_set_flag with the before values, without protection_mode. ${NO_STACK_WRITE}`,
     ].join("\n");
   }
   if (name === KEYWORD_PROMPT) {

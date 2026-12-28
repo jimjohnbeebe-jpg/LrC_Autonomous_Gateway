@@ -22,6 +22,8 @@ const before = described.extend({ member_uuids: z.array(z.string()).optional(), 
 export type CatalogPayloads = {
   /** "red" ... "purple" or "none" (Metadata.lua setColorLabel). */
   set_color_label: { photo_uuid: string; label: string };
+  /** Issue #404 (Marks.lua): value as set_rating's rating, set_flag's flag or set_color_label's label; written only on a photo without such a mark. */
+  fill_mark: { photo_uuid: string; field: "rating" | "flag" | "label"; value: number | string };
   /** The search descriptor's entries, intersected; set_path as create_collection's. */
   create_smart_collection: { name: string; set_path: string[]; criteria: SearchCriterion[] };
   delete_collection: { collection_id: number };
@@ -94,6 +96,16 @@ export const CATALOG_RESULTS = {
     filename: z.string().optional(),
     before: z.string(),
     after: z.string().optional(),
+    write_error: z.string().optional(),
+    after_error: z.string().optional(),
+  }),
+  // status already_marked: the photo keeps `before`, another value than the one asked for; nothing was written.
+  fill_mark: z.object({
+    uuid: z.string().min(1),
+    filename: z.string().optional(),
+    before: z.union([z.number(), z.string()]),
+    after: z.union([z.number(), z.string()]).optional(),
+    status: z.literal("already_marked").optional(),
     write_error: z.string().optional(),
     after_error: z.string().optional(),
   }),

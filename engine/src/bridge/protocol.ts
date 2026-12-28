@@ -113,6 +113,10 @@ export type CommandPayloads = {
   /** Issue #324 (DevelopSession.lua): from hold_view on, the commands that move the view keep the one the first of them found; release_view puts it back, once. */
   /** Issue #326 (Sources.lua): what the user has open in Lightroom; works with no photo selected. */
   get_active_sources: Record<string, never>;
+  /** Issue #375 (ViewFilter.lua): at least one; filter: catalog:setViewFilter's fields; show_bar: Lightroom 16.1. */
+  set_view_filter: { filter?: Record<string, unknown>; show_bar?: boolean };
+  /** Issue #370 (ViewFilter.lua): limit 1-500. */
+  get_filmstrip: { offset: number; limit: number };
   hold_view: { hold_id: string };
   release_view: { hold_id: string };
   /** The criteria intersected; with `collection_id`, only that collection's photos; with `folder` (plugin 0.22.0, a full path), only that folder's. limit 1-500. */

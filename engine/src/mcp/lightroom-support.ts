@@ -46,6 +46,8 @@ export const LRC_FEATURES: readonly LrcFeature[] = [
   { name: "Copying AI masks to other photos", since: "16.0", calls: ["catalog:applyDevelopSettings"], tools: {}, also: "lr_sync_series masks" },
   // photo:needsUpdateAISettings is from 15.3, its list of edits from 16.0 [handle: API Reference\modules\LrPhoto.html, SDK 16.1].
   { name: "The list of AI edits", since: "16.0", tools: {}, also: "lr_update_ai_settings ai_edits" },
+  // setViewFilter is older; its showFilterBar argument is from 16.1 [handle: GitHub issue #375, "SDK reference"].
+  { name: "Showing or hiding the filter bar", since: "16.1", tools: { lr_set_library_filter: ["show_filter_bar"] } },
 ];
 
 /** The tools this Lightroom is too old for as a whole; none when its version is not known. */

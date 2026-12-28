@@ -23,6 +23,7 @@
 --   catalog:applyDevelopSettings     16.0  Develop.applySettingsAi [handle: API Reference 16.1, modules\LrCatalog.html:631]
 --   isAvailableForEditing 15.3, catalog batch writes and paste 16.0 (pasteSettings itself 15.3): BatchProbe.lua, a
 --                                    spike [handle: API Reference 16.1, each "First supported"]
+--   setViewFilter's showFilterBar    16.1  ViewFilter.set, by release: an argument cannot be looked up [handle: GitHub issue #375]
 -- The mask calls (getAllMasks, createNewMask, ...) are from 11.0 [handle: LrDevelopController.html, "First supported
 -- in version 11.0"], below LrSdkMinimumVersion 13.0, so they have no gate of their own; MaskProbe.lua still probes
 -- them, to name a build that lacks one.

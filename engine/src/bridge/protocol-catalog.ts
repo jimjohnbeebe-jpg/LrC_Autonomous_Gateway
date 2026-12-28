@@ -89,6 +89,8 @@ const smartPreviewState = z.enum(["present", "absent", "unknown", "unsupported_v
 /** The plugin's private metadata fields (plugin\LrC-AVG.lrplugin\MetadataDefinition.lua), every one "" for none. */
 const pluginFields = z.object({ aiScore: z.string(), aiReason: z.string(), avgSession: z.string(), avgLook: z.string(), avgDate: z.string() });
 
+const viewFilter = z.record(z.string(), z.unknown());
+
 export const CATALOG_RESULTS = {
   // The label's name before and after; not written when the photo already held it.
   set_color_label: z.object({
@@ -180,7 +182,11 @@ export const CATALOG_RESULTS = {
     sources: z.array(
       z.object({ kind: z.string(), id: z.number().optional(), name: z.string().optional(), set_path: z.string().optional(), smart: z.boolean().optional(), path: z.string().optional(), error: z.string().optional() }),
     ),
+    // Issue #375 (ViewFilter.lua; absent from an older plugin): catalog:getCurrentViewFilter()'s fields that hold a value.
+    filter: viewFilter.optional(),
+    filter_error: z.string().optional(),
   }),
+  set_view_filter: z.object({ before: viewFilter, after: viewFilter.optional(), after_error: z.string().optional(), write_error: z.string().optional() }),
   get_catalog_info: z.object({
     path: z.string().min(1),
     platform: z.string(),

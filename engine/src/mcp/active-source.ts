@@ -1,9 +1,10 @@
 // What the user has open in Lightroom, and whether the active photo is the one the last call was about (GitHub issues
-// #326, #324), for the tools that describe the photo, the selection and the catalog. Both are read anew on each call:
+// #326, #324) and the Library filter over it (#375), for the tools that describe the photo, the selection and the catalog. Both are read anew on each call:
 // the user may change collections at any time.
 
 import { BridgeError } from "../bridge/index.js";
 import type { ToolContext } from "./tools-shared.js";
+import { filterFields } from "./view-filter.js";
 
 export const SOURCE_PLUGIN_NOTICE =
   "This LrC-AVG plugin is older than the engine and does not say which collection or folder is open: update the plugin and restart Lightroom. Until then ask the user for the collection's name.";
@@ -14,15 +15,16 @@ const UNSUPPORTED =
   "for its photos ask them to select them all in Lightroom (Ctrl+A), then call lr_get_selected_photos.";
 const COLLECTIONS: ReadonlySet<string> = new Set(["collection", "smart_collection", "published_collection"]);
 
-/** `active_sources`, `selected_count`, and `active_sources_note` when what is open is not one collection or is not known. Never throws. */
+/** `active_sources`, `selected_count`, `library_filter`, and `active_sources_note` when what is open is not one collection or is not known. Never throws. */
 export async function sourceFields(ctx: ToolContext): Promise<Record<string, unknown>> {
   try {
-    const { selected_count, sources } = await ctx.deps.client.request("get_active_sources", {});
-    if (sources.length === 0) return { active_sources: [{ kind: "unsupported" }], selected_count, active_sources_note: UNSUPPORTED };
+    const { selected_count, sources, ...read } = await ctx.deps.client.request("get_active_sources", {});
+    const filter = filterFields(read);
+    if (sources.length === 0) return { active_sources: [{ kind: "unsupported" }], selected_count, active_sources_note: UNSUPPORTED, ...filter };
     // `set`, as lr_list_collections names it.
     const active_sources = sources.map(({ set_path, ...s }) => ({ ...s, ...(s.kind.includes("collection") && s.id !== undefined ? { set: set_path ?? null } : {}) }));
     const one = sources.length === 1 && COLLECTIONS.has(sources[0]?.kind ?? "");
-    return { active_sources, selected_count, ...(one ? {} : { active_sources_note: NOT_ONE_COLLECTION }) };
+    return { active_sources, selected_count, ...(one ? {} : { active_sources_note: NOT_ONE_COLLECTION }), ...filter };
   } catch (err) {
     const old = err instanceof BridgeError && err.code === "unknown_command";
     const why = err instanceof Error ? err.message : String(err);

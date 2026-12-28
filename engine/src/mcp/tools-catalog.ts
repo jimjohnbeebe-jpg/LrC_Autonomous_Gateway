@@ -116,9 +116,26 @@ export async function searchPhotos(ctx: ToolContext, args: SearchPhotosArgs): Pr
   });
 }
 
-export async function getSelectedPhotos(ctx: ToolContext, args: { limit?: number | undefined }): Promise<ToolOutput> {
+export type SelectedPhotosArgs = Page & { scope?: "selection" | "filmstrip" | undefined };
+
+/** Issue #370 (ViewFilter.lua): the photos on show. Lightroom lists them only while at most one photo is selected. */
+async function filmstrip(ctx: ToolContext, args: Page): Promise<ToolOutput> {
+  const offset = args.offset ?? 0;
+  const { selected_count, ...source } = await sourceFields(ctx);
+  const res = await ctx.deps.client.request("get_filmstrip", { offset, limit: args.limit ?? DEFAULT_PAGE }, { timeoutMs: CATALOG_READ_TIMEOUT_MS });
+  if (res.photos === undefined || res.count === undefined) {
+    throw new ToolError("FILMSTRIP_NOT_READABLE", `${res.selected_count} photos are selected, and Lightroom then lists only those. The selection was left alone: ask the user to click one photo, or, when one collection or folder is open, use lr_search_photos with it (that also finds photos a filter hides).`, true, { selected_count: res.selected_count, ...source });
+  }
+  const w = where(ctx);
+  const photos = res.photos.map((p) => listing(p, w.where));
+  const more = offset + photos.length < res.count;
+  return { json: { scope: "filmstrip", count: res.count, offset, returned: photos.length, has_more: more, selected_count: res.selected_count, ...source, photos, ...(w.notice !== undefined ? { notice: w.notice } : {}) }, log: { count: res.count, selected: selected_count } };
+}
+
+export async function getSelectedPhotos(ctx: ToolContext, args: SelectedPhotosArgs): Promise<ToolOutput> {
   return run(ctx, "lr_get_selected_photos", args, async () => {
     await ctx.deps.ensureBridge();
+    if (args.scope === "filmstrip") return filmstrip(ctx, args);
     const res = await ctx.deps.client.request("get_selection", { max: args.limit ?? DEFAULT_PAGE });
     const w = where(ctx);
     const photos = res.photos.map((p) => listing(p, w.where));

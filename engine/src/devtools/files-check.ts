@@ -1,11 +1,13 @@
 // `npm run files:check`: the file features of the parity run (lane "Files") in Lightroom, one part for each issue; the
-// command line is files-check-cli.ts. Nothing is asked. Parts so far: #346 (export record), #423 (an older .acr).
+// command line is files-check-cli.ts. Nothing is asked. Parts so far: #346 (export record), #423 (an older .acr),
+// #367 (client favorites), #282 (JPEG XL and AVIF), #399 (virtual copies as originals).
 // Report: docs\reports\phase11\FILES.md.
 
+import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { BridgeClient } from "../bridge/index.js";
-import { exportRecordSchema, type ExportRecord } from "../library/index.js";
+import { exportRecordSchema, writtenFormat, type ExportRecord } from "../library/index.js";
 import type { Tools } from "../mcp/index.js";
 import { call, step, type Json, type StepLog } from "./library-check.js";
 
@@ -121,7 +123,123 @@ async function oldAcr(d: Deps): Promise<void> {
   }
 }
 
-export const PARTS: Record<string, (d: Deps) => Promise<void>> = { "346": exportRecord, "423": oldAcr };
+async function favorites(d: Deps): Promise<void> {
+  await step(d, "#367: a client's list finds a renamed export and makes the collection", async () => {
+    const folder = path.join(d.dir, "favorites");
+    const args = { uuids: [...d.raws], folder, format: "jpeg", long_edge: 400, record: true };
+    await call(d.tools, "lr_export_photos", args);
+    await call(d.tools, "lr_export_photos", args); // "-a-2.jpg": a name no photo of the catalog has
+    const collection = `${d.run} favorites`;
+    const listed = async () => rows((await call(d.tools, "lr_list_collections", { limit: 500 }))["collections"]).filter((c) => c["name"] === collection);
+    const list = `Hi, we love these:\n${d.run}-a-2.jpg, ${d.run}-b.jpg\nand ${d.run}-none.jpg!`;
+    const shown = await call(d.tools, "lr_client_favorites", { list, collection });
+    const before = await listed();
+    const made = await call(d.tools, "lr_client_favorites", { proposal_id: shown["proposal_id"], confirm: true });
+    const again = await call(d.tools, "lr_client_favorites", { proposal_id: shown["proposal_id"], confirm: true });
+    const id = (made["collection"] as Json | undefined)?.["id"];
+    const inside = rows((await call(d.tools, "lr_search_photos", { collection_id: id }))["photos"]).map((p) => p["uuid"]);
+    const full = await call(d.tools, "lr_client_favorites", { list, collection });
+    const deleted = await call(d.tools, "lr_delete_collection", { collection_id: id, confirm: true });
+    const by = Object.fromEntries(rows(shown["matched"]).map((m) => [m["name"], [m["uuid"], m["by"]]]));
+    return {
+      checks: {
+        "both names are matched through the record": JSON.stringify(by) === JSON.stringify({ [`${d.run}-a-2.jpg`]: [d.raws[0], "record"], [`${d.run}-b.jpg`]: [d.raws[1], "record"] }),
+        "the third is missing": JSON.stringify(shown["missing"])?.includes(`${d.run}-none.jpg`) === true,
+        "nothing was made before the yes": before.length === 0,
+        "the collection holds exactly the two": made["created"] === true && JSON.stringify([...inside].sort()) === JSON.stringify([...d.raws].sort()),
+        "a proposal works once": again["code"] === "PROPOSAL_UNKNOWN",
+        "a collection with photos in it is refused": full["code"] === "COLLECTION_EXISTS",
+        "the collection was taken out again": deleted["deleted"] === true && (await listed()).length === 0,
+      },
+      detail: { shown, made, again, inside, full, deleted },
+    };
+  });
+}
+
+async function newFormats(d: Deps): Promise<void> {
+  /** One export of the plain raw: its only file, or none. */
+  const one = async (what: string, args: Json) => {
+    const folder = path.join(d.dir, `282-${what}`);
+    const answer = await call(d.tools, "lr_export_photos", { uuids: [d.raws[1]], folder, long_edge: 1600, record: true, ...args });
+    const [file, ...more] = names(folder).map((n) => path.join(folder, n));
+    const only = file !== undefined && more.length === 0;
+    return { answer, bytes: only ? statSync(file).size : 0, type: only ? await writtenFormat(file) : null, name: file ?? null };
+  };
+  await step(d, "#282: JPEG XL at two qualities, without loss and with 8 bits", async () => {
+    const jxl = { format: "jxl" };
+    const [low, high] = [await one("jxl-30", { ...jxl, quality: 30 }), await one("jxl-95", { ...jxl, quality: 95 })];
+    const [lossless, bits8] = [await one("jxl-lossless", { ...jxl, lossless: true }), await one("jxl-95-8", { ...jxl, quality: 95, bit_depth: 8 })];
+    const all = [low, high, lossless, bits8];
+    return {
+      checks: {
+        "each is a JPEG XL by its first bytes, named .jxl": all.every((x) => x.type === "jxl" && /\.jxl$/i.test(String(x.name))),
+        "quality 95 is larger than 30": high.bytes > low.bytes,
+        "without loss is larger still": lossless.bytes > high.bytes,
+        "8 bits make another file than 16": bits8.bytes !== high.bytes,
+      },
+      detail: { low, high, lossless, bits8 },
+    };
+  });
+  await step(d, "#282: AVIF at two qualities, its size in the record", async () => {
+    const [low, high] = [await one("avif-30", { format: "avif", quality: 30 }), await one("avif-95", { format: "avif", quality: 95 })];
+    const file = load(high.answer["record"]).photos[0]?.files[0];
+    return {
+      checks: {
+        "each is an AVIF by its first bytes, named .avif": [low, high].every((x) => x.type === "avif" && /\.avif$/i.test(String(x.name))),
+        "quality 95 is larger than 30": high.bytes > low.bytes,
+        "the long edge is 1600": Math.max(file?.width ?? 0, file?.height ?? 0) === 1600,
+      },
+      detail: { low, high, file },
+    };
+  });
+}
+
+/** Every file of the folder with its hash. */
+const hashes = (dir: string): Record<string, string> => Object.fromEntries(names(dir).map((n) => [n, createHash("sha256").update(readFileSync(path.join(dir, n))).digest("hex")]));
+/** The photo's own exposure in an XMP: an attribute or an element. */
+const exposureIn = (file: string): number => Number(/crs:Exposure2012(?:="|>)([-+]?[\d.]+)/.exec(readFileSync(file, "utf8"))?.[1] ?? Number.NaN);
+
+async function copyOriginals(d: Deps): Promise<void> {
+  const master = d.raws[0]; // it has masks, and an .xmp and .acr of its own beside it
+  await step(d, "#399: a raw and two virtual copies as originals, each with its own settings", async () => {
+    const look: Array<[uuid: string, ev: number]> = [];
+    for (const [name, ev] of [["AVG one", 1], ["AVG two", -1.5]] as const) {
+      const made = rows((await call(d.tools, "lr_create_virtual_copies", { uuids: [master], copy_name: name }))["photos"])[0];
+      const uuid = String(made?.["copy_uuid"]);
+      await call(d.tools, "lr_set_develop_settings", { uuids: [uuid], settings: { Exposure2012: ev } });
+      look.push([uuid, ev]);
+    }
+    const photos = path.join(d.dir, "photos");
+    const before = hashes(photos);
+    const folder = path.join(d.dir, "399-originals");
+    const args = { uuids: [master, ...look.map(([uuid]) => uuid)], folder, format: "original" };
+    const one = await call(d.tools, "lr_export_photos", args);
+    const wrote = hashes(folder);
+    const seen = rows(one["exported"]).map((e) => {
+      const files = rows(e["files"]).map((f) => String(f["file"]));
+      const xmp = files.find((f) => /\.xmp$/i.test(f));
+      return { uuid: e["uuid"], copy_name: e["copy_name"] ?? null, stems: new Set(files.map((f) => path.parse(f).name)).size, kinds: files.map((f) => path.extname(f).toLowerCase()).sort(), ev: xmp ? exposureIn(xmp) : null };
+    });
+    const again = await call(d.tools, "lr_export_photos", { ...args, on_existing: "skip" });
+    const afterSkip = hashes(folder);
+    const over = await call(d.tools, "lr_export_photos", { ...args, uuids: [look[1]?.[0]], on_existing: "overwrite" });
+    const first = names(folder).find((n) => /-a\.xmp$/i.test(n)); // the master's name: the copy's group now has it
+    return {
+      checks: {
+        "three raws, each with an .xmp and an .acr of its name": seen.length === 3 && seen.every((s) => s.stems === 1 && s.kinds.join() === ".acr,.nef,.xmp"),
+        "each copy's .xmp has its own exposure": look.every(([uuid, ev]) => seen.find((s) => s.uuid === uuid)?.ev === ev),
+        "the master's has neither": !look.some(([, ev]) => seen[0]?.ev === ev),
+        "the answer names the copies": JSON.stringify(seen.map((s) => s.copy_name)) === JSON.stringify([null, "AVG one", "AVG two"]),
+        "a second export with skip keeps every file as it was, and overwrites none": Object.entries(wrote).every(([n, h]) => afterSkip[n] === h),
+        "overwriting with the second copy replaces the raw's .xmp too": first !== undefined && exposureIn(path.join(folder, first)) === look[1]?.[1],
+        "the raw, .xmp and .acr in the catalog's folder did not change": JSON.stringify(hashes(photos)) === JSON.stringify(before),
+      },
+      detail: { seen, one, again, over, files: names(folder) },
+    };
+  });
+}
+
+export const PARTS: Record<string, (d: Deps) => Promise<void>> = { "346": exportRecord, "423": oldAcr, "367": favorites, "282": newFormats, "399": copyOriginals };
 
 /** The parts asked for (all without `only`); each runs whether the one before worked or not. */
 export async function runFiles(d: Deps, only: readonly string[] = Object.keys(PARTS)): Promise<void> {

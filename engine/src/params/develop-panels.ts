@@ -151,6 +151,18 @@ export function globalSwatchRequest(op: PointColorsOp, stored: readonly SwatchPa
   return { param: GLOBAL_POINT_COLORS_KEY, action: op.action, ...(op.index !== undefined ? { index: op.index } : {}), ...(op.swatch ? { swatch: toController(op.swatch) } : {}), max: MAX_SWATCHES, count: stored.length, tolerance: SWATCH_TOLERANCE, ...(loose ? { loose: toController(loose) } : {}) };
 }
 
+/**
+ * `op` with the swatch's own color as Lightroom stores it, with two decimals: 3.801, 0.3432 and 0.8751 came back as 3.8,
+ * 0.34 and 0.88 [handle: docs\reports\phase11\COLOR-MATCH-427.md "Run 2"]. Sent finer, the stored value is up to 0.005 off,
+ * over SWATCH_TOLERANCE, and the change would be taken for not stored.
+ */
+export function roundedSource(op: PointColorsOp): PointColorsOp {
+  if (!op.swatch) return op;
+  const swatch = { ...op.swatch };
+  for (const k of ["src_hue", "src_sat", "src_lum"] as const) if (swatch[k] !== undefined) swatch[k] = Math.round(swatch[k] * 100) / 100;
+  return { ...op, swatch };
+}
+
 /** How far off a field may be stored, for the fields where Lightroom may round (issue #427); the others as SWATCH_TOLERANCE. */
 export type LooseSwatch = Pick<SwatchPatch, "src_hue" | "src_sat" | "src_lum">;
 

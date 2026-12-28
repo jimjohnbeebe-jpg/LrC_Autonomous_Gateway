@@ -8,7 +8,7 @@
 
 import {
   GLOBAL_POINT_COLORS_KEY, LENS_BLUR_KEY, bokehMoved, depthLayerOf, differingSettings, focalByHand, globalPointColorsOf, globalSwatchRequest, lensBlurMissing, lensBlurOf, lensBlurStored,
-  lensBlurWrites, pointColorsTook, type LensBlurRequest, type PointColorsOp, type SdkSettings,
+  lensBlurWrites, pointColorsTook, roundedSource, type LensBlurRequest, type PointColorsOp, type SdkSettings,
 } from "../params/index.js";
 import { AI_WRITE_TIMEOUT_MS } from "../sync/masks.js";
 import { ToolError, toToolError } from "./errors.js";
@@ -87,7 +87,8 @@ export function setLensBlur(ctx: ToolContext, args: SetLensBlurArgs, budget: Bud
 }
 
 export function editPointColors(ctx: ToolContext, args: EditPointColorsArgs, budget: Budget = realBudget()): Promise<ToolOutput> {
-  const { uuids, ...op } = args;
+  const { uuids, ...asked } = args;
+  const op = roundedSource(asked);
   return developTool(ctx, "lr_edit_point_colors", args, uuids, "pre-point-color", budget, async (uuid, before, name) => {
     supported(ctx, before);
     const had = globalPointColorsOf(before);

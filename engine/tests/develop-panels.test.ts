@@ -215,6 +215,12 @@ describe("lr_edit_point_colors", () => {
     expect(photo(await edit({ action: "delete", index: 1 }))).toMatchObject({ status: "not_taken" });
   });
 
+  it("sends the swatch's own color with two decimals, as Lightroom stores it (issue #427)", async () => {
+    answers("edit_point_colors", (p) => void list().push({ ...(p["swatches"] as { swatch: Record<string, unknown> }).swatch }));
+    expect(photo(await edit({ action: "add", swatch: { src_hue: 3.801, src_sat: 0.3432, src_lum: 0.8751, hue_shift: 0.1 } }))).toMatchObject({ status: "applied" });
+    expect(list().at(-1)).toMatchObject({ SrcHue: 3.8, SrcSat: 0.34, SrcLum: 0.88, HueShift: 0.1 });
+  });
+
   it("refuses an index the photo does not have and a ninth swatch, and leaves an empty list alone", async () => {
     expect(failure(await edit({ action: "delete", index: 8 })).code).toBe("INVALID_ARGUMENTS");
     lr.settings["PointColors"] = Array.from({ length: 8 }, () => SWATCHES[0]);

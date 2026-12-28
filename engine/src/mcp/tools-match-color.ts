@@ -7,7 +7,7 @@
 
 import { CALL_BUDGET_MS } from "../library/index.js";
 import { ColorSearch, GRAY_CHROMA, changedElsewhere, swatchSource, type Lab, type Patch, type RegionBox, type Shifts } from "../metrics/index.js";
-import { GLOBAL_POINT_COLORS_KEY, addedSwatch, globalPointColorsOf, globalSwatchRequest, pointColorsTook, type PointColorsOp, type SdkSettings } from "../params/index.js";
+import { GLOBAL_POINT_COLORS_KEY, addedSwatch, globalPointColorsOf, globalSwatchRequest, pointColorsTook, roundedSource, type PointColorsOp, type SdkSettings } from "../params/index.js";
 import { MAX_SHEET_CELLS, choosePatches, contactSheet, cropRegion, measureAgain, type RenderedPreview } from "../preview/index.js";
 import { callCancelled } from "./call-context.js";
 import { ToolError, toToolError } from "./errors.js";
@@ -31,8 +31,9 @@ const ELSEWHERE_PCT = 5;
 
 /**
  * How far off Lightroom may store the swatch's own color (issue #427). It only centers the range the swatch acts on, and the
- * render judges the result. The first Lightroom run found "the new swatch's values" not kept, without saying which
- * [handle: docs\reports\phase11\COLOR-MATCH-427.md "Run 1"]; the shifts are in the sliders' own steps of 0.01 and must hold.
+ * render judges the result. Lightroom stores it with two decimals
+ * [handle: docs\reports\phase11\COLOR-MATCH-427.md "Run 2"], and it is sent so (roundedSource): the plugin then confirms
+ * the swatch at once, and this is only for a value rounded otherwise. The shifts are in the sliders' own steps of 0.01 and must hold.
  */
 const SOURCE_OFF = { src_hue: 0.05, src_sat: 0.02, src_lum: 0.02 };
 
@@ -56,7 +57,7 @@ const chroma = (c: Lab): number => Math.hypot(c.a, c.b);
 
 /** Adds the swatch, or changes the one added, and checks that Lightroom stored just that. Throws when it did not. */
 async function writeShifts(ctx: ToolContext, uuid: string, name: string, had: SdkSettings, last: Written | null, shifts: Shifts, source: ReturnType<typeof swatchSource>, range: number): Promise<Written> {
-  const op: PointColorsOp = last ? { action: "update", index: last.index, swatch: shown(shifts) } : { action: "add", swatch: { ...source, ...shown(shifts), range_amount: range } };
+  const op: PointColorsOp = last ? { action: "update", index: last.index, swatch: shown(shifts) } : roundedSource({ action: "add", swatch: { ...source, ...shown(shifts), range_amount: range } });
   const before = globalPointColorsOf(had);
   const snapshot_id = last?.r.snapshot?.id;
   const r = await ctx.deps.client.request("edit_point_colors", { photo_uuid: uuid, snapshot_name: name, ...(snapshot_id ? { snapshot_id } : {}), swatches: globalSwatchRequest(op, before, last ? undefined : SOURCE_OFF) }, timeout);

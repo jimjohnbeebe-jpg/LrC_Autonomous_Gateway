@@ -152,5 +152,5 @@ process.once("SIGINT", shutdown("SIGINT"));
 process.once("SIGTERM", shutdown("SIGTERM"));
 
 const profile = toolProfile();
-if (profile.ignored !== undefined) say(`${PROFILE_ENV}="${profile.ignored}" is not a tool profile; serving "${profile.name}"`);
+if (profile.ignored !== undefined) say(`${PROFILE_ENV}="${profile.ignored}" is not a tool profile or group; serving "${profile.name}"`);
 say(`engine ${ENGINE_VERSION} ready on stdio (node ${process.version}); tool profile: ${profile.name}${readOnly ? "; read-only mode" : ""}; tool log: ${toolLog.file()}; previews: ${previews.directory()}`);

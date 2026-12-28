@@ -189,6 +189,8 @@ describe("mcp server", () => {
       "lr_undo_marks",
       // Issue #403.
       "lr_lock_photos",
+      // Issue #360.
+      "lr_set_hdr",
     ].sort());
     const sync = tools.find((t) => t.name === "lr_sync_series");
     expect(sync?.inputSchema.required).toEqual(["source", "targets", "adaptive_exposure"]);

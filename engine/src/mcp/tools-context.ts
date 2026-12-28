@@ -7,7 +7,7 @@ import { WHERE_NOTICE, WHERE_PLUGIN } from "../library/index.js";
 import { boxProblem, summarize, type Metrics, type Region, type RegionBox, type RegionStats } from "../metrics/index.js";
 import { ParamError, WHITE_BALANCE_UNITS, processVersionLabel, type FromSdkResult } from "../params/index.js";
 import { cropRegion, type RenderedPreview } from "../preview/index.js";
-import { LEFT_OPEN_NOTE, leftOpenJson, type SessionManager, type SessionView, type TargetId } from "../session/index.js";
+import { LEFT_OPEN_NOTE, hdrNote, leftOpenJson, type SessionManager, type SessionView, type TargetId } from "../session/index.js";
 import { movedPhoto, sourceFields } from "./active-source.js";
 import { ToolError, originalMissing, toToolError } from "./errors.js";
 import { fastPreview } from "./tools-preview-fast.js";
@@ -110,6 +110,8 @@ export async function getActivePhotoContext(ctx: ToolContext): Promise<ToolOutpu
       // Phase 8: from the photo's settings, never its file format (params\pipeline.ts); null when they match neither (settings_error says why).
       pipeline: view?.pipeline ?? null,
       white_balance_unit: view ? WHITE_BALANCE_UNITS[view.pipeline] : null,
+      // Lightroom's HDR mode (lr_set_hdr, issue #360).
+      hdr: view?.hdr ?? null,
       camera_profile: view ? (view.camera_profile.name ?? view.camera_profile.camera_profile) : null,
       camera_profile_detail: view?.camera_profile ?? null,
       lens_profile_enabled: view ? view.settings["lens.profile_enable"] === 1 : null,
@@ -167,7 +169,8 @@ export async function getPreview(ctx: ToolContext, args: PreviewArgs = {}): Prom
       // tests\mcp-tools.test.ts "says a session is open on the selected photo, and answers
       // lr_get_metrics from the session's last render"].
       const preview = session ? await manager.preview(session.id, longEdge, args.target) : await renderPhoto(ctx, longEdge, args.uuid, regions);
-      const photo = session ? { target: manager.current()?.target } : {};
+      const open = session ? manager.current() : null;
+      const photo = open ? { target: open.target, ...hdrNote(open.last?.hdr === true) } : {};
       const json = { ok: true, ...(session ? { session_id: session.id } : {}), ...ignored, ...photo, ...describe(preview), metrics: summarize(preview.metrics), timings: preview.timings };
       return { json, image: preview.jpeg, log: { uuid: preview.uuid, preview_hash: preview.sha256, metrics: json.metrics, timings: preview.timings } };
     }
@@ -306,7 +309,7 @@ export async function getMetrics(ctx: ToolContext, args: MetricsArgs = {}): Prom
       if (!open.last) {
         throw new ToolError("NO_PREVIEW_YET", `The session's photo ${open.target === "master" ? "" : `(copy ${open.target}) `}has no preview yet; call lr_get_preview with session_id.`, false);
       }
-      const json = { ok: true, session_id: open.id, target: open.target, uuid: open.uuid, preview_hash: open.last.hash, width: open.last.width, height: open.last.height, metrics: open.last.metrics };
+      const json = { ok: true, session_id: open.id, target: open.target, uuid: open.uuid, preview_hash: open.last.hash, width: open.last.width, height: open.last.height, ...hdrNote(open.last.hdr), metrics: open.last.metrics };
       return { json, log: { session_id: open.id, preview_hash: open.last.hash } };
     }
     const last = ctx.last;

@@ -50,6 +50,8 @@ export type { LensBlurRequest, Spot } from "./develop-panels.js";
 export { distance as spotDistance, SPOT_TYPES, isGenerated, othersKept, reached, spotAt, spotPrint, spotReach, spotSource, unitsTo } from "./spot-moves.js";
 export type { Response as SpotResponse, SpotType, Units as SpotUnits } from "./spot-moves.js";
 export type { PointColorsOp } from "./mask-point-colors.js";
+export { HDR_MODE_KEY, SDR_NAMES, SDR_SLIDERS, hdrOf, hdrWrites } from "./hdr.js";
+export type { HdrRequest, HdrState, SdrSlider, SdrValues } from "./hdr.js";
 export { rangeParams, type RangeParam } from "./develop-range.js";
 export { isBlackAndWhite, withProfileFor } from "./black-and-white.js";
 export { absentFeature, differingFromStored } from "./absent.js";

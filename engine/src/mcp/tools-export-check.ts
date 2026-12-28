@@ -74,8 +74,8 @@ async function measure(f: Read): Promise<void> {
 }
 
 const round = (n: number): number => Math.round(n * 10) / 10;
-const shownMeasure = (m: { L: number; blown: number; crushed: number; tint: { a: number; b: number } | null }): Record<string, unknown> => ({
-  lightness: round(m.L), blown_pct: round(m.blown), crushed_pct: round(m.crushed), ...(m.tint ? { green_magenta: round(m.tint.a), blue_yellow: round(m.tint.b) } : {}),
+const shownMeasure = (m: { L: number; blown: number; crushed: number; white: Delivered["white"] }): Record<string, unknown> => ({
+  lightness: round(m.L), blown_pct: round(m.blown), crushed_pct: round(m.crushed), ...(m.white ? { warm_mired: round(m.white.warm[2] as number), green_tint: round(m.white.green[2] as number) } : {}),
 });
 
 /** The settings that would bring a file's photo back, or why none are given. */
@@ -187,7 +187,7 @@ async function finished(ctx: ToolContext, k: Kept, page: number): Promise<ToolOu
   const json = {
     ...head, page, pages, list,
     ...(sheet ? { sheet: { width: sheet.width, height: sheet.height, rows: sheet.rows, cols: sheet.cols } } : {}),
-    ...(fixable ? { next: "Show the user the sheet and ask which of them to correct: some are meant to look different. For those, call lr_set_develop_settings with dry_run: true and `items` (each one's uuid and settings), show the changes, and write them once the user agrees." } : {}),
+    ...(fixable ? { next: "Show the user the sheet and ask which of them to correct: some are meant to look different. For those, call lr_set_develop_settings with dry_run: true and `items` (each one's uuid and settings), show the changes, and write them once the user agrees. They are estimates: export those photos again and check again." } : {}),
     timing: { read_ms: Math.round(k.read_ms) },
   };
   return { json, ...(sheet ? { image: sheet.jpeg } : {}), log };

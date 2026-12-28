@@ -1,7 +1,9 @@
 // lr_audit_exports (issue #401) on copies of one raw photo, four of them edited to stand out by a known amount: are those four
 // found, how close do the proposed settings come, and does the scene look even once they are written and exported again.
 
+import fs from "node:fs/promises";
 import path from "node:path";
+import { measureDelivered } from "../../../metrics/index.js";
 import type { Json } from "../../library-check.js";
 import { openedSettings } from "../../edit-check.js";
 import { exportAll, toTheEnd } from "../export-all.js";
@@ -47,7 +49,11 @@ export const check: ParityCheck = {
     let items: Array<{ uuid: string; settings: Json }> = [];
 
     await kit.step("the four odd files are found, each for its reason, and no other", async () => {
-      const failed = await exportAll(kit, all, path.join(kit.out, "first"));
+      const first = path.join(kit.out, "first");
+      const failed = await exportAll(kit, all, first);
+      // Every file's figures, so that a copy that is not found can be explained.
+      const names = (await fs.readdir(first)).filter((n) => /\.jpe?g$/i.test(n)).sort();
+      kit.finding("measured", await Promise.all(names.map(async (file) => ({ file, ...(await measureDelivered(path.join(first, file))) }))));
       const j = await toTheEnd(kit, "lr_audit_exports", { scene_id }, "audit_id");
       kit.finding("read_ms", { files: j["files"], timing: j["timing"] });
       const list = rows(j["list"]);

@@ -2,7 +2,7 @@
 report: EXPORTS-401
 phase: "11"
 status: ready for the test session
-authored_by: "Claude Code (Opus 5.6), 2026-12-28: purpose, harness, pre-run findings. Observed: run 1 stopped in its set-up."
+authored_by: "Claude Code (Opus 5.6), 2026-12-28: purpose, harness, pre-run findings. Observed: run 1 stopped in its set-up, run 2 failed on two measurements."
 date: 2026-12-28
 ---
 
@@ -18,12 +18,13 @@ date: 2026-12-28
 
 - **The scenes** are those of `lr_segment_scenes`.
 - **The file of a photo** is its newest one in the export records (issue #346). A file whose name a later export gave to another photo is counted as `replaced`, not measured.
-- **What is measured**, at 1024 px in sRGB: mean lightness, the colour of the greys, the share of blown and of crushed pixels.
+- **What is measured**, at 1024 px in sRGB: mean lightness, how warm and how green its midtones are, the share of blown and of crushed pixels.
 - **Odd** means further from the scene's median than a least step, and further than 3 times the scene's own spread. In a scene whose light drifts, the median is that of the 11 files around it in time. Under 5 files, a scene is not judged.
-- **The proposed values** go to the median: exposure by the ratio of light, white balance in mired and Tint, or a step of 30 on Highlights or Shadows. White balance is proposed for raw photos only.
+- **Warmth and tint** are held as five levels, the values that 20, 35, 50, 65 and 80 % of the midtones lie under. Only what all five share counts, because light of another colour moves the whole picture and a red dress moves a part of it.
+- **The proposed values** go to the median: exposure by how fast Lightroom moves each lightness (below, run 2), white balance in mired and Tint, or a step of 30 on Highlights or Shadows. White balance is proposed for raw photos only.
 - **No values** are given when the photo's settings are not those it was exported with (the record keeps a fingerprint of them), or the file is no longer the one exported. Otherwise a second check of old files would correct a photo twice.
 
-All limits are [inference]: 8 L*, 4 in a* or b*, 1 % blown, 3 % crushed [handle: `engine\src\mcp\export-odd.ts` `LEAST`]. The method is our own; nothing was taken from the project the issue names.
+All limits are [inference]: 8 L*, 12 mired, 12 Tint, 1 % blown, 3 % crushed [handle: `engine\src\mcp\export-odd.ts` `LEAST`]. The method is our own; nothing was taken from the project the issue names.
 
 ## Harness
 
@@ -37,6 +38,7 @@ All limits are [inference]: 8 L*, 4 in a* or b*, 1 % blown, 3 % crushed [handle:
 - On drawn files the bright, the dark and the warm one are found, nothing else, and the proposed values go the right way [handle: `engine\tests\audit-exports.test.ts`, `engine\tests\export-odd.test.ts`].
 - A drawn 45-megapixel JPEG was read and reduced to 1024 px in 0.22 s in the cloud container [handle: Claude Code, 2026-12-28, `sharp(big).resize(1024, 1024, { fit: "inside" }).raw()` on an 8256 x 5504 JPEG printed `45MP 221.7`]. Real files and Jim's disk are not measured.
 - How close the values land in Lightroom is [unverified]: its tone curve and profile lie between the sliders and the file. The automatic check records it as `fix_accuracy`.
+- A quarter of the picture in another colour can still look like another light [handle: Claude Code, 2026-12-28, a drawn red area over 25 % of a drawn scene read as 26 mired warmer]. The user looks at the sheet before anything is written.
 - That Tint counts 3000 per unit of Duv is [unverified] [handle for where it is used: `engine\src\metrics\light-shift.ts`].
 
 ## Steps for Jim
@@ -60,6 +62,26 @@ Changed for run 2:
 - The check opens the raw in Develop and makes one small change first (`openedSettings`). If Lightroom still gives no temperature, it starts from 5200 K and Tint 10. The finding `start` records what Lightroom gave.
 - The tool had a gap of the same kind. Such a photo got "white balance" as work by hand, with no reason; now the reason is given. And a temperature that Lightroom adds later, while the white balance is As Shot, no longer counts as an edit since the export [handle: `engine\tests\audit-exports.test.ts`, "a raw Lightroom gives no temperature for"]. Whether other settings change by themselves then, as FilterList and Look did in `REGION-COLOR-420.md` run 1, and so stop a proposal, is [unverified].
 - Not noticed by the fingerprint: a temperature that another program writes while Lightroom keeps As Shot.
+
+**Run 2, 2026-12-28 (980bd7d): FAILED** [reported by the thread that runs the checks on Jim's PC, run-2026-12-28T18-00-26-764Z; the run file was not read here]. The start was exposure 0, 4600 K, Tint 12.
+
+| Copy | Off by | Found | Proposed value off by |
+|---|---|---|---|
+| One stop brighter | +1 EV | yes | -0.2 EV |
+| One stop darker | -1 EV | yes | +0.55 EV; exported again, it was too bright: L* 55.5 where its scene has 44.6 |
+| Warmer | 45 mired | no | |
+| More magenta | 30 Tint | yes, also as WB-COOL | +2 Tint, -2.34 mired |
+
+Two causes, both in the measuring:
+
+1. **The warmer copy.** The colour of the light was read from the least colourful third of the midtones. In a warmer picture, other pixels are the least colourful: the ones that were bluish. So the reading hardly moved [inference from the method]. It is now read from levels of all midtones. With 45 mired of warmth calculated into six photographs, the smallest shift of the five levels was 28 to 42 mired, and the median 36 to 43 [handle: Claude Code, 2026-12-28, a script in the cloud container on `docs\reports\phase8.5\ai-vegetation\photo_crop*.jpg` and four test photos of https://github.com/lovell/sharp/tree/main/test/fixtures, not kept].
+2. **The exposure.** The estimate took one EV as twice the light in the file. Lightroom's tone curve is steeper than that in the dark tones and flatter in the light ones. Six photos measured in Phase 3 give the figures: one EV moves L* 8 by 12, L* 50 by 21 and L* 86 by 14 [handle: `docs\reports\phase3\P3\p3_check_2026-09-27T14-00-37-507Z.json` `fixtures[*].session_b.probe`, the levels before and after +0.5 EV; `engine\src\metrics\light-shift.ts` `RISE`]. With them, this photo's Phase 3 levels give L* 45.6, 27.1 and 64.8 at 0, -1 and +1 EV; run 2 had 44.6 and, worked back from its proposals, about 26.4 and 64.0 [inference].
+
+WB-COOL beside WB-MAG was a third fault: a* and b* are not the directions of Lightroom's two sliders, and a pure Tint change moves both. The words now follow the sliders' own directions.
+
+The check asks for the same as before. It now also records the figures of every file, as `measured`. The scenes tool still reads colour from the least colourful pixels, so it sees less of a change of light than there is; its Lightroom check worked, and it was left as it is.
+
+**Run 3:** not run yet.
 
 | Copy | Off by | Proposed value off by |
 |---|---|---|

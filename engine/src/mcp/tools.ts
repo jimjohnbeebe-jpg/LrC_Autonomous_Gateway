@@ -31,6 +31,7 @@ import type { IntentSummary } from "../intents/index.js";
 import type { ApproveArgs, BeginArgs, CreateMaskArgs, CropArgs, DeleteMaskArgs, EditMaskArgs, EndArgs, ListMasksArgs, ProbeArgs, RegionArgs, SelectArgs, SessionManager, StepArgs } from "../session/index.js";
 import type { ToolLogPendingRecord } from "../log/index.js";
 import { callLogFields } from "./call-context.js";
+import { guardForHelp } from "./catalog-guard.js";
 import type { ToolError } from "./errors.js";
 import {
   getSelectedPhotos,
@@ -102,6 +103,11 @@ export class Tools {
   /** The open session's HUD note while an operation runs, for MCP progress notifications (server.ts); null otherwise. */
   progressNote(): string | null {
     return this.ctx.sessions?.workNote() ?? null;
+  }
+
+  /** The approved catalogs, for lr_help; asked only while Lightroom is connected. */
+  approvedCatalogs(): Promise<Record<string, unknown>> {
+    return guardForHelp(this.ctx.deps.client);
   }
 
   /** The usable intents, for the look prompts (prompts.ts); none without the library. Reads the folders, never Lightroom. */

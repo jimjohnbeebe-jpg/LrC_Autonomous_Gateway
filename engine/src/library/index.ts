@@ -49,6 +49,7 @@ export {
 export type { OnExisting, Placed } from "./files.js";
 export { oldSidecars, type OldSidecar } from "./old-sidecars.js";
 export { exportRecordSchema, fileRows, newRun, writeExportRecord, type ExportRecord, type RecordPhoto, type RecordRun } from "./export-record.js";
+export { newestExports, type ExportedFile, type FoundExports } from "./export-record-read.js";
 export { copyForImport, sidecarCopies } from "./import-copy.js";
 export { listForImport } from "./raw-jpeg.js";
 export type { ImportListing } from "./raw-jpeg.js";

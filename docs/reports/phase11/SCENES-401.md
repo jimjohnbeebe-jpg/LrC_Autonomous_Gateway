@@ -13,7 +13,7 @@ date: 2026-12-28
 1. **Scenes.** `lr_segment_scenes` cuts a shoot of up to 5,000 photos where its light changes, names the photo to edit first in each scene, and shows one sheet with a row per scene. It writes nothing.
 2. **Larger batches.** `lr_search_photos` takes up to 500 file names (100 before). `lr_export_metadata` writes up to 5,000 photos into one file over several calls (500 before), and takes a collection, a folder or days.
 
-Still open in #401: the sync of each scene with the light ramp, and the check of exported files. The command line version (`lrc-avg scene`) that the issue asks for is not planned here.
+Still open in #401: the sync of each scene with the light ramp, and the check of exported files ([EXPORTS-401.md](EXPORTS-401.md)). The command line version (`lrc-avg scene`) that the issue asks for is not planned here.
 
 **Go rule** (proposed [inference]): **go** when the drawn shoot is cut into its five parts, no ping fails during the long calls, and Jim would split his own shoot in about the same places. **No-go** when 500 photos take over 5 minutes, or the bridge stops answering.
 

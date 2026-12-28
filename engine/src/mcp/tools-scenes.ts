@@ -90,6 +90,13 @@ function keptFor(ctx: ToolContext, args: ScenesArgs, now: number): Kept {
   return k;
 }
 
+/** The scenes of `scene_id` as last cut, for lr_sync_scenes. */
+export function keptScenes(ctx: ToolContext, scene_id: string): Scene[] {
+  const k = keptFor(ctx, { scene_id }, performance.now());
+  if (!done(k)) throw new ToolError("SCENES_NOT_READY", "This shoot is not read to the end yet: call lr_segment_scenes with this scene_id until `complete` is true.", true);
+  return (k.scenes ??= splitScenes(k.frames as Seen[], k.options));
+}
+
 /** The photos that can be put in order; the others are counted. */
 function framesOf(k: Kept): Seen[] {
   return k.list.photos.flatMap((p: ListedPhoto): Seen[] => {

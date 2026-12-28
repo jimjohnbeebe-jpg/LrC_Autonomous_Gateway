@@ -52,7 +52,9 @@ export function connect(): Lightroom {
   const client = new BridgeClient({ engineVersion: ENGINE_VERSION, log: () => undefined, silenceAllowanceMs: () => SESSION_SILENCE_MS, ...dev.bridge });
   const gate = new BridgeGate(client, () => acquireInstanceLock(dev.lockPort));
   const previews = new PreviewService(client);
-  const tools = new Tools({ client, map, previews, intents: new IntentLibrary({ map }), sessionLogDir: mkdtempSync(path.join(os.tmpdir(), "lrc-avg-parity-")), engineVersion: ENGINE_VERSION, ensureBridge: (ms) => gate.ready(ms), hud: false });
+  const own = mkdtempSync(path.join(os.tmpdir(), "lrc-avg-parity-"));
+  // Export records too: a check leaves none in Documents.
+  const tools = new Tools({ client, map, previews, intents: new IntentLibrary({ map }), sessionLogDir: own, exportRecordDir: path.join(own, "records"), engineVersion: ENGINE_VERSION, ensureBridge: (ms) => gate.ready(ms), hud: false });
   return { gate, client, tools, map, previews };
 }
 

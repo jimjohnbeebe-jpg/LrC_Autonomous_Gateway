@@ -219,6 +219,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | VIEW-04 | Duplicates, bursts and brackets | - | `lr_find_duplicates` | have | - | - | unreleased | 2026-12-25 |
 | VIEW-07 | Client favorites (no pick-list matching) | - | `lr_search_photos`, `lr_create_collection`, `lr_add_to_collection` | partial | [#367](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/367) | P3 | 1.1.0 | 2026-10-04 |
 | VIEW-11 | Scenes: a shoot split by its light, a key photo each (the sync of each scene follows) | - | `lr_segment_scenes` | partial | [#401](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/401) | P2 | unreleased | 2026-12-28 |
+| VIEW-13 | Check of a shoot's exported files against their scene, with a proposed correction for each odd one | - | `lr_audit_exports` | have | [#401](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/401) | P2 | unreleased | 2026-12-28 |
 | VIEW-08 | Local visual search and tagging | - | none | not planned | - | - | - | - |
 | DEV-03 | Review before a batch write (text only) | - | `lr_set_develop_settings` | partial | [#365](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/365) | P3 | unreleased | 2026-12-25 |
 | DEV-16 | Match a reference photo, in two calls (route added to `lr_help` 2026-12-27) | - | `lr_get_metadata`, `lr_sync_series` | have | [#368](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/368) | P3 | unreleased | 2026-12-27 |

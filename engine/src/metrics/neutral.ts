@@ -18,8 +18,9 @@ const MIN_MIDTONES = 0.05;
 /** L*: the mean of the whole picture. a*, b*: of its most neutral midtones, or null when it has hardly any midtones. */
 export type Light = { L: number; tint: { a: number; b: number } | null };
 
-export async function lightColor(jpeg: Buffer): Promise<Light> {
-  const { data, info } = await sharp(jpeg).rotate().resize(EDGE, EDGE, { fit: "inside" }).toColourspace("srgb").removeAlpha().raw().toBuffer({ resolveWithObject: true });
+/** `raw`: the size of the picture when `image` holds bare pixels, not a file. */
+export async function lightColor(image: Buffer, raw?: { width: number; height: number; channels: 1 | 2 | 3 | 4 }): Promise<Light> {
+  const { data, info } = await sharp(image, raw ? { raw } : {}).rotate().resize(EDGE, EDGE, { fit: "inside" }).toColourspace("srgb").removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const all: Lab[] = [];
   for (let i = 0; i < data.length; i += info.channels) {
     const [r, g, b] = info.channels >= 3 ? [data[i], data[i + 1], data[i + 2]] : [data[i], data[i], data[i]];

@@ -27,6 +27,6 @@ A photo's row:
 
 `width` and `height` are `null` for a raw and its sidecars. A skipped file has no size at all: it was there before and need not hold this photo.
 
-**Reading a run:** take all files with its `run_id`; for a photo in more than one part, the latest part wins. A later export can overwrite a file an older record names, so the newest record that names a path is the one to believe.
+**Reading a run:** take all files with its `run_id`; for a photo in more than one part, the latest part wins. A later export can overwrite a file an older record names, so the newest record that names a path is the one to believe. `lr_audit_exports` reads them so (`engine/src/library/export-record-read.ts`).
 
 After the engine restarts, a continued call starts a new `run_id`. Its rows are still complete for its photos.

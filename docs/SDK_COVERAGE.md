@@ -209,7 +209,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | F02 | SDK coverage page and check | - | none | internal | [#384](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/384) | P0 | unreleased | 2026-12-26 |
 | F03 | Refusing at once what this Lightroom is too old for; whole tools left out of the tool list | - | `lr_get_catalog_info` | have | [#394](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/394) | - | unreleased | 2026-12-27 |
 | EDIT-01 | Edit session: passes, guardrails, revert | - | `lr_begin_session`, `lr_step`, `lr_end_session` | have | - | - | 1.1.0 | 2026-09-26 |
-| EDIT-02 | Slider test and protected regions | - | `lr_probe`, `lr_set_regions` | have | - | - | 1.1.0 | 2026-09-26 |
+| EDIT-02 | Slider test and protected regions; color drift of each region (CIEDE2000, reported only; unreleased, 2026-12-27; even-patch sampling and a drift guard are not built) | - | `lr_probe`, `lr_set_regions` | partial | [#396](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/396) | P2 | 1.1.0 | 2026-09-26 |
 | EDIT-04 | Approval of each pass | - | `lr_approve_pass` | have | - | - | 1.1.0 | 2026-09-30 |
 | EDIT-05 | Looks | - | `lr_list_intents`, `lr_get_intent`, `lr_save_intent`, `lr_delete_intent` | have | - | - | 1.1.0 | 2026-09-26 |
 | EDIT-06 | Edit log | - | `lr_get_session_log` | have | - | - | 1.1.0 | 2026-09-26 |

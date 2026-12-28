@@ -4,7 +4,7 @@
 import type { BridgeClient, HudStage } from "../bridge/index.js";
 import type { IntentLibrary, LoadedIntent, ToneMode } from "../intents/index.js";
 import type { AiTrace, ClientIdentity, SessionLogData, SessionLogFiles } from "../log/index.js";
-import type { Metrics, Region, RegionBox } from "../metrics/index.js";
+import type { Lab, Metrics, Region, RegionBox } from "../metrics/index.js";
 import type { CanonicalSettings, CopySample, CropRequest, EditOp, Geometry, ParamMap, Pipeline } from "../params/index.js";
 import type { RenderedPreview } from "../preview/index.js";
 import type { KnownLogFolders, PageRead } from "../settings/index.js";
@@ -172,8 +172,11 @@ export const MAX_REGIONS = 8;
 
 /** A preserved region's hue and saturation when it was set, on one photo of the session. */
 export type RegionBaseline = { hue_mean: number | null; saturation_mean: number };
-/** `baselines` by photo: each photo is guarded against its own values (the copies look different). */
-export type RegionState = { kind: RegionKind; label: string; box: RegionBox; preserve: boolean; baselines: Partial<Record<TargetId, RegionBaseline>> };
+/**
+ * `baselines` by photo: each photo is guarded against its own values (the copies look different); empty unless `preserve`.
+ * `lab_baselines`: every region's median colour when it was set, by photo, for `delta_e_00.baseline`: reported, never guarded (issue #396).
+ */
+export type RegionState = { kind: RegionKind; label: string; box: RegionBox; preserve: boolean; baselines: Partial<Record<TargetId, RegionBaseline>>; lab_baselines: Partial<Record<TargetId, Lab>> };
 /** A render of a session photo, with the settings it shows (to tell when the photo changed outside the session). */
 export type Rendered = {
   metrics: Metrics;

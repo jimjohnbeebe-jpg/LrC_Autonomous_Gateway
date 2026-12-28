@@ -2,6 +2,8 @@
 
 export { SessionManager } from "./manager.js";
 export type { SessionView } from "./view.js";
+export { MIX_GROUPS } from "./mix.js";
+export { MAX_REVIEW, type ReviewArgs } from "./review.js";
 export { COPIES_TIMEOUT_MS, MAX_REGIONS, VARIANT_IDS, folderOf } from "./types.js";
 export { APPROVAL_WAIT_MS, pendingApproval } from "./approval.js";
 export type { UserAction, UserEnded } from "./hud-actions.js";
@@ -9,6 +11,7 @@ export type { ShowRecord } from "./show-copy.js";
 export type {
   ApprovalBy,
   ApproveArgs,
+  BalanceMaskArgs,
   BeginArgs,
   CreateMaskArgs,
   CropArgs,
@@ -36,6 +39,8 @@ export type {
 export { KNOWN_CLIENTS, UNNAMED, cleanText, displayModel, displayName, sentenceName } from "./client.js";
 export { awaitingPick } from "./pick.js";
 export { MASKS_PLUGIN } from "./masks.js";
+export { checkNewerSliders } from "./mask-amount.js";
+export { DEFAULT_AMOUNTS, MAX_AMOUNTS } from "./mask-balance.js";
 export { updateAiOnPhoto, type AiPhotoResult } from "./ai-photo.js";
 export { AI_PART_PLUGIN } from "./mask-parts.js";
 export { CONTROLLER_PLUGIN, pluginTakesValues } from "./mask-controller.js";

@@ -19,12 +19,6 @@ const MASKS_LRC = "15.6";
  * (radial); SYNC-MASKS-274.md run 1 (sky, subject, linear, luminance)]. No 16.1 run of ours made another kind.
  */
 const NEWER_MASKS = { lrc: "16.1", kinds: ["linear", "radial", "luminance", "sky", "subject"] };
-/**
- * From this version on a depth range's read-back cannot show that the photo has no depth map: Lightroom fills
- * LuminanceDepthSampleInfo on every photo (16.0) [upstream claim: Automaat PR #495, `git show 3f4bc5f`]; that
- * later versions do the same is [unverified].
- */
-const NO_DEPTH_CHECK_LRC = "16.0";
 
 /**
  * Major and minor of a version string ("15.5.1" -> [15, 5]), or null. A patch release counts as its
@@ -76,15 +70,10 @@ export function historyNotices(recording: boolean | undefined): string[] {
  * Automaat/lightroom-mcp 1040453, plugin\LightroomMCP.lrplugin\GuardedMaskWrite.lua:8, :385-392]. Here that check is
  * a warning on a mask change, never a refusal; the session's own guard (read-back, MASKS_CHANGED, revert) stays
  * [stated: Jim, 2026-10-28, "Go with recommendation": keep ours, add upstream's version check as a warning only].
- * `created`: the change makes the mask. A new depth range has a warning of its own from NO_DEPTH_CHECK_LRC on, instead
- * of the general one (issue #297; upstream refuses it there).
  */
-export function maskVersionWarnings(lrcVersion: unknown, kind: string, created = false): string[] {
+export function maskVersionWarnings(lrcVersion: unknown, kind: string): string[] {
   const v = typeof lrcVersion === "string" ? majorMinor(lrcVersion) : null;
   const checked = NEWER_MASKS.kinds.includes(kind) ? [MASKS_LRC, NEWER_MASKS.lrc] : [MASKS_LRC];
   if (v && checked.includes(v.join("."))) return [];
-  if (created && kind === "depth_range" && v && compare(v, majorMinor(NO_DEPTH_CHECK_LRC) as [number, number]) >= 0) {
-    return [`On Lightroom Classic ${v.join(".")} LrC-AVG cannot tell whether this photo has a depth map; without one this depth range selects nothing. Look at the mask in Lightroom.`];
-  }
   return [`Masks of this kind were checked in Lightroom Classic ${checked.join(" and ")} only, and this is ${v ? v.join(".") : "a version that could not be read"}: look at the mask in Lightroom.`];
 }

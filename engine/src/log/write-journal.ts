@@ -17,19 +17,23 @@ export const KEEP_OPERATIONS = 100;
 /** done, failed: Lightroom's answer. unanswered: the engine stopped waiting, so Lightroom may still have done it. */
 const answered = z.enum(["done", "failed", "unanswered"]);
 const failure = z.object({ uuid: z.string(), code: z.string() });
+/** Issue #418: one rating, flag or label as the plugin read it before and after the write, in the plugin's own values; a label's text too. `after` is absent when it could not be read. */
+const value = z.union([z.number(), z.string()]);
+const mark = z.object({ uuid: z.string(), field: z.enum(["rating", "flag", "label"]), before: value, after: value.optional(), before_text: z.string().optional(), after_text: z.string().optional() });
 const line = z.discriminatedUnion("t", [
-  z.object({ t: z.literal("start"), op: z.string(), at: z.string(), engine: z.string(), tool: z.string(), args: z.unknown(), photos: z.array(z.string()) }),
+  z.object({ t: z.literal("start"), op: z.string(), at: z.string(), engine: z.string(), tool: z.string(), args: z.unknown(), photos: z.array(z.string()), catalog: z.string().optional() }),
   z.object({ t: z.literal("sent"), op: z.string(), cmd: z.string(), name: z.string(), photos: z.array(z.string()) }),
-  z.object({ t: z.literal("answer"), op: z.string(), cmd: z.string(), state: answered, code: z.string().optional() }),
+  z.object({ t: z.literal("answer"), op: z.string(), cmd: z.string(), state: answered, code: z.string().optional(), marks: z.array(mark).optional(), late: z.literal(true).optional() }),
   z.object({ t: z.literal("end"), op: z.string(), at: z.string(), error: z.string().optional(), failed: z.array(failure), not_started: z.array(z.string()) }),
 ]);
 type Line = z.infer<typeof line>;
 
 export type Failure = z.infer<typeof failure>;
+export type JournalMark = z.infer<typeof mark>;
 /** `state` "sent": no answer was recorded, for the engine ended first or still waits. */
-export type JournalCommand = { cmd: string; name: string; photos: string[]; state: "sent" | z.infer<typeof answered>; code?: string | undefined };
+export type JournalCommand = { cmd: string; name: string; photos: string[]; state: "sent" | z.infer<typeof answered>; code?: string | undefined; marks?: JournalMark[] | undefined; /** Its answer never came; what became of it was told later (settle). */ late?: true };
 export type JournalEnd = { at: string; error?: string | undefined; failed: Failure[]; not_started: string[] };
-export type JournalOperation = { op: string; at: string; engine: string; tool: string; args: unknown; photos: string[]; commands: JournalCommand[]; end: JournalEnd | null };
+export type JournalOperation = { op: string; at: string; engine: string; tool: string; args: unknown; photos: string[]; /** The open catalog's file; absent from calls before issue #418. */ catalog?: string | undefined; commands: JournalCommand[]; end: JournalEnd | null };
 
 /** %LOCALAPPDATA%\LrC-AVG\writes.jsonl. */
 export const writeJournalPath = (env: NodeJS.ProcessEnv = process.env): string => path.join(path.dirname(lastStartPath(env)), "writes.jsonl");
@@ -45,7 +49,7 @@ export function foldJournal(text: string): JournalOperation[] {
       continue;
     }
     if (l.t === "start") {
-      ops.set(l.op, { op: l.op, at: l.at, engine: l.engine, tool: l.tool, args: l.args, photos: l.photos, commands: [], end: null });
+      ops.set(l.op, { op: l.op, at: l.at, engine: l.engine, tool: l.tool, args: l.args, photos: l.photos, catalog: l.catalog, commands: [], end: null });
       continue;
     }
     const op = ops.get(l.op);
@@ -54,7 +58,8 @@ export function foldJournal(text: string): JournalOperation[] {
     else if (l.t === "end") op.end = { at: l.at, error: l.error, failed: l.failed, not_started: l.not_started };
     else {
       const c = op.commands.find((x) => x.cmd === l.cmd);
-      if (c) [c.state, c.code] = [l.state, l.code];
+      if (c && (l.late || c.state === "unanswered")) c.late = true;
+      if (c) [c.state, c.code, c.marks] = [l.state, l.code, l.marks ?? c.marks];
     }
   }
   return [...ops.values()];
@@ -78,8 +83,13 @@ export class JournalWriter {
     this.add({ t: "sent", op: this.op, cmd, name, photos });
   }
 
-  answer(cmd: string, state: z.infer<typeof answered>, code?: string): void {
-    this.add({ t: "answer", op: this.op, cmd, state, ...(code !== undefined ? { code } : {}) });
+  answer(cmd: string, state: z.infer<typeof answered>, code?: string, marks: JournalMark[] = []): void {
+    this.add({ t: "answer", op: this.op, cmd, state, ...(code !== undefined ? { code } : {}), ...(marks.length > 0 ? { marks } : {}) });
+  }
+
+  /** Whether the call sent a command that writes, so that it is in the journal under `op`. */
+  get written(): boolean {
+    return this.started;
   }
 
   end(at: string, end: Omit<JournalEnd, "at">): void {
@@ -101,13 +111,16 @@ export class WriteJournal {
     this.warn = warn;
   }
 
-  begin(tool: string, args: unknown, photos: string[], at: string): JournalWriter {
-    return new JournalWriter((l) => this.append(l), (op) => ({ t: "start", op, at, engine: this.engine, tool, args, photos }));
+  begin(tool: string, args: unknown, photos: string[], at: string, catalog: () => string | undefined = () => undefined): JournalWriter {
+    return new JournalWriter((l) => this.append(l), (op) => {
+      const file = catalog();
+      return { t: "start", op, at, engine: this.engine, tool, args, photos, ...(file !== undefined ? { catalog: file } : {}) };
+    });
   }
 
   /** What the plugin told later about a command that got no answer. */
   settle(op: string, cmd: string, state: "done" | "failed", code?: string): void {
-    this.append({ t: "answer", op, cmd, state, ...(code !== undefined ? { code } : {}) });
+    this.append({ t: "answer", op, cmd, state, late: true, ...(code !== undefined ? { code } : {}) });
   }
 
   read(): JournalOperation[] {

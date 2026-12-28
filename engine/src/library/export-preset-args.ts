@@ -6,6 +6,7 @@
 // rewritten.
 
 import path from "node:path";
+import type { CommandPayloads } from "../bridge/index.js";
 import type { LuaTable, LuaValue } from "./lrtemplate.js";
 import type { OnExisting } from "./files.js";
 import { TYPES, clip, fitsPixels, presetSettings } from "./export-preset-settings.js";
@@ -13,9 +14,10 @@ import { TYPES, clip, fitsPixels, presetSettings } from "./export-preset-setting
 export { clip };
 
 export type ExportPresetArgs = {
-  format: "jpeg" | "png" | "tiff" | "original";
+  format: CommandPayloads["export_photo"]["format"];
   folder?: string;
   quality?: number;
+  lossless?: boolean;
   bit_depth?: 8 | 16;
   long_edge?: number;
   width?: number;
@@ -32,7 +34,13 @@ export type Usable = { usable: true; export_args: ExportPresetArgs; folder_neede
 export type Verdict = Usable | { usable: false; reason: string };
 
 const HARD_DRIVE = "com.adobe.ag.export.file";
-const FORMATS: Record<string, ExportPresetArgs["format"]> = { JPEG: "jpeg", PNG: "png", TIFF: "tiff", ORIGINAL: "original" };
+const FORMATS: Record<string, ExportPresetArgs["format"]> = { JPEG: "jpeg", PNG: "png", TIFF: "tiff", JXL: "jxl", AVIF: "avif", ORIGINAL: "original" };
+
+/**
+ * The quality setting of each format that has one. The two new ones are LrExportSession's names without "LR_", as the others
+ * are; that Lightroom's own preset files write them so is [inference] (issue #282).
+ */
+const QUALITY: Partial<Record<ExportPresetArgs["format"], string>> = { jpeg: "jpeg_quality", jxl: "jxl_quality", avif: "avif_quality" };
 
 function wrongType(s: LuaTable): string | null {
   for (const [type, keys] of Object.entries(TYPES)) {
@@ -42,8 +50,11 @@ function wrongType(s: LuaTable): string | null {
     });
     if (bad !== undefined) return `its setting ${bad} is not ${type === "boolean" ? "true or false" : `a ${type}`}`;
   }
-  const q = s.get("jpeg_quality");
-  return typeof q === "number" && (q < 0 || q > 1) ? "its setting jpeg_quality is not between 0 and 1" : null;
+  const outside = Object.values(QUALITY).find((k) => {
+    const q = s.get(k);
+    return typeof q === "number" && (q < 0 || q > 1);
+  });
+  return outside !== undefined ? `its setting ${outside} is not between 0 and 1` : null;
 }
 
 /** The resize as arguments, or what it is in words when there are none for it. */
@@ -63,11 +74,13 @@ export function resize(s: LuaTable): Partial<ExportPresetArgs> | string {
 
 /** The quality, bit depth and resize arguments the preset gives for a file of `format`, which need not be its own. */
 export function pictureArgs(s: LuaTable, format: ExportPresetArgs["format"]): Partial<ExportPresetArgs> {
-  const [quality, depth] = [s.get("jpeg_quality"), s.get("export_bitDepth")];
+  const key = QUALITY[format];
+  const [quality, depth] = [key !== undefined ? s.get(key) : undefined, s.get("export_bitDepth")];
+  const lossless = format === "jxl" && s.get("jxl_losslessQuality") === true;
   const resized = format !== "original" && s.get("size_doConstrain") === true ? resize(s) : null;
   return {
-    ...(format === "jpeg" && typeof quality === "number" ? { quality: Math.max(1, Math.round(quality * 100)) } : {}),
-    ...((format === "png" || format === "tiff") && (depth === 8 || depth === 16) ? { bit_depth: depth } : {}),
+    ...(lossless ? { lossless } : typeof quality === "number" ? { quality: Math.max(1, Math.round(quality * 100)) } : {}),
+    ...((format === "png" || format === "tiff" || format === "jxl") && (depth === 8 || depth === 16) ? { bit_depth: depth } : {}),
     ...(resized !== null && typeof resized !== "string" ? resized : {}),
   };
 }

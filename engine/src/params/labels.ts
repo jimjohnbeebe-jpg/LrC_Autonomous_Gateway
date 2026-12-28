@@ -11,7 +11,7 @@ const title = (w: string): string => w.charAt(0).toUpperCase() + w.slice(1);
 const LOCAL = {
   temperature: "Temp", tint: "Tint", exposure: "Exposure", contrast: "Contrast", highlights: "Highlights", shadows: "Shadows",
   whites: "Whites", blacks: "Blacks", texture: "Texture", clarity: "Clarity", dehaze: "Dehaze", hue: "Hue", saturation: "Saturation",
-  sharpness: "Sharpness", noise: "Noise", moire: "Moire", defringe: "Defringe", toning_hue: "Color (hue)", toning_saturation: "Color (saturation)", grain: "Grain",
+  sharpness: "Sharpness", noise: "Noise", moire: "Moire", defringe: "Defringe", toning_hue: "Color (hue)", toning_saturation: "Color (saturation)", grain: "Grain", glow: "Glow",
 } as const;
 
 const LABELS: ReadonlyMap<string, string> = new Map([

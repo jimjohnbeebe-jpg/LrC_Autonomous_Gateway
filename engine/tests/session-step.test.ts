@@ -148,7 +148,7 @@ describe.each(PIPELINES)("%s pipeline", (pipeline) => {
       // clip_baseline: the refusal below guards an end already over before the step (issue #130).
       await manager.begin({ max_passes: 4, intent_id: "test_plain", clip_baseline: true });
       lr.settings["Exposure2012"] = 1; // Jim drags Exposure: the right end now clips
-      const out = await manager.step({ session_id: ID, settings: { exposure: 0.3, shadows: 10 }, rationale: "r" });
+      const out = await manager.step({ session_id: ID, settings: { exposure: 0.3, shadows: 10 }, release: ["exposure"], rationale: "r" }); // released: else held as the user's (issue #379)
       expect(out.json["metrics_refreshed"]).toMatch(/rendered again/);
       expect(out.json["refused"]).toEqual([expect.objectContaining({ name: "exposure", by: "guardrail" })]);
       // The pass's "before" is the refreshed render (clipping), not pass 0's (none).

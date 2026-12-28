@@ -8,7 +8,7 @@ local HANDLER_MODULES = { "Catalog", "CollectionEdit", "Copies", "Denoise", "Dev
     "Snapshots", "Transfer" }
 
 describe("Dispatch.handleLine", function()
-    local Dispatch, S, sent, calls
+    local Dispatch, S, sent, calls, refused
     local handlers = {
         ping = function(p) calls = calls + 1; return { pong = true, nonce = p.nonce } end,
         boom = function() error("it broke") end,
@@ -24,6 +24,9 @@ describe("Dispatch.handleLine", function()
     before_each(function()
         local stubs = { Log = helper.log(), Json = Json }
         for _, m in ipairs(HANDLER_MODULES) do stubs[m] = {} end
+        stubs.Locks = { refusal = function() end } -- Locks_spec.lua
+        stubs.CatalogGuard = { refusal = function(name) return refused[name] end }
+        refused = {}
         Dispatch = helper.load('Dispatch', stubs)
         S = { token = "t0k", tokenFile = "token-file", handled = 0, failed = 0, malformed = 0, unauthorized = 0 }
         sent, calls = {}, 0
@@ -68,6 +71,14 @@ describe("Dispatch.handleLine", function()
         assert.truthy(sent[2].body.message:find("it broke", 1, true))
         assert.are.equal("bad_request", sent[3].body.code)
         assert.are.equal(3, S.failed)
+    end)
+
+    it("stops a command the catalog guard refuses before its handler (issue #354)", function()
+        refused.ping = { code = "catalog_not_allowed", message = "not here", recoverable = false }
+        run(cmd("ping", "t0k", {}))
+        assert.are.equal(0, calls)
+        assert.are.same({ false, "catalog_not_allowed" }, { sent[1].ok, sent[1].body.code })
+        assert.are.equal(1, S.failed)
     end)
 
     it("gives the handler an empty table when the payload is not one", function()

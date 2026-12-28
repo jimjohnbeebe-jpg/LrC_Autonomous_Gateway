@@ -14,6 +14,7 @@ local AiStatus = require 'AiStatus'
 local Audit = require 'Audit'
 local BatchProbe = require 'BatchProbe'
 local Catalog = require 'Catalog'
+local CatalogGuard = require 'CatalogGuard'
 local CatalogInfo = require 'CatalogInfo'
 local CollectionEdit = require 'CollectionEdit'
 local CollectionTree = require 'CollectionTree'
@@ -24,6 +25,7 @@ local DevelopRange = require 'DevelopRange'
 local DevelopSession = require 'DevelopSession'
 local DevelopTools = require 'DevelopTools'
 local EnhanceProbe = require 'EnhanceProbe'
+local ParityProbe = require 'ParityProbe'
 local Folders = require 'Folders'
 local Hud = require 'Hud'
 local Import = require 'Import'
@@ -101,6 +103,7 @@ function Dispatch.handlers(hello)
         clear_pending_ai = Pending.clearPhoto,
         batch_probe = BatchProbe.run,
         enhance_probe = EnhanceProbe.run,
+        parity_probe = ParityProbe.run,
         ai_status = AiStatus.read,
         delete_empty_masks = MaskClean.deleteEmptyMasks,
         mask_controller = MaskControl.run,
@@ -147,6 +150,7 @@ function Dispatch.handlers(hello)
         rotate_photo = Rotate.photo,
         smart_preview = SmartPreviews.run,
         get_catalog_info = CatalogInfo.get,
+        catalog_guard = CatalogGuard.get,
         get_publish_status = Publish.status,
         audit_photos = Audit.photos,
         write_status = Writes.status,
@@ -190,6 +194,14 @@ function Dispatch.handleLine(S, handlers, respond, line)
     end
     if msg.name ~= "ping" then Log.info("bridge: " .. msg.name .. " " .. msg.id) end
     local payload = type(msg.payload) == "table" and msg.payload or {}
+    -- Approved catalogs (issue #354): a change to any other catalog stops here, before its handler.
+    local notHere = CatalogGuard.refusal(msg.name, payload)
+    if notHere then
+        S.failed = S.failed + 1
+        Log.warn("bridge: refused " .. msg.name .. ": " .. notHere.message)
+        respond(msg.id, msg.name, false, notHere)
+        return
+    end
     -- LrTasks.pcall, not xpcall [upstream claim: PluginInfoProvider.lua:272-275].
     if msg.keep then Writes.begin(msg.id, msg.name) end
     -- A locked photo is refused here, before the handler, whatever the command (issue #403, Locks.lua).

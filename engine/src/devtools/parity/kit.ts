@@ -21,7 +21,8 @@ import { loadedPluginProblem } from "./build.js";
 import { Skip, type Kit, type Outcome, type ParityCheck, type Photo } from "./check.js";
 
 export const NAME = "AVGparity";
-const OURS = /^AVGparity-\d{8}T\d{6}-\d+\.[a-z0-9]+$/i;
+// "-Edit", "-Edit-2": what Lightroom makes of ours for Photoshop.
+const OURS = /^AVGparity-\d{8}T\d{6}-\d+(-Edit(-\d+)?)?\.[a-z0-9]+$/i;
 const PHOTOS = "photos-";
 const rows = (j: Json, key: string): Json[] => (Array.isArray(j[key]) ? (j[key] as Json[]) : []);
 const stampNow = (): string => new Date().toISOString().replace(/[-:]|\.\d+Z/g, "");
@@ -127,7 +128,7 @@ export async function attempt(run: (kit: Kit) => Promise<void>, place: Place, gu
     const back = refused() ?? (await removePhotos(lr.tools, place.root).then(() => null, describeError));
     if (back) bad.push(`not put back: ${back}`);
     bad.unshift(...steps.filter((s) => !s.ok).map((s) => s.step));
-    if (skipped === null && steps.length === 0 && Object.keys(findings).length === 0 && bad.length === 0) bad.push("the check looked at nothing");
+    if (skipped === null && steps.length === 0 && Object.keys(findings).length === 0 && !Object.values(answers).some((a) => a === "y" || a === "n") && bad.length === 0) bad.push("the check looked at nothing");
     const result = { steps, findings, answers, put_back: back === null };
     if (bad.length > 0) return { status: "FAILED", why: bad.join("; "), result };
     return skipped === null ? { status: "WORKED", result } : { status: "SKIPPED", why: skipped, result };

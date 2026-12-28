@@ -54,6 +54,8 @@ export type CatalogPayloads = {
   smart_preview: { photo_uuid: string; action: "status" | "build" } | { photo_uuid: string; action: "remove"; confirm: true };
   /** Issue #309 (CatalogInfo.lua). */
   get_catalog_info: Record<string, never>;
+  /** Issue #354 (CatalogGuard.lua): the user's list of approved catalogs and whether the open one is on it. try_list, for the check only: a second list on top of it for `seconds` (0-60; 0 ends it), so it can only refuse more. */
+  catalog_guard: { try_list?: string; seconds?: number };
   /** Issue #309 (Publish.lua): the services, a service's collections, or with collection_id too that collection's photos. */
   get_publish_status: { service_id?: number; collection_id?: number; offset: number; limit: number };
   /** Issue #309 group 4 (Audit.lua): limit 1-1000, seconds 1-20; `watch` (params\mask-ops.ts aiWatch) with ai_masks. */
@@ -66,6 +68,9 @@ export type CatalogPayloads = {
 export type AuditRead = "original" | "path" | "smart_preview" | "rights" | "alt_text" | "gps" | "ai_masks";
 
 const fact = z.boolean().optional();
+/** CatalogGuard.lua state(): `limited`, a list is in force; `allowed`, the open catalog may be changed; `problem`, why the list cannot be used (nothing may be changed then). */
+const catalogGuard = z.object({ path: z.string().optional(), limited: z.boolean(), allowed: z.boolean(), catalogs: z.array(z.string()), problem: z.string().optional() });
+export type CatalogGuardState = z.infer<typeof catalogGuard>;
 /** One photo's facts; one that could not be read is left out. `unreadable`: Lightroom gave not even its uuid. */
 const auditPhoto = z.object({
   uuid: z.string().min(1).optional(),
@@ -192,7 +197,9 @@ export const CATALOG_RESULTS = {
       z.object({ kind: z.string(), id: z.number().optional(), name: z.string().optional(), set_path: z.string().optional(), smart: z.boolean().optional(), path: z.string().optional(), error: z.string().optional() }),
     ),
   }),
+  catalog_guard: catalogGuard,
   get_catalog_info: z.object({
+    guard: catalogGuard.optional(),
     path: z.string().min(1),
     platform: z.string(),
     record_history: z.boolean().optional(),

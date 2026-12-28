@@ -4,6 +4,7 @@
 // The clip_baseline, Variants, precedence and pipeline text moved here from lr_begin_session's description.
 // Item 3's "downscaling understates clipping at print size" is [inference]; "clip at export resolution" is tracked in issue #159.
 
+import { describeGuard } from "./catalog-guard.js";
 import { UNLOCK_STEPS } from "./errors.js";
 import { FRAME, MEASURED, noArgs, type ToolDef } from "./defs-shared.js";
 import { describeProfile, describeReadOnly } from "./profiles.js";
@@ -101,7 +102,11 @@ export const HELP_TEXT = [
     "\"bw\", \"calibration\", \"camera_profile\"]: white balance, sharpening and noise, lens corrections, crop and masks stay each photo's own. Tell the user what " +
     "`not_transferable` lists (a raw reference on JPEG photos), and that the reference's masks were not copied if it has any.",
   "",
-  "12. Locked photos. A photo or virtual copy can be locked against AI edits: the user does it in Lightroom's Metadata panel (LrC-AVG view, AI edits), or you do with " +
+  "12. Approved catalogs. The user can list the catalogs LrC-AVG may change, on its Plug-in Manager page in Lightroom. In any other catalog every tool " +
+    "that can change something, exports included, is refused whole with CATALOG_NOT_ALLOWED, and the tools that only read work. `approved_catalogs` here and in " +
+    "lr_get_catalog_info say what is on the list. You cannot change it: tell the user which catalog is open and where the list is, and do not look for another way.",
+  "",
+  "13. Locked photos. A photo or virtual copy can be locked against AI edits: the user does it in Lightroom's Metadata panel (LrC-AVG view, AI edits), or you do with " +
     "lr_lock_photos when they ask. `edit_protected` true marks one. Every tool that edits, resets, syncs to, rotates or removes it answers EDIT_PROTECTED; reading, exports, ratings, " +
     "keywords and other metadata still work, and so do the user's own edits and Undo. You cannot unlock, and must not offer to. Give the user the steps. " + UNLOCK_STEPS + " Or edit a new virtual " +
     "copy, which is not locked.",
@@ -122,10 +127,10 @@ export const HELP_DEFS: ToolDef[] = [
     title: "How LrC-AVG works",
     description:
       "Explain how LrC-AVG works: sessions and session_id, what uses a pass, previews and region previews, the metrics, " +
-      "Variants mode, clipping guardrails, mask names, logs and errors, the tool profile in force (`tool_profile`) and whether read-only mode is on (`read_only`). Static text; touches nothing.",
+      "Variants mode, clipping guardrails, mask names, logs and errors, the tool profile in force (`tool_profile`) and whether read-only mode is on (`read_only`), and the catalogs the user lets LrC-AVG change (`approved_catalogs`). Touches nothing.",
     schema: noArgs,
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
-    // Static text, so it returns here and not through Tools: the call is not in the tool log.
-    run: () => Promise.resolve({ json: { help: HELP_TEXT, tool_profile: describeProfile(), read_only: describeReadOnly() } }),
+    // `approvedCatalogs` is absent on the stub Tools some tests pass. Otherwise static text, so it returns here and not through Tools: the call is not in the tool log.
+    run: async (tools) => ({ json: { help: HELP_TEXT, tool_profile: describeProfile(), read_only: describeReadOnly(), approved_catalogs: (await tools.approvedCatalogs?.()) ?? describeGuard(null) } }),
   },
 ];

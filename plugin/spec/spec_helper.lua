@@ -10,6 +10,8 @@ M.sdk = {
     -- Outside Lightroom there is no task to yield in, so the plain pcall stands in for LrTasks.pcall.
     LrTasks = { pcall = pcall, yield = function() end, sleep = function() end },
     LrStringUtils = { lower = string.lower },
+    -- No setting stored: CatalogGuard.lua reads its list for every command Dispatch.lua runs.
+    LrPrefs = { prefsForPlugin = function() return {} end },
 }
 
 _G.import = function(name)

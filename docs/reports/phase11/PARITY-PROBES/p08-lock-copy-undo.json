@@ -1,0 +1,41 @@
+{
+ "run": "run-2026-12-28T14-31-13-375Z",
+ "build": "a742352f86",
+ "title": "whether a copy inherits a lock, and Undo removes one",
+ "findings": {
+  "normal gate: Undo right after the lock": {
+   "lock_before": "locked",
+   "lock_after": null,
+   "undo": {
+    "ms": 1012.6816034317,
+    "could": true
+   },
+   "rating_after": 3
+  },
+  "normal gate: a new virtual copy": {
+   "photo": "locked",
+   "copy": "locked"
+  },
+  "normal gate: after clearing the copy's": {
+   "photo": "locked",
+   "copy": null
+  },
+  "private gate: Undo right after the lock": {
+   "lock_before": "locked",
+   "lock_after": "locked",
+   "undo": {
+    "ms": 1023.0720043182,
+    "could": true
+   },
+   "rating_after": 0
+  },
+  "private gate: a new virtual copy": {
+   "photo": "locked",
+   "copy": "locked"
+  },
+  "private gate: after clearing the copy's": {
+   "photo": "locked",
+   "copy": null
+  }
+ }
+}

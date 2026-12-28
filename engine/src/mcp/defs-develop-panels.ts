@@ -2,10 +2,11 @@
 // lr_edit_point_colors and lr_spots; and of issue #356's lr_set_reflection_removal.
 
 import { z } from "zod";
-import { BOKEH } from "../params/index.js";
+import { BOKEH, SDR_NAMES } from "../params/index.js";
 import { DESTRUCTIVE, PER_PHOTO, WRITE, uuid, uuids } from "./defs-develop.js";
 import { swatch } from "./defs-masks.js";
 import { TIMED, type ToolDef } from "./defs-shared.js";
+import { setHdr, type SetHdrArgs } from "./tools-hdr.js";
 import { editPointColors, setLensBlur, setReflectionRemoval, spots, type EditPointColorsArgs, type SetLensBlurArgs, type SetReflectionRemovalArgs, type SpotsArgs } from "./tools-develop-panels.js";
 
 // Lens Blur's 0-100 and the focus range's 0-100 [upstream claim: Automaat/lightroom-mcp c1cda03, tool-contracts.ts and
@@ -41,6 +42,19 @@ const reflectionArgs = z
     quality: z.enum(["preview", "standard", "best"]).optional().describe("with active true; left out: preview when it is turned on, else as it is"),
   })
   .refine((a) => a.active || (a.amount === undefined && a.quality === undefined), "amount and quality only go with active: true");
+const sdr = z.number().int().min(-100).max(100).optional();
+const hdrArgs = z
+  .object({
+    uuids: uuids(25),
+    active: z.boolean().optional().describe("HDR editing on or off; left out: as it is"),
+    limit: z.number().min(1).max(8).optional().describe("the HDR limit, how much brighter than SDR white the edit may get, 1-8"),
+    sdr: z.strictObject(Object.fromEntries(SDR_NAMES.map((n) => [n, sdr]))).optional().describe("sliders of the SDR version, -100 to 100, each absolute; only the ones to change"),
+    match_sdr: z.literal(true).optional().describe("one photo: tune brightness, contrast, highlights, shadows and whites of the SDR version until it looks like the edit without HDR"),
+    max_renders: z.number().int().min(8).max(16).default(12).describe("match_sdr: the most renders, 8-16"),
+  })
+  .refine((a) => a.active !== undefined || a.limit !== undefined || a.sdr !== undefined || a.match_sdr !== undefined, "give active, limit, sdr or match_sdr")
+  .refine((a) => a.active !== false || (a.limit === undefined && a.sdr === undefined && a.match_sdr === undefined), "limit, sdr and match_sdr need HDR on")
+  .refine((a) => !a.match_sdr || (a.sdr === undefined && a.uuids.length === 1), "match_sdr takes one photo and sets the SDR sliders itself: leave sdr out");
 const spotsArgs = z.object({
   uuid,
   action: z.enum(["list", "set_opacity", "delete"]),
@@ -78,6 +92,19 @@ export const PANEL_DEFS: ToolDef[] = [
     schema: reflectionArgs,
     annotations: WRITE,
     run: (tools, args) => tools.call(setReflectionRemoval, args as SetReflectionRemovalArgs),
+  },
+  {
+    name: "lr_set_hdr",
+    groups: ["develop"],
+    title: "Set HDR editing",
+    description:
+      "Turn Develop's HDR editing on or off on photos named by uuid, and set its limit and the sliders of the SDR version, the one ordinary screens and JPEGs show. " +
+      "Turning HDR on changes how the photo looks in SDR. With match_sdr the SDR version is tuned to look like the edit without HDR again: the photo is rendered up to max_renders times, which takes up to a minute, and a picture comes back with the edit without HDR, the SDR version as it was and as tuned; `match` has the difference before and after (mean CIEDE2000 over the picture; 1 is about what an eye can see) and why it stopped. " +
+      "Previews and metrics always show the SDR version, never the brighter HDR one: the user judges that on an HDR screen in Lightroom. " +
+      `Each photo gives \`hdr\` before and after and \`also_moved\`, every other Develop key that changed (the four Extended… point curves come and go with HDR). \`status\`: applied, unchanged, skipped, or failed: then the photo was put back from its snapshot (\`put_back\`), with \`reason\`. ${PER_PHOTO} Show the user the result. ${TIMED}`,
+    schema: hdrArgs,
+    annotations: WRITE,
+    run: (tools, args) => tools.call(setHdr, args as unknown as SetHdrArgs),
   },
   {
     name: "lr_edit_point_colors",

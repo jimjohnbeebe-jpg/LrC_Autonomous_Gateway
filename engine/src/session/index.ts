@@ -2,6 +2,7 @@
 
 export { SessionManager } from "./manager.js";
 export type { SessionView } from "./view.js";
+export { HDR_NOTE, hdrNote } from "./hdr.js";
 export { COPIES_TIMEOUT_MS, MAX_REGIONS, VARIANT_IDS, folderOf } from "./types.js";
 export { APPROVAL_WAIT_MS, pendingApproval } from "./approval.js";
 export type { UserAction, UserEnded } from "./hud-actions.js";

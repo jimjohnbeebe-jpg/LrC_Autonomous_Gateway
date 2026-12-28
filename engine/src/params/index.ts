@@ -47,6 +47,8 @@ export { RESET_UNNAMED_KEYS, resetKept } from "./reset-check.js";
 export { BOKEH, GLOBAL_POINT_COLORS_KEY, LENS_BLUR_KEY, OPACITY_SPOT_TYPE, bokehMoved, depthLayerOf, focalByHand, globalPointColorsOf, globalSwatchRequest, lensBlurMissing, lensBlurOf, lensBlurStored, lensBlurWrites, pointColorsTook, spotOpacity, spotsOf, spotsTook, storedSpots, unstamped } from "./develop-panels.js";
 export type { LensBlurRequest, Spot } from "./develop-panels.js";
 export type { PointColorsOp } from "./mask-point-colors.js";
+export { HDR_MODE_KEY, SDR_NAMES, SDR_SLIDERS, hdrOf, hdrWrites } from "./hdr.js";
+export type { HdrRequest, HdrState, SdrSlider, SdrValues } from "./hdr.js";
 export { rangeParams, type RangeParam } from "./develop-range.js";
 export { isBlackAndWhite, withProfileFor } from "./black-and-white.js";
 export { absentFeature, differingFromStored } from "./absent.js";

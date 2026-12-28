@@ -15,7 +15,7 @@ export type SessionView = {
   /** Every photo of the session, the master first, with its pass. */
   photos: Array<{ target: TargetId; uuid: string; pass: string }>;
   pass: string;
-  last: { metrics: Metrics; hash: string; width: number; height: number } | null;
+  last: { metrics: Metrics; hash: string; width: number; height: number; hdr: boolean } | null;
 };
 
 /** The session seen from its photo `id` (the active one when it has no such photo). */
@@ -29,6 +29,6 @@ export function sessionView(s: Session, id: TargetId): SessionView {
     filename: t.filename,
     photos: allTargets(s).map((x) => ({ target: x.id, uuid: x.uuid, pass: `${x.passes}/${s.maxPasses}` })),
     pass: `${t.passes}/${s.maxPasses}`,
-    last: t.last ? { metrics: t.last.metrics, hash: t.last.hash, width: t.last.width, height: t.last.height } : null,
+    last: t.last ? { metrics: t.last.metrics, hash: t.last.hash, width: t.last.width, height: t.last.height, hdr: t.last.hdr } : null,
   };
 }

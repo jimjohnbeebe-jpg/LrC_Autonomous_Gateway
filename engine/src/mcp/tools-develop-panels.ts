@@ -31,7 +31,7 @@ type Judged = Pick<Answer, "uuid" | "status" | "reason" | "snapshot" | "read_bac
  * `r` as it is when the stored settings hold the change (`missing` null); else, once a snapshot was taken, the photo put
  * back from it: `put_back` says whether `part` of the settings then reads as before.
  */
-async function putBackUnless(ctx: ToolContext, before: SdkSettings, part: (s: SdkSettings) => unknown, r: Judged, missing: string | null): Promise<Judged> {
+export async function putBackUnless(ctx: ToolContext, before: SdkSettings, part: (s: SdkSettings) => unknown, r: Judged, missing: string | null): Promise<Judged> {
   if (r.status === "skipped" || !r.snapshot || (r.status !== "failed" && missing === null)) return r;
   const reason = r.status === "failed" ? (r.reason ?? "Lightroom did not make the change") : `Lightroom did not store ${missing}`;
   const status = r.status === "failed" ? "failed" : "not_taken";

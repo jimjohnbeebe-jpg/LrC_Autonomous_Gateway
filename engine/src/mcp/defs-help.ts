@@ -44,7 +44,7 @@ export const HELP_TEXT = [
     "markedly gets an `advisory` row (limit \"sharpness\"): look at a crop. " +
     `Every point and box a tool takes or gives (\`region\`, lr_set_regions, mask geometry, points and people's boxes) is in ${FRAME}.`,
   "",
-  `4. Metrics. ${MEASURED} ${REGION_COLOR}`,
+  `4. Metrics. ${MEASURED} ${REGION_COLOR} On a photo with HDR on (\`hdr\` in the result) they are those of its SDR version, never of the brighter HDR picture; lr_set_hdr has the SDR sliders.`,
   "",
   "5. Settings at begin. Pass 0 is one History step with the intent's camera profile (or `profile`), lens corrections and " +
     "set values and priors (a look's `set` value is written as given; a numeric prior is added to the photo's value; later passes may undo either); without an intent it writes no profile or priors (only `profile` " +

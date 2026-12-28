@@ -3627,7 +3627,7 @@
   {
     "name": "lr_get_metadata",
     "title": "Read photos' metadata",
-    "description": "Read the catalog metadata of photos named by uuid: the text fields lr_set_iptc writes (\"\" for none; alt_text and extended_description from Lightroom Classic 13.2), flag (pick, reject or none), label (the colour label, none for none), rating, capture_time, last_edit_time (UTC, null for none), path, copy_name and virtual_copy, keywords (as paths, the form lr_set_keywords takes), gps ({latitude, longitude}, null for none), exposure (shutter_speed in seconds, aperture, iso, bias in EV; null for none) and stack (null outside one, else position (1 = top), count, collapsed and top_uuid); and once, `catalog` (the open catalog's path and name). Read these before a write so the user sees what will change. A photo Lightroom could not find is listed in `failed`; a part it could not read is left out and named in `errors`. With raw: true, also every Develop setting (`develop`), with `lens_blur` (null for none), `point_colors` (the photo's own swatches) and `spots` (the Remove tool's) decoded. Lightroom's plugin SDK cannot stack photos that are already in the catalog, so no tool makes or breaks a stack: use Photo > Stacking in Lightroom. Changes nothing.",
+    "description": "Read the catalog metadata of photos named by uuid: the text fields lr_set_iptc writes (\"\" for none; alt_text and extended_description from Lightroom Classic 13.2), flag (pick, reject or none), label (the colour label, none for none), rating, capture_time, last_edit_time (UTC, null for none), path, copy_name and virtual_copy, keywords (as paths, the form lr_set_keywords takes), gps ({latitude, longitude}, null for none), exposure (shutter_speed in seconds, aperture, iso, bias in EV; null for none) and stack (null outside one, else position (1 = top), count, collapsed and top_uuid); and once, `catalog` (the open catalog's path and name). Read these before a write so the user sees what will change. A photo Lightroom could not find is listed in `failed`; a part it could not read is left out and named in `errors`. With raw: true, also every Develop setting (`develop`), with `lens_blur` (null for none), `point_colors` (the photo's own swatches), `spots` (the Remove tool's) and `hdr` decoded. Lightroom's plugin SDK cannot stack photos that are already in the catalog, so no tool makes or breaks a stack: use Photo > Stacking in Lightroom. Changes nothing.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4661,6 +4661,99 @@
       "required": [
         "uuids",
         "active"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_set_hdr",
+    "title": "Set HDR editing",
+    "description": "Turn Develop's HDR editing on or off on photos named by uuid, and set its limit and the sliders of the SDR version, the one ordinary screens and JPEGs show. Turning HDR on changes how the photo looks in SDR. With match_sdr the SDR version is tuned to look like the edit without HDR again: the photo is rendered up to max_renders times, which takes up to a minute, and a picture comes back with the edit without HDR, the SDR version as it was and as tuned; `match` has the difference before and after (mean CIEDE2000 over the picture; 1 is about what an eye can see) and why it stopped. Previews and metrics always show the SDR version, never the brighter HDR one: the user judges that on an HDR screen in Lightroom. Each photo gives `hdr` before and after and `also_moved`, every other Develop key that changed (the four Extended… point curves come and go with HDR). `status`: applied, unchanged, skipped, or failed: then the photo was put back from its snapshot (`put_back`), with `reason`. Each photo is made the active one in Develop in turn; Lightroom's module, folder or collection and selection are put back after the last one, and `selection_restored` false means they were not: tell the user. Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is older than this engine reads), with the `snapshot` taken just before, which puts it back; `undo` says how. Not while a session is open, and a photo a stopped session left open is refused. Show the user the result. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuids": {
+          "minItems": 1,
+          "maxItems": 25,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "the photos' uuids, 1-25 (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)"
+        },
+        "active": {
+          "description": "HDR editing on or off; left out: as it is",
+          "type": "boolean"
+        },
+        "limit": {
+          "description": "the HDR limit, how much brighter than SDR white the edit may get, 1-8",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "sdr": {
+          "description": "sliders of the SDR version, -100 to 100, each absolute; only the ones to change",
+          "type": "object",
+          "properties": {
+            "brightness": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "contrast": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "highlights": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "shadows": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "whites": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "clarity": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "blend": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100
+            }
+          },
+          "additionalProperties": false
+        },
+        "match_sdr": {
+          "description": "one photo: tune brightness, contrast, highlights, shadows and whites of the SDR version until it looks like the edit without HDR",
+          "type": "boolean",
+          "const": true
+        },
+        "max_renders": {
+          "default": 12,
+          "description": "match_sdr: the most renders, 8-16",
+          "type": "integer",
+          "minimum": 8,
+          "maximum": 16
+        }
+      },
+      "required": [
+        "uuids"
       ]
     },
     "annotations": {

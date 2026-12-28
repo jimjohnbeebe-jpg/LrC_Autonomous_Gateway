@@ -40,6 +40,8 @@ const SEGMENTS = ["UprightFourSegments_0", "UprightFourSegments_1", "UprightFour
 const SLIDERS: Readonly<Record<string, number>> = {
   PerspectiveVertical: 0, PerspectiveHorizontal: 0, PerspectiveRotate: 0, PerspectiveScale: 100, PerspectiveAspect: 0, PerspectiveX: 0, PerspectiveY: 0,
 };
+/** Lightroom 16's Reshape bends the picture too, 0 off [handle: docs\reports\phase11\PARITY-PROBES.md P2, on PR #442]; not a Transform slider, so guides leave it. */
+const RESHAPE = "ReshapeAmount";
 /** 0.01 px on a 10000 px edge [upstream claim: UprightGuides.lua TOLERANCE]. */
 const TOLERANCE = 1e-6;
 
@@ -91,9 +93,9 @@ export function uprightNotTaken(w: UprightWrite, now: SdkSettings): string[] {
   ];
 }
 
-/** The Upright mode and Transform sliders that already warp the photo, and so the preview guides were read from. */
+/** The Upright mode, Transform sliders and Reshape that already warp the photo, and so the preview guides were read from. */
 export function transformOn(sdk: SdkSettings): string[] {
   const off = (key: string, neutral: number): boolean => typeof sdk[key] === "number" && sdk[key] !== neutral;
   // A mode whose matrix is the identity warps nothing [inference].
-  return Object.entries({ ...(uprightIsNone(sdk) ? {} : { [MODE]: 0 }), ...SLIDERS }).filter(([k, neutral]) => off(k, neutral)).map(([k]) => k);
+  return Object.entries({ ...(uprightIsNone(sdk) ? {} : { [MODE]: 0 }), ...SLIDERS, [RESHAPE]: 0 }).filter(([k, neutral]) => off(k, neutral)).map(([k]) => k);
 }

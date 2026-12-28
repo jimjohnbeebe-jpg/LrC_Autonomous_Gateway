@@ -231,5 +231,5 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | X02 | Best of 3 candidates per pass | - | none | planned #279 | [#279](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/279) | P3 | - | - |
 | X03 | Publish to package registries | - | none | planned #273 | [#273](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/273) | P2 | - | - |
 | X04 | Signed Windows setup | - | none | planned #171 | [#171](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/171) | P3 | - | - |
-| X05 | Undo one batch of ratings, flags and labels, keeping later edits | - | none | planned #418 | [#418](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/418) | P2 | - | - |
-| X06 | Leave a photo alone when it has any mark | - | none | planned #419 | [#419](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/419) | P3 | - | - |
+| X17 | Undo one batch of ratings, flags and labels, keeping later edits | - | none | planned #418 | [#418](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/418) | P2 | - | - |
+| X18 | Leave a photo alone when it has any mark | - | none | planned #419 | [#419](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/419) | P3 | - | - |

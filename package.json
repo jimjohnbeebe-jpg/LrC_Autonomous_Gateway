@@ -75,6 +75,7 @@
     "version:check": "npm run build && node engine/dist/devtools/version-check-cli.js",
     "develop-write:probe": "npm run build && node engine/dist/devtools/develop-write-probe-cli.js",
     "ai-panels:probe": "npm run build && node engine/dist/devtools/ai-panels-probe-cli.js",
+    "catalog-guard:check": "npm run build && node engine/dist/devtools/catalog-guard-check-cli.js",
     "parity:probes": "npm run build && node engine/dist/devtools/parity-cli.js probes",
     "parity:auto": "npm run build && node engine/dist/devtools/parity-cli.js auto",
     "parity:session": "npm run build && node engine/dist/devtools/parity-cli.js session",

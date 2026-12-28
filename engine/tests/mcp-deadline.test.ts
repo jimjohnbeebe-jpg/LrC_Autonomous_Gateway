@@ -41,6 +41,7 @@ it("answers every tool within the deadline when its work never ends", async () =
     get: (_t, prop) => {
       if (typeof prop !== "string" || prop === "then") return undefined;
       if (prop === "progressNote") return () => null;
+      if (prop === "approvedCatalogs") return undefined; // lr_help's own wait is bounded: tests\catalog-guard.test.ts
       if (prop.startsWith("record")) return () => undefined;
       return () => new Promise(() => undefined);
     },

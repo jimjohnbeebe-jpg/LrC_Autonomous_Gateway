@@ -1,7 +1,7 @@
 // What the steps files of `npm run edit:check` share (edit-check-cli.ts runs them; edit-check-<check>.ts has the steps).
 
 import type { BridgeClient } from "../bridge/index.js";
-import type { ParamMap } from "../params/index.js";
+import { differingSettings, type ParamMap } from "../params/index.js";
 import type { Json, StepLog } from "./library-check.js";
 
 export type EditCheck = StepLog & { client: BridgeClient; map: ParamMap; stamp: string; /** The imported copies of SOURCES, in that order. */ uuids: string[] };
@@ -44,5 +44,5 @@ export async function openedSettings(c: Pick<EditCheck, "client">, uuid: string)
 /** What each of `keys` was and is, for the results file. */
 export const wasIs = (keys: readonly string[], was: Json, is: Json): Json => Object.fromEntries(keys.map((k) => [k, { was: was[k] ?? null, is: is[k] ?? null }]));
 
-/** The keys of `a` and `b` that differ, by JSON. */
-export const differing = (a: Json, b: Json): string[] => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k])).sort();
+/** The keys of `a` and `b` that differ, by value: the plugin (Json.lua) writes a table's keys in no fixed order. */
+export const differing = (a: Json, b: Json): string[] => differingSettings(a, b);

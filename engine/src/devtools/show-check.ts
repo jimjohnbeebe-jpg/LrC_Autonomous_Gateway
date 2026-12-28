@@ -7,7 +7,7 @@
 import path from "node:path";
 import { SHOW_VIEWS, SHOW_ZOOMS } from "../mcp/tools-show.js";
 import { call, step, type Json } from "./library-check.js";
-import { refusedAs, type PhotoCheck, type PhotoCheckPlan } from "./photo-check.js";
+import { refusedAs, type PhotoCheck, type PhotoCheckPlan } from "./drawn-photo-check.js";
 
 const rows = (j: Json, key: string): Json[] => (Array.isArray(j[key]) ? (j[key] as Json[]) : []);
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);

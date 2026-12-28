@@ -1,0 +1,36 @@
+# The engine's full test suite on Windows, the system LrC-AVG runs on, for every PR: 22 tests fail on Linux over
+# paths [stated: Jim's project notes, 2026-12-27], and no other workflow runs more than one test file. In three
+# shards, side by side, since the whole suite took 225 s on Jim's PC [handle: `npm test`, 2026-12-28, 279 files].
+name: test
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  shard:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "24.11.1"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npm test -w engine -- --shard=${{ matrix.shard }}/3
+
+  # One name for all shards, so that it can be made a required check.
+  engine-tests:
+    if: always()
+    needs: shard
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.shard.result }}" = success

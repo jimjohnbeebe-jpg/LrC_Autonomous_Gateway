@@ -237,6 +237,7 @@ const PASS_NOTE =
 export const MASK_DEFS: ToolDef[] = [
   {
     name: "lr_list_masks",
+    groups: ["masks"],
     title: "List the photo's masks",
     description:
       "List the masks on the session's photo: id, name, kind (lr_create_mask's kinds; \"ai\", \"range\" or \"other\" for a kind Lightroom made that the tools do not know; \"mixed\" for components of several kinds), " +
@@ -253,6 +254,7 @@ export const MASK_DEFS: ToolDef[] = [
   },
   {
     name: "lr_create_mask",
+    groups: ["masks"],
     title: "Create a mask",
     description:
       "Create one mask on the session's photo, with its local sliders set in the same pass (what each kind takes: `kind`). " +
@@ -278,6 +280,7 @@ export const MASK_DEFS: ToolDef[] = [
   },
   {
     name: "lr_edit_mask",
+    groups: ["masks"],
     title: "Edit a mask",
     // Sliders merge into the stored ones [handle: engine\src\params\mask-ops.ts:236, Object.assign].
     description:
@@ -297,6 +300,7 @@ export const MASK_DEFS: ToolDef[] = [
   },
   {
     name: "lr_balance_mask",
+    groups: ["masks"],
     title: "One mask at several strengths, on one sheet",
     description:
       "Show the photo with one mask at two to six Amounts on one labelled sheet, the current one always included, so the strength can be picked by eye; then the photo is put back as it was. " +
@@ -308,6 +312,7 @@ export const MASK_DEFS: ToolDef[] = [
   },
   {
     name: "lr_delete_mask",
+    groups: ["masks"],
     title: "Delete a mask",
     description: "Delete one mask by its id (the table is written without it; History and the session's revert bring it back). " + PASS_NOTE,
     schema: deleteArgs,

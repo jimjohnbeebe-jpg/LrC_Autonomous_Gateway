@@ -1,11 +1,13 @@
 // Issue #422: Raw Details and Super Resolution on and off, that Super Resolution and Denoise refuse each other and change
 // nothing, a JPEG, and what lr_check_print_size makes of the same photo before and with Super Resolution.
 
+import { isDeepStrictEqual } from "node:util";
+import { differingSettings } from "../../../params/index.js";
 import type { Json } from "../../library-check.js";
 import type { ParityCheck } from "../check.js";
 
 const first = (j: Json): Json => (j["photos"] as Json[] | undefined)?.[0] ?? j;
-const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+const same = (a: unknown, b: unknown): boolean => isDeepStrictEqual(a, b);
 
 export const check: ParityCheck = {
   title: "Raw Details, Super Resolution, their conflict with Denoise, and print advice",
@@ -20,7 +22,10 @@ export const check: ParityCheck = {
     const refuses = (name: string, ask: () => Promise<Json>, why: RegExp) => kit.step(name, async () => {
       const before = await kit.lab.settings(raw);
       const answer = await ask();
-      return { checks: { "skipped": answer["status"] === "skipped", "it says why": why.test(String(answer["reason"])), "no snapshot was made": answer["snapshot"] === undefined, "the settings are unchanged": same(await kit.lab.settings(raw), before) }, detail: answer };
+      const now = await kit.lab.settings(raw);
+      // By value: as text, equal tables can differ, since Lua lists their keys in no fixed order.
+      const settings_changed = Object.fromEntries(differingSettings(before, now).map((k) => [k, { was: before[k] ?? null, is: now[k] ?? null }]));
+      return { checks: { "skipped": answer["status"] === "skipped", "it says why": why.test(String(answer["reason"])), "no snapshot was made": answer["snapshot"] === undefined, "the settings are unchanged": Object.keys(settings_changed).length === 0 }, detail: { ...answer, settings_changed } };
     });
 
     for (const active of [true, false]) {

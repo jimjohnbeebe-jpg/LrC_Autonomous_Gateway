@@ -12,12 +12,14 @@
 --   photo:updateAISettings           13.3  Masks.updateAISettings [handle: API Reference\modules\LrPhoto.html:1308, SDK 15.2]
 --   getEnhancePanelState,
 --   changeDenoiseAmount              14.5  Denoise.apply [handle: API Reference\modules\LrDevelopController.html:730, 1131]
+--   the four Reflection Removal calls 14.5 Reflection.set [handle: API Reference 16.1, modules\LrDevelopController.html:758, 781, 1195, 2683]
 --   LrSelection.removeFromCatalog    14.3  Remove.photos [handle: API Reference\modules\LrSelection.html:641-643]
 --   setLensBlurBokeh                 13.3  LensBlur.set; the swatch calls 13.2 PointColors.edit; the spot calls 14.1
 --                                    Spots.lua [handle: API Reference\modules\LrDevelopController.html, each "First supported"]
 --   setEnhance                       15.3 documented [handle: API Reference\modules\LrDevelopController.html:2181, SDK
 --                                    16.1]; absent from the 15.2 reference. The gate stays at 14.5, that of the two
 --                                    calls beside it: whether 14.5 to 15.2 already have setEnhance is [unverified].
+--                                    EnhanceProbe.lua, a spike, asks for all of it at 15.3.
 --   catalog:applyDevelopSettings     16.0  Develop.applySettingsAi [handle: API Reference 16.1, modules\LrCatalog.html:631]
 --   isAvailableForEditing 15.3, catalog batch writes and paste 16.0 (pasteSettings itself 15.3): BatchProbe.lua, a
 --                                    spike [handle: API Reference 16.1, each "First supported"]

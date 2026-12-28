@@ -24,6 +24,11 @@ const panelStatus = z.enum(["applied", "unchanged", "skipped", "failed"]);
 /** Lua's empty table may arrive as {}. */
 const spots = z.preprocess((v) => (typeof v === "object" && v !== null && !Array.isArray(v) && Object.keys(v).length === 0 ? [] : v), z.array(sdkSettingsSchema));
 
+/** The Reflection Removal panel (LrDevelopController.getReflectionRemovalPanelState) as Reflection.lua reads it; a field Lightroom left out is absent. */
+const reflectionPanel = z.object({ on: z.boolean().optional(), amount: z.number().optional(), quality: z.string().optional(), enabled: z.boolean().optional(), supported: z.boolean().optional() });
+/** A panel's plain fields under Lightroom's own names. */
+const plainPanel = values.optional();
+
 export const DEVELOP_RESULTS = {
   apply_auto: z.object({
     ...developAnswer,
@@ -55,6 +60,8 @@ export const DEVELOP_RESULTS = {
   set_approved_settings: z.object({ ...developAnswer, status: z.enum(["set", "changed_since", "skipped", "failed"]), changed_since: z.array(z.string()).optional(), direct }),
   // Issue #309 (LensBlur.lua, PointColors.lua, Spots.lua): "applied" says the stored settings changed; mcp\tools-develop-panels.ts judges them.
   set_lens_blur: z.object({ ...developAnswer, status: panelStatus, bokeh_before: z.string().optional(), bokeh: z.string().optional() }),
+  /** Issue #356: the panel before and after the change; "unchanged" without a snapshot when it was as asked. */
+  set_reflection_removal: z.object({ ...developAnswer, status: panelStatus, before: reflectionPanel.optional(), after: reflectionPanel.optional() }),
   edit_point_colors: z.object({ ...developAnswer, status: panelStatus }),
   /** LrDevelopController.getAllSpots() as Lightroom gives it. */
   list_spots: z.object({ uuid: z.string(), spots }),
@@ -68,6 +75,8 @@ export const DEVELOP_RESULTS = {
   }),
   // Issue #347 (BatchProbe.lua). call_ms: the SDK call alone; locked: photos photo:isAvailableForEditing() refused, asked before the call; record_history: whether Lightroom records Develop History (16.1); error: what the call raised.
   batch_probe: z.object({ route: z.string(), photos: z.number(), call_ms: z.number(), total_ms: z.number(), locked: z.array(z.string()), record_history: z.boolean().optional(), error: z.string().optional() }),
+  // Issues #355, #356 (EnhanceProbe.lua). call_ms: how long the call held the task; callback_ms: the last call's callback, once it ran.
+  enhance_probe: z.object({ uuid: z.string(), call_ms: z.number().optional(), callback_ms: z.number().optional(), error: z.string().optional(), enhance: plainPanel, reflection: plainPanel }),
   // Issue #350 (AiStatus.lua), in the order asked. `supported`: which of the calls this Lightroom has (lock and edits
   // 15.3, details 16.0), learnt from the photos found: all false when none was. available, needs_update: absent when not supported or not read; edits: absent before 16.0, and
   // empty while needs_update is true when Lightroom had only its cached status.

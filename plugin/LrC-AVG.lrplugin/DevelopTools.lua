@@ -129,9 +129,9 @@ local function callAndSettle(catalog, photo, what, call, least, most)
     return "applied"
 end
 
--- A change made through several LrDevelopController calls (LensBlur.lua, PointColors.lua, Spots.lua; issue #309), on
+-- A change made through several LrDevelopController calls (LensBlur.lua, PointColors.lua, Spots.lua, Reflection.lua), on
 -- the photo active in Develop: `check()` first, whose reason, when it gives one, skips the photo before anything is
--- written; then the snapshot; then `write(guard, read)`, which makes the calls and raises when one was not taken, runs
+-- written, or whose second value, true, says the photo is as asked already: unchanged; then the snapshot; then `write(guard, read)`, which makes the calls and raises when one was not taken, runs
 -- guard() before each, and may read the stored settings with read(); then the stored settings read until they settle. "applied" says only that the stored settings
 -- changed: whether they are the ones asked for is the engine's to say from read_back, and so is the put-back.
 function DevelopTools.controller(name, payload, what, check, write)
@@ -139,8 +139,9 @@ function DevelopTools.controller(name, payload, what, check, write)
         local function guard()
             if moved(catalog, photo) then error("another photo became active in Develop", 0) end
         end
-        local refused = check(guard)
+        local refused, asAsked = check(guard)
         if refused then return { status = "skipped", reason = refused .. "; nothing was changed" } end
+        if asAsked then return { status = "unchanged" } end
         local snap, failed = snapshot(uuid, snapshotName)
         if not snap then return failed end
         local status, reason, late = callAndSettle(catalog, photo, what, function() write(guard, function() return Develop.readSettings(catalog, photo) end) end, CONTROLLER_MIN_SECONDS, RESET_SETTLE_SECONDS)

@@ -1,5 +1,5 @@
 // GitHub issue #309 (upstream v0.32.0 parity): lr_set_lens_blur, lr_edit_point_colors and lr_spots; the plugin's LensBlur.lua,
-// PointColors.lua and Spots.lua. Upstream's names, for users of both: set_lens_blur, edit_point_colors, list_spots,
+// PointColors.lua and Spots.lua. Issue #356: lr_set_reflection_removal (Reflection.lua). Upstream's names, for users of both: set_lens_blur, edit_point_colors, list_spots,
 // update_spot, delete_spot [upstream claim: Automaat/lightroom-mcp c1cda03, server\src\tool-contracts.ts]. As the other
 // Develop tools (tools-develop.ts developTool): between sessions, photo by photo, a snapshot first. The plugin makes the
 // controller calls and reports; whether the stored settings now hold what was asked is judged here (params\
@@ -10,6 +10,7 @@ import {
   GLOBAL_POINT_COLORS_KEY, LENS_BLUR_KEY, OPACITY_SPOT_TYPE, bokehMoved, depthLayerOf, differingSettings, focalByHand, globalPointColorsOf, globalSwatchRequest, lensBlurMissing, lensBlurOf, lensBlurStored,
   lensBlurWrites, pointColorsTook, spotOpacity, spotsOf, spotsTook, storedSpots, unstamped, type LensBlurRequest, type PointColorsOp, type SdkSettings,
 } from "../params/index.js";
+import { AI_WRITE_TIMEOUT_MS } from "../sync/masks.js";
 import { ToolError, toToolError } from "./errors.js";
 import { withHeldView } from "./held-view.js";
 import type { Budget } from "./tools-files.js";
@@ -18,6 +19,7 @@ import { run, sessionTools, type ToolContext, type ToolOutput } from "./tools-sh
 
 export type SetLensBlurArgs = { uuids: string[] } & LensBlurRequest;
 export type EditPointColorsArgs = { uuids: string[] } & PointColorsOp;
+export type SetReflectionRemovalArgs = { uuids: string[]; active: boolean; amount?: number | undefined; quality?: "preview" | "standard" | "best" | undefined };
 export type SpotsArgs = { uuid: string; action: "list" | "set_opacity" | "delete"; index?: number | undefined; id?: string | undefined; opacity?: number | undefined; confirm?: true | undefined };
 
 /** Decoded parts before and after, shown on the photo and, where they differ, in its `changed` (Greptile on PR #317). */
@@ -98,6 +100,26 @@ export function editPointColors(ctx: ToolContext, args: EditPointColorsArgs, bud
     const took = pointColorsTook(had, globalPointColorsOf(r.read_back), op);
     const out = await putBackUnless(ctx, before, (s) => s[GLOBAL_POINT_COLORS_KEY] ?? [], r, took ? null : `the Point Color ${op.action} as asked`);
     return { ...out, ...shown(out.read_back) };
+  });
+}
+
+/**
+ * Judged by the panel after the change and by the stored settings, which must have changed too. Which settings hold
+ * Reflection Removal is [unverified], so a put-back is checked on those the change touched.
+ */
+export function setReflectionRemoval(ctx: ToolContext, args: SetReflectionRemovalArgs, budget: Budget = realBudget()): Promise<ToolOutput> {
+  const { uuids, ...ask } = args;
+  return developTool(ctx, "lr_set_reflection_removal", args, uuids, "pre-reflection", budget, async (uuid, before, name) => {
+    supported(ctx, before);
+    const { before: had = null, after: has = null, ...r } = await ctx.deps.client.request("set_reflection_removal", { photo_uuid: uuid, snapshot_name: name, ...ask }, { timeoutMs: AI_WRITE_TIMEOUT_MS });
+    const wrong: string[] = (["amount", "quality"] as const).filter((k) => ask[k] !== undefined && has?.[k] !== ask[k]);
+    if ((has?.on === true) !== ask.active) wrong.unshift(`Reflection Removal ${ask.active ? "on" : "off"}`);
+    if (r.status === "unchanged") wrong.push("the change the Develop panel showed"); // judged only after a snapshot, that is after a write
+    const missing = wrong.length > 0 ? wrong.join(", ") : null;
+    const touched = differingSettings(before, r.read_back);
+    const out = await putBackUnless(ctx, before, (s) => touched.map((k) => s[k] ?? null), r, missing);
+    const after = out["put_back"] === undefined ? has : out["put_back"] === true ? had : null;
+    return { ...out, ...both({ reflection_removal: { before: had, after } }) };
   });
 }
 

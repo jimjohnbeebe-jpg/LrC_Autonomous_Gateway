@@ -1,12 +1,12 @@
 // The MCP definitions of GitHub issue #309's Develop panel tools (tools-develop-panels.ts): lr_set_lens_blur,
-// lr_edit_point_colors and lr_spots.
+// lr_edit_point_colors and lr_spots; and of issue #356's lr_set_reflection_removal.
 
 import { z } from "zod";
 import { BOKEH } from "../params/index.js";
 import { DESTRUCTIVE, PER_PHOTO, WRITE, uuid, uuids } from "./defs-develop.js";
 import { swatch } from "./defs-masks.js";
 import { TIMED, type ToolDef } from "./defs-shared.js";
-import { editPointColors, setLensBlur, spots, type EditPointColorsArgs, type SetLensBlurArgs, type SpotsArgs } from "./tools-develop-panels.js";
+import { editPointColors, setLensBlur, setReflectionRemoval, spots, type EditPointColorsArgs, type SetLensBlurArgs, type SetReflectionRemovalArgs, type SpotsArgs } from "./tools-develop-panels.js";
 
 // Lens Blur's 0-100 and the focus range's 0-100 [upstream claim: Automaat/lightroom-mcp c1cda03, tool-contracts.ts and
 // HandlerLensBlur.lua validate]; the SDK reference gives no range for these parameters.
@@ -32,6 +32,15 @@ const pointColorsArgs = z.object({
   index: z.number().int().min(1).max(8).optional().describe("update, delete: the swatch, 1 = the first in lr_get_metadata raw: true `develop.point_colors`"),
   swatch: swatch.optional(),
 });
+// The range, the qualities and the defaults [handle: API Reference 16.1, modules\LrDevelopController.html:2683-2695].
+const reflectionArgs = z
+  .object({
+    uuids: uuids(25),
+    active: z.boolean().describe("Reflection Removal on or off"),
+    amount: z.number().int().min(-100).max(100).optional().describe("-100 to 100, with active true; left out: 100 when it is turned on, else as it is"),
+    quality: z.enum(["preview", "standard", "best"]).optional().describe("with active true; left out: preview when it is turned on, else as it is"),
+  })
+  .refine((a) => a.active || (a.amount === undefined && a.quality === undefined), "amount and quality only go with active: true");
 const spotsArgs = z.object({
   uuid,
   action: z.enum(["list", "set_opacity", "delete"]),
@@ -55,6 +64,18 @@ export const PANEL_DEFS: ToolDef[] = [
     schema: lensBlurArgs,
     annotations: WRITE,
     run: (tools, args) => tools.call(setLensBlur, args as SetLensBlurArgs),
+  },
+  // Negative amounts are Adobe's range; what they show, and how long Lightroom computes, is [unverified] until npm run ai-panels:probe.
+  {
+    name: "lr_set_reflection_removal",
+    title: "Set Reflection Removal",
+    description:
+      "Set Develop's Reflection Removal, for photos taken through glass, on photos named by uuid: on or off, amount and quality. It sets that state, so calling it again with the same values changes nothing. " +
+      "Lightroom may still be computing the result when the call returns, so do a few photos at a time. A photo Lightroom does not support it for is skipped. " +
+      `Each photo gives \`reflection_removal\` before and after, as the Develop panel shows it. ${STATUS} ${PER_PHOTO} Needs Lightroom Classic 14.5 or later. Show the user the result. ${TIMED}`,
+    schema: reflectionArgs,
+    annotations: WRITE,
+    run: (tools, args) => tools.call(setReflectionRemoval, args as SetReflectionRemovalArgs),
   },
   {
     name: "lr_edit_point_colors",

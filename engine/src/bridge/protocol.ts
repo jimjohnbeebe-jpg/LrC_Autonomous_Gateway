@@ -179,6 +179,8 @@ export type CommandPayloads = {
    * catalog:pasteSettings. source_uuid: the photo copied from ("paste"). 1-100 photos, history_name "AVG …".
    */
   batch_probe: { route: "photo" | "catalog" | "paste"; photo_uuids: string[]; settings?: Record<string, unknown>; history_name?: string; update_ai: boolean; replace_masks?: boolean; source_uuid?: string };
+  /** Issues #355, #356, a spike (EnhanceProbe.lua), for the checks only: at most one call of the Enhance or Reflection Removal panel on the photo active in Develop, and what both panels then say. */
+  enhance_probe: { photo_uuid: string; act?: { call: "enhance" | "reflection" | "reflection_amount" | "reflection_quality"; name?: "denoise" | "rawDetails" | "superRes"; value?: boolean; amount?: number; quality?: string } };
   /** Issue #350 (AiStatus.lua): what Lightroom says of each photo's AI edits and lock; reads only. 1-100 photos. */
   ai_status: { photo_uuids: string[] };
   /** Plugin 1.1.0 (Denoise.lua): AI Denoise at `amount` 1-100 on the photo with that uuid, after a snapshot named snapshot_name ("AVG …"); switches Lightroom to Develop and selects the photo, then puts both back. */
@@ -203,6 +205,8 @@ export type CommandPayloads = {
   set_approved_settings: { photo_uuid: string; settings: Record<string, unknown>; expect: Record<string, unknown>; expect_catalog: string; history_name: string; snapshot_name: string; direct?: boolean };
   /** Issue #309 (LensBlur.lua): the controller writes in order, "on" first (params\develop-panels.ts lensBlurWrites). */
   set_lens_blur: { photo_uuid: string; snapshot_name: string; writes: Array<{ param: string; value: unknown }>; bokeh?: string; off?: { param: string; value: unknown }; stored?: { key: string; fields: Record<string, unknown>; focal?: { field: string; near: number; far: number } } };
+  /** Issue #356 (Reflection.lua): the panel brought to this state, never blindly toggled; amount and quality only with active true, Adobe's defaults (100, preview) when turned on without them. */
+  set_reflection_removal: { photo_uuid: string; snapshot_name: string; active: boolean; amount?: number | undefined; quality?: "preview" | "standard" | "best" | undefined };
   /** Issue #309 (PointColors.lua): the photo's own swatches; refused when Develop does not show `count` of them. */
   edit_point_colors: { photo_uuid: string; snapshot_name: string; swatches: SwatchOp & { count: number } };
   /** Issue #309 (Spots.lua). expect: spot `index` as list_spots gave it; set: the fields to change, left out to delete the spot. */

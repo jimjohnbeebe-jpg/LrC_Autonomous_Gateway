@@ -28,10 +28,15 @@ function fromTable(name: string, file: string, object: string): Gate {
 }
 const AI_MASK = fromTable("Computing an AI mask", "Masks.lua", "photo");
 const DENOISE = fromTable("AI Denoise", "Denoise.lua", "LrDevelopController");
+const REFLECTION = fromTable("Reflection removal", "Reflection.lua", "LrDevelopController");
+/** The spike of issues #355 and #356: no tool uses it, so it is not in the table [handle: API Reference 16.1, modules\LrDevelopController.html:2179, setEnhance "version 15.3"]. */
+const ENHANCE_PROBE = "EnhanceProbe.lua";
 /** Every SDK call newer than LrSdkMinimumVersion 13.0 the plugin makes. */
 const GATES: Gate[] = [
   AI_MASK,
   DENOISE,
+  REFLECTION,
+  { feature: "The Enhance and Reflection Removal probe", version: "15.3", prefix: "LrDevelopController.", object: "LrDevelopController", names: ["setEnhance", "getEnhancePanelState", ...REFLECTION.names], file: ENHANCE_PROBE },
   fromTable("Deleting empty masks", "MaskClean.lua", "catalog"),
   fromTable("Mask Point Color", "MaskControl.lua", "LrDevelopController"),
   fromTable("Removing photos from the catalog", "Remove.lua", "LrSelection"),
@@ -87,7 +92,7 @@ describe("plugin: every call newer than 13.0 goes through Needs.check", () => {
     expect(callers).toEqual([AI_MASK.file]);
   });
 
-  it("checks the Enhance calls before Denoise.apply touches Lightroom, makes them nowhere else, and exports only apply", () => {
+  it("checks the Enhance calls before Denoise.apply touches Lightroom, makes them nowhere else but in the spike, and exports only apply", () => {
     const code = codeOnly(lua(DENOISE.file));
     const entry = code.indexOf("function Denoise.apply(");
     const check = code.indexOf("Needs.check(", entry);
@@ -97,7 +102,16 @@ describe("plugin: every call newer than 13.0 goes through Needs.check", () => {
     const used = new Set([...code.matchAll(/\b(getEnhancePanelState|setEnhance|toggleEnhance|changeDenoiseAmount)\b/g)].map((m) => m[1]));
     expect([...used].sort()).toEqual([...DENOISE.names].sort());
     const callers = own.filter((f) => /\b(getEnhancePanelState|setEnhance|toggleEnhance|changeDenoiseAmount)\b/.test(codeOnly(readFileSync(f, "utf8")))).map((f) => path.basename(f));
-    expect(callers).toEqual([DENOISE.file]);
+    expect(callers).toEqual([DENOISE.file, ENHANCE_PROBE]);
+  });
+
+  it("checks the Reflection Removal calls before the photo is opened, and makes them nowhere else but in the spike", () => {
+    const code = codeOnly(lua(REFLECTION.file));
+    const entry = code.indexOf("function Reflection.set(");
+    const check = code.indexOf("Needs.check(", entry);
+    expect(entry >= 0 && check > entry && check < code.indexOf("DevelopTools.controller(", entry)).toBe(true);
+    const callers = own.filter((f) => /ReflectionRemoval(PanelState|Amount|Quality)?\s*\(/.test(codeOnly(readFileSync(f, "utf8")))).map((f) => path.basename(f));
+    expect(callers).toEqual([ENHANCE_PROBE, REFLECTION.file]);
   });
 
   it("reads and writes the accessibility keys (13.2, issue #218) only after Needs.release, and names them in no other file", () => {

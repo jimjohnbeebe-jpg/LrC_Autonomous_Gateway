@@ -19,6 +19,7 @@ const reviewArgs = z.object({
 export const REVIEW_DEFS: ToolDef[] = [
   {
     name: "lr_review_renders",
+    groups: ["develop", "masks"],
     title: "Look back through an edit",
     description:
       "Show versions of an edit side by side in one numbered image: the original and any passes, of the open session or of the last one after it ended. " +

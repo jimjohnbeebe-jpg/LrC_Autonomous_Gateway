@@ -37,7 +37,7 @@ export const SHOOT_PROMPTS = [
 ];
 
 const PROFILE_NOTE =
-  "These steps need LrC-AVG's full tool profile. If a tool named here is missing, the server runs with LRC_AVG_TOOLS=edit: ask me to remove that setting from the client's lrc-avg entry and restart the client.";
+  "These steps need LrC-AVG's full tool profile. If a tool named here is missing, the server runs with a smaller LRC_AVG_TOOLS: ask me to remove that setting from the client's lrc-avg entry and restart the client.";
 const SHEETS =
   `Look through the photos with lr_get_contact_sheet, ${MAX_SHEET_CELLS} uuids at a time in capture order; when a result has \`not_yet\`, call again with those uuids before the next ${MAX_SHEET_CELLS}. ` +
   "The number on a cell is the `n` of its entry in `cells` (a photo that failed is in `failed` and leaves a gap in the numbers); take the uuid from that entry. For a doubtful frame, call lr_get_preview with its uuid and a region.";

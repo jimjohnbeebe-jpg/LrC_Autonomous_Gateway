@@ -115,6 +115,7 @@ export const INSTRUCTIONS =
 export const HELP_DEFS: ToolDef[] = [
   {
     name: "lr_help",
+    groups: ["core"],
     title: "How LrC-AVG works",
     description:
       "Explain how LrC-AVG works: sessions and session_id, what uses a pass, previews and region previews, the metrics, " +

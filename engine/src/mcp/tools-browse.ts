@@ -46,7 +46,7 @@ export const CAMERA_NOTE =
 
 export type BrowseArgs = { source: string; files?: string[] | undefined; recursive?: boolean | undefined; group?: boolean | undefined; after?: string | undefined; region?: RegionBox | undefined };
 
-type Frame = { i: number; file: string; picture: CameraPicture; date: CaptureDate | null; exposure: Exposure | null; hash: bigint; sharp: number; clipped: number };
+type Frame = { i: number; file: string; picture: Omit<CameraPicture, "exif">; date: CaptureDate | null; exposure: Exposure | null; hash: bigint; sharp: number; clipped: number };
 type Failed = { i: number; file: string; message: string };
 
 const taken = (d: CaptureDate | null): string | null => (d ? `${d.yyyy}-${d.mm}-${d.dd} ${d.time}` : null);
@@ -54,8 +54,9 @@ const isFailed = (f: Frame | Failed): f is Failed => "message" in f;
 
 async function read(file: string, i: number, group: boolean): Promise<Frame | Failed> {
   try {
-    const picture = await cameraPicture(file, { longEdge: MIN_LONG_EDGE, quality: PREVIEW_QUALITY });
-    const seen = { i, file, picture, date: readCaptureDate(picture.exif), exposure: readExposure(picture.exif) };
+    // `exif` can be the whole file: it is read here and not kept with the frame (Greptile, PR #455).
+    const { exif, ...picture } = await cameraPicture(file, { longEdge: MIN_LONG_EDGE, quality: PREVIEW_QUALITY });
+    const seen = { i, file, picture, date: readCaptureDate(exif), exposure: readExposure(exif) };
     if (!group) return { ...seen, hash: 0n, sharp: 0, clipped: 0 };
     const m = await measureImage(picture.jpeg);
     return { ...seen, hash: await dHash(picture.jpeg), sharp: evenedSharpness(m), clipped: m.clip_high_tone_pct + m.clip_low_pct };

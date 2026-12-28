@@ -128,7 +128,7 @@ export async function attempt(run: (kit: Kit) => Promise<void>, place: Place, gu
     const back = refused() ?? (await removePhotos(lr.tools, place.root).then(() => null, describeError));
     if (back) bad.push(`not put back: ${back}`);
     bad.unshift(...steps.filter((s) => !s.ok).map((s) => s.step));
-    if (skipped === null && steps.length === 0 && Object.keys(findings).length === 0 && bad.length === 0) bad.push("the check looked at nothing");
+    if (skipped === null && steps.length === 0 && Object.keys(findings).length === 0 && !Object.values(answers).some((a) => a === "y" || a === "n") && bad.length === 0) bad.push("the check looked at nothing");
     const result = { steps, findings, answers, put_back: back === null };
     if (bad.length > 0) return { status: "FAILED", why: bad.join("; "), result };
     return skipped === null ? { status: "WORKED", result } : { status: "SKIPPED", why: skipped, result };

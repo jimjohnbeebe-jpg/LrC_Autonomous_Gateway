@@ -54,6 +54,7 @@ const compareArgs = z.object({
 export const DEVELOP_BATCH_DEFS: ToolDef[] = [
   {
     name: "lr_compare_edits",
+    groups: ["culling", "develop"],
     title: "Compare edits of one photo",
     description:
       "Show one photo as it is now beside 1-4 other versions of its Develop settings, and beside a reference JPEG if you give one, in one image with " +
@@ -70,6 +71,7 @@ export const DEVELOP_BATCH_DEFS: ToolDef[] = [
   },
   {
     name: "lr_summarize_develop_settings",
+    groups: ["develop"],
     title: "Summarize how photos were edited",
     description:
       "How the user's photos were edited: per camera, pipeline (raw or rendered) and ISO range, the median, min, max and count of each numeric Develop " +
@@ -83,6 +85,7 @@ export const DEVELOP_BATCH_DEFS: ToolDef[] = [
   },
   {
     name: "lr_create_mask_batch",
+    groups: ["masks"],
     title: "Create the same AI mask on many photos",
     description:
       "Add one AI mask (the same kind, name and local sliders) to each photo named by uuid, computed by Lightroom for each. For one photo you are editing " +

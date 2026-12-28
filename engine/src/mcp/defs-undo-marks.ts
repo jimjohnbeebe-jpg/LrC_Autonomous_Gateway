@@ -12,6 +12,7 @@ const undoArgs = z.object({
 export const UNDO_MARK_DEFS: ToolDef[] = [
   {
     name: "lr_undo_marks",
+    groups: ["library", "culling"],
     title: "Take back ratings, flags and labels",
     description:
       "Take back the ratings, flags and colour labels that calls of lr_set_rating, lr_set_flag or lr_set_color_label wrote, and nothing the user changed since. `photos` went back; `kept` hold another value now " +

@@ -54,7 +54,7 @@ type Proof = { json: Record<string, unknown>; image: Buffer };
 /** What the two renders say was altered, and which protected subjects that reaches. */
 async function prove(before: RenderedPreview, after: RenderedPreview, protect: NonNullable<RemovePeopleArgs["protect"]>): Promise<Proof> {
   const none = (reason: string): Proof => ({ image: after.jpeg, json: { proof: { shown: false, reason: `${reason}; the image is the photo as it is now` } } });
-  const map: ChangeMap | null = await changeMap(before.jpeg, after.jpeg);
+  const map: ChangeMap | null = await changeMap(before.jpeg, after.jpeg, { keepLone: true });
   if (!map) return none("the two renders differ in size");
   if (map.changed_pct < LEAST_PCT || !map.box) return none("no change shows in the picture");
   const { jpeg } = await changePanels(after.jpeg, map, { map: "ALTERED (RED)", after: "NOW" }, { longEdge: IMAGE_MAX_EDGE, quality: PREVIEW_QUALITY });

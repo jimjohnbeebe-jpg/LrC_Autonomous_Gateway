@@ -23,8 +23,11 @@ const BESIDE = { label: "the dog", box: { x: 0.75, y: 0.5, w: 0.2, h: 0.4 } };
 
 let tools: Tools;
 let removes = true;
+/** A second change, too small to be more than a lone mark in a mask pass's change map: 12 x 12 of 600 x 400. */
+let small = false;
 beforeEach(() => {
   removes = true;
+  small = false;
   delete lr.settings["Gone"];
   tools = new Tools({
     client, map, previews: new PreviewService(client, { previewDir: path.join(tmp, "previews") }), intents: new IntentLibrary({ map, userDir }),
@@ -36,6 +39,8 @@ beforeEach(() => {
     const file = path.join(dir, "x.jpg");
     const person = await sharp({ create: { width: PERSON.width, height: PERSON.height, channels: 3, background: "#803020" } }).png().toBuffer();
     const photo = sharp({ create: { width: W, height: H, channels: 3, background: "#90a0b0" } });
+    const dot = await sharp({ create: { width: 12, height: 12, channels: 3, background: "#203080" } }).png().toBuffer();
+    if (lr.settings["Gone"] && small) photo.composite([{ input: dot, left: 150, top: 200 }]);
     await (lr.settings["Gone"] ? photo : photo.composite([{ input: person, left: PERSON.left, top: PERSON.top }])).jpeg({ quality: 90 }).toFile(file);
     return { ok: true, payload: { uuid: p["photo_uuid"] ?? lr.uuid, path: file, export_ms: 1 } };
   });
@@ -92,6 +97,12 @@ describe("lr_remove_people", () => {
     expect(sent("apply_snapshot")).toEqual([]);
   });
 
+  it("warns of a small change in a protected box too, beside a large one elsewhere", async () => {
+    small = true;
+    const child = { label: "the child", box: { x: 0.22, y: 0.45, w: 0.1, h: 0.15 } };
+    expect(photo(await ask({ action: "remove", confirm: true, protect: [child] }))["protected"]).toMatchObject({ touched: [{ label: "the child" }] });
+  });
+
   it("says that nobody was removed, with the setting to look at", async () => {
     removes = false;
     const out = await ask({ action: "remove", confirm: true, protect: [] });
@@ -103,5 +114,5 @@ describe("lr_remove_people", () => {
 it("takes a protected box only inside the picture", () => {
   const schema = PEOPLE_DEFS[0]!.schema;
   const of = (box: object) => schema.safeParse({ uuid: "A", action: "remove", confirm: true, protect: [{ label: "x", box }] }).success;
-  expect([of({ x: 0.5, y: 0, w: 0.6, h: 0.5 }), of(SUBJECT.box)]).toEqual([false, true]);
+  expect([of({ x: 0.5, y: 0, w: 0.6, h: 0.5 }), of({ x: 0.8, y: 0, w: 0.20005, h: 0.5 }), of({ x: 0.7, y: 0, w: 0.3, h: 0.5 }), of(SUBJECT.box)]).toEqual([false, false, true, true]);
 });

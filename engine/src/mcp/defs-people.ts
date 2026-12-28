@@ -1,12 +1,13 @@
 // The MCP definition of lr_remove_people (GitHub issue #373, tools-people.ts).
 
 import { z } from "zod";
+import { boxProblem } from "../metrics/index.js";
 import { DESTRUCTIVE, uuid } from "./defs-develop.js";
 import { TIMED, type ToolDef } from "./defs-shared.js";
 import { removePeople, type RemovePeopleArgs } from "./tools-people.js";
 
 const share = z.number().min(0).max(1);
-const box = z.object({ x: share, y: share, w: z.number().gt(0).max(1), h: z.number().gt(0).max(1) }).refine((b) => b.x + b.w <= 1.0001 && b.y + b.h <= 1.0001, "the box must lie within the picture");
+const box = z.object({ x: share, y: share, w: z.number().gt(0).max(1), h: z.number().gt(0).max(1) }).refine((b) => boxProblem(b) === null, "the box must lie within the picture");
 const peopleArgs = z.object({
   uuid,
   action: z.enum(["find", "remove"]),

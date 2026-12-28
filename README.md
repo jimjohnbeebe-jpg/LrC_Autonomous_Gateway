@@ -23,6 +23,9 @@ Twenty-three new tools, 90 in all. Each group below was checked in Lightroom Cla
 - **Culling and checking.** Find near-identical frames with a suggested keeper, marked on a contact sheet of up to 20 photos; look for dust, a tilted horizon and leaning walls.
 - **Export and delivery.** See your export presets as settings Claude can export with, what is published and what changed since, and find a client's favourites from a list of JPEG names. The publish part was tried only in a catalog with nothing published.
 - **Catalog audit.** Look through the whole catalog for missing originals, missing Smart Previews, unfinished AI masks, shared file names, missing copyright and edits not published yet.
+- **Your own marks stay.** Ask Claude to set ratings, flags or colour labels only on photos that have none; the cull prompt does so for flags.
+- **Presets at import.** Give new photos a metadata preset, a Develop preset or both as they are imported.
+- **Color drift per region.** Claude sees how far the color of skin, sky or another named area moved, for each pass and since the start. It only reports this. Tested without Lightroom only.
 - **Interrupted batches.** After a timeout, a lost connection or a restart, Claude can look up which photos of a batch were done, which are in doubt and which were not started, and go on with the rest.
 - **An older Lightroom.** A tool or option your Lightroom Classic is too old for is refused at once, with the version it needs, and tools it cannot run at all are left out of the AI's tool list. Tested without Lightroom only.
 - **Also:** hide one part of a mask, compare Lightroom's slider ranges with LrC-AVG's, and update a photo's AI masks.

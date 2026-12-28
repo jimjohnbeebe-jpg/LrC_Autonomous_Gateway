@@ -68,6 +68,7 @@ const GATED: Array<[string, object, string]> = [
   ["lr_create_mask_batch", { uuids: ["A"], kind: "sky", sliders: { "local.exposure": -1 } }, "13.3"],
   ["lr_delete_empty_masks", { uuids: ["A"] }, "14.0"],
   ["lr_spots", { uuid: "A", action: "list" }, "14.1"],
+  ["lr_spot_variations", { uuid: "A", index: 1, id: "S" }, "14.1"],
   ["lr_remove_photos", { uuids: ["A"], confirm: true }, "14.3"],
   ["lr_compare_edits", { uuid: "A", variants: [{ label: "x", settings: { exposure: 1 } }] }, "14.3"],
   ["lr_apply_denoise", { uuids: ["A"], amount: 50 }, "14.5"],
@@ -130,7 +131,7 @@ describe("a call for something Lightroom is too old for", () => {
 describe("tools/list", () => {
   const ALL = TOOL_DEFS.length;
   it.each([
-    ["13.1", 10], ["13.2.1", 9], ["13.3", 6], ["14.0", 5], ["14.2", 4], ["14.3", 2], ["14.5", 0], ["15.0", 0], ["15.6", 0], ["16.1", 0], ["garbage", 0], [undefined, 0],
+    ["13.1", 11], ["13.2.1", 10], ["13.3", 7], ["14.0", 6], ["14.2", 4], ["14.3", 2], ["14.5", 0], ["15.0", 0], ["15.6", 0], ["16.1", 0], ["garbage", 0], [undefined, 0],
   ])("on %s leaves out %i tools", (version, count) => expect(hiddenTools(version).size).toBe(count));
 
   it("comes from the status file before the bridge connects, and is told as changed when Lightroom proves newer", async () => {

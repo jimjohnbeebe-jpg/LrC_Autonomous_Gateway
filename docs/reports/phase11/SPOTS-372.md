@@ -1,0 +1,47 @@
+---
+report: SPOTS-372
+phase: "11"
+status: template
+authored_by: "Claude (project thread \"Build parity masks and AI tools\"), 2026-12-28: purpose, harness, pre-run findings"
+date: 2026-12-28
+---
+
+# Remove spots moved, given another type, and their results compared (issue #372)
+
+## Purpose
+
+Does `lr_spots` in Lightroom bring a spot to a place asked for, with its source or without, does it change the type, and does `lr_spot_variations` show every generated result and keep the one picked?
+
+**Go rule** (proposed [inference]; PHASES.md has none for an issue check): **go** when every step is as expected and Jim answers y to the three questions. If only the variations fail, `lr_spots` ships and `lr_spot_variations` is taken out.
+
+## Harness
+
+- `npm run parity:auto`, check `spots` (`engine\src\devtools\parity\auto\spots.ts`): writes a recorded Heal spot into a photo of its own, moves it twice and changes its type three times. Skipped when Lightroom does not take a spot as a setting.
+- `npm run parity:session`, check `spot-variations` (`parity\session\spot-variations.ts`): Jim paints one spot with generative AI; the sheet, a pick, then the same moves and types. It needs the internet and generative AI allowed in Lightroom's Preferences.
+
+## Pre-run findings (Claude)
+
+- The SDK reference does not say how far one unit of `moveSelectedSpot` goes (issue #372, "Open question"). The tool does not need to know: it moves a unit each way, reads where the spot is, and works out the rest [handle: `engine\tests\spots.test.ts` "brings a spot to a place without knowing the unit", and on a turned photo "takes the source along"].
+- `moveSelectedSpot` takes "left" or "right" and "up" or "down" [community] [handle: https://github.com/kevinkiklee/adobe-plugin-skills/blob/main/lrc-sdk.md].
+- A generated spot is told by `fill_method` "firefly", and holds two `pm_patch_variations` beside its own [handle: `docs\reports\phase8\S10\census\s10__DSC0103.NEF__C3006593.json`]. That stepping to another one changes these fields is [inference]; if it does not, the sheet answers `no_variations` and changes nothing.
+- Whether a type change of a spot without generative AI stores another `fill_method` is [unverified].
+
+## Steps for Jim
+
+The session script shows them one at a time.
+
+## Observed
+
+Not run yet.
+
+## Numbers
+
+Not run yet.
+
+## Verdict
+
+Jim's.
+
+## Consequences / open questions
+
+- No SDK call adds a spot, so a new one is still painted by hand.

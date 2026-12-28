@@ -29,6 +29,14 @@ describe("Develop panel commands", function()
         LDC.setSelectedSpotIndex = function(i) lr.spot = i; return true end
         LDC.getSelectedSpotParams = function() return lr.spots[lr.spot] end
         LDC.setSelectedSpotParams = function(p) assert(lr.tool == "dust"); lr.spots[lr.spot], lr.stored = p, lr.stored + 1 end
+        LDC.moveSelectedSpot = function(side, upDown, x, y, source)
+            assert(lr.tool == "dust")
+            lr.sets[#lr.sets + 1] = table.concat({ side, upDown, x, y, tostring(source) }, " ")
+            lr.spots[lr.spot], lr.stored = { SpotType = "heal", Opacity = 0.8, Seed = 1, X = x }, lr.stored + 1
+        end
+        LDC.setSelectedSpotType = function(kind, ai) lr.sets[#lr.sets + 1] = kind .. " " .. tostring(ai) end
+        LDC.gotoNextVariation = function(...) lr.sets[#lr.sets + 1] = "next " .. select("#", ...) end
+        LDC.gotoPreviousVariation, LDC.refreshSelectedSpot = function() end, function() end
         LDC.deleteSelectedSpot = function() assert(lr.tool == "dust"); table.remove(lr.spots, lr.spot); lr.stored = lr.stored + 1 end
         for _, name in ipairs({ "getSelectedPointColorSwatchIndex", "selectPointColorSwatch", "addPointColorSwatch", "updateSelectedPointColorSwatch", "deletePointColorSwatch" }) do
             LDC[name] = function(...) lr.sets[#lr.sets + 1] = name .. ":" .. tostring((select(select("#", ...), ...))); return true end
@@ -150,6 +158,33 @@ describe("Develop panel commands", function()
         assert.are.equal(1, #r.spots)
         assert.are.equal("dust", lr.tool)
         assert.are.equal(1, lr.spot)
+    end)
+
+    it("moves the spot by the units asked for, and takes no second snapshot in a later step (issue #372)", function()
+        local move = { call = "move", side = "left", up_down = "down", x = 3, y = 0, source = true }
+        lr.spots[1] = { SpotType = "heal", Opacity = 0.8, Seed = 1, X = 9 }
+        local r = spot({ act = move, expect = { SpotType = "heal", Opacity = 0.8, Seed = 1, X = 9 } })
+        assert.are.equal("applied", r.status)
+        assert.is_true(r.acted)
+        assert.are.same({ "left down 3 0 true" }, lr.sets)
+        assert.are.equal(3, r.spots[1].X)
+        assert.are.equal("loupe", lr.tool)
+        assert.are.equal(1, lr.snapshots)
+        r = spot({ act = { call = "move", side = "left", up_down = "down", x = 4, y = 0 }, snapshot_id = "S1" })
+        assert.are.equal("S1", r.snapshot.id)
+        assert.are.equal(1, lr.snapshots)
+        assert.are.equal("left down 4 0 false", lr.sets[2])
+    end)
+
+    it("says when a call changed nothing, and refuses one it does not know (issue #372)", function()
+        local r = spot({ act = { call = "next", seconds = 1 } })
+        assert.are.equal("unchanged", r.status)
+        assert.is_false(r.acted)
+        assert.are.equal(2, #r.spots)
+        spot({ act = { call = "type", type = "clone" } })
+        assert.are.same({ "next 0", "clone false" }, lr.sets)
+        local _, e = spot({ act = { call = "jump" } })
+        assert.are.equal("bad_request", e.code)
     end)
 
     it("reselects the spot from before by its new number after a deletion", function()

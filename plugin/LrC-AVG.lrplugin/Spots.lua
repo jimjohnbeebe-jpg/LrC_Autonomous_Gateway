@@ -5,6 +5,10 @@
 --   edit_spot { photo_uuid, snapshot_name, index, expect, set? }: with `set` (fields the engine names, rule 03) those
 --     fields of spot `index`, else the spot deleted. `expect` is that spot as listed just before: another one at the
 --     index means the spots changed since, and nothing is written. The answer adds `spots`, the list after.
+--     With `act` (issue #372) one call on the spot instead, and `acted`, whether the spot then read otherwise:
+--       { call = "move", side = "left" | "right", up_down = "up" | "down", x, y, source }: x and y units;
+--       { call = "type", type, gen_ai }; { call = "next" }, { call = "previous" }, a generated spot's variation;
+--       { call = "refresh" }, new variations. `seconds`: how long the change may take. With `snapshot_id` no snapshot is taken.
 -- getAllSpots needs Develop only; selecting, reading, writing and deleting a spot need the Remove tool open [handle: API
 -- Reference\modules\LrDevelopController.html, "First supported in version 14.1"], so it is opened and the tool, or the
 -- spot, selected before is put back, also after an error. The Remove tool is "dust" to getSelectedTool and selectTool
@@ -27,8 +31,18 @@ local SETTLE_SECONDS, TOOL_SECONDS, CHANGE_SECONDS = 0.5, 5, 5
 local REMOVE_TOOL, TOLERANCE = "dust", 0.000001
 
 local function available()
-    return Needs.check("The Remove tool's spots", "14.1", "LrDevelopController.", LrDevelopController, { "getAllSpots", "goToRemove", "getSelectedSpotIndex", "setSelectedSpotIndex", "getSelectedSpotParams", "setSelectedSpotParams", "deleteSelectedSpot" })
+    return Needs.check("The Remove tool's spots", "14.1", "LrDevelopController.", LrDevelopController, { "getAllSpots", "goToRemove", "getSelectedSpotIndex", "setSelectedSpotIndex", "getSelectedSpotParams", "setSelectedSpotParams", "deleteSelectedSpot", "moveSelectedSpot", "setSelectedSpotType", "gotoNextVariation", "gotoPreviousVariation", "refreshSelectedSpot" })
 end
+
+-- gotoNextVariation and gotoPreviousVariation take no feature name here: the spot selected in the Remove tool is meant, and
+-- the name is from 14.5 [handle: API Reference 16.1, modules\LrDevelopController.html gotoNextVariation].
+local ACTS = {
+    move = function(a) LrDevelopController.moveSelectedSpot(a.side, a.up_down, a.x, a.y, a.source == true) end,
+    type = function(a) LrDevelopController.setSelectedSpotType(a.type, a.gen_ai == true) end,
+    next = function() LrDevelopController.gotoNextVariation() end,
+    previous = function() LrDevelopController.gotoPreviousVariation() end,
+    refresh = function() LrDevelopController.refreshSelectedSpot() end,
+}
 
 local function readSpots()
     local spots = LrDevelopController.getAllSpots()
@@ -99,13 +113,14 @@ local function withSpot(index, guard, warn, body)
 end
 
 function Spots.edit(payload)
-    local index, expect, set = payload.index, payload.expect, payload.set
+    local index, expect, set, act = payload.index, payload.expect, payload.set, payload.act
     if type(index) ~= "number" or type(expect) ~= "table" or next(expect) == nil or (set ~= nil and type(set) ~= "table") then
         return nil, { code = "bad_request", recoverable = false, message = "index and expect must name a listed spot" }
     end
+    if act ~= nil and (type(act) ~= "table" or not ACTS[act.call] or set ~= nil) then return nil, { code = "bad_request", recoverable = false, message = "no such act: " .. tostring(type(act) == "table" and act.call or act) } end
     local present, unavailable = available()
     if not present then return nil, unavailable end
-    local after, warning
+    local after, warning, acted
     local function changed() -- reads the spots; a reason when spot `index` is not the one listed
         if not isListed(readSpots()[index], expect) then return "spot " .. index .. " is not the one listed (the spots changed since)" end
     end
@@ -115,6 +130,15 @@ function Spots.edit(payload)
             if why then error(why, 0) end
             local count = #readSpots()
             guard()
+            if act then
+                ACTS[act.call](act)
+                acted = DevelopSession.waitFor(function()
+                    guard()
+                    after = readSpots()
+                    return not isListed(after[index], expect)
+                end, type(act.seconds) == "number" and act.seconds or CHANGE_SECONDS)
+                return
+            end
             if set then
                 local params = MaskSwatches.copy(LrDevelopController.getSelectedSpotParams())
                 if type(params) ~= "table" then error("Lightroom could not read spot " .. index, 0) end
@@ -132,7 +156,7 @@ function Spots.edit(payload)
             if not held then error("Lightroom did not " .. (set and "keep the change to" or "delete") .. " spot " .. index, 0) end
         end)
     end)
-    if result then result.spots, result.warning = after, warning end
+    if result then result.spots, result.warning, result.acted = after, warning, acted end
     return result, err
 end
 

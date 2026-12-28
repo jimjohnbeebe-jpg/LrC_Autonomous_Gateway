@@ -1,12 +1,12 @@
-// The MCP definitions of GitHub issue #309's Develop panel tools (tools-develop-panels.ts): lr_set_lens_blur,
-// lr_edit_point_colors and lr_spots; and of issue #356's lr_set_reflection_removal.
+// The MCP definitions of GitHub issue #309's Develop panel tools (tools-develop-panels.ts): lr_set_lens_blur and
+// lr_edit_point_colors; and of issue #356's lr_set_reflection_removal.
 
 import { z } from "zod";
 import { BOKEH } from "../params/index.js";
 import { DESTRUCTIVE, PER_PHOTO, WRITE, uuid, uuids } from "./defs-develop.js";
 import { swatch } from "./defs-masks.js";
 import { TIMED, type ToolDef } from "./defs-shared.js";
-import { editPointColors, setLensBlur, setReflectionRemoval, spots, type EditPointColorsArgs, type SetLensBlurArgs, type SetReflectionRemovalArgs, type SpotsArgs } from "./tools-develop-panels.js";
+import { editPointColors, setLensBlur, setReflectionRemoval, type EditPointColorsArgs, type SetLensBlurArgs, type SetReflectionRemovalArgs } from "./tools-develop-panels.js";
 
 // Lens Blur's 0-100 and the focus range's 0-100 [upstream claim: Automaat/lightroom-mcp c1cda03, tool-contracts.ts and
 // HandlerLensBlur.lua validate]; the SDK reference gives no range for these parameters.
@@ -41,16 +41,8 @@ const reflectionArgs = z
     quality: z.enum(["preview", "standard", "best"]).optional().describe("with active true; left out: preview when it is turned on, else as it is"),
   })
   .refine((a) => a.active || (a.amount === undefined && a.quality === undefined), "amount and quality only go with active: true");
-const spotsArgs = z.object({
-  uuid,
-  action: z.enum(["list", "set_opacity", "delete"]),
-  index: z.number().int().min(1).optional().describe('set_opacity, delete: the spot, 1 = the first in action "list"'),
-  id: z.string().min(1).optional().describe('set_opacity, delete: that spot\'s id from action "list"'),
-  opacity: z.number().min(0).max(1).optional().describe("set_opacity: 0-1"),
-  confirm: z.literal(true).optional().describe("delete: must be true, the user agreed to remove this spot"),
-});
 
-const STATUS =
+export const STATUS =
   "`status`: applied, unchanged (it was so already), not_taken (Lightroom did not store it as asked, so the photo was put back from its snapshot; `put_back` says whether that worked), skipped or failed, with `reason`.";
 
 export const PANEL_DEFS: ToolDef[] = [
@@ -90,17 +82,5 @@ export const PANEL_DEFS: ToolDef[] = [
     schema: pointColorsArgs,
     annotations: DESTRUCTIVE,
     run: (tools, args) => tools.call(editPointColors, args as EditPointColorsArgs),
-  },
-  {
-    name: "lr_spots",
-    groups: ["develop"],
-    title: "List, fade or delete Remove spots",
-    description:
-      'The Remove tool\'s spots on one photo. "list" gives each spot\'s index, id, type (heal_patchmatch is Remove, heal, clone), opacity 0-1 and, where Lightroom stores them, fill and `at` (x, y of its first brush dab, 0-1). ' +
-      '"set_opacity" sets one spot\'s opacity, on type heal only. "delete" removes one spot and needs confirm: true: ask the user first. "set_opacity" and "delete" need the spot\'s index and id as listed; a spot at that index with another id is refused, since deleting a spot renumbers the ones after it. An applied change gives `spots`, the new list; otherwise list again. No spot can be added. ' +
-      `Every action opens the photo in Develop. ${STATUS} ${PER_PHOTO} Needs Lightroom Classic 14.1 or later. Show the user the result. ${TIMED}`,
-    schema: spotsArgs,
-    annotations: DESTRUCTIVE,
-    run: (tools, args) => tools.call(spots, args as SpotsArgs),
   },
 ];

@@ -24,13 +24,16 @@ const KNOWN: ReadonlySet<string> = new Set([
   "filtersActive", "searchStringActive", "columnBrowserActive", "minRating", "ratingOp", "labelOp", "searchString", "searchOp", "searchTarget", ...Object.values(LABEL_FIELDS),
 ]);
 
+/** How Lightroom answers a field that holds no value (p13-filmstrip.json). */
+const NO_VALUE = "<nil>";
+
 function attributeWords(f: FilterData): string[] {
   const stars = Number(f["minRating"] ?? 0);
   const op = String(f["ratingOp"] ?? ">=");
   const labels = FILTER_LABELS.filter((l) => f[LABEL_FIELDS[l]] === true);
   // Three stars or fewer hides photos, and so does exactly none; "0 or more" does not.
   const rated = stars > 0 || op !== ">=";
-  const others = Object.entries(f).filter(([k, v]) => !KNOWN.has(k) && !k.startsWith("columnBrowser") && v !== false && v !== "" && !(Array.isArray(v) && v.length === 0));
+  const others = Object.entries(f).filter(([k, v]) => !KNOWN.has(k) && !k.startsWith("columnBrowser") && v !== false && v !== "" && v !== NO_VALUE && !(Array.isArray(v) && v.length === 0));
   return [
     ...(rated ? [`${stars} stars ${STAR_WORDS[op] ?? op}`] : []),
     ...(labels.length > 0 ? [`color label ${labels.join(" or ")}`] : []),
@@ -55,7 +58,8 @@ export function filterFields(r: { filter?: FilterData | undefined; filter_error?
   if (r.filter_error !== undefined) return { library_filter: null, library_filter_note: `Whether a Library filter hides photos could not be read: ${r.filter_error}.` };
   if (r.filter === undefined) return {};
   const shows_only = filterWords(r.filter);
-  return shows_only.length === 0 ? { library_filter: { on: false } } : { library_filter: { on: true, shows_only, data: r.filter }, library_filter_note: HIDES };
+  const data = Object.fromEntries(Object.entries(r.filter).filter(([k, v]) => v !== NO_VALUE || k === "searchString"));
+  return shows_only.length === 0 ? { library_filter: { on: false } } : { library_filter: { on: true, shows_only, data }, library_filter_note: HIDES };
 }
 
 export type SetFilterArgs = {

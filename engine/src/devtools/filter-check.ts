@@ -39,16 +39,31 @@ async function shows(c: PhotoCheck, args: Json, want: number[]): Promise<{ ok: b
   return { ok: j["code"] === undefined && same(ours, want) && said === (args["clear"] !== true), detail: { args, j, ours, want, last } };
 }
 
-/** The filter the user had, per run, for the cleanup. */
-const was = new WeakMap<object, Json>();
+/** The filter there was and how to open again what was open, per run, for the cleanup. */
+const was = new WeakMap<object, { filter: Json; source: Json | null }>();
+
+/** All Photographs open, the filter there kept, then off, and one of the photos selected. Throws before the filter is touched when it cannot be kept. */
+async function prepare(c: PhotoCheck): Promise<void> {
+  // lr_show_photos is pull request 443's: an engine without it goes on with what is open.
+  const opened = await call(c.tools, "lr_show_photos", { source: "all_photographs" });
+  if (opened["code"] !== undefined && opened["code"] !== "NO_SUCH_TOOL") throw new Error(`All Photographs could not be opened: ${JSON.stringify(opened)}`);
+  const args = /with (\{.*?\})\./.exec(String(opened["undo"] ?? ""))?.[1];
+  const { filter, filter_error } = await c.client.request("get_active_sources", {});
+  if (filter === undefined) throw new Error(`The Library filter could not be read (${filter_error ?? "no answer"}), so it was not changed.`);
+  was.set(c.tools, { filter, source: args === undefined ? null : (JSON.parse(args) as Json) });
+  const off = await setFilter(c, { clear: true });
+  if (off["code"] !== undefined) throw new Error(`The Library filter could not be cleared: ${JSON.stringify(off)}`);
+  await c.client.request("select_photo", { uuid: c.photos[0] as string }).catch((err: unknown) => {
+    throw new Error(`The check's photos are not on show (${String(err)}). Click All Photographs in the Catalog panel of the Library, then run this again.`);
+  });
+}
 
 async function steps(c: PhotoCheck): Promise<void> {
   const [one, two, three] = c.photos as [string, string, string];
+  await prepare(c);
   await step(c, "the filter off, one photo selected: the filmstrip lists all three", async () => {
-    await c.client.request("select_photo", { uuid: one });
     const j = await setFilter(c, { clear: true });
     const back = undoOf(j);
-    if (back) was.set(c.tools, back);
     const { ours, last } = await onShow(c);
     return { checks: { "the earlier filter is named": back !== null, "off": on(j) === false, "all three on show": same(ours, [0, 1, 2]) }, detail: { j, ours, last } };
   });
@@ -95,10 +110,12 @@ async function steps(c: PhotoCheck): Promise<void> {
 
 /** The user's own filter back; answers what is left. */
 async function cleanup(c: PhotoCheck): Promise<string | null> {
-  const back = was.get(c.tools);
-  if (back === undefined) return null;
+  const kept = was.get(c.tools);
+  if (kept === undefined) return null;
   was.delete(c.tools);
-  const j = await setFilter(c, back);
+  const j = await setFilter(c, { restore: kept.filter });
+  // The filter first: it may belong to what is open [unverified].
+  if (kept.source) await call(c.tools, "lr_show_photos", kept.source);
   return j["code"] === undefined ? null : "The Library filter you had is not back: set it in the filter bar (Library, the \\ key).";
 }
 

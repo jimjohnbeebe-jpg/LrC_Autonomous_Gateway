@@ -32,8 +32,8 @@ describe("ViewFilter", function()
         })
     end)
 
-    it("reads what JSON can carry and leaves out fields without a value", function()
-        assert.are.same({ filtersActive = false, minRating = 0, deep = { a = 1 } }, ViewFilter.read(catalog))
+    it("reads what JSON can carry, texts as they are", function()
+        assert.are.same({ filtersActive = false, minRating = 0, pick = "<nil>", deep = { a = 1 } }, ViewFilter.read(catalog))
         catalog.getCurrentViewFilter = function() error("closed", 0) end
         local none, why = ViewFilter.read(catalog)
         assert.is_nil(none)

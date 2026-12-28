@@ -15,7 +15,7 @@ useSyncHarness();
 
 const ok = (payload: unknown) => ({ ok: true as const, payload });
 /** As probe P13 read it with no filter on. */
-const NONE = { ratingOp: ">=", label1: false, label2: false, label3: false, label4: false, label5: false, noLabel: false, customLabel: false, searchStringActive: false, minRating: 0, columnBrowserActive: false, filtersActive: false, labelOp: "any", searchTarget: "all", searchString: "", searchOp: "all", gpsLocation: false };
+const NONE = { pick: "<nil>", edit: "<nil>", ratingOp: ">=", label1: false, label2: false, label3: false, label4: false, label5: false, noLabel: false, customLabel: false, searchStringActive: false, minRating: 0, columnBrowserActive: false, filtersActive: false, labelOp: "any", searchTarget: "all", searchString: "", searchOp: "all", gpsLocation: false };
 let filter: Record<string, unknown>;
 let selectedCount: number;
 let marks: Record<string, { stars: number; label?: string; name: string }>;
@@ -59,7 +59,7 @@ describe("library_filter", () => {
   it("says a filter is on, in words and as data, wherever what is open is named", async () => {
     expect((await tools.call(getCatalogInfo, {})).json).toMatchObject({ library_filter: { on: false } });
     filter = { ...NONE, filtersActive: true, minRating: 4, label1: true, label5: true };
-    const want = { library_filter: { on: true, shows_only: ["4 stars or more", "color label red or purple"], data: filter }, library_filter_note: expect.stringContaining("only the photos that pass") };
+    const want = { library_filter: { on: true, shows_only: ["4 stars or more", "color label red or purple"], data: { minRating: 4, label1: true, searchString: "" } }, library_filter_note: expect.stringContaining("only the photos that pass") };
     expect((await tools.call(getCatalogInfo, {})).json).toMatchObject(want);
     expect((await tools.getActivePhotoContext()).json).toMatchObject(want);
     expect((await tools.getSelectedPhotos({})).json).toMatchObject(want);
@@ -89,6 +89,13 @@ describe("lr_set_library_filter", () => {
     expect(filter).toEqual({ ...NONE, filtersActive: true, label2: true });
     expect(await set({ clear: true })).toMatchObject({ library_filter: { on: false } });
     expect(filter).toMatchObject({ label2: true, filtersActive: false });
+  });
+
+  it("keeps a text that reads as Lightroom's word for no value", async () => {
+    const j = await set({ text: "<nil>" });
+    expect(j).toMatchObject({ library_filter: { shows_only: ['text "<nil>"'], data: { searchString: "<nil>" } } });
+    expect((j["library_filter"] as { data: object }).data).not.toHaveProperty("pick");
+    expect((await set({ text: "heron" }))["undo"]).toContain('"searchString":"<nil>"');
   });
 
   it("fails, with the way back, when Lightroom does not take a field or raises", async () => {
@@ -141,8 +148,12 @@ describe("npm run filter:check", () => {
       marks[String(p["photo_uuid"])]!.label = String(p["label"]);
       return ok({ uuid: p["photo_uuid"], local_id: 1, before: "none", after: p["label"], changed: true });
     });
-    await FILTER_CHECK.steps({ tools, client, say: () => undefined, steps, photos: ["SIM-UUID", "SIM-LIB-2", "SIM-LIB-3"], prefix: "AVGfilter", outDir: tmp });
-    await FILTER_CHECK.cleanup?.({ tools, client, say: () => undefined, steps, photos: [], prefix: "AVGfilter", outDir: tmp });
+    const c = { tools, client, say: () => undefined, steps, photos: ["SIM-UUID", "SIM-LIB-2", "SIM-LIB-3"], prefix: "AVGfilter", outDir: tmp };
+    try {
+      await FILTER_CHECK.steps(c);
+    } finally {
+      expect(await FILTER_CHECK.cleanup?.(c)).toBeNull();
+    }
     return steps.filter((s) => !s.ok).map((s) => `${s.step}: ${(s.detail as { wrong: string[] }).wrong.join("; ")}`);
   }
 
@@ -150,6 +161,19 @@ describe("npm run filter:check", () => {
     filter = { ...NONE, filtersActive: true, minRating: 1 };
     expect(await check()).toEqual([]);
     expect(filter).toEqual({ ...NONE, filtersActive: true, minRating: 1 });
+  });
+
+  it("changes nothing when the filter cannot be read or the photos cannot be brought on show", async () => {
+    const [read, select] = [plugin.handlers.get("get_active_sources")!, plugin.handlers.get("select_photo")!];
+    plugin.handlers.set("get_active_sources", () => ok({ selected_count: 1, sources: [], filter_error: "closed" }));
+    await expect(check()).rejects.toThrow(/could not be read \(closed\)/);
+    expect(sent("set_view_filter")).toEqual([]);
+    plugin.handlers.set("get_active_sources", read);
+    plugin.handlers.set("select_photo", () => ({ ok: false, error: { code: "select_failed", message: "not on show", recoverable: true } }));
+    filter = { ...NONE, filtersActive: true, minRating: 2 };
+    await expect(check()).rejects.toThrow(/All Photographs/);
+    expect(filter).toEqual({ ...NONE, filtersActive: true, minRating: 2 });
+    plugin.handlers.set("select_photo", select);
   });
 
   it("fails when a color is another one than the filter's field says", async () => {

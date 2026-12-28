@@ -31,11 +31,11 @@ local function fail(code, message, recoverable)
     return nil, { code = code, message = message, recoverable = recoverable == true }
 end
 
--- `value` without what JSON cannot carry. A field with no value prints as "<nil>" (p13-filmstrip.json), so it is left out.
+-- `value` without what JSON cannot carry. Lightroom answers a field with no value as the text "<nil>" (p13-filmstrip.json): it is
+-- kept, since a filter set back with it read the same there.
 local function plain(value, depth)
     local kind = type(value)
-    if kind == "boolean" or kind == "number" then return value end
-    if kind == "string" then return value ~= "<nil>" and value or nil end
+    if kind == "boolean" or kind == "number" or kind == "string" then return value end
     if kind ~= "table" or depth > MAX_DEPTH then return nil end
     local out = {}
     for k, v in pairs(value) do

@@ -22,6 +22,7 @@ import { WRITE_TIMEOUT_MS } from "../sync/target.js";
 import { SET_SEPARATOR, fold } from "./collection-find.js";
 import { ToolError, toToolError } from "./errors.js";
 import { defaultRecordDir } from "./export-record.js";
+import { loggedArgs } from "./logged-args.js";
 import { TRANSFER_PLUGIN, addToCollection, answered, setLevels } from "./tools-collections.js";
 import { needPlugin, run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
@@ -125,7 +126,9 @@ async function propose(ctx: ToolContext, args: FavoritesArgs, list: string, coll
   needPlugin(ctx, TOOL, TRANSFER_PLUGIN, "it creates collections");
   const { names, passed_over } = listedNames(list);
   if (names.length === 0) throw new ToolError("NO_NAMES", "No file name was found in the list.", false);
-  if (names.length > MAX_FAVORITES) throw new ToolError("TOO_MANY_NAMES", `The list has ${names.length} names; at most ${MAX_FAVORITES} fit in one call. Split it, with a collection for each part.`, false);
+  // A message is one entry with many names in it: each may be a photo (Greptile, PR #435).
+  const count = new Set(names.flatMap((n) => (n.words.length > 1 ? n.words : [n.name])).map(nameKey)).size;
+  if (count > MAX_FAVORITES) throw new ToolError("TOO_MANY_NAMES", `The list has ${count} names; at most ${MAX_FAVORITES} fit in one call. Split it, with a collection for each part.`, false);
   const catalog = openCatalog(ctx);
   await refuseFull(ctx, collection, args.set);
   const { records, unreadable } = await readExportRecords(ctx.deps.exportRecordDir ?? defaultRecordDir());
@@ -164,17 +167,20 @@ async function create(ctx: ToolContext, id: string): Promise<ToolOutput> {
   const sessions = sessionTools(ctx);
   await ctx.deps.ensureBridge();
   if (openCatalog(ctx) !== p.catalog) throw new ToolError("WRONG_CATALOG", "Another catalog is open than when the photos were matched. Nothing was written.", false);
-  const made = await sessions.whenIdle(TOOL, async () => {
-    await refuseFull(ctx, p.name, p.set);
-    return answered(
-      ctx.deps.client.request("create_collection", { name: p.name.trim(), set_path: setLevels(p.set) }, { timeoutMs: WRITE_TIMEOUT_MS }),
-      "Lightroom may still make the collection: lr_list_collections shows whether it is there.",
-    );
-  });
+  // One turn in the queue for the name's check, the collection and its photos, so that no other call fills it in between (Greptile, PR #435).
+  return sessions.whenIdle(TOOL, () => fill(ctx, p));
+}
+
+async function fill(ctx: ToolContext, p: Proposal): Promise<ToolOutput> {
+  await refuseFull(ctx, p.name, p.set);
+  const made = await answered(
+    ctx.deps.client.request("create_collection", { name: p.name.trim(), set_path: setLevels(p.set) }, { timeoutMs: WRITE_TIMEOUT_MS }),
+    "Lightroom may still make the collection: lr_list_collections shows whether it is there.",
+  );
   const undo = `To take it back, call lr_delete_collection with collection_id ${made.local_id} and confirm: true; the photos stay in the catalog.`;
   let added: ToolOutput;
   try {
-    added = await addToCollection(ctx, { collection_id: made.local_id, uuids: p.uuids });
+    added = await addToCollection(ctx, { collection_id: made.local_id, uuids: p.uuids }, true);
   } catch (err) {
     const e = toToolError(err);
     throw new ToolError(e.code, `The collection "${made.name}" was made, but putting the photos into it failed: ${e.message}`, e.recoverable, { ...(e.details as object | undefined), collection_id: made.local_id, undo });
@@ -184,9 +190,7 @@ async function create(ctx: ToolContext, id: string): Promise<ToolOutput> {
 }
 
 export function clientFavorites(ctx: ToolContext, args: FavoritesArgs): Promise<ToolOutput> {
-  // The list goes to the tool log as its length only: it is a client's message.
-  const { list, ...rest } = args;
-  return run(ctx, TOOL, { ...rest, ...(list !== undefined ? { list_length: list.length } : {}) }, () =>
-    args.proposal_id !== undefined ? create(ctx, args.proposal_id) : propose(ctx, args, list as string, args.collection as string),
+  return run(ctx, TOOL, loggedArgs(TOOL, args), () =>
+    args.proposal_id !== undefined ? create(ctx, args.proposal_id) : propose(ctx, args, args.list as string, args.collection as string),
   );
 }

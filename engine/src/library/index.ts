@@ -44,6 +44,7 @@ export {
   expandHome,
   importFiles,
   isAbsoluteFolder,
+  PlaceError,
   placeExport,
 } from "./files.js";
 export type { OnExisting, Placed } from "./files.js";

@@ -82,6 +82,21 @@ describe("the export record (issue #346)", () => {
     expect(r.photos[0]).toMatchObject({ filename: expect.stringContaining("OZ80099"), status: "failed", code: "MOVE_FAILED" });
   });
 
+  it("names the files a photo replaced before its placement failed (Greptile, PR #435)", async () => {
+    const real = client.request.bind(client);
+    vi.spyOn(client, "request").mockImplementation((async (name: CommandName, payload: Record<string, unknown>, options?: object) => {
+      const reply = (await real(name, payload as never, options)) as unknown as { dir: string; files: string[] };
+      if (name !== "export_photo") return reply;
+      const xmp = path.join(reply.dir, "20260907-_OZ80099.xmp");
+      writeFileSync(xmp, "settings");
+      return { ...reply, files: [...reply.files, xmp] };
+    }) as unknown as typeof client.request);
+    mkdirSync(path.join(folder, "20260907-_OZ80099.xmp", "keep"), { recursive: true }); // cannot be replaced
+    writeFileSync(path.join(folder, "20260907-_OZ80099.NEF"), "old");
+    const r = load((await run({ uuids: ["SIM-LIB-2"], format: "original", on_existing: "overwrite" }))["record"]);
+    expect(r.photos[0]).toMatchObject({ status: "failed", code: "MOVE_FAILED", files: [{ path: path.join(folder, "20260907-_OZ80099.NEF"), status: "overwritten" }] });
+  });
+
   it("keeps one run over a continued export, a part for each call, also when the next call does not ask again", async () => {
     const one = await run({}, short());
     const two = await run({ uuids: one["not_yet"] as string[], done_before: 1, record: undefined });

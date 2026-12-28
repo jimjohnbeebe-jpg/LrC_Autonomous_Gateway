@@ -8,6 +8,7 @@ import { IntentLibrary } from "../src/intents/index.js";
 import { listedNames, type ExportRecord } from "../src/library/index.js";
 import { ToolLog } from "../src/log/index.js";
 import { DELIVERY_DEFS } from "../src/mcp/defs-delivery.js";
+import { ToolError } from "../src/mcp/errors.js";
 import { Tools, toToolError } from "../src/mcp/index.js";
 import { clientFavorites, type FavoritesArgs } from "../src/mcp/tools-favorites.js";
 import { PreviewService } from "../src/preview/index.js";
@@ -103,6 +104,13 @@ describe("which photo a name is", () => {
     expect(brief(await ask("a.jpg"))).toEqual([["a.jpg", "SIM-LIB-3", "record"]]);
   });
 
+  it("believes a newer export of a file that failed after replacing it (Greptile, PR #435)", async () => {
+    record([{ uuid: "SIM-LIB-2", file: "a.NEF" }]);
+    const failed = { uuid: "SIM-LIB-3", filename: null, status: "failed" as const, code: "MOVE_FAILED", message: "x", files: [{ path: path.join(tmp, "web", "a.NEF"), status: "overwritten" as const, format: "nef", width: null, height: null, bytes: 1 }] };
+    record([], { photos: [failed] });
+    expect(brief(await ask("a.NEF"))).toEqual([["a.NEF", "SIM-LIB-3", "record"]]);
+  });
+
   it("does not name a photo that left the catalog, but does one renamed there since", async () => {
     record([{ uuid: "GONE", file: "gone.jpg", filename: "x.NEF" }, { uuid: "SIM-LIB-2", file: "kept.jpg", filename: "its old name.NEF" }]);
     const j = await ask("gone.jpg, kept.jpg");
@@ -141,6 +149,20 @@ describe("the collection", () => {
     expect(made().map((c) => c.photos)).toEqual([["SIM-UUID"]]);
   });
 
+  it("is one proposal's alone when two are confirmed at once (Greptile, PR #435)", async () => {
+    const a = await ask("20260908-_OZ80100.jpg");
+    const b = await ask("20260907-_OZ80099.jpg");
+    const both = await Promise.allSettled([a, b].map((p) => call({ proposal_id: String(p["proposal_id"]), confirm: true })));
+    expect(both.map((r) => r.status)).toEqual(["fulfilled", "rejected"]);
+    expect(made().map((c) => c.photos)).toEqual([["SIM-LIB-3"]]);
+  });
+
+  it("is refused for a message with more names in it than a collection takes in one go (Greptile, PR #435)", async () => {
+    const list = Array.from({ length: 501 }, (_, i) => `IMG_${i}.jpg`).join(" ");
+    expect(listedNames(list).names).toHaveLength(1);
+    expect((await refused(ask(list))).code).toBe("TOO_MANY_NAMES");
+  });
+
   it("is not made in another catalog, nor after the time is up", async () => {
     const a = await ask("20260908-_OZ80100.jpg");
     const b = await ask("20260908-_OZ80100.jpg");
@@ -168,5 +190,12 @@ describe("the collection", () => {
     const text = readFileSync(log.file(), "utf8");
     expect(text).toContain('"list_length":36');
     expect(text).not.toContain("private");
+    // Refused before it ran, and still running at its deadline (Greptile, PR #435).
+    tools.recordRejected("lr_client_favorites", { list: "a private word" }, new ToolError("INVALID_ARGUMENTS", "x", false));
+    tools.recordRejected("lr_client_favorites", { list: ["a private word"] }, new ToolError("INVALID_ARGUMENTS", "x", false));
+    tools.recordPending("lr_client_favorites", { list: "a private word", collection: "A" }, "detached");
+    const all = readFileSync(log.file(), "utf8");
+    expect(all.match(/"list_length":/g)).toHaveLength(4);
+    expect(all).not.toContain("private");
   });
 });

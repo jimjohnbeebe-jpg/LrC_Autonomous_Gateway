@@ -13,10 +13,12 @@ import {
   findExportPreset,
   newRun,
   oldSidecars,
+  PlaceError,
   placeExport,
   type AppliedPreset,
   type OldSidecar,
   type OnExisting,
+  type Placed,
   type RecordRun,
 } from "../library/index.js";
 import { ToolError } from "./errors.js";
@@ -113,7 +115,7 @@ async function exportOne(ctx: ToolContext, uuid: string, payload: ReturnType<typ
     return { uuid, filename: r.filename ?? null, files, ...(old.length > 0 ? { old_sidecars: old } : {}) };
   } catch (err) {
     const keptIn = `What was not placed is kept in ${r.dir} until the engine next starts.`;
-    throw new ToolError("MOVE_FAILED", `Lightroom exported ${r.filename ?? uuid}, but moving it into ${folder} failed: ${(err as Error).message} ${keptIn}`, false);
+    throw new ToolError("MOVE_FAILED", `Lightroom exported ${r.filename ?? uuid}, but moving it into ${folder} failed: ${(err as Error).message} ${keptIn}`, false, err instanceof PlaceError ? { placed: err.placed } : undefined);
   }
 }
 
@@ -141,10 +143,17 @@ export async function exportPhotos(ctx: ToolContext, args: ExportPhotosArgs, bud
       const earlier = pausedRun(folder, before, args.uuids);
       const written = earlier?.written ?? new Set<string>();
       const recorded = recordRun(earlier, args.record);
-      const record = async (o: Outcome) => (recorded ? recordExport(ctx, { run: recorded, folder, format: payload.format, preset: preset?.row.name ?? null }, args.uuids, o) : {});
+      const partly = new Map<string, Placed[]>();
+      const record = async (o: Outcome) => (recorded ? recordExport(ctx, { run: recorded, folder, format: payload.format, preset: preset?.row.name ?? null }, args.uuids, { ...o, partly }) : {});
       const exported: Exported[] = [];
       const { failed, left } = await eachInBudget(args.uuids, budget, () => exported, async (uuid, i) => {
-        exported.push(await exportOne(ctx, uuid, payload, preset?.settingsFor(i, args.uuids.length), folder, used.on_existing ?? "rename", written));
+        try {
+          exported.push(await exportOne(ctx, uuid, payload, preset?.settingsFor(i, args.uuids.length), folder, used.on_existing ?? "rename", written));
+        } catch (err) {
+          const { placed } = ((err instanceof ToolError ? err.details : undefined) ?? {}) as { placed?: Placed[] };
+          if (placed) partly.set(uuid, placed);
+          throw err;
+        }
       }).catch(async (err: unknown) => Promise.reject(await stopped(err, record)));
       if (left.length > 0) paused = [...paused, { folder, left: new Set(left), written, record: recorded }].slice(-20);
       const json = {

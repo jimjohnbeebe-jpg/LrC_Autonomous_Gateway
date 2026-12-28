@@ -23,6 +23,8 @@ export type Outcome = {
   failed: ReadonlyArray<{ item: string; code: string; message: string }>;
   /** The photo Lightroom did not answer for: the call stopped there. */
   unanswered?: string | undefined;
+  /** The files a failed photo put in the folder before it failed: they hold it, whatever an older record says of the path (Greptile, PR #435). */
+  partly?: ReadonlyMap<string, Placed[]>;
 };
 export type RecordHead = { run: RecordRun; folder: string; format: string; preset: string | null };
 
@@ -57,7 +59,7 @@ async function rowsOf(ctx: ToolContext, uuids: readonly string[], o: Outcome): P
   const known = o.unanswered === undefined ? o.failed.filter((f) => f.code !== "UNKNOWN_PHOTO").map((f) => f.item) : [];
   const names = await namesOf(ctx, known);
   for (const f of o.failed) {
-    rows.set(f.item, { uuid: f.item, filename: names.get(f.item) ?? null, status: "failed", code: f.code, message: f.message, files: [] });
+    rows.set(f.item, { uuid: f.item, filename: names.get(f.item) ?? null, status: "failed", code: f.code, message: f.message, files: await fileRows(o.partly?.get(f.item) ?? []) });
   }
   if (o.unanswered !== undefined) rows.set(o.unanswered, { uuid: o.unanswered, filename: null, status: "unknown", files: [] });
   return uuids.map((uuid) => rows.get(uuid) ?? { uuid, filename: null, status: "not_started", files: [] });

@@ -16,7 +16,6 @@ import {
   WHERE_NOTICE,
   WHERE_PLUGIN,
   folderPath,
-  gpsNotTaken,
   keywordKey,
   keywordsNotTaken,
   listing,
@@ -28,7 +27,6 @@ import {
   searchCriteria,
   stripPhotoExtension,
   writeEach,
-  type Gps,
   type SearchFilters,
   type WriteResult,
 } from "../library/index.js";
@@ -38,17 +36,16 @@ import { movedPhoto, sourceFields } from "./active-source.js";
 import { findCollection } from "./collection-find.js";
 import { oneCollection } from "./tools-collection-edit.js";
 import { ToolError, toToolError } from "./errors.js";
-import { fillMark, modeOf, type ProtectionMode } from "./fill-mark.js";
+import { UNDO_MARKS, markWriter, modeOf, type ProtectionMode } from "./fill-mark.js";
 import { needPlugin, run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
 type Page = { limit?: number | undefined; offset?: number | undefined };
 export type SearchPhotosArgs = SearchFilters &
   Page & { file_names?: string[] | undefined; ignore_extension?: boolean | undefined; include_virtual_copies?: boolean | undefined; collection_id?: number | undefined; collection?: string | undefined; folder?: string | undefined; include_subfolders?: boolean | undefined };
 export type ListCollectionsArgs = Page & { collection_id?: number | undefined; collection?: string | undefined };
-export type ListKeywordsArgs = Page & { query?: string | undefined; refresh?: boolean | undefined };
+export type ListKeywordsArgs = Page & { query?: string | undefined; refresh?: boolean | undefined; details?: boolean | undefined };
 export type SetRatingArgs = { uuids: string[]; rating: number; protection_mode?: ProtectionMode };
 export type SetKeywordsArgs = { uuids: string[]; add?: string[] | undefined; remove?: string[] | undefined; replace?: boolean | undefined; confirm?: boolean | undefined };
-export type SetGpsArgs = { uuids: string[]; position: Gps };
 
 /** Keyword paths, list_keywords and set_gps came with this plugin (Library.lua, KeywordTree.lua). */
 export const KEYWORD_GPS_PLUGIN = "0.10.0";
@@ -148,12 +145,15 @@ export async function listKeywords(ctx: ToolContext, args: ListKeywordsArgs): Pr
     needKeywordPlugin(ctx, "lr_list_keywords", "it reads the keyword tree");
     const offset = args.offset ?? 0;
     const limit = args.limit ?? DEFAULT_PAGE;
-    const query = { ...(args.query !== undefined ? { query: args.query } : {}), ...(args.refresh ? { refresh: true } : {}) };
+    const query = { ...(args.query !== undefined ? { query: args.query } : {}), ...(args.refresh ? { refresh: true } : {}), ...(args.details ? { details: true } : {}) };
     const res = await ctx.deps.client.request("list_keywords", { ...query, offset, limit }, { timeoutMs: CATALOG_READ_TIMEOUT_MS });
+    // An older plugin ignores `details` and answers the paths alone.
+    if (args.details && res.details === undefined) throw new ToolError("PLUGIN_TOO_OLD", "Lightroom runs an LrC-AVG plugin that does not know details. Restart Lightroom so it loads the current plugin, or list the keywords without details.", false);
     const returned = res.keywords.length;
     const more = offset + returned < res.count;
     const truncated = `${returned} of ${res.count} keywords from offset ${offset}: call again with offset ${offset + returned}, or narrow with query.`;
-    const json = { count: res.count, offset, returned, has_more: more, keywords: res.keywords, ...(more ? { truncated } : {}), ...(res.cached !== undefined ? { cached: res.cached } : {}) };
+    const keywords = res.details ? res.keywords.map((path, i) => ({ path, ...res.details?.[i] })) : res.keywords;
+    const json = { count: res.count, offset, returned, has_more: more, keywords, ...(more ? { truncated } : {}), ...(res.cached !== undefined ? { cached: res.cached } : {}) };
     return { json, log: { count: res.count, returned } };
   });
 }
@@ -194,12 +194,12 @@ export async function setRating(ctx: ToolContext, args: SetRatingArgs): Promise<
     return sessions.whenIdle("lr_set_rating", async () => {
       const out = await writeEach(
         args.uuids,
-        (uuid) => args.protection_mode === "fill_empty_fields" ? fillMark(ctx, uuid, "rating", args.rating) : ctx.deps.client.request("set_rating", { photo_uuid: uuid, rating: args.rating }, { timeoutMs: WRITE_TIMEOUT_MS }),
+        markWriter<number>(ctx, args.protection_mode, "rating", args.rating, (uuid) => ctx.deps.client.request("set_rating", { photo_uuid: uuid, rating: args.rating }, { timeoutMs: WRITE_TIMEOUT_MS })),
         (r) => (r.after === args.rating ? null : `Lightroom read back rating ${r.after}, not ${args.rating}.`),
         "rating",
         "RATING_NOT_TAKEN",
       );
-      return written(out, { rating: args.rating, ...modeOf(args.protection_mode) });
+      return written(out, { rating: args.rating, ...modeOf(args.protection_mode), undo: UNDO_MARKS });
     });
   });
 }
@@ -228,32 +228,6 @@ export async function setKeywords(ctx: ToolContext, args: SetKeywordsArgs): Prom
         "KEYWORDS_NOT_TAKEN",
       );
       return written(out, replace ? { replaced_with: add } : { add, remove });
-    });
-  });
-}
-
-/** The plugin's `false` (no position) as null. */
-const gps = (wire: { latitude: number; longitude: number } | false): Gps => (wire === false ? null : wire);
-
-export async function setGps(ctx: ToolContext, args: SetGpsArgs): Promise<ToolOutput> {
-  return run(ctx, "lr_set_gps", args, async () => {
-    const want = args.position;
-    const sessions = sessionTools(ctx);
-    await ctx.deps.ensureBridge();
-    needKeywordPlugin(ctx, "lr_set_gps", "it writes GPS positions");
-    const payload = want === null ? { clear: true as const } : { latitude: want.latitude, longitude: want.longitude };
-    return sessions.whenIdle("lr_set_gps", async () => {
-      const out = await writeEach(
-        args.uuids,
-        async (uuid) => {
-          const r = await ctx.deps.client.request("set_gps", { photo_uuid: uuid, ...payload }, { timeoutMs: WRITE_TIMEOUT_MS });
-          return { ...r, before: gps(r.before), after: r.after === undefined ? undefined : gps(r.after) };
-        },
-        (r) => gpsNotTaken(r.after, want),
-        "GPS position",
-        "GPS_NOT_TAKEN",
-      );
-      return written(out, { position: want });
     });
   });
 }

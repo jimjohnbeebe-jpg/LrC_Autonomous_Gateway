@@ -62,6 +62,18 @@ Metadata.TEXT_FIELDS = { "title", "caption", "headline", "creator", "copyright",
     "country", "isoCountryCode", "rightsUsageTerms", "copyrightInfoUrl", "creatorUrl" }
 -- From Lightroom Classic 13.2 (plugin 1.5.0).
 Metadata.ACCESSIBILITY = { "altTextAccessibility", "extDescrAccessibility" }
+-- Issue #359, set_iptc's further fields: contact, job, content and releases, "(string)" each under getFormattedMetadata
+-- and setRawMetadata [handle: https://lrc.mcor.dev/modules/LrPhoto.html, read 2026-12-28]. get_metadata sends only those
+-- that hold text, and set_iptc's `before` and `after` only those it was given. Which of them Lightroom keeps as written
+-- is [unverified] until metadata:check; the read-back shows it.
+Metadata.EXTENDED = { "creatorJobTitle", "creatorAddress", "creatorCity", "creatorStateProvince", "creatorPostalCode",
+    "creatorCountry", "creatorPhone", "creatorEmail", "jobIdentifier", "instructions", "provider", "source",
+    "descriptionWriter", "dateCreated", "event", "personShown", "nameOfOrgShown", "codeOfOrgShown", "scene",
+    "iptcSubjectCode", "intellectualGenre", "modelReleaseStatus", "modelReleaseID", "propertyReleaseStatus",
+    "propertyReleaseID", "modelAge", "minorModelAge", "additionalModelInfo" }
+-- 'unknown', 'copyrighted' or 'public domain' [handle: the LrPhoto page above, getRawMetadata and setRawMetadata], read
+-- unformatted. There is a report that Lightroom drops 'copyrighted' [upstream claim, issue #359].
+Metadata.COPYRIGHT_STATE = "copyrightState"
 Metadata.LABELS = { red = true, yellow = true, green = true, blue = true, purple = true, none = true }
 
 local function accessible()
@@ -96,8 +108,9 @@ local function flagOf(catalog, photo)
     return readIn(catalog, function() return photo:getRawMetadata("pickStatus") or 0 end)
 end
 
--- The text fields as strings ("" for none), the accessibility ones only on 13.2 or later; or nil plus the error.
-local function textOf(catalog, photo)
+-- The text fields as strings ("" for none), the accessibility ones only on 13.2 or later, and those of EXTENDED and the
+-- copyright state that `also` (a set of keys) names; or nil plus the error.
+local function textOf(catalog, photo, also)
     local withAccessibility = accessible()
     return readIn(catalog, function()
         local out = {}
@@ -105,8 +118,30 @@ local function textOf(catalog, photo)
         if withAccessibility then
             for _, key in ipairs(Metadata.ACCESSIBILITY) do out[key] = photo:getFormattedMetadata(key) or "" end
         end
+        for key in pairs(also or {}) do
+            if key == Metadata.COPYRIGHT_STATE then out[key] = photo:getRawMetadata(key) or "unknown"
+            else out[key] = photo:getFormattedMetadata(key) or "" end
+        end
         return out
     end)
+end
+
+-- EXTENDED and the copyright state as get_metadata sends them, from `formatted` and `raw` (SDK key -> value): only what says something.
+local function extendedFrom(formatted, raw)
+    local out = {}
+    for _, key in ipairs(Metadata.EXTENDED) do
+        local v = formatted(key)
+        if v ~= nil and v ~= "" then out[key] = tostring(v) end
+    end
+    local state = raw(Metadata.COPYRIGHT_STATE)
+    if type(state) == "string" and state ~= "unknown" then out[Metadata.COPYRIGHT_STATE] = state end
+    return out
+end
+
+-- The label's text, for the write journal (issue #418); nil when it cannot be read.
+local function labelTextOf(catalog, photo)
+    local text = readIn(catalog, function() return photo:getFormattedMetadata("label") or "" end)
+    return text
 end
 
 -- The colour label's name ("none" for none; nil and Lightroom's "gray" read as "none", Photos.labelName).
@@ -127,7 +162,10 @@ function Metadata.setFlag(payload)
     local writeErr
     if before ~= flag then
         writeErr = written(function()
-            Gate.run(catalog, "AVG set flag", function() photo:setRawMetadata("pickStatus", flag) end)
+            Gate.run(catalog, "AVG set flag", function()
+                before = photo:getRawMetadata("pickStatus") or 0 -- again, as Library.setRating (issue #418)
+                if before ~= flag then photo:setRawMetadata("pickStatus", flag) end
+            end)
         end)
     end
     local after, afterErr = flagOf(catalog, photo)
@@ -148,16 +186,19 @@ function Metadata.setIptc(payload)
     local want = {}
     local any, why = wanted(payload, Metadata.TEXT_FIELDS, want)
     local anyAccessible, why2 = wanted(payload, Metadata.ACCESSIBILITY, want)
-    if any == nil or anyAccessible == nil then return fail("bad_request", why or why2) end
+    local also = {}
+    local anyMore, why3 = wanted(payload, { Metadata.COPYRIGHT_STATE, unpack(Metadata.EXTENDED) }, also)
+    if any == nil or anyAccessible == nil or anyMore == nil then return fail("bad_request", why or why2 or why3) end
+    for key, v in pairs(also) do want[key] = v end
     if anyAccessible then
         local ok, refused = accessible()
         if not ok then return nil, refused end
     end
-    if not any and not anyAccessible then return fail("bad_request", "give at least one text field") end
+    if not any and not anyAccessible and not anyMore then return fail("bad_request", "give at least one text field") end
     local catalog = LrApplication.activeCatalog()
     local photo, d = Photos.find(catalog, payload.photo_uuid)
     if not photo then return nil, d end
-    local before, err = textOf(catalog, photo)
+    local before, err = textOf(catalog, photo, also)
     if not before then return fail("read_failed", "title, caption, headline: " .. err, true) end
     local changes = {}
     for key, v in pairs(want) do
@@ -171,7 +212,7 @@ function Metadata.setIptc(payload)
             end)
         end)
     end
-    local after, afterErr = textOf(catalog, photo)
+    local after, afterErr = textOf(catalog, photo, also)
     return { uuid = d.uuid, filename = d.filename, before = before, after = after, write_error = writeErr, after_error = afterErr }
 end
 
@@ -183,14 +224,20 @@ function Metadata.setColorLabel(payload)
     if not photo then return nil, d end
     local before, err = labelOf(catalog, photo)
     if before == nil then return fail("read_failed", "colorNameForLabel: " .. err, true) end
+    local beforeText = labelTextOf(catalog, photo)
     local writeErr
     if before ~= label then
         writeErr = written(function()
-            Gate.run(catalog, "AVG set color label", function() photo:setRawMetadata("colorNameForLabel", label) end)
+            Gate.run(catalog, "AVG set color label", function()
+                before = Photos.labelName(photo:getRawMetadata("colorNameForLabel")) -- again, as Library.setRating (issue #418)
+                beforeText = photo:getFormattedMetadata("label") or ""
+                if before ~= label then photo:setRawMetadata("colorNameForLabel", label) end
+            end)
         end)
     end
     local after, afterErr = labelOf(catalog, photo)
-    return { uuid = d.uuid, filename = d.filename, before = before, after = after, write_error = writeErr, after_error = afterErr }
+    return { uuid = d.uuid, filename = d.filename, before = before, after = after, before_text = beforeText, after_text = labelTextOf(catalog, photo),
+        write_error = writeErr, after_error = afterErr }
 end
 
 -- The photo's stack: false outside one, else { position, count, collapsed, top_uuid }. The keys are
@@ -240,6 +287,11 @@ local function partsOneByOne(catalog, photo)
     take("keywords", "keywords", keywords and keywords.paths, keywordsErr)
     take("gps", "gps", Photos.gpsOf(catalog, photo))
     take("stack", "stack", stackOf(catalog, photo))
+    take("altitude", "gpsAltitude", readIn(catalog, function() return photo:getRawMetadata("gpsAltitude") or false end))
+    take("direction", "gpsImgDirection", readIn(catalog, function() return photo:getRawMetadata("gpsImgDirection") or false end))
+    take("extended", "extended IPTC", readIn(catalog, function()
+        return extendedFrom(function(key) return photo:getFormattedMetadata(key) end, function(key) return photo:getRawMetadata(key) end)
+    end))
     return parts, errors
 end
 
@@ -252,9 +304,11 @@ local STACK_KEYS = { "isInStackInFolder", "topOfStackInFolderContainingPhoto", "
 -- on their own), or nil plus the error when a batch call raises or gives no row with a path, so that
 -- getMetadata reads part by part instead of returning made-up defaults.
 local function partsBatched(catalog, photo)
-    local formattedKeys = { unpack(Metadata.TEXT_FIELDS) }
-    if accessible() then for _, key in ipairs(Metadata.ACCESSIBILITY) do formattedKeys[#formattedKeys + 1] = key end end
-    local rawKeys = { "path", "lastEditTime", "dateTimeOriginal", "pickStatus", "colorNameForLabel", "keywords", "gps",
+    local textKeys = { unpack(Metadata.TEXT_FIELDS) }
+    if accessible() then for _, key in ipairs(Metadata.ACCESSIBILITY) do textKeys[#textKeys + 1] = key end end
+    local formattedKeys = { unpack(textKeys) }
+    for _, key in ipairs(Metadata.EXTENDED) do formattedKeys[#formattedKeys + 1] = key end
+    local rawKeys = { "gpsAltitude", "gpsImgDirection", Metadata.COPYRIGHT_STATE, "path", "lastEditTime", "dateTimeOriginal", "pickStatus", "colorNameForLabel", "keywords", "gps",
         "shutterSpeed", "aperture", "isoSpeedRating", "exposureBias", unpack(STACK_KEYS) }
     local ok, raw, formatted = LrTasks.pcall(function()
         return (catalog:batchGetRawMetadata({ photo }, rawKeys) or {})[photo] or {},
@@ -263,8 +317,10 @@ local function partsBatched(catalog, photo)
     if not ok then return nil, tostring(raw) end
     if raw.path == nil then return nil, "no batch row with a path" end
     local parts, errors = { path = raw.path, last_edit = raw.lastEditTime, capture_seconds = raw.dateTimeOriginal or false, text = {}, flag = raw.pickStatus or 0, label = Photos.labelName(raw.colorNameForLabel),
-        gps = Photos.position(raw.gps) or false, exposure = exposureFrom(function(key) return raw[key] end), stack = false }, {}
-    for _, key in ipairs(formattedKeys) do parts.text[key] = formatted[key] or "" end
+        gps = Photos.position(raw.gps) or false, exposure = exposureFrom(function(key) return raw[key] end), stack = false,
+        altitude = raw.gpsAltitude or false, direction = raw.gpsImgDirection or false,
+        extended = extendedFrom(function(key) return formatted[key] end, function(key) return raw[key] end) }, {}
+    for _, key in ipairs(textKeys) do parts.text[key] = formatted[key] or "" end
     local keywords, keywordsErr = KeywordTree.listed(raw.keywords)
     if keywords then parts.keywords = keywords.paths else errors[#errors + 1] = "keywords: " .. keywordsErr end
     if raw.isInStackInFolder == true then
@@ -289,7 +345,7 @@ function Metadata.getMetadata(payload)
     local photo, d = Photos.find(catalog, payload.photo_uuid)
     if not photo then return nil, d end
     local out = { uuid = d.uuid, filename = d.filename, rating = d.rating or 0, capture_time = d.capture_time,
-        copy_name = d.copy_name, virtual_copy = d.is_virtual_copy == true }
+        copy_name = d.copy_name, virtual_copy = d.is_virtual_copy == true, edit_protected = d.edit_protected }
     local parts, errors = partsBatched(catalog, photo)
     if not parts then
         Log.warn("get_metadata: the batch read failed, reading part by part: " .. tostring(errors))
@@ -297,7 +353,9 @@ function Metadata.getMetadata(payload)
     end
     out.path, out.last_edit, out.catalog_path = parts.path, parts.last_edit, catalogPath
     out.capture_seconds, out.exposure = parts.capture_seconds, parts.exposure
+    for key, v in pairs(parts.extended or {}) do out[key] = v end
     for key, v in pairs(parts.text or {}) do out[key] = v end
+    out.gps_altitude, out.gps_direction = parts.altitude, parts.direction
     out.flag, out.label, out.keywords, out.gps, out.stack = parts.flag, parts.label, parts.keywords, parts.gps, parts.stack
     if #errors > 0 then out.errors = errors end
     return out

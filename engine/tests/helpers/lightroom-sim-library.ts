@@ -9,11 +9,12 @@
 // filter in search_photos, and the metadata commands (lightroom-sim-metadata.ts).
 
 import type { FakePlugin, FakeReply } from "./fake-plugin.js";
+import { editKeyword } from "./lightroom-sim-keywords.js";
 import { SimMetadata, type SimPhotoMetadata } from "./lightroom-sim-metadata.js";
 
 type Gps = { latitude: number; longitude: number } | null;
 /** `settings` and `file_format` make the photo a Develop target of its own (lightroom-sim.ts settingsOf, context); without them it is a library entry only. */
-export type SimLibraryPhoto = { uuid: string; local_id: number; filename: string; rating: number; keywords: string[]; day: string; gps: Gps; settings?: Record<string, unknown>; file_format?: string; copy_name?: string } & SimPhotoMetadata;
+export type SimLibraryPhoto = { uuid: string; local_id: number; filename: string; rating: number; keywords: string[]; day: string; gps: Gps; altitude?: number; direction?: number; settings?: Record<string, unknown>; file_format?: string; copy_name?: string } & SimPhotoMetadata;
 export type SimCollection = { local_id: number; name: string; set_path?: string; smart: boolean; photos: string[] };
 
 const ok = (payload: unknown): FakeReply => ({ ok: true, payload });
@@ -44,6 +45,8 @@ export class SimLibrary {
     { local_id: 502, name: "Five stars", set_path: "Best / 2026", smart: true, photos: ["SIM-LIB-3"] },
   ];
   /** The catalog's keyword tree, as paths; set_keywords adds the levels it creates. */
+  /** Keywords whose Include on Export is off (lightroom-sim-keywords.ts). */
+  readonly unexported: string[] = [];
   readonly keywordTree: string[] = ["bird", "heron", "Animals", "Animals|bird", "Places", "Places|Europe", "Places|Europe|Paris"];
   /** set_rating reads back the old rating, as if Lightroom had not taken the write. */
   dropRating = false;
@@ -118,6 +121,7 @@ export class SimLibrary {
       ok({ collections: this.collections.map(({ photos, ...c }) => ({ ...c, photo_count: photos.length })) }),
     );
     plugin.handlers.set("list_keywords", (p) => this.listKeywords(p));
+    plugin.handlers.set("edit_keyword", (p) => editKeyword(this, p));
     plugin.handlers.set("set_rating", (p) => this.write(p, (photo) => this.rate(photo, Number(p["rating"]))));
     plugin.handlers.set("set_keywords", (p) => this.write(p, (photo) => this.tag(photo, p["add"] as string[], p["remove"] as string[])));
     plugin.handlers.set("replace_keywords", (p) =>
@@ -127,7 +131,7 @@ export class SimLibrary {
       }),
     );
     plugin.handlers.set("set_gps", (p) =>
-      this.write(p, (photo) => this.locate(photo, p["clear"] === true ? null : { latitude: Number(p["latitude"]), longitude: Number(p["longitude"]) })),
+      this.write(p, (photo) => this.locate(photo, p)),
     );
     this.metadata.install(plugin);
   }
@@ -136,7 +140,9 @@ export class SimLibrary {
     const query = typeof p["query"] === "string" ? fold(p["query"]) : null;
     const found = [...this.keywordTree].sort(walkOrder).filter((path) => query === null || fold(path).includes(query));
     const offset = Number(p["offset"]);
-    return ok({ count: found.length, keywords: found.slice(offset, offset + Number(p["limit"])) });
+    const keywords = found.slice(offset, offset + Number(p["limit"]));
+    const details = keywords.map((k) => ({ include_on_export: !this.unexported.includes(k), synonyms: [] }));
+    return ok({ count: found.length, keywords, ...(p["details"] === true ? { details } : {}) });
   }
 
   /** The keyword at `path`, case aside, its missing levels created (KeywordTree.resolve, then createKeyword). */
@@ -204,13 +210,20 @@ export class SimLibrary {
     return ok({ uuid: photo.uuid, filename: photo.filename, before, after });
   }
 
-  /** The plugin sends `false` for no position (Library.lua gpsOf). */
-  private locate(photo: SimLibraryPhoto, want: Gps): FakeReply {
-    const before = photo.gps;
-    if (JSON.stringify(before) !== JSON.stringify(want) && !this.dropGps) {
-      photo.gps = want;
-      this.writes++;
+  /** Gps.lua: the position, `false` for none, and beside it altitude and direction; what the command does not name stays, as if Lightroom left it alone (made up: [unverified]). */
+  private locate(photo: SimLibraryPhoto, p: Record<string, unknown>): FakeReply {
+    const seen = () => ({ position: photo.gps ?? false, more: { altitude: photo.altitude ?? false, direction: photo.direction ?? false } });
+    const before = seen();
+    if (!this.dropGps) {
+      if (p["clear"] === true) photo.gps = null;
+      else if (p["latitude"] !== undefined) photo.gps = { latitude: Number(p["latitude"]), longitude: Number(p["longitude"]) };
+      for (const f of ["altitude", "direction"] as const) {
+        if (p[`clear_${f}`] === true) delete photo[f];
+        else if (p[f] !== undefined) photo[f] = Number(p[f]);
+      }
     }
-    return ok({ uuid: photo.uuid, filename: photo.filename, before: before ?? false, after: photo.gps ?? false });
+    const after = seen();
+    if (JSON.stringify(before) !== JSON.stringify(after)) this.writes++;
+    return ok({ uuid: photo.uuid, filename: photo.filename, before: before.position, before_more: before.more, after: after.position, after_more: after.more });
   }
 }

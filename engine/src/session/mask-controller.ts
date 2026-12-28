@@ -95,7 +95,7 @@ function undoOf(maskId: string, r: Reply, swatched: boolean): Payload {
   const swatches = swatched ? swatchRestore(r.before) : null;
   const params = [...curves.map((c) => c.param), ...Object.keys(values), ...(swatches ? [swatches.param] : [])];
   const expect = Object.fromEntries(params.filter((p) => r.after[p] != null).map((p) => [p, r.after[p]]));
-  return { mask_id: maskId, curves, ...(Object.keys(values).length > 0 ? { values } : {}), ...(swatches ? { swatches } : {}), expect };
+  return { mask_id: maskId, curves, ...(Object.keys(values).length > 0 ? { values } : {}), ...(swatches ? { swatches } : {}), expect, put_back: true };
 }
 
 /**
@@ -112,7 +112,7 @@ export async function gradeNewMask(ctx: SessionContext, s: Session, t: Target, m
     let outcome = `The new mask was taken out again ("${undoName}") and the pass is not used.`;
     try {
       const kept = readTable((await readSdk(ctx, s, t)).sdk).filter((c) => correctionIds([c])[0] !== maskId);
-      await writeTable(ctx, s, t, kept, undoName, true);
+      await writeTable(ctx, s, t, kept, undoName, true, true);
     } catch (second) {
       outcome = `Taking the new mask out again failed too (${toToolError(second).message}), so it is still on the photo.`;
     }

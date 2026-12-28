@@ -142,6 +142,7 @@ end
 local function labelTextOf(catalog, photo)
     local text = readIn(catalog, function() return photo:getFormattedMetadata("label") or "" end)
     return text
+end
 
 -- The colour label's name ("none" for none; nil and Lightroom's "gray" read as "none", Photos.labelName).
 local function labelOf(catalog, photo)

@@ -207,7 +207,7 @@ local function stackOf(catalog, photo)
         }
     end)
 end
-Metadata.stackOf = stackOf -- Transfer.importPhoto reads a photo it stacked (plugin 1.9.0, issue #139)
+Metadata.stackOf = stackOf -- Import.photo reads a photo it stacked (plugin 1.9.0, issue #139)
 
 -- The exposure settings from `get` (SDK key -> value), or false when it gives none.
 local EXPOSURE_KEYS = { shutter_speed = "shutterSpeed", aperture = "aperture", iso = "isoSpeedRating", bias = "exposureBias" }

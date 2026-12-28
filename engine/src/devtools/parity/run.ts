@@ -6,6 +6,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { z } from "zod";
 import type { Outcome, ParityCheck } from "./check.js";
 
 export const STAGES = ["probes", "auto", "session"] as const;
@@ -13,9 +14,21 @@ export type Stage = (typeof STAGES)[number];
 
 export type Registered = { id: string; check: ParityCheck };
 
-export type Status = "WORKED" | "FAILED" | "SKIPPED" | "running";
-export type Row = { title: string; issues: readonly number[]; status: Status; started: string; ms?: number; why?: string; interrupted_before?: true; result?: unknown };
-export type RunState = { stage: Stage; build: string; started: string; finished?: string; planned: string[]; checks: Record<string, Row> };
+const rowSchema = z.object({
+  title: z.string(),
+  issues: z.array(z.number()).readonly(),
+  status: z.enum(["WORKED", "FAILED", "SKIPPED", "running"]),
+  started: z.string(),
+  ms: z.number().exactOptional(),
+  why: z.string().exactOptional(),
+  interrupted_before: z.literal(true).exactOptional(),
+  result: z.unknown().optional(),
+});
+const stateSchema = z.object({ stage: z.enum(STAGES), build: z.string(), started: z.string(), finished: z.string().exactOptional(), planned: z.array(z.string()), checks: z.record(z.string(), rowSchema) });
+export type Row = z.infer<typeof rowSchema>;
+export type Status = Row["status"];
+export type RunState = z.infer<typeof stateSchema>;
+
 /** The checks of a stage's folder. Read from the sources: `dist` can hold a check of another branch, which tsc never removes. */
 export async function register(srcDir: string, distDir: string, stage: Stage): Promise<Registered[]> {
   const of = async (folder: Stage): Promise<Registered[]> => {
@@ -42,13 +55,19 @@ export function save(dir: string, state: RunState): void {
   renameSync(`${file}.tmp`, file); // never half a file, whenever the run is cut off
 }
 
-/** The newest run of this stage, when it is unfinished and of this build; its folder. */
+/** The newest run of this stage, when it is unfinished and of this build; its folder. A file that is not a run's is not gone on with. */
 export function unfinished(stageDir: string, build: string): { dir: string; state: RunState } | null {
   const last = existsSync(stageDir) ? readdirSync(stageDir).filter((d) => d.startsWith("run-") && existsSync(path.join(stageDir, d, FILE))).sort().at(-1) : undefined;
   if (last === undefined) return null;
   const dir = path.join(stageDir, last);
-  const state = JSON.parse(readFileSync(path.join(dir, FILE), "utf8")) as RunState;
-  return state.finished === undefined && state.build === build ? { dir, state } : null;
+  let saved: unknown;
+  try {
+    saved = JSON.parse(readFileSync(path.join(dir, FILE), "utf8"));
+  } catch {
+    return null;
+  }
+  const state = stateSchema.safeParse(saved).data;
+  return state && state.finished === undefined && state.build === build ? { dir, state } : null;
 }
 
 export type RunDeps = {

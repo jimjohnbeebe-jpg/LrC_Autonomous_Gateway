@@ -2,15 +2,23 @@
 // checkout (File > Plug-in Manager points there), also when a check is started from another git worktree.
 
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 const PLUGIN = path.join("plugin", "LrC-AVG.lrplugin");
-const git = (...args: string[]): string => execFileSync("git", args, { encoding: "utf8" }).trim();
+const git = (...args: string[]): string => execFileSync("git", args, { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 }).trim();
 
-/** The commit this folder is on, "+changes" when tracked files differ from it. */
-export function buildName(): string {
-  return git("rev-parse", "--short=10", "HEAD") + (git("status", "--porcelain", "--untracked-files=no") === "" ? "" : "+changes");
+/** The commit `dir` is on; with uncommitted changes also a digest of them, new files included, so that a run is never gone on with after an edit. */
+export function buildName(dir = "."): string {
+  const at = git("-C", dir, "rev-parse", "--show-toplevel");
+  const commit = git("-C", at, "rev-parse", "--short=10", "HEAD");
+  const added = git("-C", at, "ls-files", "--others", "--exclude-standard", "-z").split("\0").filter(Boolean);
+  const changes = git("-C", at, "diff", "HEAD", "--binary");
+  if (changes === "" && added.length === 0) return commit;
+  const digest = createHash("sha256").update(changes);
+  for (const f of added) digest.update(`\0${f}\0`).update(readFileSync(path.join(at, f)));
+  return `${commit}+${digest.digest("hex").slice(0, 10)}`;
 }
 
 export type PluginFiles = { text: Map<string, string>; newest: number };

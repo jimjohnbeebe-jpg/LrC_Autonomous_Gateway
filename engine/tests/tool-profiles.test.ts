@@ -5,8 +5,9 @@ import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildManifest } from "../src/devtools/mcpb-manifest.js";
 import { createServer, ENGINE_VERSION, TOOL_DEFS, type Tools } from "../src/mcp/index.js";
+import { TOOL_GROUPS } from "../src/mcp/defs-shared.js";
 import { DEFAULT_PROFILE, EDIT_TOOLS, PROFILE_ENV, PROFILES, READ_ONLY_ENV, readOnlyMode, toolProfile } from "../src/mcp/profiles.js";
-import { engineEntry, planConfig, READ_ONLY_SWITCH, SERVER_NAME, TOOL_PROFILES, TOOLS_ENV } from "../src/setup/desktop-config.js";
+import { engineEntry, isToolProfile, planConfig, READ_ONLY_SWITCH, SERVER_NAME, TOOL_PROFILES, TOOLS_ENV } from "../src/setup/desktop-config.js";
 import { runSetup } from "../src/setup/setup-run.js";
 
 type Text = Array<{ type: string; text?: string }>;
@@ -48,6 +49,52 @@ describe("the profiles", () => {
     expect(TOOLS_ENV).toBe(PROFILE_ENV);
     expect(READ_ONLY_SWITCH).toBe(READ_ONLY_ENV);
     expect([...TOOL_PROFILES]).toEqual([...PROFILES]);
+  });
+});
+
+describe("the groups (issue #366)", () => {
+  const listed = async (value: string): Promise<string[]> => {
+    vi.stubEnv(PROFILE_ENV, value);
+    const client = await connect();
+    const names = (await client.listTools()).tools.map((t) => t.name);
+    await client.close();
+    return names;
+  };
+
+  it("puts every tool in at least one known group, and leaves no group empty", () => {
+    const known = new Set<string>(["core", ...TOOL_GROUPS]);
+    expect(TOOL_DEFS.filter((d) => d.groups.length === 0 || d.groups.some((g) => !known.has(g))).map((d) => d.name)).toEqual([]);
+    expect(TOOL_GROUPS.filter((g) => !TOOL_DEFS.some((d) => d.groups.includes(g)))).toEqual([]);
+  });
+
+  it("reads several names in any order, drops the unknown ones and reports them; full wins", () => {
+    expect(toolProfile({ [PROFILE_ENV]: "Library, edit" })).toEqual({ name: "edit,library" });
+    expect(toolProfile({ [PROFILE_ENV]: "edit,libary" })).toEqual({ name: "edit", ignored: "libary" });
+    expect(toolProfile({ [PROFILE_ENV]: "culling,full" })).toEqual({ name: "full" });
+    expect(toolProfile({ [PROFILE_ENV]: "core" })).toEqual({ name: "full", ignored: "core" });
+    expect(toolProfile({ [PROFILE_ENV]: " , " })).toEqual({ name: "full" });
+  });
+
+  it.each([...TOOL_GROUPS])("lists exactly the %s tools and the core ones, lr_help included", async (group) => {
+    const names = await listed(group);
+    expect(names).toEqual(TOOL_DEFS.filter((d) => d.groups.includes(group) || d.groups.includes("core")).map((d) => d.name));
+    expect(names).toContain("lr_help");
+    expect(names.length).toBeLessThan(TOOL_DEFS.length);
+  });
+
+  it("adds a group to edit without losing an edit tool", async () => {
+    const names = await listed("edit,culling");
+    expect(EDIT_TOOLS.filter((n) => !names.includes(n))).toEqual([]);
+    expect(names).toContain("lr_get_contact_sheet");
+    expect(names).not.toContain("lr_export_photos");
+  });
+
+  it("names the group a missing tool is in, and lr_help the groups in force", async () => {
+    vi.stubEnv(PROFILE_ENV, "edit,culling");
+    const client = await connect();
+    expect(JSON.stringify((await call(client, "lr_export_photos")).json)).toMatch(/LRC_AVG_TOOLS=edit,culling,files to add its group/);
+    expect((await call(client, "lr_help")).json["tool_profile"]).toMatchObject({ name: "edit,culling", tools: expect.stringMatching(/groups edit, culling/) });
+    await client.close();
   });
 });
 
@@ -123,6 +170,11 @@ describe("what writes the profile", () => {
     const full = engineEntry("C:\\x\\main.js", "C:\\node.exe", { [TOOLS_ENV]: "full" });
     expect(planConfig({ mcpServers: { [SERVER_NAME]: chosen } }, full).updated.mcpServers?.[SERVER_NAME]).toEqual(full);
     expect(planConfig({}, entry).updated.mcpServers?.[SERVER_NAME]).toEqual(entry);
+  });
+
+  it("takes groups in --tools, with commas between", () => {
+    expect(["edit,library", "culling"].map(isToolProfile)).toEqual([true, true]);
+    expect(["edit, library", "edit,", "", undefined].map(isToolProfile)).toEqual([false, false, false, false]);
   });
 
   it("refuses an unknown --tools value", () => {

@@ -159,6 +159,7 @@ export const WRITE_RULES =
 export const CATALOG_DEFS: ToolDef[] = [
   {
     name: "lr_search_photos",
+    groups: ["core"],
     title: "Search the catalog",
     description:
       "Search the Lightroom catalog for photos: by part of the file name, keywords (all of them), an exact star rating, capture dates " +
@@ -173,6 +174,7 @@ export const CATALOG_DEFS: ToolDef[] = [
   },
   {
     name: "lr_get_selected_photos",
+    groups: ["core"],
     title: "The photos selected in Lightroom",
     description:
       "List the photos selected in Lightroom, the active one first. `count` is how many are selected, `photos` at most `limit` of them. " +
@@ -183,6 +185,7 @@ export const CATALOG_DEFS: ToolDef[] = [
   },
   {
     name: "lr_list_collections",
+    groups: ["library", "culling"],
     title: "The catalog's collections",
     description:
       "List the catalog's collections, those inside collection sets too: id (what lr_search_photos' collection_id takes), name, set (the " +
@@ -195,6 +198,7 @@ export const CATALOG_DEFS: ToolDef[] = [
   },
   {
     name: "lr_list_keywords",
+    groups: ["library"],
     title: "The catalog's keywords",
     description:
       "List the catalog's keyword tree as paths, the form lr_set_keywords takes: parent first with | between the levels " +
@@ -211,6 +215,7 @@ export const CATALOG_DEFS: ToolDef[] = [
   },
   {
     name: "lr_set_rating",
+    groups: ["library", "culling"],
     title: "Set star ratings",
     description: `Set the star rating of photos named by uuid: 0-5 stars, 0 removes the rating. ${WRITE_RULES}`,
     schema: ratingArgs,
@@ -219,6 +224,7 @@ export const CATALOG_DEFS: ToolDef[] = [
   },
   {
     name: "lr_set_keywords",
+    groups: ["library"],
     title: "Add or remove keywords",
     description:
       `Add keywords to and/or remove keywords from photos named by uuid. ${PATHS} A plain name always means the top-level keyword of ` +
@@ -233,6 +239,7 @@ export const CATALOG_DEFS: ToolDef[] = [
   },
   {
     name: "lr_set_gps",
+    groups: ["library"],
     title: "Set or remove GPS position, altitude and direction",
     description:
       "Set the GPS position (decimal degrees), altitude (meters) and camera direction (degrees) of photos named by uuid. Each one on its own: a value replaces what the photos have, null removes it, left out it stays, except that removing the position removes the other two as well. " +

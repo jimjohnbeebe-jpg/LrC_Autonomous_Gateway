@@ -2,8 +2,10 @@
 
 import { z } from "zod";
 import { TONE_MODES, referencesShape } from "../intents/index.js";
-import { APPROVAL_WAIT_MS, SESSION_DEFAULTS } from "../session/index.js";
+import { APPROVAL_WAIT_MS, SESSION_DEFAULTS, type CropArgs } from "../session/index.js";
 import { FRAME, MEASURED_CORE, box, longEdge, openSessionId, sessionId, target, type ToolDef } from "./defs-shared.js";
+import { MAX_CROP_PHOTOS, cropPhotos } from "./tools-crop.js";
+import type { OpenArgs } from "./tools-session.js";
 import { DEFAULT_LONG_EDGE, EXPORT_MAX_LONG_EDGE, MAX_LONG_EDGE, MIN_LONG_EDGE } from "./tools-shared.js";
 
 const returnImage = z
@@ -116,15 +118,54 @@ const sessionLogArgs = z.object({ session_id: sessionId });
 // Crop key, and both carry canonical settings [inference: grep of engine\src\params\*.json, 2026-10-29].
 const unit = z.number().min(0).max(1);
 const UPRIGHT = "0-1 of the WHOLE photo shown upright and uncropped (not the preview, which is already cropped), from its top-left corner";
+const rect = z.object({ x: unit, y: unit, w: unit, h: unit });
+const shape = z.string().regex(/^(original|\d+(\.\d+)?:\d+(\.\d+)?)$/);
+const distinct = (all: readonly unknown[]): boolean => new Set(all).size === all.length;
+/** What a call without a session needs, and what does not go with a session (issue #363); null: fine. */
+function cropProblem(a: Record<string, unknown> & { items?: Array<{ box?: unknown; subject?: unknown }> | undefined; uuids?: string[] | undefined; choices?: string[] | undefined }): string | null {
+  const has = (...keys: string[]): boolean => keys.some((k) => a[k] !== undefined);
+  if (!has("uuids", "items")) {
+    if (has("choices", "keep")) return "choices and keep go with uuids or items, outside a session";
+    return has("rationale") ? null : "give a rationale (in a session), or uuids or items (outside one)";
+  }
+  if (has("uuids") && has("items")) return "give uuids or items, not both";
+  if (has("session_id", "target")) return "uuids and items are for photos outside a session: leave session_id and target out";
+  const items = a.items ?? [];
+  const subjects = items.some((i) => i.subject !== undefined);
+  if (a.choices) {
+    if ((a.uuids ?? items).length !== 1) return "choices takes one photo";
+    return has("box", "aspect", "angle", "reset") || items.some((i) => i.box !== undefined) ? "choices goes only with items' subject and keep" : null;
+  }
+  if (has("keep")) return "keep goes with choices";
+  if (subjects && (!has("aspect") || has("box", "angle", "reset") || items.some((i) => i.box !== undefined))) return "a subject goes with aspect alone";
+  return has("box", "aspect", "angle", "reset") || items.some((i) => i.box !== undefined) ? null : "give box, aspect, angle or reset";
+}
 const cropArgs = z.object({
   session_id: openSessionId,
   target: target.describe('Variants mode: the pick only (after lr_select_variant). Converge mode: "master" or left out'),
-  rationale: z.string().min(1).max(500).describe("one line: what you saw and why this crop"),
-  box: z.object({ x: unit, y: unit, w: unit, h: unit }).optional().describe(`the area to keep, {x, y, w, h} in ${UPRIGHT}; default the whole photo`),
-  aspect: z.string().regex(/^(original|\d+(\.\d+)?:\d+(\.\d+)?)$/).optional().describe('"original" or "W:H" such as "4:5" (portrait) or "16:9": the largest box of that shape centred in `box`'),
+  rationale: z.string().min(1).max(500).optional().describe("needed in a session, one line: what you saw and why this crop"),
+  box: rect.optional().describe(`the area to keep, {x, y, w, h} in ${UPRIGHT}; default the whole photo`),
+  aspect: shape.optional().describe('"original" or "W:H" such as "4:5" (portrait) or "16:9": the largest box of that shape centred in `box`'),
   angle: z.number().min(-45).max(45).optional().describe("straighten, degrees, clockwise positive (Lightroom's Angle); default 0. The box then shrinks about its centre until the turned box fits in the photo"),
   reset: z.boolean().optional().describe("true: no crop and no angle (alone, without box, aspect or angle)"),
-  return_image: returnImage,
+  uuids: z.array(z.string().min(1)).min(1).max(MAX_CROP_PHOTOS).refine(distinct, "uuids must differ").optional().describe(`without a session: the same crop on each of these photos, up to ${MAX_CROP_PHOTOS}`),
+  items: z
+    .array(z.object({
+      uuid: z.string().min(1),
+      box: rect.optional().describe("this photo's own `box`"),
+      subject: rect.optional().describe(`with aspect or choices: what must stay inside, in ${FRAME}. The crop is then the largest of that shape in what the photo shows now, moved off center only as far as the subject needs`),
+    }))
+    .min(1)
+    .max(MAX_CROP_PHOTOS)
+    .refine((all) => distinct(all.map((i) => i.uuid)), "uuids must differ")
+    .optional()
+    .describe("without a session, in place of uuids: photos with their own box or subject"),
+  choices: z.array(shape).min(1).max(5).refine(distinct, "choices must differ").optional().describe('one photo: show it in each of these shapes side by side, such as ["4:5", "1:1", "16:9"]; writes nothing without keep'),
+  keep: z.literal(true).optional().describe("with choices: make each shape a virtual copy with that crop; the photo stays as it is"),
+  return_image: returnImage.describe('in a session as for lr_step ("after" by default); with uuids or items "after" gives one sheet of the cropped photos, which takes a render each, and none is the default'),
+}).superRefine((a, issue) => {
+  const problem = cropProblem(a);
+  if (problem) issue.addIssue({ code: "custom", message: problem });
 });
 const approveArgs = z.object({
   session_id: openSessionId,
@@ -242,7 +283,9 @@ export const SESSION_DEFS: ToolDef[] = [
     groups: ["develop"],
     title: "Crop and straighten",
     description:
-      `Crop and straighten the session's photo: \`box\` in ${UPRIGHT}, an \`aspect\`, an \`angle\`, or \`reset\`. Each call sets the whole crop (left out: the whole photo, angle 0); ` +
+      "Crop and straighten. Outside a session, uuids or items crop up to 20 photos in one call: each is snapshotted first, read back, put back if Lightroom did not take the crop, and answered with its crop before and after; give items a subject so that no head is cut off. " +
+      "choices shows one photo in several shapes and writes nothing; keep then makes the picked shapes virtual copies. The rest is about a session. " +
+      `In a session, crop its photo: \`box\` in ${UPRIGHT}, an \`aspect\`, an \`angle\`, or \`reset\`. Each call sets the whole crop (left out: the whole photo, angle 0); ` +
       "`crop.before` in the result is the crop the photo had, in the same frame, to keep parts of it. ONE pass (it counts against max_passes, approve_each_pass gates it): " +
       "one History step \"AVG <id> pass n/N crop\", read back (not taken: written back, WRITE_NOT_TAKEN, no pass used), rendered and measured; no clipping guard. " +
       "NO_CHANGE when the photo already has that crop. The preview, mask geometry and regions then follow the new crop: the session's regions are cleared " +
@@ -250,7 +293,10 @@ export const SESSION_DEFS: ToolDef[] = [
       "Mirrored photos are refused (CROP_FRAME_UNSUPPORTED). Quarter-turned photos, photos whose crop is not constrained to the image, and rendered photos are [unverified].",
     schema: cropArgs,
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
-    run: (tools, args) => tools.crop(args as z.infer<typeof cropArgs>),
+    run: (tools, args) => {
+      const a = args as z.infer<typeof cropArgs>;
+      return a.uuids || a.items ? tools.call(cropPhotos, a) : tools.crop(a as OpenArgs<CropArgs>);
+    },
   },
   {
     name: "lr_select_variant",

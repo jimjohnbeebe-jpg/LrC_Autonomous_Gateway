@@ -14,6 +14,7 @@ import { UPRIGHT_LIMITS } from "../params/index.js";
 import { FRAME, TIMED, type ToolDef } from "./defs-shared.js";
 import { removePhotos } from "./tools-remove.js";
 import { setUprightGuides } from "./tools-upright.js";
+import { MAX_SUGGEST } from "./tools-upright-suggest.js";
 
 const distinct = (list: readonly unknown[]): boolean => new Set(list).size === list.length;
 export const uuids = (max: number) =>
@@ -84,9 +85,7 @@ const sameLine = (g: Line, h: Line): boolean => {
   const is = (x1: number, y1: number, x2: number, y2: number): boolean => g.x1 === x1 && g.y1 === y1 && g.x2 === x2 && g.y2 === y2;
   return is(h.x1, h.y1, h.x2, h.y2) || is(h.x2, h.y2, h.x1, h.y1);
 };
-const guidesArgs = z.object({
-  uuid,
-  guides: z
+const guides = z
     .array(
       z
         .object({ x1: unit, y1: unit, x2: unit, y2: unit })
@@ -95,8 +94,16 @@ const guidesArgs = z.object({
     .min(UPRIGHT_LIMITS.min)
     .max(UPRIGHT_LIMITS.max)
     .refine((all) => all.every((g, i) => !all.slice(0, i).some((h) => sameLine(g, h))), "two guides are the same line: give each a different edge")
-    .describe(`${UPRIGHT_LIMITS.min}-${UPRIGHT_LIMITS.max} lines, each from (x1, y1) to (x2, y2) in ${FRAME}, along an edge that should be exactly vertical or horizontal; long lines, far apart, work best`),
-});
+    .describe(`${UPRIGHT_LIMITS.min}-${UPRIGHT_LIMITS.max} lines, each from (x1, y1) to (x2, y2) in ${FRAME}, along an edge that should be exactly vertical or horizontal; long lines, far apart, work best`);
+const guidesArgs = z
+  .object({
+    uuid: uuid.optional(),
+    guides: guides.optional(),
+    items: z.array(z.object({ uuid, guides })).min(1).max(MAX_SUGGEST).refine((all) => distinct(all.map((i) => i.uuid)), "uuids must differ").optional().describe("several photos, each with its own guides, in place of uuid and guides"),
+    uuids: uuids(MAX_SUGGEST).optional(),
+    suggest: z.literal(true).optional().describe("with uuids: find each photo's leaning verticals and return them as `items`, drawn on the photos; writes nothing"),
+  })
+  .refine((a) => [a.uuid !== undefined && a.guides !== undefined, a.items !== undefined, a.uuids !== undefined && a.suggest === true].filter(Boolean).length === 1 && (a.uuid === undefined) === (a.guides === undefined) && (a.uuids === undefined) === (a.suggest === undefined), "give uuid and guides, or items, or uuids with suggest: true");
 const VIEW_BACK = "Lightroom's module, folder or collection and selection are put back after the last one, and `selection_restored` false means they were not: tell the user. ";
 const PHOTO_RESULT =
   "Each photo's result names what `changed` (by setting name; by Lightroom's own key names, `names: \"sdk\"`, when the photo's process version is " +
@@ -245,8 +252,8 @@ export const DEVELOP_DEFS: ToolDef[] = [
     groups: ["develop"],
     title: "Set Guided Upright guides",
     description:
-      "Straighten converging or tilted lines with Lightroom's Guided Upright (Transform panel) on one photo named by uuid, from 2-4 guides read off its " +
-      "preview (lr_get_preview): two verticals fix leaning buildings, two horizontals a wall seen at an angle. Look at a new preview " +
+      "Straighten converging or tilted lines with Lightroom's Guided Upright (Transform panel) from 2-4 guides read off each photo's " +
+      "preview (lr_get_preview): one photo with uuid and guides, or up to 20 with items. For many photos start with uuids and suggest: true: it finds leaning verticals, draws them on a sheet and returns items to check and pass on. two verticals fix leaning buildings, two horizontals a wall seen at an angle. Look at a new preview " +
       "afterwards. Read the guides from a preview with Transform off: " +
       "with it on, that preview is already warped and the result carries `warnings`, as it does when Lightroom's correction comes out as none. The new guides replace any the photo has, and Lightroom may set the " +
       "Vertical, Horizontal and Rotate sliders to 0. `status`: set; unchanged (it already has these guides); not_taken when Lightroom did not take a setting " +

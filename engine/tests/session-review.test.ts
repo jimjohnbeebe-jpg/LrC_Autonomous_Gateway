@@ -25,9 +25,10 @@ describe("lr_review_renders (issue #407)", () => {
     await begin();
     await step({ exposure: 0.3 });
     await step({ contrast: 10 });
-    const calls = plugin.received.length;
+    const sent = (): string[] => plugin.received.map((r) => r.name).filter((n) => n !== "ping"); // the heartbeat may tick meanwhile
+    const calls = sent();
     const out = await manager.review({});
-    expect(plugin.received.length).toBe(calls);
+    expect(sent()).toEqual(calls);
     expect(versions(out.json).map((v) => v.label)).toEqual(["original", "pass 0", "pass 1", "pass 2"]);
     expect(versions(out.json).slice(1).map((v) => v.preview_hash)).toEqual(readLog().passes.map((p) => p.preview_hash));
     expect(out.json["missing"]).toBeUndefined();
@@ -143,6 +144,18 @@ describe("lr_step from_passes (issue #407)", () => {
     expect([now["saturation"], now["vibrance"], now["exposure"], now["sharpening.amount"]]).toEqual([at(1)["saturation"], at(1)["vibrance"], at(2)["exposure"], at(3)["sharpening.amount"]]);
     expect(out.json["not_mixed"]).toBeUndefined();
     expect(readLog().passes.at(-1)!.requested).toEqual({ from_passes: [{ pass: 1, take: ["color"] }, { pass: 2, take: ["tone"] }] });
+  });
+
+  it("leaves a slider the user moved meanwhile where they put it (issue #379)", async () => {
+    clean();
+    await begin();
+    await step({ exposure: 0.2, contrast: 10 }); // pass 1
+    await step({ exposure: -0.1, contrast: -5 }); // pass 2
+    lr.settings["Exposure2012"] = 0.7;
+    const out = await mix([{ pass: 1, take: ["tone"] }]);
+    expect(out.json["user_moves"]).toMatchObject([{ name: "exposure", after: 0.7 }]);
+    expect(out.json["refused"]).toMatchObject([{ name: "exposure", by: "user" }]);
+    expect([lr.settings["Exposure2012"], lr.settings["Contrast2012"]]).toEqual([0.7, readLog().passes.find((p) => p.n === 1)!.settings_after["contrast"]]);
   });
 
   it("goes back past the per-pass maxima, to the original too, and says the crop stays", async () => {

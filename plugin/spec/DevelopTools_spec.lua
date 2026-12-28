@@ -18,7 +18,20 @@ describe("DevelopTools", function()
         LDC.getProcessVersion = function() return lr.version end
         LDC.setProcessVersion = function(v) lr.asked = v; lr.version = lr.label and (lr.label .. v:match("%d")) or v end
         import("LrApplication").versionString = function() return "15.6" end
-        local catalog = { getTargetPhoto = function() return lr.active end }
+        -- The photos the user locked (issue #403); Locks.lua itself is the real one.
+        lr.locked = {}
+        local catalog = {
+            getTargetPhoto = function() return lr.active end,
+            getPath = function() return "D:\\Main.lrcat" end,
+            withReadAccessDo = function(_, fn) fn() end,
+            findPhotosWithProperty = function() return lr.locked end,
+            batchGetPropertyForPlugin = function(_, photos, _, fields)
+                local rows = {}
+                for _, p in ipairs(photos) do rows[p] = { [fields[1]] = "locked" } end
+                return rows
+            end,
+        }
+        _G._PLUGIN = { id = "avg" }
         local Develop = {
             writeTarget = function() return catalog, lr.photo, "U1" end,
             readSettings = function() local t = {}; for k, v in pairs(lr.settings) do t[k] = v end; return t end,
@@ -26,7 +39,7 @@ describe("DevelopTools", function()
         }
         helper.load('DevelopSession', { Log = helper.log(), Develop = Develop, Catalog = {}, Folders = {} })
         package.loaded.DevelopSession.withPhoto = function(_, _, _, fn) lr.opened = (lr.opened or 0) + 1; return fn() end
-        import("LrApplication").activeCatalog = function() return { getPath = function() return "D:\\Main.lrcat" end } end
+        import("LrApplication").activeCatalog = function() return catalog end
         lr.photo.getDevelopSettings = function() return lr.settings end
         lr.photo.applyDevelopSettings = function(_, settings) for k, v in pairs(settings) do lr.settings[k] = v end end
         local Gate = { write = function(_, _, fn) if lr.gate then lr.gate() end; fn(); return "executed" end }
@@ -59,6 +72,24 @@ describe("DevelopTools", function()
         local r, err = DevelopTools.redoLastStep({})
         assert.is_nil(r)
         assert.are.equal("bad_request", err.code)
+    end)
+
+    -- issues #378 and #403 together: a redo changes no locked photo either
+    it("takes a redo of an edit of a locked photo back with an undo, and says so", function()
+        local LrUndo, calls = import("LrUndo"), {}
+        LrUndo.canUndo = function() return true end
+        LrUndo.canRedo = function() return true end
+        LrUndo.redo = function() calls[#calls + 1] = "redo"; lr.settings = { Exposure2012 = 2 } end
+        LrUndo.undo = function() calls[#calls + 1] = "undo"; lr.settings = { Exposure2012 = 1 } end
+        lr.photo.getFormattedMetadata = function() return "A.NEF" end
+        lr.photo.getPropertyForPlugin = function() return "locked" end
+        lr.locked = { lr.photo }
+        local r, err = DevelopTools.redoLastStep({ confirm = true })
+        assert.is_nil(r)
+        assert.are.equal("edit_protected", err.code)
+        assert.truthy(err.message:find("the redo was taken back", 1, true))
+        assert.are.same({ "redo", "undo" }, calls)
+        assert.are.equal(1, lr.settings.Exposure2012)
     end)
 
     it("redo names Lightroom's own error", function()

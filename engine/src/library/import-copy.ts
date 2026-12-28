@@ -13,7 +13,7 @@ import { RAW_EXTENSIONS, exists, isJpeg, isSidecar, stemOf } from "./files.js";
  * The sidecars beside a photo file ("photo.xmp" and "photo.acr" for "photo.nef", in any letter case), sorted. A JPEG beside a
  * raw of its name has none: they are the raw's, and a RAW+JPEG pair is not a group (issue #411).
  */
-async function sidecarsOf(file: string): Promise<string[]> {
+export async function sidecarsOf(file: string): Promise<string[]> {
   const dir = path.dirname(file);
   const beside = (await fs.readdir(dir)).map((name) => path.join(dir, name)).filter((f) => stemOf(f) === stemOf(file));
   if (isJpeg(file) && beside.some((f) => RAW_EXTENSIONS.includes(path.extname(f).toLowerCase()))) return [];

@@ -4376,7 +4376,7 @@
   {
     "name": "lr_import_photos",
     "title": "Import photos into the catalog",
-    "description": "Import a photo file, or the photo files in a folder (raw, DNG, JPEG, TIFF, PNG, HEIC, PSD), into the Lightroom catalog: where they are, or copied first into copy_to (do that for a memory card). A file the catalog already holds at that path is not imported again (`already_in_catalog`, with its uuid); a photo imported earlier from another path is not recognised. A JPEG beside a raw (not DNG) of exactly the same name is left out: counted in `skipped_sidecar_jpegs`, copied with the raw by copy_to (`sidecar_jpegs_differ`: another JPEG is there, kept), listed with a raw that fails (`sidecar_jpegs`), and refused as `source` (PAIRED_JPEG); separate_jpegs: true imports it. Returns the uuids, each with its source file, its path in the catalog and capture_time, for lr_add_to_collection, lr_set_keywords and the other tools. With copy_to, folder_template and name_template sort and rename the copies by capture date, which the engine reads from NEF, DNG and the other TIFF-based raws, TIFF and JPEG; a file it cannot read (CR3, RAF, HEIC, PNG, PSD) fails alone with NO_CAPTURE_DATE. stack_gap_seconds stacks each group of frames shot close together (a file with no date it can read joins none); a photo the catalog held already is not stacked (`not_stacked`): stacking photos already in the catalog, and unstacking, have no plugin call (Photo > Stacking in Lightroom). dry_run: true shows where each file would go and changes nothing. metadata_preset and develop_preset are applied to the photos in `imported` only, never to those in `already_in_catalog`; the answer names them, a dry run's too, and an unknown or ambiguous one is refused before anything is copied. A Develop preset came on as saved in a check on Lightroom 16.1. The import does not compute a preset's AI masks: in that check the first export did, so until then a mask may not show and Lightroom asks for an AI update. Not known yet: whether a strength the preset was last used at carries over, so look at an imported photo before saying so. LrC-AVG's own checkpoints cannot be used here. lr_remove_photos removes photos from the catalog again. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`. Here `resume_after` comes with `not_yet`: pass it back to go on from the next file. Tell the user what will change before calling. Runs only between editing sessions. If Lightroom stops answering, the call stops and the error lists what was done.",
+    "description": "Import a photo file, or the photo files in a folder (raw, DNG, JPEG, TIFF, PNG, HEIC, PSD), into the Lightroom catalog: where they are, or copied first into copy_to (do that for a memory card). A file the catalog already holds at that path is not imported again (`already_in_catalog`, with its uuid); a photo imported earlier from another path is not recognised. A JPEG beside a raw (not DNG) of exactly the same name is left out: counted in `skipped_sidecar_jpegs`, copied with the raw by copy_to (`sidecar_jpegs_differ`: another JPEG is there, kept), listed with a raw that fails (`sidecar_jpegs`), and refused as `source` (PAIRED_JPEG); separate_jpegs: true imports it. Returns the uuids, each with its source file, its path in the catalog and capture_time, for lr_add_to_collection, lr_set_keywords and the other tools. With copy_to, folder_template and name_template sort and rename the copies by capture date, which the engine reads from NEF, CR3, RAF, DNG and the other TIFF-based raws, TIFF and JPEG; a file it cannot read (HEIC, PNG, PSD) fails alone with NO_CAPTURE_DATE. stack_gap_seconds stacks each group of frames shot close together (a file with no date it can read joins none); a photo the catalog held already is not stacked (`not_stacked`): stacking photos already in the catalog, and unstacking, have no plugin call (Photo > Stacking in Lightroom). dry_run: true shows where each file would go and changes nothing. metadata_preset and develop_preset are applied to the photos in `imported` only, never to those in `already_in_catalog`; the answer names them, a dry run's too, and an unknown or ambiguous one is refused before anything is copied. A Develop preset came on as saved in a check on Lightroom 16.1. The import does not compute a preset's AI masks: in that check the first export did, so until then a mask may not show and Lightroom asks for an AI update. Not known yet: whether a strength the preset was last used at carries over, so look at an imported photo before saying so. LrC-AVG's own checkpoints cannot be used here. lr_remove_photos removes photos from the catalog again. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`. Here `resume_after` comes with `not_yet`: pass it back to go on from the next file. Tell the user what will change before calling. Runs only between editing sessions. If Lightroom stops answering, the call stops and the error lists what was done.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4384,6 +4384,16 @@
           "type": "string",
           "minLength": 1,
           "description": "a photo file, or a folder of them (an absolute path; ~ is the user's home folder)"
+        },
+        "files": {
+          "description": "import only these photos of the source folder, 1-1000, named as lr_browse_files names them (the path below the source, with extension); each keeps its sidecars and paired JPEG. One that is not there refuses the call. Omit to import all",
+          "minItems": 1,
+          "maxItems": 1000,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         },
         "copy_to": {
           "description": "copy the files here first, keeping their folders below the source, each raw with its .xmp and .acr sidecars, and import the copies (never overwrites; a same-size file already there counts as the copy). Omit to import the files where they are",
@@ -7065,6 +7075,75 @@
       "readOnlyHint": false,
       "destructiveHint": true,
       "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_browse_files",
+    "title": "Look through a card before import",
+    "description": "Look at photos on a card or in a folder before they are imported; works with Lightroom closed. A folder gives a numbered contact sheet of up to 20 cells and `cells` (n, file, captured, `beside`: its .xmp, .acr or paired JPEG); call again with `after` until `next` is gone. One photo gives one large picture, with `region` a part of it at full size to judge focus. A raw shows the JPEG the camera put in it (`camera_jpeg`), with the camera's look, not Lightroom's: for choosing photos only, never to judge or plan an edit. With group: true a burst is one cell, labelled with its count (\"3  X7\"), showing its sharpest frame (`sharpest`: \"clear\", or \"close\" when another is nearly as sharp); `frames` lists all of them, and `suggested` names one photo per cell, but every frame where `different_exposures` says it may be a bracket. It is measured, not judged: it knows nothing of eyes, faces or expression, and a focus stack looks like a burst. Show a burst's own frames with files = its `frames`. Let the user decide, then import with lr_import_photos: the same source, and files = the names they chose. A photo that cannot be shown is in `failed` and can still be imported: tell the user. It reads only photo files, writes nothing and never touches the catalog, so it does not know what was imported before.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "description": "the folder to look through, such as the card's DCIM folder, or one photo file (an absolute path on this computer; ~ is the user's home folder)"
+        },
+        "files": {
+          "description": "only these photos of the folder, named as an earlier call named them; one name gives one large picture",
+          "minItems": 1,
+          "maxItems": 1000,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "recursive": {
+          "description": "look in the folder's subfolders too (default true)",
+          "type": "boolean"
+        },
+        "group": {
+          "description": "true: frames next to each other, taken within 5 seconds and alike, share one cell; default false",
+          "type": "boolean"
+        },
+        "after": {
+          "description": "to go on: the `after` the last call returned",
+          "type": "string",
+          "minLength": 1
+        },
+        "region": {
+          "description": "with one photo: only this part of it at up to its full size, to judge focus: {x, y, w, h}, 0-1 of the upright picture from its top-left corner",
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "w": {
+              "type": "number"
+            },
+            "h": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "w",
+            "h"
+          ]
+        }
+      },
+      "required": [
+        "source"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
       "openWorldHint": false
     }
   },

@@ -13,3 +13,6 @@ export { cropRegion } from "./crop.js";
 export type { Crop } from "./crop.js";
 export { readReferenceJpeg } from "./reference.js";
 export type { ReferenceJpeg } from "./reference.js";
+export { cameraPicture } from "./camera-picture.js";
+export type { CameraPicture } from "./camera-picture.js";
+export { readRawContainer } from "./raw-container.js";

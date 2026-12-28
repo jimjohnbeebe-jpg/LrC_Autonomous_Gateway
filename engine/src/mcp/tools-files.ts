@@ -9,6 +9,7 @@
 // lists what was done, and the photo that may still be exported or imported (`maybe_done`).
 // lr_import_photos' folder_template, name_template and dry_run: issue #139 gap 1 (library\capture-date.ts);
 // stack_gap_seconds: issue #139, the groups in library\stack-groups.ts, the stack made by the plugin's addPhoto;
+// files, only the chosen ones of a folder: issue #405, library\chosen.ts;
 // separate_jpegs: issue #283, the RAW+JPEG pairs in library\raw-jpeg.ts; metadata_preset and develop_preset: issue #353,
 // import-presets.ts.
 
@@ -16,6 +17,7 @@ import path from "node:path";
 import {
   CALL_BUDGET_MS,
   IMPORT_PHOTO_TIMEOUT_MS,
+  chosenFiles,
   copyForImport,
   datesOnce,
   expandHome,
@@ -45,6 +47,7 @@ export type ImportPhotosArgs = ImportPresetArgs & {
   dry_run?: boolean | undefined;
   stack_gap_seconds?: number | undefined;
   separate_jpegs?: boolean | undefined;
+  files?: string[] | undefined;
 };
 
 type Failure = { item: string; code: string; message: string };
@@ -112,7 +115,7 @@ async function importTarget(file: string, source: string, copyTo: string | null,
   const templated = templates.folder !== undefined || templates.name !== undefined;
   const date = templated ? await dateOf(file) : null;
   if (templated && date === null) {
-    const why = "folder_template and name_template need the capture date, which the engine reads from NEF, DNG and the other TIFF-based raws, TIFF and JPEG only";
+    const why = "folder_template and name_template need the capture date, which the engine reads from NEF, CR3, RAF, DNG and the other TIFF-based raws, TIFF and JPEG only";
     throw new ToolError("NO_CAPTURE_DATE", `No capture date could be read from ${path.basename(file)}: ${why}. It was not copied or imported.`, false);
   }
   try {
@@ -131,7 +134,7 @@ function stoppedImport(err: unknown, jpegsOf: ImportListing["jpegsOf"]): unknown
   return new ToolError(err.code, err.message, err.recoverable, { ...details, failed: details.failed.map((f) => ({ ...f, ...jpegsBeside(jpegsOf, f.item) })) });
 }
 
-/** The raw's capture date, else that of a JPEG of the same shot: the engine reads none from a CR3 or RAF. */
+/** The raw's capture date, else that of a JPEG of the same shot: the engine cannot read every raw's. */
 const pairDate = (read: DateOf, jpegsOf: ImportListing["jpegsOf"]): DateOf => async (file) => {
   let date = await read(file);
   for (const jpeg of jpegsOf.get(file) ?? []) date ??= await read(jpeg);
@@ -224,7 +227,8 @@ export async function importPhotos(ctx: ToolContext, args: ImportPhotosArgs, bud
       if (err instanceof ToolError) throw err; // a single JPEG whose raw is beside it
       throw new ToolError("NOT_FOUND", `Cannot read ${source}: ${(err as Error).message}`, false);
     }
-    const { files: listed, jpegsOf } = listing;
+    const { files: listed, jpegsOf } = args.files !== undefined ? chosenFiles(listing, source, args.files) : listing;
+    const notChosen = args.files !== undefined ? { not_chosen: listing.files.length - listed.length } : {};
     const files = args.resume_after !== undefined ? afterCursor(listed, args.resume_after) : listed;
     const dateOf = pairDate(datesOnce(), jpegsOf);
     const r: Run = { files, source, copyTo, templates, dateOf, joins: args.stack_gap_seconds !== undefined ? joinsPrevious(files, args.stack_gap_seconds, dateOf) : null };
@@ -232,7 +236,7 @@ export async function importPhotos(ctx: ToolContext, args: ImportPhotosArgs, bud
     const skippedJpegs = [...jpegsOf.values()].flat().length;
     const skipped = skippedJpegs > 0 ? { skipped_sidecar_jpegs: skippedJpegs } : {};
     const presets = await importPresets(ctx, args); // before anything is copied or imported
-    const head = { source, ...(copyTo !== null ? { copied_to: copyTo } : {}), found: listed.length, ...skipped, ...presets.named };
+    const head = { source, ...(copyTo !== null ? { copied_to: copyTo } : {}), found: listed.length, ...notChosen, ...skipped, ...presets.named };
     if (args.dry_run === true) {
       const { planned, failed, left, ...groups } = await plan(r, budget, start);
       const json = { ...head, dry_run: true, planned, ...groups, ...importTail(files, jpegsOf, failed, left) };

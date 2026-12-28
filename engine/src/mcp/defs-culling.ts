@@ -3,7 +3,12 @@
 // [upstream claim: Automaat/lightroom-mcp@c1cda03 server/src/tool-contracts.ts].
 
 import { z } from "zod";
+import { MAX_CHOSEN } from "../library/index.js";
+import { boxProblem } from "../metrics/index.js";
+import { MAX_SHEET_CELLS } from "../preview/index.js";
+import { folder } from "./defs-files.js";
 import { FRAME, type ToolDef } from "./defs-shared.js";
+import { browseFiles } from "./tools-browse.js";
 import { suggestCorrections } from "./tools-corrections.js";
 import { DEFAULT_MAX_DISTANCE, DEFAULT_WINDOW_SECONDS, MAX_DUPLICATE_PHOTOS, findDuplicates } from "./tools-duplicates.js";
 
@@ -18,8 +23,45 @@ const duplicatesArgs = z.object({
   max_distance: z.number().int().min(0).max(64).optional().describe(`how many of the 64 bits of two photos' picture hashes may differ (default ${DEFAULT_MAX_DISTANCE}); lower = more alike`),
 });
 const correctionsArgs = z.object({ uuid: z.string().min(1).describe("the photo's uuid (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)") });
+const name = z.string().trim().min(1);
+const browseArgs = z.object({
+  source: folder.describe("the folder to look through, such as the card's DCIM folder, or one photo file (an absolute path on this computer; ~ is the user's home folder)"),
+  files: z
+    .array(name)
+    .min(1)
+    .max(MAX_CHOSEN)
+    .refine((f) => new Set(f).size === f.length, "files must differ")
+    .optional()
+    .describe("only these photos of the folder, named as an earlier call named them; one name gives one large picture"),
+  recursive: z.boolean().optional().describe("look in the folder's subfolders too (default true)"),
+  group: z.boolean().optional().describe(`true: frames next to each other, taken within ${DEFAULT_WINDOW_SECONDS} seconds and alike, share one cell; default false`),
+  after: name.optional().describe("to go on: the `after` the last call returned"),
+  region: z
+    .object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() })
+    .superRefine((b, ctx) => {
+      const problem = boxProblem(b);
+      if (problem) ctx.addIssue({ code: "custom", message: problem });
+    })
+    .optional()
+    .describe("with one photo: only this part of it at up to its full size, to judge focus: {x, y, w, h}, 0-1 of the upright picture from its top-left corner"),
+});
 
 export const CULLING_DEFS: ToolDef[] = [
+  {
+    name: "lr_browse_files",
+    groups: ["culling", "files"],
+    title: "Look through a card before import",
+    description:
+      `Look at photos on a card or in a folder before they are imported; works with Lightroom closed. A folder gives a numbered contact sheet of up to ${MAX_SHEET_CELLS} cells and \`cells\` (n, file, captured, \`beside\`: its .xmp, .acr or paired JPEG); ` +
+      "call again with `after` until `next` is gone. One photo gives one large picture, with `region` a part of it at full size to judge focus. A raw shows the JPEG the camera put in it (`camera_jpeg`), with the camera's look, not Lightroom's: for choosing " +
+      "photos only, never to judge or plan an edit. With group: true a burst is one cell, labelled with its count (\"3  X7\"), showing its sharpest frame (`sharpest`: \"clear\", or \"close\" when another is nearly as sharp); `frames` lists all of them, " +
+      "and `suggested` names one photo per cell, but every frame where `different_exposures` says it may be a bracket. It is measured, not judged: it knows nothing of eyes, faces or expression, and a focus stack looks like a burst. " +
+      "Show a burst's own frames with files = its `frames`. Let the user decide, then import with lr_import_photos: the same source, and files = the names they chose. A photo that cannot be shown is in `failed` and can still be imported: tell the user. " +
+      "It reads only photo files, writes nothing and never touches the catalog, so it does not know what was imported before.",
+    schema: browseArgs,
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    run: (tools, args) => tools.call((ctx, a: z.infer<typeof browseArgs>) => browseFiles(ctx, a), args as z.infer<typeof browseArgs>),
+  },
   {
     name: "lr_find_duplicates",
     groups: ["culling"],

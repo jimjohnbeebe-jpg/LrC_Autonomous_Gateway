@@ -131,5 +131,7 @@ export const DEVELOP_RESULTS = {
     copy: z.looseObject({ local_id: z.number(), uuid: z.string().optional(), copy_name: z.string().optional(), identity_ok: z.boolean(), /** Issue #403: still locked, or its source's lock taken off it. */ edit_protected: z.boolean().optional(), lock_released: z.boolean().optional() }).optional(),
     code: z.string().optional(),
     reason: z.string().optional(),
+    /** As release_view's; absent too while the view is held. */
+    filter_restored: z.boolean().optional(),
   }),
 } as const;

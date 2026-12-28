@@ -33,6 +33,7 @@ It reads the source, the filter and the selection before and after, and keeps ho
 - **One place now does it**: `DevelopSession.captureView` reads the filter with the rest of the view, and `restoreView` turns it on again when the source was switched. Every command that runs through `withPhoto` goes through these two, and so do batches (`hold_view`, `release_view`), `Remove.lua` and `ShowPhotos.lua`. `Denoise.lua` works through `withPhoto`. `Folders.lua` only names folders and switches nothing.
 - **What it costs**: with a filter on and a switch made, 2 s once a call or once a batch, as Lightroom loads a source's own filter late; else nothing is waited for.
 - The answers carry `filter_restored`, only when there was a filter to turn on again, with `filter_note` when that failed.
+- Within an edit session the answers do not carry it: a filter that could not be turned on again is then only in the plugin's `bridge.log` ("restore: the Library filter from before is not on again").
 - In `lr_show_photos` the filter is now turned on before the selection is made, not between two selections, so `show:check` is to be run again.
 - Without Lightroom, on stubs: `plugin\spec\PhotoSource_spec.lua`, `plugin\spec\ViewFilter_spec.lua`, `engine\tests\held-view.test.ts`.
 - [unverified]: that a filter can be turned on while the user's own module is Develop; what the lock of the filter bar changes.

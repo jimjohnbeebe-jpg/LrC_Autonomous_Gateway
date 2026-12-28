@@ -38,12 +38,19 @@ export class TempCopies {
   /** Photos copy_photo answered with that cannot be told to be this call's copy. */
   private readonly foreign: LeftBehind[] = [];
 
+  /** Whether the user's Library filter is on again (issue #467); once false it stays so, since the next command finds the filter off and has nothing to turn on. */
+  private filterBack: boolean | undefined;
+
   /** `prefix`: "AVG compare <random>", unique to the call. */
   constructor(ctx: ToolContext, source: { uuid: string; filename: string | null }, prefix: string, timing: CopyTiming) {
     this.ctx = ctx;
     this.source = source;
     this.prefix = prefix;
     this.timing = timing;
+  }
+
+  private noteFilter(restored: boolean | undefined): void {
+    if (restored !== undefined && this.filterBack !== false) this.filterBack = restored;
   }
 
   /** Copy number `n` of the source photo, or an error; either way removeAll() knows what may have been made. */
@@ -58,6 +65,7 @@ export class TempCopies {
       else this.unsure.set(name, mayHaveLanded(err));
       throw err;
     }
+    this.noteFilter(r.filter_restored);
     const copy = r.copy;
     const uuid = copy?.uuid;
     const mine = uuid !== undefined && uuid !== this.source.uuid && copy?.["is_virtual_copy"] === true && copy.copy_name === name;
@@ -72,13 +80,13 @@ export class TempCopies {
     return { uuid, copy_name: name };
   }
 
-  /** Remove every copy this call made and see it gone. `filter_restored` as remove_photos answered it (issue #467). Never throws. */
+  /** Remove every copy this call made and see it gone. `filter_restored`: over every copy made and the removal. Never throws. */
   async removeAll(): Promise<{ removed: TempCopy[]; left_behind: LeftBehind[]; filter_restored?: boolean }> {
     const lost = await this.recover();
-    const { left, reason, filter_restored } = await this.remove([...this.made.keys()]);
+    const { left, reason } = await this.remove([...this.made.keys()]);
     const entry = (uuid: string): TempCopy => ({ uuid, copy_name: this.made.get(uuid) as string });
     return {
-      ...(filter_restored !== undefined ? { filter_restored } : {}),
+      ...(this.filterBack !== undefined ? { filter_restored: this.filterBack } : {}),
       removed: [...this.made.keys()].filter((u) => !left.includes(u)).map(entry),
       left_behind: [
         ...left.map((u) => this.left(u, this.made.get(u) as string, reason)),
@@ -124,10 +132,9 @@ export class TempCopies {
    * One remove_photos for all, sent again once when it was refused or got no answer and the copies are still there.
    * An answered `failed` is not repeated: Lightroom may be asking the user to confirm that very removal (Remove.lua).
    */
-  private async remove(uuids: string[]): Promise<{ left: string[]; reason: string; filter_restored: boolean | undefined }> {
+  private async remove(uuids: string[]): Promise<{ left: string[]; reason: string }> {
     let left = uuids;
     let reason = "";
-    let filter_restored: boolean | undefined;
     for (let attempt = 0; attempt < 2 && left.length > 0; attempt++) {
       let again = false;
       let wait = this.timing.lateMs;
@@ -135,7 +142,7 @@ export class TempCopies {
       try {
         await this.ctx.deps.ensureBridge(this.timing.lateMs);
         const r = await this.ctx.deps.client.request("remove_photos", { photo_uuids: left, confirm: true }, { timeoutMs: this.timing.writeMs });
-        filter_restored = r.filter_restored;
+        this.noteFilter(r.filter_restored);
         left = left.filter((u) => !r.removed.includes(u)); // a `missing` one is looked up below
         reason = r.reason ?? `Lightroom answered ${r.status} without removing it`;
       } catch (err) {
@@ -146,7 +153,7 @@ export class TempCopies {
       left = await this.stillThere(left, wait);
       if (!again) break;
     }
-    return { left, reason, filter_restored };
+    return { left, reason };
   }
 
   /** Those of `uuids` not seen gone within `waitMs`; a photo that cannot be read counts as still there. */

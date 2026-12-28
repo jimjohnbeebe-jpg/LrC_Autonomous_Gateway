@@ -5677,6 +5677,39 @@
     }
   },
   {
+    "name": "lr_inspect_mask",
+    "title": "See a mask's real shape",
+    "description": "Show the real shape of one mask, feather and AI masks included: the mask in black and white beside the photo with the mask in red, as Lightroom's own overlay does. It is measured, not drawn: on a temporary virtual copy \"AVG xray …\" the exposure is moved with this mask alone and rendered, and the copy is removed again before the call answers; the photo is only read. `empty`: the mask selects nothing. `shape`: the % of the picture it covers, at full strength and softly, and its box (0-1 of the preview); `unsure_pct` was too dark or too bright to measure and is filled in from around it. `edge` compares a sharp mask edge with the photo's own: halo (a rim of the subject keeps its old look; yellow boxes) and spill (the edit reaches past the edge; cyan boxes), each with its share of the edge, width, how visible it is (an L*a*b* difference; about 2.3 is just noticeable) and `fixes`. A soft edge, or one where the photo has no edge, is not checked and says so. Use it between sessions, after a mask pass whose edge matters or when a mask seems to do nothing. If `left_behind` is in the result, tell the user first. Lightroom shows the Library grid meanwhile, then its view is put back (`selection_restored`). Refused below Lightroom Classic 14.3, while a session is open, and for an AI mask without a result. Shapes of people, subject, background, object and depth masks on a copy are [unverified].",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string",
+          "minLength": 1,
+          "description": "the photo's uuid (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)"
+        },
+        "mask_id": {
+          "description": "the mask to look at (an id from lr_list_masks or lr_create_mask); left out, the photo's only mask, or a refusal that lists the masks",
+          "type": "string",
+          "minLength": 1
+        },
+        "check_edge": {
+          "description": "also compare the mask's edge with the photo's, for halos and spill (default true; false saves a render)",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "uuid"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "lr_find_duplicates",
     "title": "Find near-identical photos and exposure brackets",
     "description": "Group near-identical photos of a burst, and list exposure brackets apart: in a group EVERY two photos were taken within time_window_seconds and look alike (max_distance). Each of `groups` lists its `photos` best first, by `sharpness_evened`, then least clipping (`clipped_pct`), with `suggested_keeper` (or null), `needs_review` and `review_reasons`: tie, same_capture (the best are copies of one file, whose focus is the same: the choice is between edits, so no keeper), small_sharpness_gap (under 10 %), more_clipping (than another in the group), different_preview_sizes, incomplete. A photo with far more clipping than another comes last. Sharpness is measured on the EDITED photo: `sharpness` rises with brightness and contrast, `sharpness_evened` has exposure evened out, but texture, clarity, sharpening, noise and blur edits still change both. The keeper is a measurement, not a judgement: it knows nothing of eyes, faces or expression. Show each group with lr_get_contact_sheet (`keepers` marks the suggestions) and let the user decide before you flag anything. Virtual copies of a photo group with it (`copy_name`). `brackets`: frames of one scene shot at different exposures, whatever the limits, each with `frames` from dark to bright (`ev`: stops above the darkest) and `merges`, the HDR files made of them, known by the \"-HDR\" in Lightroom's file name. They are left out of `groups` and get no keeper: a bracket's frames belong together. Its `review_reasons`: no_bracket_bias (the camera noted no bracketing; the shutter speeds are a stop or more apart), picture_unclear (too dark or bright to compare the pictures), incomplete. `ungrouped` have no near-identical photo; `failed` could not be compared, for example with no capture time. Uses Lightroom's cached previews, or the exact export where there is none. After about 30 seconds it stops: `complete` is then false, no keeper is suggested, and `next` says to call again with ALL the uuids, which goes on where it stopped. Not while a session is open. Changes nothing.",

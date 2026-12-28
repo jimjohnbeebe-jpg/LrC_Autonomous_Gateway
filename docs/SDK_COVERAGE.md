@@ -29,7 +29,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | Computing an AI mask | 13.3 | lr_update_ai_settings; lr_create_mask_batch; AI kinds in lr_create_mask and lr_edit_mask, AI masks of a preset in lr_apply_preset |
 | Deleting empty masks | 14.0 | lr_delete_empty_masks |
 | The Remove tool's spots | 14.1 | lr_spots |
-| Removing photos from the catalog | 14.3 | lr_remove_photos; lr_compare_edits |
+| Removing photos from the catalog | 14.3 | lr_remove_photos; lr_compare_edits; lr_inspect_mask |
 | AI Denoise | 14.5 | lr_apply_denoise |
 | Reflection removal | 14.5 | lr_set_reflection_removal |
 | Color grading in a mask | 16.0 | lr_create_mask grading; lr_edit_mask grading |
@@ -147,6 +147,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | MASK-11 | Invert, hide, delete | `photo:applyDevelopSettings` | `lr_edit_mask`, `lr_delete_mask` | have | - | - | 1.1.0 | 2026-10-04 |
 | MASK-12 | Clear empty masks | `catalog:deleteAllEmptyMasks` | `lr_delete_empty_masks` | have | - | - | 1.10.0 | 2026-10-27 |
 | MASK-13 | One mask on many photos | `LrDevelopController.createNewMask` | `lr_create_mask_batch` | have | - | - | unreleased | 2026-12-24 |
+| MASK-15 | A mask's real shape as a picture, and whether its edge sits on the photo's (halo, spill); measured on a temporary copy | `catalog:createVirtualCopies`, `photo:applyDevelopSettings` | `lr_inspect_mask` | partial | [#400](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/400) | P2 | unreleased | 2026-12-28 |
 
 ### Presets, snapshots and history
 

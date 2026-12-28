@@ -18,6 +18,7 @@ export { AI_KINDS, KIND_LABELS, LOCAL_PARAMS, MASK_TABLE_KEY, MaskError, aiError
 export type { AiKind, Correction, LocalParam, MaskKind } from "./mask-table.js";
 export { summarize } from "./mask-summary.js";
 export type { MaskSummary } from "./mask-summary.js";
+export { aiPartsComputed, hideMasks, maskNames, onlyMask } from "./mask-xray.js";
 export { boundsOf, instanceOf, pickInstance, withInstance } from "./mask-person.js";
 export { CROP, IDENTITY, MIRRORED, NO_CROP, boxToView, cropDiffers, cropFrame, cropKeys, cropSettings, cropView, isIdentity, needsSize, toPhoto, toView, withMirrorMapping } from "./crop-frame.js";
 export type { CropFrame, CropRequest, CropView, UprightBox } from "./crop-frame.js";

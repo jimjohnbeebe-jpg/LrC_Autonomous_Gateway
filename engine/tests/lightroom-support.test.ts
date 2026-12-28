@@ -70,6 +70,7 @@ const GATED: Array<[string, object, string]> = [
   ["lr_spots", { uuid: "A", action: "list" }, "14.1"],
   ["lr_remove_photos", { uuids: ["A"], confirm: true }, "14.3"],
   ["lr_compare_edits", { uuid: "A", variants: [{ label: "x", settings: { exposure: 1 } }] }, "14.3"],
+  ["lr_inspect_mask", { uuid: "A" }, "14.3"],
   ["lr_apply_denoise", { uuids: ["A"], amount: 50 }, "14.5"],
   ["lr_set_reflection_removal", { uuids: ["A"], active: true }, "14.5"],
   ["lr_create_mask", LINEAR, "16.0"],
@@ -130,14 +131,14 @@ describe("a call for something Lightroom is too old for", () => {
 describe("tools/list", () => {
   const ALL = TOOL_DEFS.length;
   it.each([
-    ["13.1", 10], ["13.2.1", 9], ["13.3", 6], ["14.0", 5], ["14.2", 4], ["14.3", 2], ["14.5", 0], ["15.0", 0], ["15.6", 0], ["16.1", 0], ["garbage", 0], [undefined, 0],
+    ["13.1", 11], ["13.2.1", 10], ["13.3", 7], ["14.0", 6], ["14.2", 5], ["14.3", 2], ["14.5", 0], ["15.0", 0], ["15.6", 0], ["16.1", 0], ["garbage", 0], [undefined, 0],
   ])("on %s leaves out %i tools", (version, count) => expect(hiddenTools(version).size).toBe(count));
 
   it("comes from the status file before the bridge connects, and is told as changed when Lightroom proves newer", async () => {
     client.stop();
     const { list, changes } = await serve("14.2");
     const before = await list();
-    expect(before).toHaveLength(ALL - 4);
+    expect(before).toHaveLength(ALL - 5);
     expect(before).not.toContain("lr_apply_denoise");
     await lightroom("16.1");
     await expect.poll(changes).toBe(1);
@@ -150,9 +151,9 @@ describe("tools/list", () => {
     client.stop();
     const { list, changes } = await serve("15.6");
     await lightroom("14.2");
-    expect(await list()).toHaveLength(ALL - 4);
+    expect(await list()).toHaveLength(ALL - 5);
     await lightroom("14.1");
-    expect(await list()).toHaveLength(ALL - 4);
+    expect(await list()).toHaveLength(ALL - 5);
     expect(changes()).toBe(0);
   });
 

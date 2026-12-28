@@ -33,9 +33,9 @@ export const LRC_FEATURES: readonly LrcFeature[] = [
   { name: "Computing an AI mask", since: "13.3", calls: ["photo:updateAISettings"], tools: { lr_update_ai_settings: true, lr_create_mask_batch: true }, also: "AI kinds in lr_create_mask and lr_edit_mask, AI masks of a preset in lr_apply_preset" },
   { name: "Deleting empty masks", since: "14.0", calls: ["catalog:deleteAllEmptyMasks"], tools: { lr_delete_empty_masks: true } },
   { name: "The Remove tool's spots", since: "14.1", calls: dev("getAllSpots", "goToRemove", "getSelectedSpotIndex", "setSelectedSpotIndex", "getSelectedSpotParams", "setSelectedSpotParams", "deleteSelectedSpot"), tools: { lr_spots: true } },
-  // lr_compare_edits: a Lightroom that cannot remove its temporary copies must not make them. With an unreadable version it
+  // lr_compare_edits, lr_inspect_mask: a Lightroom that cannot remove their temporary copies must not make them. With an unreadable version it
   // does, and names the ones left behind.
-  { name: "Removing photos from the catalog", since: "14.3", calls: ["LrSelection.removeFromCatalog"], tools: { lr_remove_photos: true, lr_compare_edits: true } },
+  { name: "Removing photos from the catalog", since: "14.3", calls: ["LrSelection.removeFromCatalog"], tools: { lr_remove_photos: true, lr_compare_edits: true, lr_inspect_mask: true } },
   // Adobe documents setEnhance from 15.3 only; whether 14.5 to 15.2 have it is [unverified], so the plugin looks (Needs.lua).
   { name: "AI Denoise", since: "14.5", calls: dev("getEnhancePanelState", "setEnhance", "changeDenoiseAmount"), tools: { lr_apply_denoise: true } },
   { name: "Reflection removal", since: "14.5", calls: dev("getReflectionRemovalPanelState", "toggleReflectionRemoval", "changeReflectionRemovalAmount", "changeReflectionRemovalQuality"), tools: { lr_set_reflection_removal: true } },

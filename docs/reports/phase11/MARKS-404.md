@@ -1,8 +1,8 @@
 ---
 report: MARKS-404
 phase: "11"
-status: template
-authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, 2026-12-27. Observed (Jim): not run yet."
+status: observed
+authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, 2026-12-27. Observed carried in from the saved results of Jim's run. The verdict is Jim's."
 date: 2026-12-27
 ---
 
@@ -57,19 +57,27 @@ It removes its photos from the catalog and deletes their files.
 
 ## Observed (Jim)
 
-_Not run yet._
+Jim ran it on 2026-12-27, 17:19 local, on Lightroom Classic 16.1 with plugin and engine 1.10.0, on a build of the four open pull requests together (`386fd84`). **Headline WORKED, all six steps YES, put back YES** [handle: `%TEMP%\LrC-AVG\audit-check\run-2026-12-28T01-19-52-818Z\audit_check.json`].
+
+- The photo that already had a rating, flag or label kept it each time, and the photo without one was marked.
+- The photo with the custom label came in with it, read as "white", was passed over and kept its label.
+- In all ten races the rating of 5 was left.
+- Without the mode, a mark was replaced as before.
 
 ## Numbers
 
 | Field | Value | Source |
 |---|---|---|
-| Steps YES | | |
-| Put back | | |
+| Steps YES | 6 of 6 | the run file above |
+| Put back | YES | the run file above |
+| Races that left 5 | 10 of 10 | the run file above, step 5 |
 
 ## Verdict
 
-_Jim's, after the run._
+_Jim's._ Suggested, by the go rule: go.
 
 ## Consequences / open questions
 
-_After the run._
+- The points marked [unverified] in the pre-run findings that steps 3 and 4 test held in this run: the unmarked photo was not passed over, and the label from the XMP was taken.
+- Step 5 shows that no mark was lost in ten tries. It does not prove that the check inside the write gate was what saved it.
+- Issue #404 stays open for the parts not in this slice.

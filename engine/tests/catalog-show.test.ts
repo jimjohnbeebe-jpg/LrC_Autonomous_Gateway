@@ -66,6 +66,10 @@ describe("lr_show_photos", () => {
     expect(e.details).toMatchObject({ library_filter: { on: true, shows_only: ["4 stars or more"] } });
     // In a source the call named, the photo may as well not be in it.
     expect((await fails(show({ collection: "birds", uuids: ["SIM-LIB-2"] }))).message).toMatch(/hides it, or it is not in what is open\. The filter/);
+    // In All Photographs it is, named or not.
+    const all = await fails(show({ source: "all_photographs", uuids: ["SIM-LIB-2"] }));
+    expect(all.message).toMatch(/the Library filter hides it\. The filter/);
+    expect(all.message).not.toMatch(/are looked for in All Photographs too/);
     screen.filter = { filtersActive: false };
     screen.filtered.add("SIM-LIB-2");
     expect(await show({ collection: "birds", uuids: ["SIM-LIB-2", "SIM-LIB-3"] })).toMatchObject({ hidden_note: "not_showing: it is not in what is open; no Library filter is on.", library_filter: { on: false } });
@@ -143,8 +147,25 @@ describe("npm run show:check", () => {
     return steps.filter((s) => !s.ok).map((s) => `${s.step}: ${(s.detail as { wrong: string[] }).wrong.join("; ")}`);
   }
 
+  it("puts the filter back in the cleanup when the answers to setting and restoring it were lost", async () => {
+    screen.filter = { filtersActive: false, minRating: 0 };
+    const real = plugin.handlers.get("set_view_filter")!;
+    let lost = 2;
+    plugin.handlers.set("set_view_filter", (p, id) => {
+      if (lost === 0) return real(p, id);
+      if (lost-- === 2) void real(p, id);
+      return { ok: false, error: { code: "internal", message: "lost", recoverable: false } };
+    });
+    const c = { tools, client, say: () => undefined, steps: [] as Step[], photos: ["SIM-UUID", "SIM-LIB-2", "SIM-LIB-3"], prefix: "AVGshow", outDir: tmp };
+    await SHOW_CHECK.steps(c);
+    expect(screen.filter).toMatchObject({ filtersActive: true });
+    expect(await SHOW_CHECK.cleanup!(c)).not.toMatch(/filter/);
+    expect(screen.filter).toMatchObject({ filtersActive: false, minRating: 0 });
+  });
+
   it("passes on a Lightroom that does as asked", async () => {
     plugin.handlers.set("search_photos", () => ({ ok: true, payload: { count: 1, photos: [{ uuid: "SIM-UUID", local_id: 1, filename: "x.JPG", path: "D:\\Photos\\x.JPG" }] } }));
+    screen.filter = { filtersActive: false, minRating: 0 };
     expect(await check()).toEqual([]);
   });
 

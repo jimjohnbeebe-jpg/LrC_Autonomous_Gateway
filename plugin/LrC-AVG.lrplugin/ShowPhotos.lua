@@ -145,7 +145,7 @@ local function toGrid(r)
     return r.to_grid
 end
 
--- Selects what of `list` is on show; fills r.shown, r.hidden and r.selected, and says whether a source was switched to.
+-- Selects what of `list` is on show; `named`: the source the call named, or nil. Fills r.shown, r.hidden and r.selected, and says whether a source was switched to.
 local function select(catalog, list, r, named, owns)
     local on, off = onShow(catalog, list)
     if #on == 0 and not r.to_grid and toGrid(r) then on, off = onShow(catalog, list) end
@@ -165,7 +165,10 @@ local function select(catalog, list, r, named, owns)
             end
         end
     end
-    if #off > 0 and not r.searched_all then r.filter, r.filter_error = ViewFilter.read(catalog) end
+    if #off > 0 and not r.searched_all then
+        r.filter, r.filter_error = ViewFilter.read(catalog)
+        r.searched_all = named ~= nil and named == catalog.kAllPhotos or nil
+    end
     r.hidden, r.shown = hiddenOf(catalog, off), {}
     if #on == 0 then return switched end
     local photos = {}
@@ -217,7 +220,7 @@ local function show(catalog, want, owns)
     end
     if (#want.photos > 0 or want.none) and want.view and not want.view.develop then toGrid(r) end
     if #want.photos > 0 then
-        switched = select(catalog, want.photos, r, want.source ~= nil, owns) or switched
+        switched = select(catalog, want.photos, r, want.source, owns) or switched
         if #r.shown == 0 then
             r.put_back = DevelopSession.restoreView(catalog, was, switched, owns)
             r.after = stateOf(catalog, DevelopSession.captureView(catalog))

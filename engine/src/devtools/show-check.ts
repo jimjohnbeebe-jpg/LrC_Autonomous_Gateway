@@ -24,6 +24,18 @@ async function undo(c: PhotoCheck, j: Json): Promise<Json> {
   return args === undefined ? { code: "NO_UNDO", undo: j["undo"] } : show(c, JSON.parse(args) as Json);
 }
 
+/** The Library filter there was, until it is back. */
+const earlierFilter = new WeakMap<object, Json>();
+/** Puts it back when it is not yet; null when nothing is left to put back, else what Lightroom said. */
+async function filterBack(c: PhotoCheck): Promise<Json | null> {
+  const restore = earlierFilter.get(c.tools);
+  if (restore === undefined) return null;
+  const j = await call(c.tools, "lr_set_library_filter", { restore });
+  if (j["code"] !== undefined) return j;
+  earlierFilter.delete(c.tools);
+  return null;
+}
+
 async function sources(c: PhotoCheck): Promise<Json> {
   const [one, two, three] = c.photos as [string, string, string];
   const made = await call(c.tools, "lr_create_collection", { name: c.prefix });
@@ -50,14 +62,17 @@ async function sources(c: PhotoCheck): Promise<Json> {
     return { checks: { shown: j["shown"] === 1 && same(now, [three]), "All Photographs opened": open(j)["kind"] === "all_photographs", "back in the collection": open(back)["id"] === id && same(then, [one]) }, detail: { j, now, back, then } };
   });
   await step(c, "a photo a Library filter hides is named with the filter, and is shown again without it", async () => {
+    const { filter: earlier } = await c.client.request("get_active_sources", {});
+    if (earlier === undefined) throw new Error("the Library filter could not be read, so it was not changed");
+    earlierFilter.set(c.tools, earlier);
+    // Its answer may be lost though Lightroom took the filter, so the earlier one goes back whatever this says.
     const set = await call(c.tools, "lr_set_library_filter", { stars: 5 });
     const none = await show(c, { uuids: [one] });
     const said = ((none["details"] as Json | undefined)?.["library_filter"] as Json | undefined) ?? {};
-    const args = /with (\{.*\}), with/.exec(String(set["undo"] ?? (set["message"] as string | undefined)))?.[1];
-    const back = args === undefined ? { code: "NO_UNDO" } : await call(c.tools, "lr_set_library_filter", JSON.parse(args) as Json);
+    const back = await filterBack(c);
     const then = await show(c, { collection_id: id, uuids: [one] });
     return {
-      checks: { "the filter was set and put back": set["code"] === undefined && (back as Json)["code"] === undefined, "refused, with the filter": none["code"] === "NOT_SHOWING" && same(said["shows_only"], ["5 stars or more"]), "shown again": then["shown"] === 1 },
+      checks: { "the filter was set and put back": set["code"] === undefined && back === null, "refused, with the filter": none["code"] === "NOT_SHOWING" && same(said["shows_only"], ["5 stars or more"]), "shown again": then["shown"] === 1 },
       detail: { set, none, back, then },
     };
   });
@@ -132,6 +147,10 @@ export const SHOW_CHECK: PhotoCheckPlan = {
   cleanup: async (c) => {
     await call(c.tools, "lr_add_to_collection", { quick_collection: true, uuids: c.photos, remove: true });
     const j = await call(c.tools, "lr_delete_collection", { collection: c.prefix, confirm: true });
-    return j["deleted"] === true ? null : `the collection ${c.prefix}`;
+    const left = [
+      ...(j["deleted"] === true ? [] : [`the collection ${c.prefix}`]),
+      ...((await filterBack(c)) === null ? [] : ["the Library filter (five stars may still be set: turn it off in the filter bar)"]),
+    ];
+    return left.length === 0 ? null : left.join("; ");
   },
 };

@@ -35,7 +35,7 @@ export class SimScreen {
       this.filter = { ...before, ...(p["filter"] as object | undefined) };
       return ok({ before, after: this.filter });
     });
-    plugin.handlers.set("get_active_sources", () => ok({ selected_count: this.selected.length, sources: [this.source] }));
+    plugin.handlers.set("get_active_sources", () => ok({ selected_count: this.selected.length, sources: [this.source], ...(this.filter ? { filter: this.filter } : {}) }));
     plugin.handlers.set("get_catalog_info", () => ok({ path: "D:\\Checks.lrcat", platform: "windows", features: [] }));
     plugin.handlers.set("get_selection", () => ok({ count: this.selected.length, photos: this.selected.map((uuid) => ({ uuid, local_id: 1, filename: "x.JPG" })) }));
   }
@@ -64,7 +64,7 @@ export class SimScreen {
       if (!source && uuids.some((u) => !this.showing(u))) this.source = { kind: "all_photographs" };
       const shown = uuids.filter((u) => this.showing(u));
       Object.assign(r, { shown, hidden: uuids.filter((u) => !shown.includes(u)).map((uuid) => ({ uuid, filename: "x.JPG", why: "not_showing" })) });
-      if (shown.length < uuids.length && this.filter) Object.assign(r, { filter: this.filter, searched_all: !source });
+      if (shown.length < uuids.length && this.filter) Object.assign(r, { filter: this.filter, searched_all: !source || source.kind === "all_photographs" });
       if (shown.length === 0) {
         this.source = was;
         return ok({ before, after: this.state(), ...r, put_back: true });

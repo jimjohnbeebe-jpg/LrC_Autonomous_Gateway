@@ -43,6 +43,8 @@ export type CatalogPayloads = {
   set_keyword_synonyms: { path: string; expect: string[]; synonyms: string[] };
   /** With photos: the uuids of the photos holding a keyword of the subtree too. */
   keyword_subtree: { path: string; photos: boolean };
+  /** Issue #376 (KeywordMove.lua): at least one of parent_path ("" for the top level) and include_on_export. */
+  edit_keyword: { path: string; parent_path?: string; create_parents?: boolean; include_on_export?: boolean };
   /** Row 9 (PluginMetadata.lua): fields of PLUGIN_FIELDS, each a string; "" clears it. */
   set_plugin_metadata: { photo_uuid: string; fields: Record<string, string> };
   get_plugin_metadata: { photo_uuid: string };
@@ -92,6 +94,8 @@ export type AuditPhoto = z.infer<typeof auditPhoto>;
 const smartPreviewState = z.enum(["present", "absent", "unknown", "unsupported_video"]);
 
 /** The plugin's private metadata fields (plugin\LrC-AVG.lrplugin\MetadataDefinition.lua), every one "" for none. */
+/** Issue #376 (KeywordMove.lua): `children`, direct ones; `photo_count`, photos holding this keyword itself. */
+const keywordState = z.object({ path: z.string(), include_on_export: z.boolean(), children: z.number(), photo_count: z.number() });
 const pluginFields = z.object({ aiScore: z.string(), aiReason: z.string(), avgSession: z.string(), avgLook: z.string(), avgDate: z.string() });
 
 export const CATALOG_RESULTS = {
@@ -148,6 +152,13 @@ export const CATALOG_RESULTS = {
     after_error: z.string().optional(),
   }),
   keyword_subtree: z.object({ paths: z.array(z.string()), uuids: z.array(z.string()).optional(), photo_count: z.number().optional() }),
+  edit_keyword: z.object({
+    before: keywordState,
+    after: keywordState.optional(),
+    after_error: z.string().optional(),
+    created: z.array(z.string()),
+    write_error: z.string().optional(),
+  }),
   set_plugin_metadata: z.object({
     uuid: z.string().min(1),
     filename: z.string().optional(),

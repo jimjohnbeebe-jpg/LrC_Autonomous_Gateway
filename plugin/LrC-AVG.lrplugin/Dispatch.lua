@@ -32,6 +32,7 @@ local Hud = require 'Hud'
 local Import = require 'Import'
 local Json = require 'Json'
 local KeywordEdit = require 'KeywordEdit'
+local KeywordMove = require 'KeywordMove'
 local LensBlur = require 'LensBlur'
 local Library = require 'Library'
 local Log = require 'Log'
@@ -145,6 +146,7 @@ function Dispatch.handlers(hello)
         list_folders = Folders.list,
         rename_keyword = KeywordEdit.rename,
         keyword_subtree = KeywordEdit.subtree,
+        edit_keyword = KeywordMove.edit,
         set_plugin_metadata = PluginMetadata.set,
         get_plugin_metadata = PluginMetadata.get,
         rotate_photo = Rotate.photo,

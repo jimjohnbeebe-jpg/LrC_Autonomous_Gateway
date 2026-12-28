@@ -60,6 +60,7 @@
     "stats:check": "npm run build && node engine/dist/devtools/stats-check-cli.js",
     "shoot:check": "npm run build && node engine/dist/devtools/shoot-check-cli.js",
     "clip:res": "npm run build && node engine/dist/devtools/clip-res-check-cli.js",
+    "keywords:check": "npm run build && node engine/dist/devtools/keywords-check-cli.js",
     "catalog:check": "npm run build && node engine/dist/devtools/catalog-check-cli.js",
     "metadata:check": "npm run build && node engine/dist/devtools/metadata-check-cli.js",
     "library:check": "npm run build && node engine/dist/devtools/library-check-cli.js",

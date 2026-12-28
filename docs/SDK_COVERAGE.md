@@ -79,7 +79,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | MET-06 | GPS altitude and direction | `photo:setRawMetadata` | `lr_set_gps`, `lr_get_metadata`, `lr_get_active_photo_context` | have | [#352](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/352) | P2 | unreleased | 2026-12-28 |
 | MET-07 | Keywords on photos | `photo:addKeyword`, `photo:removeKeyword`, `catalog:createKeyword` | `lr_set_keywords`, `lr_remove_keyword_subtree` | have | - | - | 1.1.0 | 2026-10-02 |
 | MET-08 | Keyword list; rename (1.10.0, 2026-10-27), synonyms (unreleased, 2026-12-24) | `catalog:getKeywords`, `keyword:setAttributes`, `LrKeyword` | `lr_list_keywords`, `lr_rename_keyword`, `lr_set_keyword_synonyms` | have | - | - | 1.1.0 | 2026-10-03 |
-| MET-09 | Move a keyword, Include on Export | `keyword:setParent`, `keyword:setAttributes` | none | planned #376 | [#376](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/376) | P3 | - | - |
+| MET-09 | Move a keyword, Include on Export | `keyword:setParent`, `keyword:setAttributes`, `keyword:getAttributes` | `lr_edit_keyword`, `lr_list_keywords` | have | - | - | unreleased | 2026-12-28 |
 | MET-10 | Metadata presets | `LrApplication.metadataPresets`, `photo:applyMetadataPreset` | `lr_list_presets`, `lr_apply_metadata_preset`, `lr_create_metadata_preset` | have | - | - | unreleased | 2026-12-24 |
 | MET-11 | Private plug-in metadata | `photo:setPropertyForPlugin`, `photo:getPropertyForPlugin` | `lr_set_ai_metadata`, `lr_get_ai_metadata` | have | - | - | 1.10.0 | 2026-10-27 |
 | MET-12 | Metadata to a file | `catalog:batchGetFormattedMetadata` | `lr_export_metadata` | have | - | - | 1.10.0 | 2026-10-27 |

@@ -35,6 +35,7 @@ local LrApplication = import 'LrApplication'
 local LrTasks = import 'LrTasks'
 
 local Gate = require 'Gate'
+local KeywordMove = require 'KeywordMove'
 local KeywordTree = require 'KeywordTree'
 local Photos = require 'Photos'
 
@@ -177,17 +178,25 @@ function Library.listKeywords(payload)
         return fail("bad_request", "offset must be a whole number from 0, limit from 1 to " .. Library.MAX_PAGE)
     end
     if query ~= nil and (type(query) ~= "string" or query == "") then return fail("bad_request", "query must be a non-empty string") end
-    local ok, all, cached = LrTasks.pcall(KeywordTree.paths, LrApplication.activeCatalog(), payload.refresh == true)
+    local ok, all, cached, objects = LrTasks.pcall(KeywordTree.paths, LrApplication.activeCatalog(), payload.refresh == true)
     if not ok then return fail("read_failed", "keywords: " .. tostring(all), true) end
     local folded = query and KeywordTree.fold(query)
-    local count, page = 0, {}
-    for _, path in ipairs(all) do
+    local count, page, keywords = 0, {}, {}
+    for i, path in ipairs(all) do
         if not folded or KeywordTree.fold(path):find(folded, 1, true) then
             count = count + 1
-            if count > offset and #page < limit then page[#page + 1] = path end
+            if count > offset and #page < limit then page[#page + 1], keywords[#page + 1] = path, objects[i] end
         end
     end
-    return { count = count, keywords = page, cached = cached }
+    if payload.details ~= true then return { count = count, keywords = page, cached = cached } end
+    local details = {}
+    for i, keyword in ipairs(keywords) do
+        if i % 50 == 0 then LrTasks.yield() end -- PRD NFR-1
+        local okRead, d = LrTasks.pcall(KeywordMove.details, keyword)
+        if not okRead then return fail("read_failed", page[i] .. ": " .. tostring(d) .. " (call again with refresh)", true) end
+        details[i] = d
+    end
+    return { count = count, keywords = page, cached = cached, details = details }
 end
 
 -- Once a photo's earlier value is read, the command answers ok, so the engine always gets that value

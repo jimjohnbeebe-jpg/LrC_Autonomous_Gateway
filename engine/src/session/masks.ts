@@ -58,14 +58,15 @@ import { makeAiMask, type AiResult } from "./ai-masks.js";
 import { checkAiPartPlugin, makeAiPart } from "./mask-parts.js";
 import { applyController, checkControllerOp, checkGradeReady, checkControllerPlugin, gradeNewMask, readLive } from "./mask-controller.js";
 import { awaitApproval } from "./approval.js";
+import { maskImage } from "./change-view.js";
 import { frameFor, frameOf } from "./crop.js";
 import { clipBreach, regionDrift, type Breach } from "./guardrail.js";
-import { brief, failed, fresh, historyName, image, ms, readSdk, recordPass, render, writeTable } from "./io.js";
+import { brief, failed, fresh, historyName, ms, readSdk, recordPass, render, writeTable } from "./io.js";
 import { aiLog, passJson, type Done } from "./mask-result.js";
 import { convergedByRegions } from "./plan.js";
 import { labBaselines } from "./regions.js";
 import { checkReady, focus, resolveTarget } from "./targets.js";
-import type { CreateMaskArgs, DeleteMaskArgs, EditMaskArgs, ListMasksArgs, Rendered, ReturnImage, Session, SessionContext, SessionOutput, Target, TargetId } from "./types.js";
+import type { CreateMaskArgs, DeleteMaskArgs, EditMaskArgs, ListMasksArgs, MaskReturnImage, Rendered, Session, SessionContext, SessionOutput, Target, TargetId } from "./types.js";
 
 /**
  * The plugin the mask tools need: update_ai_settings answers at once from its own task, with probe_write_gate
@@ -74,7 +75,7 @@ import type { CreateMaskArgs, DeleteMaskArgs, EditMaskArgs, ListMasksArgs, Rende
  */
 export const MASKS_PLUGIN = "0.16.0";
 
-type PassArgs = { session_id: string; target?: TargetId | undefined; rationale: string; return_image?: ReturnImage | undefined };
+type PassArgs = { session_id: string; target?: TargetId | undefined; rationale: string; return_image?: MaskReturnImage | undefined };
 
 const sliderRanges = (): Record<string, [number, number]> => Object.fromEntries([...LOCAL_PARAMS].map(([k, p]) => [k, [p.min, p.max]]));
 
@@ -235,10 +236,10 @@ async function maskPass(ctx: SessionContext, s: Session, args: PassArgs, op: Mas
       preview_source: "export", guardrail_actions: done.actions, converged_by_metrics: converged, ...(approval ? { approval } : {}), mask, ...(warnings.length > 0 ? { warnings } : {}),
     });
     const json = passJson(s, t, n, op, { mask, masks, done, delta, converged, started, warnings });
-    const img = await image(s, args.return_image ?? "after", baseline, done.rendered, `pass ${n - 1}`, `pass ${n}`);
+    const shown = await maskImage(s, args.return_image ?? "after", baseline, done, n);
     return {
-      json: { ...json, ...(approval ? { approval } : {}) },
-      ...(img ? { image: img } : {}),
+      json: { ...json, ...shown.json, ...(approval ? { approval } : {}) },
+      ...(shown.image ? { image: shown.image } : {}),
       log: { session_id: s.id, pass: json["pass"], op: op.op, mask_id: done.id, kind: plan.kind, history_names: done.historyNames, metrics: brief(done.rendered.metrics), ...(done.ai ? { ai: aiLog(done.ai) } : {}), ...(done.undone ? { undone: done.undone.limit } : {}), ...(warnings.length > 0 ? { warnings } : {}) },
     };
   } catch (err) {

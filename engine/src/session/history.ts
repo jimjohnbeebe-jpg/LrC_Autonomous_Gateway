@@ -17,6 +17,12 @@ export function activeError(s: Session, what: string): ToolError {
   return new ToolError("SESSION_ALREADY_ACTIVE", `A session is already open on "${s.master.filename ?? s.master.uuid}" (${s.id}). ${what}`, false, { session_id: s.id });
 }
 
+/** SESSION_NOT_ACTIVE: a call names a session that is not the open one (manager.ts require). */
+export function notOpenError(open: Session | null, asked: string): ToolError {
+  const message = open ? `Session ${asked} is not the open one: call again with session_id "${open.id}".` : `No session is open (asked for ${asked}); start one with lr_begin_session.`;
+  return new ToolError("SESSION_NOT_ACTIVE", message, true, { session_id: asked, open_session_id: open?.id ?? null });
+}
+
 export class PhotoHistory {
   private readonly byPhoto = new Map<string, Ended>();
 

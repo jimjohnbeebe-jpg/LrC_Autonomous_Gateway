@@ -29,6 +29,7 @@ export const EDIT_TOOLS = [
   "lr_save_intent",
   "lr_begin_session",
   "lr_step",
+  "lr_review_renders",
   "lr_set_regions",
   "lr_approve_pass",
   "lr_select_variant",

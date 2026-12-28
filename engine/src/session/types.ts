@@ -10,8 +10,10 @@ import type { RenderedPreview } from "../preview/index.js";
 import type { KnownLogFolders, PageRead } from "../settings/index.js";
 import type { AiJob } from "./ai-masks.js";
 import type { AiTimings } from "./ai-update.js";
+import type { MixPart } from "./mix.js";
 import type { Limits, Slope } from "./plan.js";
 import type { ReferenceSet, ReferenceSize, ReferenceSpec } from "./reference-types.js";
+import type { RenderStore } from "./renders.js";
 
 export type SessionOutput = { json: Record<string, unknown>; image?: Buffer; log?: Record<string, unknown> };
 /** `measureEdge`: the session's measure_long_edge (preview\service.ts PreviewRequest), null when off. */
@@ -58,7 +60,9 @@ export type BeginArgs = {
 export type StepArgs = {
   session_id: string;
   target?: TargetId | undefined;
-  settings: Record<string, unknown>;
+  /** Exactly one of `settings` and `from_passes` (mix.ts, issue #407). */
+  settings?: Record<string, unknown> | undefined;
+  from_passes?: MixPart[] | undefined;
   rationale: string;
   return_image?: ReturnImage | undefined;
 };
@@ -109,6 +113,8 @@ export type SessionDeps = {
   /** The log folders session logs were written to (settings\log-folders.ts): begin records its folder, lr_get_session_log searches them. */
   logFolders?: KnownLogFolders;
   engineVersion: string;
+  /** The memory an edit's renders may take (renders.ts RENDERS_LIMIT_BYTES when absent). */
+  rendersLimitBytes?: number;
   now?: () => Date;
   newId?: () => string;
   /** How long create_virtual_copies may take (tests shorten it); COPIES_TIMEOUT_MS by default. */
@@ -263,6 +269,8 @@ export type Session = {
   /** Why the engine itself ended the session (ai-revert.ts autoRevert: a dialog, or a Lightroom restart); the manager then closes it. */
   endedByEngine: string | null;
   regions: RegionState[];
+  /** Each pass's render, in memory (renders.ts, issue #407). */
+  renders: RenderStore;
   /** Phase 10 row 8: the reference photos measured at begin (references.ts), or null. */
   references: ReferenceSet | null;
   files: SessionLogFiles;

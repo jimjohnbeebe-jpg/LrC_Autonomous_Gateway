@@ -65,7 +65,7 @@ export type StepArgs = {
 export type ProbeArgs = { session_id: string; target?: TargetId | undefined; sliders: string[]; magnitude?: number | undefined };
 export type RegionArgs = {
   session_id: string;
-  regions: Array<{ kind: RegionKind; label: string; box: RegionBox; preserve?: boolean | undefined }>;
+  regions: Array<{ kind: RegionKind; label: string; box: RegionBox; preserve?: boolean | undefined; max_delta_e?: number | undefined }>;
 };
 export type SelectArgs = { session_id: string; variant: VariantId };
 /** lr_end_session; "abandon" (engine 0.26.0, issue #124) ends the session without a Lightroom call (abandon.ts). */
@@ -174,9 +174,10 @@ export const MAX_REGIONS = 8;
 export type RegionBaseline = { hue_mean: number | null; saturation_mean: number };
 /**
  * `baselines` by photo: each photo is guarded against its own values (the copies look different); empty unless `preserve`.
- * `lab_baselines`: every region's median colour when it was set, by photo, for `delta_e_00.baseline`: reported, never guarded (issue #396).
+ * `lab_baselines`: every region's colour when it was set, by photo, for `delta_e_00.baseline` (issue #396) and the `max_delta_e` guard (issue #421).
+ * `patches`: where in the box that colour is measured, by photo (patches.ts, issue #420); null: the box is too small for a patch, so all of it.
  */
-export type RegionState = { kind: RegionKind; label: string; box: RegionBox; preserve: boolean; baselines: Partial<Record<TargetId, RegionBaseline>>; lab_baselines: Partial<Record<TargetId, Lab>> };
+export type RegionState = { kind: RegionKind; label: string; box: RegionBox; preserve: boolean; baselines: Partial<Record<TargetId, RegionBaseline>>; lab_baselines: Partial<Record<TargetId, Lab>>; patches: Partial<Record<TargetId, RegionBox | null>>; max_delta_e?: number };
 /** A render of a session photo, with the settings it shows (to tell when the photo changed outside the session). */
 export type Rendered = {
   metrics: Metrics;
@@ -211,6 +212,8 @@ export type Target = {
   passes: number;
   endReason: "converged" | "cap_reached" | null;
   last: Rendered | null;
+  /** The lens settings the regions' patches were chosen under (patches.ts); null before lr_set_regions measured this photo. */
+  patchGeometry: string | null;
   slopes: Map<string, Slope>;
 };
 
@@ -316,6 +319,6 @@ export function folderOf(dir: string | (() => string)): string {
 }
 
 /** A new target record, with nothing rendered or stepped yet. */
-export function newTarget(fields: Omit<Target, "passes" | "endReason" | "last" | "slopes">): Target {
-  return { ...fields, passes: 0, endReason: null, last: null, slopes: new Map() };
+export function newTarget(fields: Omit<Target, "passes" | "endReason" | "last" | "patchGeometry" | "slopes">): Target {
+  return { ...fields, passes: 0, endReason: null, last: null, patchGeometry: null, slopes: new Map() };
 }

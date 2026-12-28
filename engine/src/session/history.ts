@@ -24,7 +24,7 @@ export class PhotoHistory {
   ended(s: Session): void {
     const e = this.byPhoto.get(s.master.uuid) ?? { accepted: 0, regions: [] };
     if (s.log.outcome === "accept") e.accepted++;
-    e.regions = s.regions.map(({ kind, label, box, preserve }) => ({ kind, label, box, preserve }));
+    e.regions = s.regions.map(({ kind, label, box, preserve, max_delta_e }) => ({ kind, label, box, preserve, max_delta_e }));
     this.byPhoto.set(s.master.uuid, e);
   }
 

@@ -1,7 +1,7 @@
 ---
 report: METADATA-352-359
 phase: "11"
-status: ready to run
+status: WORKED, verdict open
 authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, 2026-12-28. Observed comes from a run in Lightroom. The verdict is Jim's."
 date: 2026-12-28
 ---
@@ -16,7 +16,7 @@ date: 2026-12-28
 
 ## Harness
 
-`npm run metadata:check` (`engine\src\devtools\metadata-check.ts`, `photo-check.ts`). It draws and imports two JPEGs, asks nothing, and removes them.
+`npm run metadata:check` (`engine\src\devtools\metadata-check.ts`, `drawn-photo-check.ts`). It draws and imports two JPEGs, asks nothing, and removes them.
 
 1. Position, altitude and direction set together and read back; an altitude alone, below sea level.
 2. A new position alone: the tool's `note` must say what happened to the old altitude and direction.
@@ -51,7 +51,7 @@ date: 2026-12-28
 
 ## Observed
 
-_Not run yet._
+2026-12-28, Lightroom Classic 16.1: `npm run metadata:check` printed WORKED and the photos were put back. It ran on the combined build of batch 1, not on this branch alone. Run on Jim's PC by the parity lead thread and relayed by it; this session did not open the result, `%TEMP%\LrC-AVG\metadata-check\run-2026-12-28T14-59-40-165Z\metadata_check.json` [handle: that file, on the PC only].
 
 ## Numbers
 

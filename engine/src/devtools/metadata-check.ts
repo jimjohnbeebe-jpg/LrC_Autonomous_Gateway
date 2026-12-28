@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { COPYRIGHT_STATES, EXTENDED_FIELDS, sameIptc, type ExtendedField } from "../library/index.js";
 import { call, step, type Json } from "./library-check.js";
-import { refusedAs, type PhotoCheck, type PhotoCheckPlan } from "./photo-check.js";
+import { refusedAs, type PhotoCheck, type PhotoCheckPlan } from "./drawn-photo-check.js";
 
 const rows = (j: Json, key: string): Json[] => (Array.isArray(j[key]) ? (j[key] as Json[]) : []);
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);

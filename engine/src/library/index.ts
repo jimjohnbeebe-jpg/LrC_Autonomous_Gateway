@@ -23,6 +23,7 @@ export {
   folderPath,
   lastEditTime,
   textFromWire,
+  sameIptc,
   textNotTaken,
   textToWire,
 } from "./metadata.js";

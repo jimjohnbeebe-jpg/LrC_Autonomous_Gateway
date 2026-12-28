@@ -5,7 +5,7 @@
 // than what Lightroom then holds. Report: docs\reports\phase11\METADATA-352-359.md.
 
 import { readFileSync } from "node:fs";
-import { COPYRIGHT_STATES, EXTENDED_FIELDS, type ExtendedField } from "../library/index.js";
+import { COPYRIGHT_STATES, EXTENDED_FIELDS, sameIptc, type ExtendedField } from "../library/index.js";
 import { call, step, type Json } from "./library-check.js";
 import { refusedAs, type PhotoCheck, type PhotoCheckPlan } from "./photo-check.js";
 
@@ -72,11 +72,10 @@ async function gpsSteps(c: PhotoCheck): Promise<void> {
     const now = gpsOf(await read(c, one));
     return { checks: { "nothing failed": rows(back, "failed").length === 0, "as it was": same(now, start) }, detail: { start, j, back, now } };
   });
-  await step(c, "clearing the position alone", async () => {
+  await step(c, "removing the position removes the altitude and direction too", async () => {
     const j = await call(c.tools, "lr_set_gps", { uuids: [one], position: null });
     const now = gpsOf(await read(c, one));
-    c.say(`  ANSWER: without a position the altitude is ${String(now["altitude"])} and the direction ${String(now["direction"])}`);
-    return { checks: { "position gone": now["position"] === null, "nothing failed": rows(j, "failed").length === 0 }, detail: { j, now } };
+    return { checks: { "all three gone": same(now, none), "nothing failed": rows(j, "failed").length === 0 }, detail: { j, now } };
   });
 }
 
@@ -84,7 +83,7 @@ async function gpsSteps(c: PhotoCheck): Promise<void> {
 async function put(c: PhotoCheck, uuid: string, field: ExtendedField, value: string): Promise<{ held: string; agrees: boolean; j: Json }> {
   const j = await call(c.tools, "lr_set_iptc", { uuids: [uuid], [field]: value });
   const held = String((await read(c, uuid))[field] ?? (field === "copyright_status" ? "unknown" : ""));
-  return { held, j, agrees: held === value ? rows(j, "photos").length === 1 : String(rows(j, "failed")[0]?.["message"] ?? "").includes(field) };
+  return { held, j, agrees: sameIptc(field, held, value) ? rows(j, "photos").length === 1 : String(rows(j, "failed")[0]?.["message"] ?? "").includes(field) };
 }
 
 async function iptcSteps(c: PhotoCheck): Promise<void> {
@@ -96,7 +95,7 @@ async function iptcSteps(c: PhotoCheck): Promise<void> {
     for (const f of fields) {
       const value = SAMPLE[f] ?? `AVG ${f.replaceAll("_", " ")}`;
       const { held, agrees, j } = await put(c, two, f, value);
-      if (held !== value) dropped.set(f, held);
+      if (!sameIptc(f, held, value)) dropped.set(f, held);
       if (!agrees) wrong.push({ f, held, j });
     }
     c.say(`  ANSWER: Lightroom did not keep as written: ${[...dropped].map(([f, held]) => `${f} (holds "${held}")`).join(", ") || "none"}`);

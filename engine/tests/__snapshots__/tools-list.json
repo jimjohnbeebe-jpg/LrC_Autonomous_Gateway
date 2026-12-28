@@ -3145,7 +3145,7 @@
   {
     "name": "lr_set_gps",
     "title": "Set or remove GPS position, altitude and direction",
-    "description": "Set the GPS position (decimal degrees), altitude (meters) and camera direction (degrees) of photos named by uuid. Each one on its own: a value replaces what the photos have, null removes it, left out it stays. A new position does not bring an altitude along: a photo's `note` says when its old altitude or direction stayed, so ask the user or clear them. The first position in a catalog can make Lightroom ask \"Enable address lookup?\", and nothing goes on until the user answers. `before` and `after` give each photo's position, altitude and direction, null for none, and `before` can be passed back as it is. Tell the user which photos will change before calling. Ratings, keywords, GPS positions, pick flags, colour labels and text fields are catalog metadata, not Develop settings: no History step or snapshot covers them, so the result gives each photo's value before and after, and another call puts it back (for keywords: remove exactly the names and paths that were added, or add back those removed). A photo that fails is listed in `failed` with the reason, and the others are still written; if Lightroom stops answering, the call stops and the error names the photo that may still have been written (`maybe_written`). Not while a session is open.",
+    "description": "Set the GPS position (decimal degrees), altitude (meters) and camera direction (degrees) of photos named by uuid. Each one on its own: a value replaces what the photos have, null removes it, left out it stays, except that removing the position removes the other two as well. A new position does not bring an altitude along: a photo's `note` says when its old altitude or direction stayed, so ask the user or clear them. The first position in a catalog can make Lightroom ask \"Enable address lookup?\", and nothing goes on until the user answers. `before` and `after` give each photo's position, altitude and direction, null for none, and `before` can be passed back as it is. Tell the user which photos will change before calling. Ratings, keywords, GPS positions, pick flags, colour labels and text fields are catalog metadata, not Develop settings: no History step or snapshot covers them, so the result gives each photo's value before and after, and another call puts it back (for keywords: remove exactly the names and paths that were added, or add back those removed). A photo that fails is listed in `failed` with the reason, and the others are still written; if Lightroom stops answering, the call stops and the error names the photo that may still have been written (`maybe_written`). Not while a session is open.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3160,7 +3160,7 @@
           "description": "the photos' uuids, 1-100 (from lr_search_photos, lr_get_selected_photos or lr_get_active_photo_context)"
         },
         "position": {
-          "description": "the position to set, replacing any the photos have; null removes it; left out, it stays",
+          "description": "the position to set, replacing any the photos have; null removes it, with the altitude and direction unless those are given; left out, it stays",
           "anyOf": [
             {
               "type": "object",

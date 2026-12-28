@@ -91,8 +91,8 @@ describe("lr_set_gps", () => {
   it("removes a position with null, and writes nothing to a photo that has none", async () => {
     const out = await tools.setGps({ uuids: ["SIM-LIB-2", "SIM-LIB-3"], position: null });
     expect(sent("set_gps")).toEqual([
-      { photo_uuid: "SIM-LIB-2", clear: true },
-      { photo_uuid: "SIM-LIB-3", clear: true },
+      { photo_uuid: "SIM-LIB-2", clear: true, clear_altitude: true, clear_direction: true },
+      { photo_uuid: "SIM-LIB-3", clear: true, clear_altitude: true, clear_direction: true },
     ]);
     expect(photos(out).map((p) => [p.before.position, p.after.position, p.changed])).toEqual([
       [{ latitude: 47.6062, longitude: -122.3321 }, null, true],
@@ -140,6 +140,15 @@ describe("lr_set_gps", () => {
     const back = { uuids: ["SIM-LIB-2"], ...(photos(out)[0] as { before: GpsState }).before };
     expect(schema("lr_set_gps").safeParse(back).success).toBe(true);
     expect(photos(await tools.setGps(back))[0]?.after).toEqual({ position, altitude: 100, direction: 90 });
+  });
+
+  it("removes altitude and direction with the position, except one the call names; an older plugin is not asked for them", async () => {
+    Object.assign(photo("SIM-LIB-2"), { altitude: 100, direction: 90 });
+    const out = await tools.setGps({ uuids: ["SIM-LIB-2"], position: null, direction: 45 });
+    expect(photos(out)[0]?.after).toEqual({ position: null, altitude: null, direction: 45 });
+    expect(photos(out)[0]).not.toHaveProperty("note");
+    plugin.handlers.set("set_gps", (p) => ({ ok: true, payload: { uuid: p["photo_uuid"], filename: "x.NEF", before: AT, after: false } }));
+    expect((await tools.setGps({ uuids: ["SIM-LIB-2"], position: null })).json["failed"]).toEqual([]);
   });
 
   it("notes an altitude left behind by a new position", async () => {

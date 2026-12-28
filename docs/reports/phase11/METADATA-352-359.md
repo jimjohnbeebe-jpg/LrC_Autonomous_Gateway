@@ -20,7 +20,7 @@ date: 2026-12-28
 
 1. Position, altitude and direction set together and read back; an altitude alone, below sea level.
 2. A new position alone: the tool's `note` must say what happened to the old altitude and direction.
-3. Altitude cleared alone, direction cleared alone, `before` passed back, position cleared alone.
+3. Altitude cleared alone, direction cleared alone, `before` passed back; the position removed, which must take the other two along.
 4. Each of the 28 fields written and read back one at a time; the file of `lr_export_metadata` holds them.
 5. Five spellings each of the two release statuses, and the three copyright states: what Lightroom then holds.
 6. `""` empties all fields.
@@ -29,7 +29,9 @@ date: 2026-12-28
 
 - The keys, their types and "only up to four digits beyond the decimal point are stored" for the direction are Adobe's; `nil` is documented to clear the position only [handle: https://lrc.mcor.dev/modules/LrPhoto.html, setRawMetadata, read 2026-12-28].
 - Without Lightroom, the steps pass on a simulated Lightroom that keeps everything and on one that rewords a status and drops "copyrighted", and fail when a phone number is lost or the tool misreports a clear [handle: `engine\tests\metadata-check.test.ts`].
-- [unverified] until the run: everything Lightroom does with these keys.
+- **Probe P7**, run in Lightroom 16.1 on the checks catalog, 2026-12-28 [unverified in this report: relayed by the parity lead thread, the probe code and its results file are not in the repo yet]: altitude and direction are kept without a position, stay when it moves or is cleared, and nil clears them; a direction of 400 was stored. All 28 fields and the copyright status can be written. `dateCreated` came back as the same time with milliseconds. An empty text clears a text field, nil stores the word "nil".
+- What followed from it: removing the position also clears the altitude and direction (a new position keeps them, with a note); `date_created` is compared as a time; the plugin checks the ranges; the tools only ever send `""` to empty a text field.
+- [unverified] until the run: the tools themselves in Lightroom.
 
 ## Steps
 

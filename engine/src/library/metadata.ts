@@ -122,10 +122,17 @@ export function textToWire(want: Partial<IptcFields>): Record<string, string> {
   return out;
 }
 
+/** Whether two values of a field say the same: exactly, but for date_created as a time, since Lightroom gave a written time back with milliseconds [handle: docs\reports\phase11\METADATA-352-359.md, "Pre-run findings", probe P7]. */
+export function sameIptc(field: IptcField, a: string | undefined, b: string | undefined): boolean {
+  if (a === b || field !== "date_created" || !a || !b) return a === b;
+  const plain = (s: string): string => s.replace(/\.0+(?=$|Z|[+-])/, "");
+  return plain(a) === plain(b) || Date.parse(a) === Date.parse(b);
+}
+
 /** What a text read-back shows Lightroom did not take, or null; a field not read back at all counts as not taken. */
 export function textNotTaken(after: Partial<IptcFields>, want: Partial<IptcFields>): string | null {
   const asked = IPTC_FIELDS.filter((f) => want[f] !== undefined);
-  const off = asked.filter((f) => after[f] !== want[f]);
+  const off = asked.filter((f) => !sameIptc(f, after[f], want[f]));
   if (off.length === 0) return null;
   const rest = off.length < asked.length ? " The other fields given were written." : "";
   return `Lightroom read back ${off.map((f) => `${f} ${after[f] === undefined ? "(not read)" : JSON.stringify(after[f])}`).join(", ")}, not what was written.${rest}`;

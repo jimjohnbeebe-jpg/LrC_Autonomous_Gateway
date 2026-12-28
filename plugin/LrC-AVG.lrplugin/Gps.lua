@@ -5,8 +5,9 @@
 --   setRawMetadata takes "gps", a table, 'Pass nil to "unset"'; "gpsAltitude", a number in meters; and "gpsImgDirection",
 --   a number in degrees of which "only up to four digits beyond the decimal point are stored"; getRawMetadata reads the
 --   three back [handle: https://lrc.mcor.dev/modules/LrPhoto.html, setRawMetadata and getRawMetadata, read 2026-12-28].
---   The reference says nil clears "gps" only. Whether nil clears the other two, and what a new or cleared position does
---   to them, is [unverified]: the read-back shows it, and the engine names a value that stayed (library\write.ts).
+--   The reference says nil clears "gps" only. Probe P7 in Lightroom 16.1 found that nil clears the other two as well, that
+--   both stay when the position is changed or cleared, and that Lightroom takes any number (a direction of 400), so the
+--   range is checked here [handle: docs\reports\phase11\METADATA-352-359.md, "Pre-run findings"].
 -- before and after are the position, `false` for none; before_more and after_more hold altitude and direction, `false`
 -- for none. They are apart so that an engine older than #352 still reads the answer.
 

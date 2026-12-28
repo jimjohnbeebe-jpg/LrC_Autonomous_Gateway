@@ -36,6 +36,9 @@ describe("the helpers (library\\metadata.ts)", () => {
     expect(folderPath("D:\\\\")).toBe("D:\\");
     expect(folderPath("D:\\")).toBe("D:\\");
     expect(textNotTaken({ title: "a", caption: "b", headline: "" }, { title: "a", headline: "" })).toBeNull();
+    expect(textNotTaken({ date_created: "2005-09-20T15:10:55.000Z" }, { date_created: "2005-09-20T15:10:55Z" })).toBeNull();
+    expect(textNotTaken({ date_created: "2005-09-20T15:10:56.000Z" }, { date_created: "2005-09-20T15:10:55Z" })).toMatch(/date_created/);
+    expect(textNotTaken({ date_created: "2005-09-20T15:10:55.000Z" }, { date_created: "" })).toMatch(/date_created/);
     expect(textNotTaken({ title: "a ", caption: "b", headline: "" }, { title: "a", caption: "b" })).toBe('Lightroom read back title "a ", not what was written. The other fields given were written.');
   });
 });

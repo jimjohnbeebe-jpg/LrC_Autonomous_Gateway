@@ -16,7 +16,7 @@ date: 2026-12-28
 
 ## Harness
 
-`npm run keywords:check` (`engine\src\devtools\keywords-check.ts`, `photo-check.ts`). It draws and imports two JPEGs, asks nothing, and removes them. Its keywords stay in the throwaway catalog, under one whose name starts with `AVGkeywords`: no tool can delete a keyword.
+`npm run keywords:check` (`engine\src\devtools\keywords-check.ts`, `drawn-photo-check.ts`). It draws and imports two JPEGs, asks nothing, and removes them. Its keywords stay in the throwaway catalog, under one whose name starts with `AVGkeywords`: no tool can delete a keyword.
 
 1. A keyword with a child, a synonym and a photo moves under two new parents; first refused without `create_parents`.
 2. To the top level and back.

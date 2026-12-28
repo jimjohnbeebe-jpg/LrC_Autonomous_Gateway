@@ -14,8 +14,10 @@ globals:
     property: read-only
   MAC_ENV:
     property: read-only
-  # The running plugin, passed to the SDK calls that take one; the code reads these two fields.
+  # The running plugin, passed to the SDK calls that take one; the code reads these three fields.
   _PLUGIN.enabled:
+    property: read-only
+  _PLUGIN.id:
     property: read-only
   _PLUGIN.path:
     property: read-only

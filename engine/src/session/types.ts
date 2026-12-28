@@ -5,18 +5,23 @@ import type { BridgeClient, HudStage } from "../bridge/index.js";
 import type { IntentLibrary, LoadedIntent, ToneMode } from "../intents/index.js";
 import type { AiTrace, ClientIdentity, SessionLogData, SessionLogFiles } from "../log/index.js";
 import type { Lab, Metrics, Region, RegionBox } from "../metrics/index.js";
-import type { CanonicalSettings, CopySample, CropRequest, EditOp, Geometry, ParamMap, Pipeline } from "../params/index.js";
+import type { CanonicalSettings, CanonicalValue, CopySample, CropRequest, EditOp, Geometry, ParamMap, Pipeline } from "../params/index.js";
 import type { RenderedPreview } from "../preview/index.js";
 import type { KnownLogFolders, PageRead } from "../settings/index.js";
 import type { AiJob } from "./ai-masks.js";
 import type { AiTimings } from "./ai-update.js";
+import type { MixPart } from "./mix.js";
 import type { Limits, Slope } from "./plan.js";
 import type { ReferenceSet, ReferenceSize, ReferenceSpec } from "./reference-types.js";
+import type { RenderStore } from "./renders.js";
+import type { UserMove } from "./user-moves.js";
 
 export type SessionOutput = { json: Record<string, unknown>; image?: Buffer; log?: Record<string, unknown> };
 /** `measureEdge`: the session's measure_long_edge (preview\service.ts PreviewRequest), null when off. */
 export type RenderRequest = { longEdge: number; quality: number; targetUuid: string; regions: readonly Region[]; measureEdge: number | null };
 export type ReturnImage = "after" | "before_after" | "none";
+/** The mask tools also take a map of what the pass changed (change-view.ts, issue #400). */
+export type MaskReturnImage = ReturnImage | "change_map";
 export type RegionKind = "skin" | "fur" | "sky" | "custom";
 
 /** The copies of Variants mode, in order; each takes its priors from the intent's variant of that letter. */
@@ -58,7 +63,11 @@ export type BeginArgs = {
 export type StepArgs = {
   session_id: string;
   target?: TargetId | undefined;
-  settings: Record<string, unknown>;
+  /** Exactly one of `settings` and `from_passes` (mix.ts, issue #407). */
+  settings?: Record<string, unknown> | undefined;
+  from_passes?: MixPart[] | undefined;
+  /** Sliders the user moved and now lets the AI change again (user-moves.ts). */
+  release?: string[] | undefined;
   rationale: string;
   return_image?: ReturnImage | undefined;
 };
@@ -79,7 +88,7 @@ export type FinishArgs = EndArgs & { outcome: "accept" | "revert" };
 export type ApproveArgs = { session_id: string; confirmed: boolean };
 /** The mask tools (masks.ts, GitHub issue #59): each change is a pass of the session's photo [stated: Jim, 2026-10-03, "Own pass (Recommended)"]. */
 export type ListMasksArgs = { session_id: string; target?: TargetId | undefined; live_mask_id?: string | undefined };
-type MaskPassArgs = { session_id: string; target?: TargetId | undefined; rationale: string; return_image?: ReturnImage | undefined };
+type MaskPassArgs = { session_id: string; target?: TargetId | undefined; rationale: string; return_image?: MaskReturnImage | undefined };
 export type CreateMaskArgs = MaskPassArgs & {
   kind: string;
   name?: string | undefined;
@@ -87,6 +96,7 @@ export type CreateMaskArgs = MaskPassArgs & {
   /** People kinds: a point on the person (0-1). */
   point?: { x: number; y: number } | undefined;
   sliders?: Record<string, number> | undefined;
+  amount?: number | undefined;
   grading?: EditOp["grading"];
   /** color_range: take the sample of a colour range already on this photo or on `target` (issue #210, Automaat PR #341). */
   copy_sample_from?: CopySample | undefined;
@@ -94,8 +104,10 @@ export type CreateMaskArgs = MaskPassArgs & {
 /** lr_edit_mask: the edit as params\mask-ops.ts takes it (issue #131: `combine` adds a part, `part` edits one). */
 export type EditMaskArgs = MaskPassArgs & Omit<EditOp, "op">;
 export type DeleteMaskArgs = MaskPassArgs & { mask_id: string };
+/** lr_balance_mask (mask-balance.ts, issue #426): no pass. */
+export type BalanceMaskArgs = { session_id: string; target?: TargetId | undefined; mask_id: string; amounts?: number[] | undefined };
 /** lr_crop (crop.ts, issue #115): one pass, the crop in 0-1 of the photo upright and uncropped. */
-export type CropArgs = MaskPassArgs & CropRequest;
+export type CropArgs = Omit<MaskPassArgs, "return_image"> & CropRequest & { return_image?: ReturnImage | undefined };
 
 export type SessionDeps = {
   client: BridgeClient;
@@ -109,6 +121,8 @@ export type SessionDeps = {
   /** The log folders session logs were written to (settings\log-folders.ts): begin records its folder, lr_get_session_log searches them. */
   logFolders?: KnownLogFolders;
   engineVersion: string;
+  /** The memory an edit's renders may take (renders.ts RENDERS_LIMIT_BYTES when absent). */
+  rendersLimitBytes?: number;
   now?: () => Date;
   newId?: () => string;
   /** How long create_virtual_copies may take (tests shorten it); COPIES_TIMEOUT_MS by default. */
@@ -216,6 +230,9 @@ export type Target = {
   last: Rendered | null;
   /** The lens settings the regions' patches were chosen under (patches.ts); null before lr_set_regions measured this photo. */
   patchGeometry: string | null;
+  /** The settings after the engine's last write, and the sliders the user moved since pass 0 (user-moves.ts, issue #379). */
+  known: CanonicalSettings | "unread" | null;
+  held: Map<string, CanonicalValue>;
   slopes: Map<string, Slope>;
 };
 
@@ -268,6 +285,10 @@ export type Session = {
   /** Why the engine itself ended the session (ai-revert.ts autoRevert: a dialog, or a Lightroom restart); the manager then closes it. */
   endedByEngine: string | null;
   regions: RegionState[];
+  /** Each pass's render, in memory (renders.ts, issue #407). */
+  renders: RenderStore;
+  /** The user's slider moves the AI has not been told of yet (user-moves.ts). */
+  moves: UserMove[];
   /** Phase 10 row 8: the reference photos measured at begin (references.ts), or null. */
   references: ReferenceSet | null;
   files: SessionLogFiles;
@@ -321,6 +342,6 @@ export function folderOf(dir: string | (() => string)): string {
 }
 
 /** A new target record, with nothing rendered or stepped yet. */
-export function newTarget(fields: Omit<Target, "passes" | "endReason" | "last" | "patchGeometry" | "slopes">): Target {
-  return { ...fields, passes: 0, endReason: null, last: null, patchGeometry: null, slopes: new Map() };
+export function newTarget(fields: Omit<Target, "passes" | "endReason" | "last" | "patchGeometry" | "known" | "held" | "slopes">): Target {
+  return { ...fields, passes: 0, endReason: null, last: null, patchGeometry: null, known: null, held: new Map(), slopes: new Map() };
 }

@@ -163,6 +163,7 @@ function bandOf(s: HudChannelState, l: Local, claudes: boolean, sentenceIsNote: 
   const band: string[] = [];
   const sel = s.selection;
   if (sel && !sel.in_edit && !END.includes(s.stage)) band.push(T.targetChanged(sel.name, s.mode === "variants", targetName(s)));
+  if (sel?.locked && !END.includes(s.stage)) band.push(T.lockedLine(sel.name));
   if (s.note !== undefined && !sentenceIsNote) band.push(String(s.note));
   if (l.noAnswer) band.push(T.clickNoAnswer(l.noAnswer, CLICK_WAIT_MS / 1000));
   if (band.length === 0 && claudes) band.push(id);

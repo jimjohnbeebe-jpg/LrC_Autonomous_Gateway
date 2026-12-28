@@ -11,6 +11,8 @@ export type { Cast, DeltaE, Lab, Metrics, MetricsDelta, MetricsSummary, PerChann
 export { GAP_MEASURES, aggregate, lookChecks, referenceGap } from "./reference-gap.js";
 export type { CheckResult, LookCheck } from "./reference-gap.js";
 export type { GapEntry, RefRange, ReferenceAggregate } from "./reference-gap.js";
+export { CHANGE_THRESHOLD, changeMap } from "./change-map.js";
+export type { ChangeMap } from "./change-map.js";
 export { sampleColor } from "./pixel.js";
 export { LUMA_WEIGHTS, SHARPNESS_LONG_EDGE } from "./sharpness.js";
 export { boxProblem, boxToRect } from "./regions.js";
@@ -20,3 +22,4 @@ export { dHash, hashDistance } from "./dhash.js";
 export { toneAgreement, toneCells } from "./tone-order.js";
 export { findCorrections } from "./correction-features.js";
 export type { Corrections, Line } from "./correction-features.js";
+export { rendersDiffer } from "./renders-differ.js";

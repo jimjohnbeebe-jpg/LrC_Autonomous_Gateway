@@ -13,7 +13,7 @@ import path from "node:path";
 import { UPDATE_HUD_NOTE, historyNotices, updateNotices, type CommandResult } from "../bridge/index.js";
 import { priorsFor, setFor, type LoadedIntent } from "../intents/index.js";
 import { SessionLogFiles, type SessionLogData } from "../log/index.js";
-import { ToolError, originalMissing, requireSettings } from "../mcp/errors.js";
+import { ToolError, editProtected, originalMissing, requireSettings } from "../mcp/errors.js";
 import { summarize } from "../metrics/index.js";
 import { WHITE_BALANCE_UNITS, cropKeys, type CanonicalSettings, type FromSdkResult } from "../params/index.js";
 import { readPage, resolveSessionSettings, type PageRead, type SessionSettings } from "../settings/index.js";
@@ -26,6 +26,7 @@ import { refuseLeftOpen } from "./left-open.js";
 import { lookBrief } from "./look-brief.js";
 import { pass0, pass0Entry, type Pass0 } from "./pass0.js";
 import { gapJson, loadReferences, referencesJson } from "./references.js";
+import { RenderStore } from "./renders.js";
 import { WRITE_TIMEOUT_MS, folderOf, newTarget, type BeginArgs, type Session, type SessionContext, type SessionOutput } from "./types.js";
 
 /**
@@ -69,6 +70,8 @@ export async function checkBegin(ctx: SessionContext, given: BeginArgs): Promise
   if (photo["file_format"] === "VIDEO") throw new ToolError("VIDEO_NOT_SUPPORTED", "The selected item is a video; select a photo.", false);
   const missing = originalMissing(photo); // before the snapshot: nothing is written
   if (missing) throw missing;
+  const locked = editProtected(photo); // issue #403, before a virtual copy or the snapshot
+  if (locked) throw locked;
   refuseLeftOpen(folderOf(ctx.deps.logDir), null, photo.uuid); // SESSION_LEFT_OPEN, before the snapshot (left-open.ts)
   const toneMode = args.tone_mode ?? loaded.intent.tone_mode ?? "set"; // the request first, then the intent (Phase 10 R3)
   checkAutoPlugin(ctx, toneMode); // PLUGIN_TOO_OLD, before the snapshot
@@ -153,6 +156,8 @@ export async function openSession(ctx: SessionContext, given: BeginArgs): Promis
     aiTrace: null,
     endedByEngine: null,
     regions: [],
+    renders: new RenderStore(ctx.deps.rendersLimitBytes),
+    moves: [],
     references,
     files,
     log: {} as SessionLogData,

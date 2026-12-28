@@ -134,4 +134,13 @@ describe("a session on a photo in HDR", () => {
     const next = (await tools.step({ session_id, settings: { contrast: 5 }, rationale: "test", return_image: "none" })).json;
     expect(next["hdr_switched"]).toBeUndefined();
   });
+  it("does not hold the curves for the user's when HDR was switched, and still sees a slider moved with it (issue #379)", async () => {
+    const session_id = (await tools.beginSession({ intent_id: "test_plain", return_image: "none", guardrails: { clip_high_pct: 100, clip_low_pct: 100 } })).json["session_id"] as string;
+    const curve = [0, 0, 128, 140, 255, 255];
+    Object.assign(settings(), { HDREditMode: 1, Contrast2012: 12 });
+    for (const c of ["", "Red", "Green", "Blue"]) settings()[`ExtendedToneCurvePV2012${c}`] = [...curve];
+    const step = (await tools.step({ session_id, settings: { "tone_curve.master": [0, 0, 128, 130, 255, 255] }, rationale: "test", return_image: "none" })).json;
+    expect((step["user_moves"] as Json[]).map((m) => m["name"])).toEqual(["contrast"]);
+    expect(step["refused"]).toEqual([]);
+  });
 });

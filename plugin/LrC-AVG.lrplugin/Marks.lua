@@ -11,6 +11,14 @@
 -- spares a marked photo the wait for the gate. That getRawMetadata answers inside a write gate with a mark set while the gate
 -- was awaited is [unverified] until Jim's run (docs\reports\phase11\MARKS-404.md).
 
+-- Issue #418: a label also answers before_text and after_text, its text, which the write journal keeps: two labels outside
+-- the active set both read "white". MarksUndo.lua takes marks back.
+--
+-- mark_unmarked { photo_uuid, field, value, own = { rating, flag, label, label_text } } (issue #419): as fill_mark, but the
+-- photo is left alone when it holds ANY rating, flag or label. `own` names the marks that LrC-AVG made in the same cull
+-- (engine\src\mcp\own-marks.ts); one the photo still holds as named does not count, and one of the field asked for is
+-- replaced. status = "already_marked" comes with `marks`, all three as the photo holds them.
+
 local LrApplication = import 'LrApplication'
 local LrTasks = import 'LrTasks'
 
@@ -39,48 +47,99 @@ local MARKS = {
         values = { red = true, yellow = true, green = true, blue = true, purple = true, none = true } },
 }
 
+Marks.KINDS = { "rating", "flag", "label" }
+Marks.MARKS = MARKS
+
+-- The label's text, "" for none; nil for a mark that has no text.
+function Marks.textOf(field, photo)
+    if field ~= "label" then return nil end
+    return photo:getFormattedMetadata("label") or ""
+end
+
 local function fail(code, message, recoverable)
     return nil, { code = code, message = message, recoverable = recoverable == true }
 end
 
-function Marks.fill(payload)
-    local mark, value = MARKS[payload.field], payload.value
+-- What the photo holds of `kinds`: { [kind] = value, label_text = ... }. Raises when a read does.
+local function holds(photo, kinds)
+    local out = {}
+    for _, kind in ipairs(kinds) do
+        out[kind] = MARKS[kind].read(photo)
+        if kind == "label" then out.label_text = Marks.textOf(kind, photo) end
+    end
+    return out
+end
+
+-- Whether `now` has a mark that is not named in `own`.
+local function marked(now, kinds, own)
+    for _, kind in ipairs(kinds) do
+        local ours = own[kind] ~= nil and now[kind] == own[kind]
+            and (kind ~= "label" or own.label_text == nil or own.label_text == now.label_text)
+        if now[kind] ~= MARKS[kind].empty and not ours then return true end
+    end
+    return false
+end
+
+-- Writes `value` unless the photo has a mark of `kinds` that is not in `own`, read again in the write gate.
+local function writeUnless(payload, kinds, own)
+    local field, value = payload.field, payload.value
+    local mark = MARKS[field]
     if not mark then return fail("bad_request", "field must be rating, flag or label") end
-    if value == nil or not mark.values[value] then return fail("bad_request", tostring(value) .. " is not a value of " .. payload.field) end
+    if value == nil or not mark.values[value] then return fail("bad_request", tostring(value) .. " is not a value of " .. field) end
     local catalog = LrApplication.activeCatalog()
     local photo, d = Photos.find(catalog, payload.photo_uuid)
     if not photo then return nil, d end
 
     local function read()
         local ok, now
-        catalog:withReadAccessDo(function() ok, now = LrTasks.pcall(mark.read, photo) end)
+        catalog:withReadAccessDo(function() ok, now = LrTasks.pcall(holds, photo, kinds) end)
         if ok then return now end
         return nil, tostring(now)
     end
-    local function kept(now)
-        return { uuid = d.uuid, filename = d.filename, before = now, after = now, status = now ~= value and "already_marked" or nil }
+    local function answer(before, after)
+        return { uuid = d.uuid, filename = d.filename, before = before[field], after = after and after[field],
+            before_text = field == "label" and before.label_text or nil, after_text = field == "label" and after and after.label_text or nil }
     end
+    local function kept(now)
+        local r = answer(now, now)
+        if marked(now, kinds, own) and (#kinds > 1 or now[field] ~= value) then
+            r.status = "already_marked"
+            if #kinds > 1 then r.marks = { rating = now.rating, flag = now.flag, label = now.label } end
+        end
+        return r
+    end
+    local function leave(now) return marked(now, kinds, own) or now[field] == value end
 
     local now, err = read()
-    if now == nil then return fail("read_failed", payload.field .. ": " .. err, true) end
-    if now ~= mark.empty or value == mark.empty then return kept(now) end
+    if now == nil then return fail("read_failed", field .. ": " .. err, true) end
+    if leave(now) then return kept(now) end
 
     local before, busy
     local ok, raised = LrTasks.pcall(function()
         local _
         _, busy = Gate.write(catalog, mark.gate, function()
-            before = mark.read(photo)
-            if before == mark.empty then photo:setRawMetadata(mark.key, value) end
+            before = holds(photo, kinds)
+            if not leave(before) then photo:setRawMetadata(mark.key, value) end
         end)
     end)
     if before == nil then -- the gate never came, or the read in it raised: nothing was written
         if busy then return nil, busy end
-        return fail("read_failed", payload.field .. ": " .. tostring(raised), true)
+        return fail("read_failed", field .. ": " .. tostring(raised), true)
     end
-    if before ~= mark.empty then return kept(before) end
+    if leave(before) then return kept(before) end
     local after, afterErr = read()
-    return { uuid = d.uuid, filename = d.filename, before = before, after = after, after_error = afterErr,
-        write_error = not ok and tostring(raised) or nil }
+    local r = answer(before, after)
+    r.after_error, r.write_error = afterErr, not ok and tostring(raised) or nil
+    return r
+end
+
+function Marks.fill(payload)
+    return writeUnless(payload, { payload.field }, {})
+end
+
+function Marks.unmarked(payload)
+    if payload.own ~= nil and type(payload.own) ~= "table" then return fail("bad_request", "own must be a table") end
+    return writeUnless(payload, Marks.KINDS, payload.own or {})
 end
 
 return Marks

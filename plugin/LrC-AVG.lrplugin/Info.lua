@@ -46,6 +46,8 @@ return {
     LrForceInitPlugin = true,
     -- The plugin's private metadata fields (plugin 1.5.0, issue #218 row 9; MetadataDefinition.lua says why).
     LrMetadataProvider = 'MetadataDefinition.lua',
+    -- The "LrC-AVG" view of the Metadata panel, where the user locks and unlocks photos (issue #403).
+    LrMetadataTagsetFactory = 'MetadataPanel.lua',
     -- Enable and Disable in Plug-in Manager start and stop the bridge (issue #174).
     LrEnablePlugin = 'PluginEnable.lua',
     LrDisablePlugin = 'PluginDisable.lua',

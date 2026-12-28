@@ -135,6 +135,8 @@ describe("mask tools: the photo changing, the guardrail, convergence and the cap
     const out = await create();
     expect(out.json).toMatchObject({ pass: "1/4", undone: { limit: "clip_high" }, masks: [], guardrail_actions: [{ kind: "reverted", limit: "clip_high" }] });
     expect(lr.history.slice(-2)).toEqual([`AVG ${SHORT} pass 1/4 mask create`, `AVG ${SHORT} pass 1/4 clip revert`]);
+    // Locked meanwhile (issue #403), the photo still takes the undo, and only that.
+    expect(plugin.received.filter((r) => r.name === "apply_settings").slice(-2).map((r) => r.payload["put_back"])).toEqual([undefined, true]);
     expect(readLog().passes.at(-1)?.mask).toMatchObject({ name: "AVG bottom", after: null });
     expect(masks()).toEqual([]);
     expect({ ...lr.settings, [MASK_TABLE_KEY]: undefined }).toEqual({ ...before, [MASK_TABLE_KEY]: undefined });

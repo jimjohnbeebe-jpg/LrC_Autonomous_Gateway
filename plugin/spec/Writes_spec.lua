@@ -16,7 +16,7 @@ describe("Writes", function()
     before_each(function()
         _G.LrCAVG_Writes = nil
         Writes = helper.load('Writes', {})
-        Dispatch = helper.load('Dispatch', { Log = helper.log(), Json = Json, Writes = Writes })
+        Dispatch = helper.load('Dispatch', { Log = helper.log(), Json = Json, Writes = Writes, Locks = { refusal = function() end } })
         S = { token = "t", tokenFile = "f", handled = 0, failed = 0, malformed = 0, unauthorized = 0 }
     end)
 

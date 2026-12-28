@@ -16,6 +16,7 @@ import { settlePending } from "./ai-update.js";
 import { hdrNote, regionsFromHere } from "./hdr.js";
 import { followGeometry, regionsOf } from "./patches.js";
 import { WRITE_TIMEOUT_MS, type Rendered, type ReturnImage, type Session, type SessionContext, type Target } from "./types.js";
+import { noticeDuringWrite, noticeMoves } from "./user-moves.js";
 
 export const ms = (since: number): number => Math.round((performance.now() - since) * 10) / 10;
 export const text = (v: unknown): string | null => (typeof v === "string" ? v : null);
@@ -50,6 +51,7 @@ export async function read(ctx: SessionContext, s: Session, t: Target): Promise<
 export async function readSdk(ctx: SessionContext, s: Session, t: Target): Promise<{ sdk: SdkSettings; view: FromSdkResult }> {
   const res = await bridge(s, t, () => ctx.deps.client.request("get_settings", { target_uuid: t.uuid }));
   const view = ctx.deps.map.fromSdk(res.settings);
+  noticeMoves(s, t, view.settings, ctx.now(), t.hdr !== view.hdr);
   t.hdr = view.hdr; // HDR edit mode is a switch the user may flip between steps: the next write follows the photo
   return { sdk: res.settings, view };
 }
@@ -115,7 +117,7 @@ export async function write(ctx: SessionContext, s: Session, t: Target, values: 
 /**
  * Write the whole mask table as one History step and check it read back (params\mask-table.ts
  * verifyTable: every correction written there with its fields, matched by id). `emptyOk`: params\mask-ops.ts
- * tableSettings. Returns the read-back.
+ * tableSettings. `putBack`: this undoes the pass's own change, as write()'s (issue #403: a lock set meanwhile does not stop it). Returns the read-back.
  * Automaat's #343 (a slider moved through LrDevelopController.setValue is saved about 2 s later and overwrites a
  * mask table written meanwhile, after its read-back passed [upstream claim: `git show 9085a71`, LrC 15.6]) does not
  * reach this path through an engine slider: local sliders go into the table itself. Mask curves and color grading do
@@ -123,8 +125,8 @@ export async function write(ctx: SessionContext, s: Session, t: Target, values: 
  * write may follow (lr_create_mask's grade take-out); whether that wait is enough is [unverified]. A slider the user drags in Lightroom just before a
  * pass could still be saved over it; `npm run masks:verify` does not test that [unverified].
  */
-export async function writeTable(ctx: SessionContext, s: Session, t: Target, entries: readonly Correction[], historyName: string, emptyOk: boolean): Promise<SdkSettings> {
-  const readBack = await writeSdk(ctx, s, t, tableSettings(entries, emptyOk), historyName);
+export async function writeTable(ctx: SessionContext, s: Session, t: Target, entries: readonly Correction[], historyName: string, emptyOk: boolean, putBack = false): Promise<SdkSettings> {
+  const readBack = await writeSdk(ctx, s, t, tableSettings(entries, emptyOk), historyName, putBack);
   const problems = verifyTable(entries, readBack);
   if (problems.length > 0) throw new ToolError("WRITE_NOT_TAKEN", `Lightroom did not take the mask table as written in "${historyName}": ${problems.join("; ")}.`, false, { history_name: historyName, problems });
   return readBack;
@@ -138,8 +140,12 @@ export async function writeSdk(ctx: SessionContext, s: Session, t: Target, sdk: 
   const res = await bridge(s, t, () =>
     ctx.deps.client
       .request("apply_settings", { target_uuid: t.uuid, settings: sdk, history_name: historyName, ...(putBack ? { put_back: true } : {}) }, { timeoutMs: WRITE_TIMEOUT_MS })
-      .catch((err: unknown) => Promise.reject(maybeWritten(err, historyName))),
+      .catch((err: unknown) => {
+        if (t.known !== null) t.known = "unread"; // it may have been written: the next read is no move of the user's
+        return Promise.reject(maybeWritten(err, historyName));
+      }),
   );
+  noticeDuringWrite(s, t, sdk, ctx.deps.map.fromSdk(res.read_back), ctx.deps.map, ctx.now());
   return res.read_back;
 }
 
@@ -234,6 +240,10 @@ export function brief(m: Metrics): Record<string, number> {
 
 export function recordPass(s: Session, entry: PassEntry): void {
   s.log.passes.push(entry);
+  const last = [s.master, ...s.variants].find((t) => t.id === entry.target)?.last;
+  if (last?.hash === entry.preview_hash) s.renders.keep(entry.target, entry.n, last); // renders.ts, issue #407
+  const t = [s.master, ...s.variants].find((x) => x.id === entry.target);
+  if (t) t.known ??= entry.settings_after; // from pass 0 on, a change the engine did not make is the user's (user-moves.ts)
   saveLog(s);
 }
 

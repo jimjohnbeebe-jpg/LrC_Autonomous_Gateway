@@ -20,7 +20,7 @@ const NONE = "Lightroom's correction for these guides is none (its Upright matri
 /** The photo put back from `snapshot`: what it reads then, and how the sentence about it ends. */
 async function putBack(client: BridgeClient, uuid: string, snapshot: { id: string; name: string }, now: SdkSettings): Promise<{ read_back: SdkSettings; said: string }> {
   try {
-    const back = await client.request("apply_snapshot", { photo_uuid: uuid, snapshot_id: snapshot.id, restore_view: true }, timeout);
+    const back = await client.request("apply_snapshot", { photo_uuid: uuid, snapshot_id: snapshot.id, restore_view: true, put_back: true }, timeout);
     return { read_back: back.read_back, said: "the photo was put back from the snapshot (`changed` names anything that still differs)" };
   } catch (err) {
     return { read_back: now, said: `putting the photo back failed too (${toToolError(err).message}): lr_apply_snapshot with id ${snapshot.id} puts it back` };

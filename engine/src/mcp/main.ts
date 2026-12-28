@@ -29,11 +29,12 @@
 // engine would keep the plugin's single-client sockets and the lock [upstream claim:
 // vendor\automaat\server\src\index.ts:194-206].
 
+import { fileURLToPath } from "node:url";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { RetryingBridgeClient, readStatusLrcVersion } from "../bridge/index.js";
 import { IntentLibrary } from "../intents/index.js";
 import { purgeExports } from "../library/files.js";
-import { ToolLog, WriteJournal, defaultLogDir } from "../log/index.js";
+import { ToolLog, WriteJournal, buildOnDisk, defaultLogDir, engineChanged } from "../log/index.js";
 import { writeLastStart } from "../log/last-start.js";
 import { loadDefaultParamMap } from "../params/index.js";
 import { defaultPresetDir } from "../presets/index.js";
@@ -65,6 +66,10 @@ const readOnly = ((): boolean => {
  * [handle: docs\reports\phase1\PHASE1.md "Numbers", connect_ms]. The minute is [inference].
  */
 const IDLE_RELEASE_MS = 60000;
+
+/** This file as Node resolved it, and the build it was when this engine started (issue #402). */
+const MAIN_JS = fileURLToPath(import.meta.url);
+const startedBuild = buildOnDisk(MAIN_JS);
 
 const dev = devOverrides();
 /** Whether a session is open; set once the tools exist (the client and the gate are made first). */
@@ -116,6 +121,7 @@ const tools = new Tools({
   lastLightroom: () => readStatusLrcVersion(),
   log: toolLog,
   journal,
+  engineChange: () => engineChanged(startedBuild, buildOnDisk(MAIN_JS)),
   onCallStart: () => gate.beginUse(),
   onCallEnd: () => gate.endUse(),
   allowQuiet: () => {

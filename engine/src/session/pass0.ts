@@ -47,6 +47,7 @@ export async function pass0(ctx: SessionContext, s: Session, t: Target, view: Fr
   ctx.deps.hud?.stage(s, "pass0");
   if (original) t.last = original;
   const before = original ?? (await render(ctx, s, t, view));
+  s.renders.keep(t.id, "original", before); // issue #407
   const tuned = s.toneMode === "auto" ? await autoTone(ctx, s, t, view) : null;
   const start = tuned && Object.keys(tuned.auto.changed).length > 0 ? tuned.view : view; // unchanged: no new render
   const { changes, requested } = planPass0(ctx.deps.map, s, t.pipeline, start.settings, variant, tuned !== null && autoOwnsTones(tuned.auto));

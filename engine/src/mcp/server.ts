@@ -41,12 +41,15 @@ import { PANEL_DEFS } from "./defs-develop-panels.js";
 import { DEVELOP_BATCH_DEFS } from "./defs-develop-batch.js";
 import { HELP_DEFS, INSTRUCTIONS } from "./defs-help.js";
 import { INTENT_DEFS } from "./defs-intents.js";
+import { LOCK_DEFS } from "./defs-locks.js";
 import { MASK_DEFS } from "./defs-masks.js";
 import { ORGANIZE_DEFS } from "./defs-organize.js";
 import { PHOTO_DEFS } from "./defs-photos.js";
 import { AI_METADATA_DEFS } from "./defs-ai-metadata.js";
+import { UNDO_MARK_DEFS } from "./defs-undo-marks.js";
 import { PROPAGATION_DEFS } from "./defs-propagation.js";
 import { PRESET_DEFS } from "./defs-presets.js";
+import { REVIEW_DEFS } from "./defs-review.js";
 import { SESSION_DEFS } from "./defs-session.js";
 import type { ToolDef } from "./defs-shared.js";
 import { ToolError, toToolError } from "./errors.js";
@@ -59,7 +62,7 @@ import type { ToolOutput } from "./tools-shared.js";
 import { ENGINE_VERSION } from "./version.js";
 
 /** Every registered tool, the tool groups in the order the server lists them; the profile in force (profiles.ts) lists all or some. */
-export const TOOL_DEFS: ToolDef[] = [...HELP_DEFS, ...CONTEXT_DEFS, ...SESSION_DEFS, ...MASK_DEFS, ...INTENT_DEFS, ...PROPAGATION_DEFS, ...PRESET_DEFS, ...CATALOG_DEFS, ...METADATA_DEFS, ...FILE_DEFS, ...DEVELOP_DEFS, ...PANEL_DEFS, ...ORGANIZE_DEFS, ...AI_METADATA_DEFS, ...PHOTO_DEFS, ...DEVELOP_BATCH_DEFS, ...CULLING_DEFS, ...DELIVERY_DEFS, ...AUDIT_DEFS];
+export const TOOL_DEFS: ToolDef[] = [...HELP_DEFS, ...CONTEXT_DEFS, ...SESSION_DEFS, ...REVIEW_DEFS, ...MASK_DEFS, ...INTENT_DEFS, ...PROPAGATION_DEFS, ...PRESET_DEFS, ...CATALOG_DEFS, ...METADATA_DEFS, ...FILE_DEFS, ...DEVELOP_DEFS, ...PANEL_DEFS, ...ORGANIZE_DEFS, ...AI_METADATA_DEFS, ...UNDO_MARK_DEFS, ...LOCK_DEFS, ...PHOTO_DEFS, ...DEVELOP_BATCH_DEFS, ...CULLING_DEFS, ...DELIVERY_DEFS, ...AUDIT_DEFS];
 
 /** The advertised JSON Schema of a tool's arguments, from the same zod schema that validates them. */
 function inputSchema(schema: z.ZodObject): Tool["inputSchema"] {
@@ -139,6 +142,9 @@ function serveToolList(server: Server, tools: Tools, defs: ToolDef[]): void {
   });
 }
 
+/** The tools that only ask how things stand: a call of one leaves a pending read's result where it is (deadline.ts comment (a)). */
+const ASKS_ONLY = new Set(["lr_get_write_status", "lr_help"]);
+
 export function createServer(tools: Tools, options: { progressMs?: number; deadlineMs?: number } = {}): Server {
   // `instructions` go out in the initialize result: OpenCode appends them to its prompt [handle:
   // https://github.com/anomalyco/opencode/issues/39574]; how Claude Desktop and Claude Code use them is [unverified].
@@ -147,7 +153,8 @@ export function createServer(tools: Tools, options: { progressMs?: number; deadl
   const readOnly = readOnlyMode();
   const defs = profileDefs(TOOL_DEFS, profile, readOnly);
   const byName = new Map(defs.map((d) => [d.name, d]));
-  const deadline = createDeadline({ ...(options.deadlineMs !== undefined ? { ms: options.deadlineMs } : {}), readOnly: (t) => byName.get(t)?.annotations?.readOnlyHint === true, log: (t, a, p) => tools.recordPending(t, a, p) });
+  const deadline = createDeadline({ ...(options.deadlineMs !== undefined ? { ms: options.deadlineMs } : {}), readOnly: (t) => byName.get(t)?.annotations?.readOnlyHint === true, asksOnly: (t) => ASKS_ONLY.has(t), activity: () => tools.activity?.(), log: (t, a, p) => tools.recordPending(t, a, p) });
+  tools.watchCalls?.(() => deadline.calls());
 
   serveToolList(server, tools, defs);
 

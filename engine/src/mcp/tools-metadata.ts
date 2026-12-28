@@ -10,8 +10,8 @@
 import {
   FLAGS,
   METADATA_PLUGIN,
-  TEXT_FIELDS,
-  TEXT_KEYS,
+  IPTC_FIELDS,
+  IPTC_KEYS,
   catalogRef,
   flagName,
   lastEditTime,
@@ -21,19 +21,19 @@ import {
   writeEach,
   type ColorLabel,
   type FlagName,
-  type IptcText,
+  type IptcFields,
 } from "../library/index.js";
 import { globalPointColorsOf, hdrOf, lensBlurOf, spotsOf, storedSpots } from "../params/index.js";
 import { UNANSWERED, WRITE_TIMEOUT_MS } from "../sync/target.js";
 
 import { shownExposure } from "./brackets.js";
 import { ToolError, toToolError } from "./errors.js";
-import { fillMark, modeOf, type ProtectionMode } from "./fill-mark.js";
+import { UNDO_MARKS, markWriter, modeOf, type ProtectionMode } from "./fill-mark.js";
 import { written } from "./tools-catalog.js";
 import { needPlugin, run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
 export type SetFlagArgs = { uuids: string[]; flag: FlagName; protection_mode?: ProtectionMode };
-export type SetIptcArgs = { uuids: string[] } & { [F in keyof IptcText]?: string | undefined };
+export type SetIptcArgs = { uuids: string[] } & { [F in keyof IptcFields]?: string | undefined };
 
 /**
  * raw: true (issue #214, upstream get_photo_metadata's develop settings, PR #347 [upstream claim]): the photo's
@@ -61,26 +61,26 @@ export async function setFlag(ctx: ToolContext, args: SetFlagArgs): Promise<Tool
     needPlugin(ctx, "lr_set_flag", METADATA_PLUGIN, "it writes pick flags");
     const flag = FLAGS[args.flag];
     return sessions.whenIdle("lr_set_flag", async () => {
+      const write = markWriter<number>(ctx, args.protection_mode, "flag", flag, (uuid) => ctx.deps.client.request("set_flag", { photo_uuid: uuid, flag }, { timeoutMs: WRITE_TIMEOUT_MS }));
       const out = await writeEach(
         args.uuids,
         async (uuid) => {
-          const fill = args.protection_mode === "fill_empty_fields";
-          const r = await (fill ? fillMark<number>(ctx, uuid, "flag", flag) : ctx.deps.client.request("set_flag", { photo_uuid: uuid, flag }, { timeoutMs: WRITE_TIMEOUT_MS }));
+          const r = await write(uuid);
           return { ...r, before: flagName(r.before), after: r.after === undefined ? undefined : flagName(r.after) };
         },
         (r) => (r.after === args.flag ? null : `Lightroom read back flag ${String(r.after)}, not ${args.flag}.`),
         "flag",
         "FLAG_NOT_TAKEN",
       );
-      return written(out, { flag: args.flag, ...modeOf(args.protection_mode) });
+      return written(out, { flag: args.flag, ...modeOf(args.protection_mode), undo: UNDO_MARKS });
     });
   });
 }
 
 export async function setIptc(ctx: ToolContext, args: SetIptcArgs): Promise<ToolOutput> {
   return run(ctx, "lr_set_iptc", args, async () => {
-    const want: Partial<IptcText> = {};
-    for (const f of TEXT_FIELDS) if (args[f] !== undefined) want[f] = args[f];
+    const want: Partial<IptcFields> = {};
+    for (const f of IPTC_FIELDS) if (args[f] !== undefined) want[f] = args[f];
     const sessions = sessionTools(ctx);
     await ctx.deps.ensureBridge();
     needPlugin(ctx, "lr_set_iptc", METADATA_PLUGIN, "it writes title, caption and headline");
@@ -96,7 +96,7 @@ export async function setIptc(ctx: ToolContext, args: SetIptcArgs): Promise<Tool
         "text fields",
         "IPTC_NOT_TAKEN",
       );
-      return written(out, { written: want, undo: "To put a photo back, call lr_set_iptc on it with the `before` value of each field written." });
+      return written(out, { written: want, undo: "To put a photo back, call lr_set_iptc on it with the `before` value of each field written (`before` and `after` hold the first fifteen fields, and of the others those you gave)." });
     });
   });
 }
@@ -109,19 +109,19 @@ export async function setColorLabel(ctx: ToolContext, args: SetColorLabelArgs): 
     return sessions.whenIdle("lr_set_color_label", async () => {
       const out = await writeEach(
         args.uuids,
-        (uuid) => args.protection_mode === "fill_empty_fields" ? fillMark<string>(ctx, uuid, "label", args.label) : ctx.deps.client.request("set_color_label", { photo_uuid: uuid, label: args.label }, { timeoutMs: WRITE_TIMEOUT_MS }),
+        markWriter<string>(ctx, args.protection_mode, "label", args.label, (uuid) => ctx.deps.client.request("set_color_label", { photo_uuid: uuid, label: args.label }, { timeoutMs: WRITE_TIMEOUT_MS })),
         (r) => (r.after === args.label ? null : `Lightroom read back label ${r.after}, not ${args.label}.`),
         "colour label",
         "LABEL_NOT_TAKEN",
       );
-      return written(out, { label: args.label, ...modeOf(args.protection_mode), undo: "To put a photo back, call lr_set_color_label on it with its `before` label." });
+      return written(out, { label: args.label, ...modeOf(args.protection_mode), undo: UNDO_MARKS });
     });
   });
 }
 
-/** get_metadata's text fields by tool name (library\metadata.ts TEXT_KEYS), the other keys as they came. */
+/** get_metadata's text fields by tool name (library\metadata.ts IPTC_KEYS), the other keys as they came. */
 function byToolNames(r: Record<string, unknown>): Record<string, unknown> {
-  const wire = new Set<string>(Object.values(TEXT_KEYS));
+  const wire = new Set<string>(Object.values(IPTC_KEYS));
   return { ...Object.fromEntries(Object.entries(r).filter(([k]) => !wire.has(k))), ...textFromWire(r) };
 }
 
@@ -139,7 +139,7 @@ export async function readMetadata(ctx: ToolContext, uuids: readonly string[], d
   for (const [i, uuid] of uuids.entries()) {
     if (i > 0 && Date.now() >= deadline) return { photos, failed, not_read: uuids.slice(i), catalog };
     try {
-      const { gps, stack, flag, last_edit, catalog_path, capture_seconds: _seconds, exposure, ...r } = await ctx.deps.client.request("get_metadata", { photo_uuid: uuid, ...(expect !== undefined ? { expect_catalog: expect } : {}) });
+      const { gps, stack, flag, last_edit, catalog_path, capture_seconds: _seconds, exposure, gps_altitude, gps_direction, ...r } = await ctx.deps.client.request("get_metadata", { photo_uuid: uuid, ...(expect !== undefined ? { expect_catalog: expect } : {}) });
       catalog = catalog_path;
       photos.push({
         ...byToolNames(r),
@@ -147,6 +147,8 @@ export async function readMetadata(ctx: ToolContext, uuids: readonly string[], d
         ...(flag !== undefined ? { flag: flagName(flag) } : {}),
         ...(exposure !== undefined ? { exposure: exposure === false ? null : shownExposure(exposure) } : {}),
         ...(gps !== undefined ? { gps: gps === false ? null : gps } : {}),
+        ...(gps_altitude !== undefined ? { gps_altitude: gps_altitude === false ? null : gps_altitude } : {}),
+        ...(gps_direction !== undefined ? { gps_direction: gps_direction === false ? null : gps_direction } : {}),
         ...(stack !== undefined ? { stack: stack === false ? null : stack } : {}),
         ...(catalog_path !== undefined ? { last_edit_time: lastEditTime(last_edit) } : {}),
         ...(raw ? { develop: await developOf(ctx, uuid) } : {}),

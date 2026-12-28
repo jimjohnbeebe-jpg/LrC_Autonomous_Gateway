@@ -5,17 +5,19 @@
 // pass before the pick, and the step that completes that round returns the contact sheet (pick.ts)
 // [handle: tests\session-variants.test.ts "steps each copy once, refuses a second step before the
 // pick, and ends the round with awaiting_pick and the contact sheet", against the Lightroom sim].
+// With `from_passes` the pass takes its values from earlier passes instead of changes (mix.ts, issue #407).
 // In approve_each_pass mode a step from pass 2 on first waits for the user's approval (approval.ts).
 
 import type { GuardrailAction } from "../log/index.js";
 import { ToolError, requireSettings } from "../mcp/errors.js";
 import { deltaMetrics, summarize, type MetricsDelta } from "../metrics/index.js";
-import type { CanonicalValue, FromSdkResult } from "../params/index.js";
+import type { CanonicalSettings, CanonicalValue, FromSdkResult } from "../params/index.js";
 import { approveEachPass, awaitApproval } from "./approval.js";
 import { clipBreach, correct, regionDrift, undo, undoRefused } from "./guardrail.js";
 import { hdrSwitched } from "./hdr.js";
 import { brief, describe, failed, fresh, historyName, image, ms, read, recordPass, render, write } from "./io.js";
 import { keepSpots, measuredNow } from "./patches.js";
+import { notMixed, planMix, type MixedFrom } from "./mix.js";
 import { awaitingPick, checkVariantStep, pickRound } from "./pick.js";
 import { applyProjectedGuardrail, convergedByMetrics, planStep, type StepPlan } from "./plan.js";
 import { gapJson } from "./references.js";
@@ -23,6 +25,7 @@ import { labBaselines } from "./regions.js";
 import { sharpnessAdvisory } from "./sharpness-advice.js";
 import { focus, resolveTarget } from "./targets.js";
 import type { Rendered, Session, SessionContext, SessionOutput, StepArgs, Target } from "./types.js";
+import { holdBack } from "./user-moves.js";
 
 /** What a step wrote and measured, for its log entry and its result. */
 type Applied = { view: FromSdkResult; rendered: Rendered; actions: GuardrailAction[]; historyNames: string[] };
@@ -32,23 +35,25 @@ export async function step(ctx: SessionContext, s: Session, args: StepArgs): Pro
   const t = resolveTarget(s, args.target, "write");
   checkCanStep(s, t, args);
   const n = t.passes + 1;
+  const requested = args.from_passes ? { from_passes: args.from_passes } : (args.settings ?? {});
   // approve_each_pass: names and types are checked before the wait, so a typo is not heard of only
   // after it (ParamError: nothing written); then the approval of pass n-1 (approval.ts).
-  if (approveEachPass(s) && t.passes >= 1) planStep(args.settings, t.last?.settings ?? s.startSettings, n, ctx.deps.map, s.decay, t.pipeline);
+  if (approveEachPass(s) && t.passes >= 1) planOf(ctx, s, t, n, args, t.last?.settings ?? s.startSettings);
   const approval = await awaitApproval(ctx, s, t);
   const passStarted = ctx.now().toISOString();
   s.work = { target: t, pass: n };
   await focus(ctx, s, t);
   const beforeView = await read(ctx, s, t);
-  requireSettings(Object.keys(args.settings), beforeView.settings, ctx.deps.client.hello()); // issue #348: nothing written
-  const plan = planStep(args.settings, beforeView.settings, n, ctx.deps.map, s.decay, t.pipeline); // ParamError: nothing written
+  requireSettings(Object.keys(args.settings ?? {}), beforeView.settings, ctx.deps.client.hello()); // issue #348: nothing written
+  const { plan, mixed } = planOf(ctx, s, t, n, args, beforeView.settings); // ParamError or ToolError: nothing written
+  holdBack(plan, t, args.release);
   let baseline: { last: Rendered; refreshed: boolean; hdr_switched: boolean };
   try {
     baseline = await fresh(ctx, s, t, beforeView);
   } catch (err) {
     throw failed(ctx, s, `step ${n}${label(t)} (render before the step)`, err);
   }
-  applyProjectedGuardrail(plan, summarize(baseline.last.metrics), s.limits, t.slopes, t.pipeline, s.clipBaseline);
+  if (!mixed) applyProjectedGuardrail(plan, summarize(baseline.last.metrics), s.limits, t.slopes, t.pipeline, s.clipBaseline);
   if (plan.changes.length === 0) refuseEmpty(s, plan);
 
   try {
@@ -58,8 +63,7 @@ export async function step(ctx: SessionContext, s: Session, args: StepArgs): Pro
     done.actions.push(...sharpnessAdvisory(plan.changes, beforeRender.metrics, done.rendered.metrics)); // issue #216
     const converged = convergedByMetrics(delta, plan.changes, t.pipeline);
     t.passes = n;
-    if (converged) t.endReason = "converged";
-    else if (n >= s.maxPasses) t.endReason = "cap_reached";
+    t.endReason = converged ? "converged" : n >= s.maxPasses ? "cap_reached" : null; // a mix may follow a converged pass
     recordPass(s, {
       n,
       kind: "step",
@@ -68,7 +72,7 @@ export async function step(ctx: SessionContext, s: Session, args: StepArgs): Pro
       duration_ms: ms(started),
       history_names: done.historyNames,
       rationale: args.rationale,
-      requested: args.settings,
+      requested,
       changes: plan.changes,
       clamped: plan.clamped,
       refused: plan.refused,
@@ -84,7 +88,9 @@ export async function step(ctx: SessionContext, s: Session, args: StepArgs): Pro
       converged_by_metrics: converged,
       ...(approval ? { approval } : {}),
     });
-    const json: Record<string, unknown> = { ...stepJson(s, t, n, plan, done, delta, converged, baseline.refreshed, started), ...(baseline.hdr_switched ? { hdr_switched: hdrSwitched(t.hdr) } : {}), ...(approval ? { approval } : {}) };
+    const kept = mixed ? notMixed(s.log.passes, t.id) : null;
+    const mix = mixed ? { mixed_from: mixed, ...(kept ? { not_mixed: kept } : {}) } : {};
+    const json: Record<string, unknown> = { ...stepJson(s, t, n, plan, done, delta, converged, baseline.refreshed, started), ...mix, ...(baseline.hdr_switched ? { hdr_switched: hdrSwitched(t.hdr) } : {}), ...(approval ? { approval } : {}) };
     const round = awaitingPick(s) ? await pickRound(s, args.return_image ?? "after") : null;
     const img = round ? round.image : await image(s, args.return_image ?? "after", beforeRender, done.rendered, `pass ${n - 1}`, `pass ${n}`);
     return {
@@ -116,14 +122,23 @@ const label = (t: Target): string => (t.id === "master" ? "" : ` of copy ${t.id}
 function checkCanStep(s: Session, t: Target, args: StepArgs): void {
   checkVariantStep(s, t);
   const copy = t.id === "master" ? "" : ` of copy ${t.id}`;
-  if (t.endReason === "converged") {
+  if ((args.settings === undefined) === (args.from_passes === undefined)) throw new ToolError("INVALID_ARGUMENTS", "Give lr_step either `settings` or `from_passes`, not both.", false);
+  // A mix is the user's own request after looking back, not one more refinement: it may follow a converged pass.
+  if (t.endReason === "converged" && !args.from_passes) {
     const who = t.id === "master" ? "The session" : `Copy ${t.id}`;
     throw new ToolError("CONVERGED", `${who} converged by metrics; further steps are refused. Call lr_end_session (accept or revert).`, false, { session_id: s.id });
   }
   if (t.endReason === "cap_reached" || t.passes >= s.maxPasses) {
     throw new ToolError("CAP_REACHED", `All ${s.maxPasses} passes${copy} are used. Call lr_end_session (accept or revert).`, false, { session_id: s.id });
   }
-  if (Object.keys(args.settings).length === 0) throw new ToolError("INVALID_ARGUMENTS", "settings must name at least one parameter.", false);
+  if (args.settings && Object.keys(args.settings).length === 0) throw new ToolError("INVALID_ARGUMENTS", "settings must name at least one parameter.", false);
+}
+
+/** What the pass writes: the requested changes (plan.ts), or the values of earlier passes (mix.ts). */
+function planOf(ctx: SessionContext, s: Session, t: Target, n: number, args: StepArgs, current: CanonicalSettings): { plan: StepPlan; mixed?: MixedFrom[] } {
+  if (!args.from_passes) return { plan: planStep(args.settings ?? {}, current, n, ctx.deps.map, s.decay, t.pipeline) };
+  const { plan, from } = planMix(args.from_passes, s.log.passes, t.id, current, s.startSettings);
+  return { plan, mixed: from };
 }
 
 /** A plan with no change left: nothing is written and the pass is not used. */

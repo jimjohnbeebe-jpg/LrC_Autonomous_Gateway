@@ -24,10 +24,19 @@ date: 2026-12-28
 
 ## Observed
 
-2026-12-28, Lightroom Classic 16.1, with publishing off, on ab57d06: asked for a real collection, `lr_publish_collection` refused with `PUBLISHING_OFF`; nothing was confirmed or published [reported from the run on Jim's PC by the parity lead thread]. Publishing itself (`publish-377` of `npm run parity:session`) is not run yet.
+2026-12-28, Lightroom Classic 16.1, with publishing off, on ab57d06: asked for a real collection, `lr_publish_collection` refused with `PUBLISHING_OFF`; nothing was confirmed or published [reported from the run on Jim's PC by the parity lead thread]. 
+
+2026-12-28, Jim's session (`publish-377`) on 1ba7527: **nothing was published** [reported from the run by the parity lead thread; the result file was not opened here].
+
+- Off refused with `PUBLISHING_OFF`.
+- The Hard Drive service and both folders were there, and Jim saw 2 photos in each (y). `lr_get_publish_status` gave 0 photos for "AVG one", so the tool offered nothing to confirm and the part stopped.
+
+The part is to be run again with the fix below.
 
 ## Analysis
 
+- Until 2026-12-29 the status read only `getPublishedPhotos`, "the publication data for photos in this collection" [handle: https://lrc.mcor.dev/modules/LrPublishedCollection.html]. A photo never published has none yet [inference from the run]. It now starts from `getPhotos`, "all of the photos in this collection" [same page], and a photo without publication data counts as never published; when some data names no photo, such a photo is `unavailable` instead [handle: `plugin/LrC-AVG.lrplugin/Publish.lua`, `Publish.entries`; `plugin/spec/Publish_spec.lua`]. In Lightroom [unverified].
+- A photo that has publication data but is no longer in the collection is `removed`, and the user is told before the yes. Whether Lightroom still lists such a photo is [unverified].
 - [unverified] until the run: whether `publishNow` returns before the photos are sent, whether its callback comes, whether a service opens a dialog, and under which names `getPublishSettings` gives the export settings. The code works either way [inference].
 - The callback says when Lightroom is done, not what failed [handle: issue #377, "SDK reference"], so the engine reads the publish status again and names what still waits.
 - The switch is checked in the plugin, and no bridge command writes a setting [handle: `plugin/LrC-AVG.lrplugin/PublishNow.lua`, `Dispatch.lua`].

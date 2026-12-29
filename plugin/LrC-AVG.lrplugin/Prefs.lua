@@ -168,6 +168,14 @@ function Prefs.fillDefaults(prefs)
     end
 end
 
+-- The settings page's fields hold text (PluginInfoProvider.lua), so a number stored as a number becomes text when the page
+-- opens; checkNumber reads both.
+function Prefs.numbersAsText(prefs)
+    for _, spec in ipairs(Prefs.SPECS) do
+        if type(prefs[spec.key]) == "number" then prefs[spec.key] = tostring(prefs[spec.key]) end
+    end
+end
+
 -- Engine 1.2.0 raised the pass budget's default from 4 to 8 (vault PHASE10_PLAN.md row 3, decision Q3
 -- [stated: Jim, 2026-10-25]). fillDefaults stored the old default on every page opened before, so a
 -- stored 4 is most likely not a choice: once, it becomes 8, and the marker keeps a 4 set after that

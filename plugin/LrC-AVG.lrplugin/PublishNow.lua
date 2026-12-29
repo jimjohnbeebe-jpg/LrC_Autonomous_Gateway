@@ -66,13 +66,13 @@ end
 
 -- How many of the waiting photos have a position, and how many did not say; nil when the photos could not be read.
 local function withLocation(collection)
-    local members = Publish.read("table", function() return collection:getPublishedPhotos() end)
-    if not members then return nil end
+    local entries = Publish.entries(collection)
+    if not entries then return nil end
     local n, unread = 0, 0
-    for i, member in ipairs(members) do
+    for i, entry in ipairs(entries) do
         if i > 1 then LrTasks.yield() end -- PRD NFR-1
-        if Publish.waits(member) then
-            local ok, gps = LrTasks.pcall(function() return member:getPhoto():getRawMetadata("gps") end)
+        if Publish.waits(entry) then
+            local ok, gps = LrTasks.pcall(function() return entry.photo:getRawMetadata("gps") end)
             if ok and gps ~= nil and Photos.position(gps) then
                 n = n + 1
             elseif not ok or gps ~= nil then

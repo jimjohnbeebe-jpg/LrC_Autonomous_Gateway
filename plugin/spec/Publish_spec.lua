@@ -14,7 +14,7 @@ end
 local function raises() error("provider said " .. SECRET) end
 
 describe("Publish.status", function()
-    local Publish, services, collections, described
+    local Publish, services, collections, described, members, photos
 
     before_each(function()
         described = nil
@@ -31,9 +31,11 @@ describe("Publish.status", function()
             return out
         end } })
         local site = sdk(7, { getName = "Client site" })
-        local members = {}
+        members, photos = {}, {}
         local function member(uuid, answers)
-            answers.getPhoto = answers.getPhoto or { uuid = uuid, filename = uuid .. ".NEF" }
+            local photo = { uuid = uuid, filename = uuid .. ".NEF", localIdentifier = #members + 100 }
+            photos[#photos + 1] = photo
+            answers.getPhoto = answers.getPhoto or photo
             members[#members + 1] = sdk(nil, answers)
         end
         member("A", { getPublishCount = 0, getEditedFlag = raises })
@@ -41,11 +43,10 @@ describe("Publish.status", function()
         member("C", { getPublishCount = 1, getEditedFlag = false })
         member("D", { getPublishCount = 1, getEditedFlag = raises })
         member("E", { getPublishCount = raises, getEditedFlag = false })
-        member("F", { getPublishCount = 1, getEditedFlag = false, getPhoto = raises })
         local inSet = sdk(22, { getName = "Album" })
         collections = {
-            [21] = sdk(21, { getName = "Wedding", getService = site, getPublishedPhotos = members }),
-            [30] = sdk(30, { getName = "A set", getService = site, getPublishedPhotos = raises }),
+            [21] = sdk(21, { getName = "Wedding", getService = site, getPhotos = photos, getPublishedPhotos = members }),
+            [30] = sdk(30, { getName = "A set", getService = site, getPhotos = {}, getPublishedPhotos = raises }),
             [40] = sdk(40, { getService = raises }),
         }
         site.getChildCollections = function() return { collections[21], sdk(23, { getName = raises }) } end
@@ -70,18 +71,42 @@ describe("Publish.status", function()
 
     it("gives each photo's status from the count and the edited flag, never a guess", function()
         local r = Publish.status({ service_id = 7, collection_id = 21 })
-        assert.are.equal(6, r.count)
+        assert.are.equal(5, r.count)
         assert.are.same({ uuid = "A", filename = "A.NEF", status = "never_published", publish_count = 0 }, r.photos[1])
         assert.are.same({ uuid = "B", filename = "B.NEF", status = "edited", publish_count = 2 }, r.photos[2])
         assert.are.same({ uuid = "C", filename = "C.NEF", status = "unchanged", publish_count = 1 }, r.photos[3])
         assert.are.same({ uuid = "D", filename = "D.NEF", status = "unavailable", publish_count = 1 }, r.photos[4])
         assert.are.same({ uuid = "E", filename = "E.NEF", status = "unavailable" }, r.photos[5])
-        assert.are.same({ status = "unavailable", publish_count = 1 }, r.photos[6])
+    end)
+
+    it("counts a photo without publication data as never published (Jim's run of 2026-12-28)", function()
+        photos[6] = { uuid = "F", filename = "F.NEF", localIdentifier = 200 }
+        local row = { uuid = "F", filename = "F.NEF", status = "never_published", publish_count = 0 }
+        assert.are.same(row, Publish.status({ service_id = 7, collection_id = 21 }).photos[6])
+        for i = #members, 1, -1 do members[i] = nil end
+        local r = Publish.status({ service_id = 7, collection_id = 21 })
+        assert.are.equal(6, r.count)
+        for _, p in ipairs(r.photos) do assert.are.equal("never_published", p.status) end
+    end)
+
+    it("does not guess when publication data names no photo: a photo without data may be that one", function()
+        members[3].getPhoto = raises
+        local r = Publish.status({ service_id = 7, collection_id = 21 })
+        assert.are.equal(5, r.count)
+        assert.are.same({ uuid = "C", filename = "C.NEF", status = "unavailable" }, r.photos[3])
+        assert.are.equal("edited", r.photos[2].status)
+    end)
+
+    it("lists a photo published and since taken out of the collection, last", function()
+        table.remove(photos, 2)
+        local r = Publish.status({ service_id = 7, collection_id = 21 })
+        assert.are.equal(5, r.count)
+        assert.are.same({ uuid = "B", filename = "B.NEF", status = "removed", publish_count = 2 }, r.photos[5])
     end)
 
     it("reads only the page's photos", function()
         local r = Publish.status({ service_id = 7, collection_id = 21, offset = 1, limit = 2 })
-        assert.are.equal(6, r.count)
+        assert.are.equal(5, r.count)
         assert.are.equal(2, #r.photos)
         assert.are.equal(2, #described)
         assert.are.equal("B", r.photos[1].uuid)

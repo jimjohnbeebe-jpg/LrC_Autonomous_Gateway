@@ -91,7 +91,7 @@ describe("lr_inspect_mask", () => {
     const area = (Math.PI * 76 ** 2) / (W * H) * 100;
     expect(out.json).toMatchObject({ ok: true, empty: false, selection_restored: true, mask: { name: "small", kind: "radial" }, edge: { checked: true, verdict: "halo", spill: null } });
     expect(Math.abs((out.json["shape"] as { covered_pct: number }).covered_pct - area)).toBeLessThan(1);
-    expect((out.json["edge"] as { fixes: string[] }).fixes[0]).toMatch(/rim about \d px wide keeps its old look\. Sliders at about \d+ %.*geometry/);
+    expect((out.json["edge"] as { fixes: string[] }).fixes[0]).toMatch(/rim about \d px wide keeps its old look\. Sliders at about \d+ % of their values make it weaker.*check again.*geometry/);
     expect(out.json["left_behind"]).toBeUndefined();
     expect((await sharp(out.image).metadata()).width).toBeGreaterThan(900);
     clean();

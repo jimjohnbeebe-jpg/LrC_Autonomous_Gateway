@@ -150,14 +150,16 @@ async function measure(ctx: ToolContext, photo: Photo, copy: string, tag: string
 const boxes = (f: EdgeFault | null | undefined): EdgeFault["places"] => (f?.noticeable ? f.places : []);
 const pct = (v: number): number => Math.round(v);
 
-/** What to do about a rim or a spill. The share brings the middle place just under what one notices (mask-edges.ts NOTICEABLE), as far as the change follows the sliders [inference]. */
+/** What to do about a rim or a spill. The share is worked out from the strongest stretches, not from the
+ * middle one: at the share that fitted the middle a sky's spill still showed on 7.3 % of its edge [handle: docs\reports\phase11\MASK-XRAY-400.md
+ * "Run 6"]. That the change follows the sliders evenly is [inference], so the text promises nothing and asks for another look. */
 function advice(kind: "halo" | "spill", f: EdgeFault, mask: MaskSummary): string {
-  const keep = Math.max(5, Math.floor((NOTICEABLE / f.visible) * 90));
+  const keep = Math.max(5, Math.floor((NOTICEABLE / f.strong) * 90));
   const what = kind === "halo" ? `Along ${pct(f.share_pct)} % of the checked edge a rim about ${f.width_px} px wide keeps its old look` : `Along ${pct(f.share_pct)} % of the checked edge the edit reaches about ${f.width_px} px too far`;
   // An inverted radial selects outside its oval, so its edge moves the other way.
   const outward = (kind === "halo") !== (mask.kind === "radial" && mask.inverted);
   const shaped = mask.kind === "radial" || mask.kind === "linear" ? ` Or move its edge ${outward ? "out" : "in"} with lr_edit_mask geometry, or give it a wider feather.` : "";
-  return `${what}. Sliders at about ${keep} % of their values would hide it.${shaped} If the user wants the full strength, they can ${kind === "halo" ? "add to" : "subtract from"} the mask with a brush at the boxed places in Lightroom.`;
+  return `${what}. Sliders at about ${keep} % of their values make it weaker, and may be enough: check again with lr_inspect_mask.${shaped} If it still shows, or the user wants the full strength, only a better edge helps${mask.kind === "radial" || mask.kind === "linear" ? "" : ", which no tool here can give this kind of mask"}: they can ${kind === "halo" ? "add to" : "subtract from"} the mask with a brush at the boxed places in Lightroom.`;
 }
 
 function edgeReport({ matte, edges }: Shape, mask: MaskSummary, asked: boolean): Record<string, unknown> {

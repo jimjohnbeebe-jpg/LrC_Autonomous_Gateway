@@ -2,6 +2,7 @@
 // known: a noisy picture, exposure as a power of two on its light, saved as JPEG at the preview's quality.
 
 import sharp from "sharp";
+import { fault, type Cell } from "../src/metrics/mask-edges.js";
 import { describe, expect, it } from "vitest";
 import { maskEdges, maskMatte, type MaskMatte } from "../src/metrics/index.js";
 
@@ -145,6 +146,16 @@ describe("maskEdges", () => {
     expect(e.share_pct).toBeLessThan(40);
     expect(e.visible).toBeGreaterThanOrEqual(10);
     for (const p of e.places) expect(p.x * W).toBeGreaterThan(350);
+  });
+
+  it("works the strength to hide a spill at out from its strongest stretches (Jim's sky, 2026-12-29)", () => {
+    // Shares of the edge and strengths as measured there: 20.2 % from 10 on with 14 in the middle, 7.3 % still at 12.6 after 64 %. The single strengths are made up to fit.
+    const rows: Array<[number, number]> = [[798, 5], [32, 10.5], [32, 12], [32, 13], [33, 14], [20, 17], [25, 19.7], [28, 24]];
+    const cells = (keep: number): Cell[] => rows.flatMap(([n, v], y) => [0, 1].map((x) => ({ x, y, n: n / 2, halo: 0, haloShown: 0, spill: 9, spillShown: v * keep })));
+    const at = (keep: number) => fault(cells(keep), "spill", "spillShown", { width: W, height: H })!;
+    expect(at(1)).toMatchObject({ share_pct: 20.2, visible: 14, noticeable: true, strong: 19.7 });
+    expect(at(0.64)).toMatchObject({ share_pct: 7.3, visible: 12.6, noticeable: true }); // what the old advice led to
+    expect(at(Math.floor((10 / at(1).strong) * 90) / 100).noticeable).toBe(false);
   });
 
   it("reads a mask with a gap just inside its edge without making its effect up", async () => {

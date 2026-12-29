@@ -70,9 +70,20 @@ Results: `%TEMP%\LrC-AVG\maskxray-check\<time>\` (`result.json`, `ramp.jpg`, `ha
 - **The edge check was too strict.** At -2 EV it said "halo and spill": a rim 3 px wide on 12.7 % of the edge, visible 5.2, and a spill 5 px wide on 73.7 %, visible 7.2. Jim saw no rim or halo there. At the advised share it still said "spill": 3 px on 19.3 %, visible 5.3.
 - A rim or spill is now named, boxed and given a fix only from a visible difference of 10. Below that the verdict is "clean to the eye", with the figures in a note. Places from 10 on are judged by themselves, so a strong stretch is named although the rest is faint [handle: `engine\tests\mask-matte.test.ts` "names a rim strong on one stretch only"]; whether Jim's sky has such a stretch was not saved. That 10 is where one begins to see it is an [inference]: the session only shows that 7.2 was not seen.
 
+**Run 6**, 2026-12-29, Lightroom 16.1 [reported by the parity lead thread, fcbc5d6 merged locally as 65102d05]: the unattended check WORKED (188.2 s). On the sky of run 5, whose measurements at -2 EV now say "spill":
+
+| | Before | Sliders at the advised 64 % |
+|---|---|---|
+| Spill, from 10 on | 20.2 % of the edge, about 9 px, 14 in the middle, 3 places | 7.3 %, about 12 px, 12.6 in the middle, 2 places |
+| Halo | 12.7 %, 3 px, 5.2: not noticeable | none |
+| Next advice | 64 % | 71 % |
+
+- **The advice was wrong.** It promised that the share would hide the spill, and took it from the middle strength. The places left at 12.6 were at about 19.7 before (12.6 / 0.64), so they needed a lower share. It is now worked out from the strongest stretches: the strength above which too little of the edge is left to count [handle: `engine\tests\mask-matte.test.ts` "works the strength to hide a spill at out from its strongest stretches"]. The text says "weaker, and may be enough: check again", and what is left when it still shows. In Lightroom the new share is [unverified].
+- **A clash with run 5, open:** Jim saw no rim on this sky, and the check now names a stretch of it at 14. Either such a stretch is too short to notice or 10 is still too low. Jim looks at it again in the second session.
+
 ## Numbers
 
-Runs 4 and 5 above.
+Runs 4 to 6 above.
 
 ## Verdict
 

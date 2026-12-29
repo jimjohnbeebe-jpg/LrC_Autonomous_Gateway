@@ -44,6 +44,8 @@ export type EdgeFault = {
   visible: number;
   /** Whether it is strong enough to be seen at a normal look (NOTICEABLE); the other figures are then of those places alone. */
   noticeable: boolean;
+  /** The strength that decides whether it shows: so little of the edge is stronger that it would not count by itself. */
+  strong: number;
   /** The worst places, at most three. */
   places: RegionBox[];
 };
@@ -60,7 +62,7 @@ export type EdgeCheck = {
 
 type Planes = [Float32Array, Float32Array, Float32Array];
 type Reading = { halo: number; haloShown: number; spill: number; spillShown: number };
-type Cell = Reading & { x: number; y: number; n: number };
+export type Cell = Reading & { x: number; y: number; n: number };
 
 const middle = (v: number[]): number => [...v].sort((a, b) => a - b)[v.length >> 1] ?? 0;
 
@@ -143,7 +145,7 @@ function places(cells: Cell[], key: "haloShown" | "spillShown", width: number, h
 }
 
 /** The squares strong enough to be seen are judged first, by themselves: many faint ones must not average a strong stretch away. */
-function fault(cells: Cell[], width: "halo" | "spill", shown: "haloShown" | "spillShown", size: { width: number; height: number }): EdgeFault | null {
+export function fault(cells: Cell[], width: "halo" | "spill", shown: "haloShown" | "spillShown", size: { width: number; height: number }): EdgeFault | null {
   const count = (list: Cell[]): number => list.reduce((s, c) => s + c.n, 0);
   const share = (list: Cell[]): number => (count(list) / Math.max(1, count(cells))) * 100;
   const enough = (list: Cell[]): boolean => list.length >= 2 && share(list) >= MIN_SHARE_PCT;
@@ -152,7 +154,9 @@ function fault(cells: Cell[], width: "halo" | "spill", shown: "haloShown" | "spi
   const noticeable = enough(strong);
   const has = noticeable ? strong : all;
   if (!enough(has)) return null;
-  return { share_pct: round(share(has), 1), width_px: middle(has.map((c) => c[width])), visible: round(middle(has.map((c) => c[shown])), 1), noticeable, places: places(has, shown, size.width, size.height) };
+  const down = [...has].sort((a, b) => b[shown] - a[shown]);
+  const strong_at = (down[down.findIndex((_, i) => enough(down.slice(0, i + 1)))] as Cell)[shown];
+  return { share_pct: round(share(has), 1), width_px: middle(has.map((c) => c[width])), visible: round(middle(has.map((c) => c[shown])), 1), noticeable, strong: round(strong_at, 1), places: places(has, shown, size.width, size.height) };
 }
 
 /** Compare the mask's edge with the photo's. `without`: the photo with this mask hidden; `now`: as it is. Null when the sizes differ. */

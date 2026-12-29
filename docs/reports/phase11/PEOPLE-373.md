@@ -52,12 +52,14 @@ Its memory point said less than it claimed: it read the RAM in use from Windows'
 - **The strangers were removed all three times**: `applied` after 37.4, 36.9 and 36.7 s, with the proof picture. Jim: "This seemed to work well, I was asked to run it three times and it looked successful even though it was marked as a fail." [stated]
 - The check still said FAILED, on its memory limit of 5,000 MB alone: private memory rose by 8,203, 9,898 and 11,073 MB, to 21.6, 17.8 and 17.9 GB. The next render took 1.1 s and nothing froze. So growth does not tell a hang. The check now judges by whether Lightroom renders, only notes the memory, and asks Jim's question before the later renders.
 - **The proof showed red specks over the whole picture**, also on the people in front, who were untouched. Measured on the saved pictures: three real areas of 30,457, 22,084 and 6,280 px, their longest sides 136 to 231 px, strength up to 1.00; and 89 specks, the largest 55 px (0.0037 % of the picture) and 13 px long, strength at most 0.20, with nothing in between. Their places repeat from run to run, so they look like Lightroom's own rendering [inference]. They also stretched the reported box to 0.97 x 0.86 of the frame; the real areas lie within x 0.64 to 1.00, y 0.37 to 0.60.
-- A mark shorter than 1/80 of the long edge and weaker than 0.30 of the map's strength is now left out of the picture, the box and the protected boxes, and counted in `specks_left_out`. A mark as small but stronger stays, since it can be a small person [handle: `engine\tests\change-map.test.ts` "leaves faint specks out of a proof"]. On Jim's photo the new rule is [unverified] until the next session.
+- A mark shorter than 1/80 of the long edge and weaker than 0.30 of the map's strength is now left out of the picture, the box and the protected boxes, and counted in `specks_left_out`. A mark as small but stronger stays, since it can be a small person [handle: `engine\tests\change-map.test.ts` "leaves faint specks out of a proof"]. On Jim's photo: run 6.
 - No protected box was given, so its warning is still untried on real people.
+
+**Run 6**, 2026-12-29, Lightroom 16.1 [reported by the parity lead thread, fcbc5d6 merged locally as 65102d05]: WORKED. The check without people took 84.6 s, its renders 1.9 s. On a fresh copy of the photo with strangers: `applied` after 42.8 s, 4.12 % changed, box x 0.64, y 0.37, w 0.36, h 0.23. The red lies only on the strangers; 297 specks (0.33 % of the picture) were left out, and nothing red is left on the three people in front. Renders took 0.65 s before, 1.16 s after and 1.11 s half a minute later. Private memory was 19,182, 20,374 and 20,115 MB. No protected box was given.
 
 ## Numbers
 
-On a photo without people: run 4 above. On one with strangers: run 5.
+On a photo without people: run 4 above. On one with strangers: runs 5 and 6.
 
 ## Verdict
 

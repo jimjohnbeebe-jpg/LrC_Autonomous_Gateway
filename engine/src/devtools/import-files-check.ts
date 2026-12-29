@@ -138,7 +138,7 @@ type Preset = { uuid: string; name: string };
  * A preset of Lightroom's with AI masks: a sky one first. On the photo of this step Lightroom masks a sky [handle:
  * docs\reports\phase11\DEVELOP-WRITE-394.md, case "sky"] and found no subject [handle: IMPORT-FILES-411-353.md, run 1].
  */
-async function aiPreset(d: Deps): Promise<Preset | undefined> {
+export async function aiPreset(d: Pick<Deps, "tools">): Promise<Preset | undefined> {
   const listed = await call(d.tools, "lr_list_presets", { scope: "lightroom", limit: 500 });
   const all = rows(listed["folders"]).flatMap((f) => rows(f["presets"]).map((p) => ({ uuid: String(p["uuid"]), name: String(p["name"]), text: `${String(f["folder"] ?? f["name"])} ${String(p["name"])}` })));
   const sky = (p: { text: string }) => (/\bsky\b/i.test(p.text) ? 0 : 1);

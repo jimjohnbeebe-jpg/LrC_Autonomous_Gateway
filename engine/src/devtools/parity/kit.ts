@@ -54,12 +54,12 @@ export async function removePhotos(tools: Tools, root: string): Promise<number> 
  * The photos in `dir` imported, over as many calls as it takes: a call stops after about 30 s, and each JPEG took about 1.25 s
  * on Jim's PC [unverified: reported by the test session of 2026-12-28, whose import of 50 stopped at 25].
  */
-export async function importAll(tools: Tools, dir: string): Promise<{ imported: Json[]; last: Json }> {
+export async function importAll(tools: Tools, dir: string, with_: Json = {}): Promise<{ imported: Json[]; last: Json }> {
   const imported: Json[] = [];
-  let last = await call(tools, "lr_import_photos", { source: dir });
+  let last = await call(tools, "lr_import_photos", { ...with_, source: dir });
   imported.push(...rows(last, "imported"));
   for (let from = last["resume_after"]; typeof from === "string"; from = last["resume_after"]) {
-    last = await call(tools, "lr_import_photos", { source: dir, resume_after: from });
+    last = await call(tools, "lr_import_photos", { ...with_, source: dir, resume_after: from });
     imported.push(...rows(last, "imported"));
     if (last["resume_after"] === from) break; // no further
   }
@@ -104,14 +104,14 @@ export function makeKit(lr: Omit<Lightroom, "gate">, place: Place): { kit: Kit; 
     if (!existsSync(at)) throw new Skip(`${at} is not there`);
     return at;
   };
-  const photos = async (files: readonly string[]): Promise<Photo[]> => {
+  const photos = async (files: readonly string[], with_: Json = {}): Promise<Photo[]> => {
     const from = files.map(fixture);
     const stamp = stampNow();
     const dir = path.join(root, `${PHOTOS}${stamp}`);
     mkdirSync(dir, { recursive: true });
     const names = from.map((f, i) => `${NAME}-${stamp}-${i + 1}${path.extname(f)}`);
     from.forEach((f, i) => copyFileSync(f, path.join(dir, names[i] as string)));
-    const { imported, last } = await importAll(tools, dir);
+    const { imported, last } = await importAll(tools, dir, with_);
     return names.map((filename) => {
       const got = imported.find((p) => path.basename(String(p["path"])) === filename);
       if (typeof got?.["uuid"] !== "string") throw new Error(`the import did not bring ${filename} in: ${JSON.stringify(last).slice(0, 600)}`);

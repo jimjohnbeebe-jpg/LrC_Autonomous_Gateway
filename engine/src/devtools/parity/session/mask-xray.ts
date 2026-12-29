@@ -51,7 +51,11 @@ export const check: ParityCheck = {
     if (id === "") return;
     await kit.ask("A picture opened. In Lightroom press Shift+W and point at the mask \"AVG xray sky\". Is Lightroom's red the same shape as the red in the picture, with the same soft edge?");
     const fix = /about (\d+) %/.exec(JSON.stringify(edge["fixes"] ?? ""));
-    if (!fix) return kit.finding("rim", `none to fix (${String(edge["verdict"] ?? edge["reason"])})`);
+    if (!fix) {
+      kit.finding("rim", `none to fix (${String(edge["verdict"] ?? edge["reason"])})`);
+      await kit.ask("At the skyline in Lightroom, without the red: is the edge of the sky clean, without a rim or a halo?");
+      return;
+    }
     await kit.ask("At the skyline in Lightroom, without the red: do you see a rim or a halo along the edge of the sky?");
     await kit.step("the sliders at the advised share", async () => {
       const edited = await pass("lr_edit_mask", { mask_id: id, sliders: { "local.exposure": Math.round(STRONG * Number(fix[1])) / 100 } });

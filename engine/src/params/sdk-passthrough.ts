@@ -6,7 +6,7 @@
 //   * a key the canonical map holds goes through the map itself (map.ts toSdk): its type and range, WhiteBalance
 //     "Custom" with Temperature/Tint, a point curve on a photo in HDR edit mode written to its extended key;
 //   * an HDR key is checked against its measured range (hdr.ts);
-//   * another pinned key takes only a finite number or a boolean of the pinned type. Its range is not pinned, so it
+//   * another pinned key takes only a finite number or a boolean of the pinned type. Its range is not pinned (but RANGES), so it
 //     is listed in `unranged` and the read-back decides: the tool then writes on the photo active in Develop, where
 //     Lightroom checks a write [handle: LR_SDK_NOTES "Recorded in Phase 8 — 2026-10-09", docs\reports\phase8\S10.md
 //     run 1 vs run 2];
@@ -31,6 +31,14 @@ const ELSEWHERE: Readonly<Record<string, string>> = {
   [LOOK_KEY]: `the canonical ${CAMERA_PROFILE_PARAM} (lr_step, lr_begin_session profile)`,
   [MASK_TABLE_KEY]: "the mask tools (lr_create_mask, lr_edit_mask)",
 };
+
+/**
+ * Ranges of keys without a canonical name: checked here, so the photo need not be opened in Develop for them.
+ * ReshapeAmount (issue #383), the slider Projection in the Transform panel [stated: Jim, 2026-12-29, test session: "Projection"], has no canonical name since it is geometry, as Transform is: it bends the whole picture and
+ * leaves empty corners, so a look or a sync must not carry it [handle: docs\reports\phase11\PARITY-PROBES.md P2, on PR
+ * #442; its range: docs\reports\phase11\SDK16-BASELINE.md "Observed"].
+ */
+const RANGES: Readonly<Record<string, readonly [number, number]>> = { ReshapeAmount: [0, 100] };
 
 /** `raw`: the keys written as given, not through a canonical name (the map does not read them back: settingChanges). */
 export type Passthrough = { sdk: SdkSettings; unranged: string[]; raw: string[] };
@@ -70,7 +78,9 @@ export function sdkPassthrough(map: ParamMap, settings: Readonly<Record<string, 
     if (describe(value) !== type || (typeof value === "number" && !Number.isFinite(value))) {
       throw new ParamError("wrong_type", `${key} takes a ${type === "number" ? "finite number" : "true or false"}, got ${JSON.stringify(value)}`, key);
     }
-    const ranged = checkHdrKey(key, value); // its measured range (hdr.ts, issue #360)
+    const range = RANGES[key];
+    if (range && typeof value === "number" && (value < range[0] || value > range[1])) throw new ParamError("out_of_range", `${key} takes ${range[0]} to ${range[1]}, got ${value}`, key);
+    const ranged = range !== undefined || checkHdrKey(key, value); // its measured range (hdr.ts, issue #360)
     out[key] = value;
     raw.push(key);
     if (type === "number" && !ranged) unranged.push(key);

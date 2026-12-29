@@ -80,7 +80,7 @@ export const DELIVERY_DEFS: ToolDef[] = [
     description:
       "What Lightroom's Publish Services hold, in three steps: with no argument the `services` (service_id, name); with service_id its published `collections` " +
       "(collection_id, path with its sets); with collection_id too its `photos`, each with uuid, filename, publish_count and `status`: never_published, edited (changed since it was " +
-      "last published), unchanged, or unavailable (Lightroom could not read it: say so, do not guess). A service or collection with `unavailable` true could not be read in full. These " +
+      "last published), unchanged, removed (published, and since taken out of the collection), or unavailable (Lightroom could not read it: say so, do not guess). A service or collection with `unavailable` true could not be read in full. These " +
       "ids are not lr_list_collections' ids. Paged by limit and offset: `count`, `has_more`. This is what Lightroom has recorded, not what the website shows now. " +
       "It publishes and changes nothing. Tried in Lightroom only where nothing is published.",
     schema: publishArgs,

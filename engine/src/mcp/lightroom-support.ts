@@ -46,7 +46,7 @@ export const LRC_FEATURES: readonly LrcFeature[] = [
   // Refused in session\mask-amount.ts: a value inside `sliders`, not an argument of its own (issue #426).
   { name: "Glow in a mask", since: "16.0", tools: {}, also: "local.glow of lr_create_mask, lr_edit_mask and lr_create_mask_batch" },
   // Refused by the photo's own keys, not here (params\absent.ts, which has the handle).
-  { name: "Glow and Reshape", since: "16.0", tools: {}, also: "settings of lr_step, lr_set_develop_settings, lr_compare_edits, looks, checkpoints and lr_sync_series" },
+  { name: "Glow and Projection", since: "16.0", tools: {}, also: "settings of lr_step, lr_set_develop_settings, lr_compare_edits, looks, checkpoints and lr_sync_series" },
   { name: "Copying AI masks to other photos", since: "16.0", calls: ["catalog:applyDevelopSettings"], tools: {}, also: "lr_sync_series masks" },
   // Adobe gives no release for the two calls; they are in the 16.1 SDK and not in 15.3's [handle: docs\sdk\sdk-16.1.json; GitHub issue #358]. The plugin looks for them.
   { name: "Zooming to fit or fill", since: "16.0", tools: {}, also: "lr_show_photos zoom fit and fill" },

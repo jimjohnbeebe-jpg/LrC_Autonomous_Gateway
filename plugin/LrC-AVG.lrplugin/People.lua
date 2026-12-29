@@ -8,7 +8,8 @@
 -- detectDistractingPeople gives nothing back and says nothing when it is done: on a photo without people it changed nothing
 -- in 20 s [handle: docs\reports\phase11\PARITY-PROBES\p12-people.json, on PR #442, Lightroom 16.1]. So each wait has an
 -- end, and whether something was removed is read from the stored settings. Both calls and "distractingPeopleRemoval" are from
--- 14.5 [handle: API Reference 16.1, modules\LrDevelopController.html]. On a photo with people all of this is [unverified].
+-- 14.5 [handle: API Reference 16.1, modules\LrDevelopController.html]. On a photo with strangers it worked three times of three
+-- [handle: docs\reports\phase11\PEOPLE-373.md "Run 5"].
 
 -- With nobody found, the removal raises "No distracting people spots are present for removal." [reported by the parity lead
 -- thread, 2026-12-28, Lightroom 16.1, commit faf14ee]. That is an answer, not a failure: `nobody`. In a Lightroom of another

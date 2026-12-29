@@ -20,11 +20,11 @@ describe("PublishNow", function()
             getPublishSettings = function() return settings end,
         }
         local function member(status, gps)
-            return { status = status, getPhoto = function() return { getRawMetadata = function() return gps end } end }
+            return { status = status, photo = { getRawMetadata = function() return gps end } }
         end
         collection = {
             getName = function() return "Wedding" end,
-            getPublishedPhotos = function() return { member("waits", { latitude = 1, longitude = 2 }), member("waits"), member("sent", { latitude = 1, longitude = 2 }) } end,
+            entries = function() return { member("waits", { latitude = 1, longitude = 2 }), member("waits"), member("sent", { latitude = 1, longitude = 2 }) } end,
             publishNow = function(_, callback) published, done = published + 1, callback end,
         }
         PublishNow = helper.load('PublishNow', {
@@ -33,6 +33,7 @@ describe("PublishNow", function()
             Publish = {
                 find = function(_, _, id) if id == 21 then return collection, service end return nil, { code = "unknown_collection" } end,
                 read = function(expected, fn) local ok, v = pcall(fn) if ok and type(v) == expected then return v end end,
+                entries = function(c) return c.entries() end,
                 waits = function(m) return m.status == "waits" end,
             },
         })
@@ -87,12 +88,12 @@ describe("PublishNow", function()
     end)
 
     it("counts a position it could not read apart, and gives no count when the photos could not be read", function()
-        local function waiting(read) return { status = "waits", getPhoto = function() return { getRawMetadata = read } end } end
-        collection.getPublishedPhotos = function() return { waiting(function() error("no") end), waiting(function() return nil end) } end
+        local function waiting(read) return { status = "waits", photo = { getRawMetadata = read } } end
+        collection.entries = function() return { waiting(function() error("no") end), waiting(function() return nil end) } end
         local i = PublishNow.info({ service_id = 7, collection_id = 21, location = true })
         assert.are.equal(0, i.with_location)
         assert.are.equal(1, i.location_unread)
-        collection.getPublishedPhotos = function() error("no") end
+        collection.entries = function() return nil end
         i = PublishNow.info({ service_id = 7, collection_id = 21, location = true })
         assert.is_nil(i.with_location)
         assert.is_nil(i.location_unread)

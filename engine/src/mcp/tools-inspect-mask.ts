@@ -9,7 +9,7 @@
 // on, a failure still removes it (compare-copies.ts) and names it when that fails.
 
 import { randomUUID } from "node:crypto";
-import { VISIBLE, maskEdges, maskMatte, type EdgeCheck, type EdgeFault, type MaskMatte, type Push } from "../metrics/index.js";
+import { NOTICEABLE, maskEdges, maskMatte, type EdgeCheck, type EdgeFault, type MaskMatte, type Push } from "../metrics/index.js";
 import { aiDigests, aiPartsComputed, hideMasks, maskNames, onlyMask, readTable, summarize, tableSettings, verifyTable, wholePhoto, type Correction, type MaskSummary, type SdkSettings } from "../params/index.js";
 import { mattePanels, type RenderedPreview } from "../preview/index.js";
 import { callCancelled } from "./call-context.js";
@@ -146,16 +146,20 @@ async function measure(ctx: ToolContext, photo: Photo, copy: string, tag: string
   return { matte, edges: await maskEdges(matte, without.jpeg, photo.now.jpeg), pushes };
 }
 
+/** Only a fault one can see is boxed. */
+const boxes = (f: EdgeFault | null | undefined): EdgeFault["places"] => (f?.noticeable ? f.places : []);
 const pct = (v: number): number => Math.round(v);
 
-/** What to do about a rim or a spill. The share brings the middle place just under what one notices, as far as the change follows the sliders [inference]. */
+/** What to do about a rim or a spill. The share is worked out from the strongest stretches, not from the
+ * middle one: at the share that fitted the middle a sky's spill still showed on 7.3 % of its edge [handle: docs\reports\phase11\MASK-XRAY-400.md
+ * "Run 6"]. That the change follows the sliders evenly is [inference], so the text promises nothing and asks for another look. */
 function advice(kind: "halo" | "spill", f: EdgeFault, mask: MaskSummary): string {
-  const keep = Math.max(5, Math.floor((VISIBLE / f.visible) * 90));
+  const keep = Math.max(5, Math.floor((NOTICEABLE / f.strong) * 90));
   const what = kind === "halo" ? `Along ${pct(f.share_pct)} % of the checked edge a rim about ${f.width_px} px wide keeps its old look` : `Along ${pct(f.share_pct)} % of the checked edge the edit reaches about ${f.width_px} px too far`;
   // An inverted radial selects outside its oval, so its edge moves the other way.
   const outward = (kind === "halo") !== (mask.kind === "radial" && mask.inverted);
   const shaped = mask.kind === "radial" || mask.kind === "linear" ? ` Or move its edge ${outward ? "out" : "in"} with lr_edit_mask geometry, or give it a wider feather.` : "";
-  return `${what}. Sliders at about ${keep} % of their values would hide it.${shaped} If the user wants the full strength, they can ${kind === "halo" ? "add to" : "subtract from"} the mask with a brush at the boxed places in Lightroom.`;
+  return `${what}. Sliders at about ${keep} % of their values make it weaker, and may be enough: check again with lr_inspect_mask.${shaped} If it still shows, or the user wants the full strength, only a better edge helps${mask.kind === "radial" || mask.kind === "linear" ? "" : ", which no tool here can give this kind of mask"}: they can ${kind === "halo" ? "add to" : "subtract from"} the mask with a brush at the boxed places in Lightroom.`;
 }
 
 function edgeReport({ matte, edges }: Shape, mask: MaskSummary, asked: boolean): Record<string, unknown> {
@@ -164,9 +168,11 @@ function edgeReport({ matte, edges }: Shape, mask: MaskSummary, asked: boolean):
   if (!mask.active) return { edge: { checked: false, reason: "The mask is hidden, so its edit does not show on the photo." } };
   if (!edges) return { edge: { checked: false, reason: "The renders were not of one size." } };
   if (edges.checked_pct < 5) return { edge: { checked: false, reason: edges.soft_pct > 50 ? "The mask's edge is soft, so there is no line to compare with the photo's." : "The photo has no clear edge where the mask ends.", ...edges } };
-  const { halo, spill } = edges;
-  const fixes = [...(halo ? [advice("halo", halo, mask)] : []), ...(spill ? [advice("spill", spill, mask)] : [])];
-  return { edge: { checked: true, verdict: fixes.length === 0 ? "clean" : halo && spill ? "halo and spill" : halo ? "halo" : "spill", ...edges, ...(fixes.length > 0 ? { fixes } : {}) } };
+  const found = (["halo", "spill"] as const).flatMap((kind) => (edges[kind] ? [{ kind, fault: edges[kind] }] : []));
+  const seen = found.filter((f) => f.fault.noticeable);
+  if (seen.length > 0) return { edge: { checked: true, verdict: seen.map((f) => f.kind).join(" and "), ...edges, fixes: seen.map((f) => advice(f.kind, f.fault, mask)) } };
+  if (found.length === 0) return { edge: { checked: true, verdict: "clean", ...edges } };
+  return { edge: { checked: true, verdict: "clean to the eye", ...edges, note: `Measured, but too thin and faint to be seen at a normal look: ${found.map((f) => `${f.kind} ${f.fault.width_px} px, ${f.fault.visible}`).join("; ")}. Leave the mask as it is, unless the user sees something there at 100 %.` } };
 }
 
 async function answer(args: InspectMaskArgs, photo: Photo, shape: Shape, kept: Record<string, unknown>): Promise<ToolOutput> {
@@ -175,7 +181,7 @@ async function answer(args: InspectMaskArgs, photo: Photo, shape: Shape, kept: R
   const nothing = matte.covered_pct === 0;
   const empty = nothing && matte.unsure_pct > UNSURE.empty ? null : nothing;
   let note: string | null = null;
-  const panels = await mattePanels(photo.now.jpeg, matte, { halo: edges?.halo?.places ?? [], spill: edges?.spill?.places ?? [] }, { longEdge: IMAGE_MAX_EDGE, quality: PREVIEW_QUALITY })
+  const panels = await mattePanels(photo.now.jpeg, matte, { halo: boxes(edges?.halo), spill: boxes(edges?.spill) }, { longEdge: IMAGE_MAX_EDGE, quality: PREVIEW_QUALITY })
     .catch((err: unknown) => void (note = `The image could not be put together: ${toToolError(err).message}`));
   const json = {
     ok: true,

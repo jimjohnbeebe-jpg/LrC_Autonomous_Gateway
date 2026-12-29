@@ -66,6 +66,16 @@ describe("the first call", () => {
     expect(await call(IDS)).not.toHaveProperty("location_note");
   });
 
+  it("says that photos were taken out of the collection, and refuses the yes when that changed since", async () => {
+    photos.push({ uuid: "D", status: "removed", publish_count: 1 });
+    const json = await call(IDS);
+    expect(json).toMatchObject({ waiting: 2, removed: 1, proposal_id: expect.any(String) });
+    expect(String(json["removed_note"])).toContain("take them off the service");
+    photos.push({ uuid: "E", status: "removed", publish_count: 1 });
+    expect(await refused({ proposal_id: String(json["proposal_id"]), confirm: true })).toBe("COLLECTION_CHANGED");
+    expect(sent("publish_now")).toEqual([]);
+  });
+
   it("offers nothing to confirm when no photo waits, or when the status of one could not be read", async () => {
     photos = [{ uuid: "C", status: "unchanged" }, { status: "unavailable" }];
     const json = await call(IDS);

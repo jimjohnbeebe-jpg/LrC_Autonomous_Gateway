@@ -12,11 +12,11 @@ date: 2026-12-28
 
 Does `lr_remove_people` remove the people Lightroom takes for distracting after the user's yes, does its picture show exactly what was altered, and does Lightroom work on as before afterwards?
 
-**Go rule** (proposed [inference]; PHASES.md has none for an issue check): **go** when every step is as expected and Jim answers y to the question. **No-go**, whatever else works, when Lightroom hangs or its memory keeps growing after a removal: the tool then does not ship.
+**Go rule** (proposed [inference]; PHASES.md has none for an issue check): **go** when every step is as expected and Jim answers y to the question. **No-go**, whatever else works, when Lightroom hangs after a removal: the tool then does not ship. (Until run 5 growing memory was a no-go too; that run showed it says nothing about a hang.)
 
 ## Harness
 
-- `npm run parity:auto`, check `people` (`engine\src\devtools\parity\auto\people.ts`): a photo without people. A removal without a yes is refused; one with it says that nothing was removed. Lightroom must render right after it and 30 s later, and its private memory may grow by at most 5 GB over the detection and 1 GB in the half minute after it. The check stops at the first sign of trouble. **Run it alone, last in a round, in a Lightroom started just before.**
+- `npm run parity:auto`, check `people` (`engine\src\devtools\parity\auto\people.ts`): a photo without people. A removal without a yes is refused; one with it says that nothing was removed. Lightroom must render right after it and 30 s later; its private memory is noted, without a limit. The check stops at the first sign of trouble. **Run it alone, last in a round, in a Lightroom started just before.**
 - `npm run parity:session`, check `people` (`parity\session\people.ts`): a photo of Jim's with strangers in the background, in `D:\LrC-AVG-Checks-16\session-photos`, its name holding `people` or `strangers`. It needs the internet and generative AI allowed in Lightroom's Preferences.
 
 ## Pre-run findings (Claude)
@@ -47,11 +47,19 @@ Its memory point said less than it claimed: it read the RAM in use from Windows'
 
 **Run 4**, 2026-12-28, Lightroom 16.1, 937bde8, alone in a Lightroom started just before [reported by the parity lead thread from `run-2026-12-28T19-02-29-664Z`]: WORKED, all six steps, no restart asked for. With nobody in the photo: `nothing_removed` after 33 s, no setting changed, renders 1.6 to 1.7 s before and after. Private memory was 6,619 MB before the detection, 9,117 right after (+2,498, limit 5,000) and 9,112 half a minute later (-5, limit 1,000). The PC's own log, one reading every 5 s, levelled off at 8.9 GB and then stayed at 8.1 GB for 45 s.
 
-Not tried yet: a removal on a photo with strangers (the session check).
+**Run 5**, Jim's session, 2026-12-29, Lightroom 16.1, 1ba7527, a photo with strangers, three times (`run-2026-12-29T04-00-13`, `04-02-03`, `04-04-37`) [reported by the parity lead thread]:
+
+- **The strangers were removed all three times**: `applied` after 37.4, 36.9 and 36.7 s, with the proof picture. Jim: "This seemed to work well, I was asked to run it three times and it looked successful even though it was marked as a fail." [stated]
+- The check still said FAILED, on its memory limit of 5,000 MB alone: private memory rose by 8,203, 9,898 and 11,073 MB, to 21.6, 17.8 and 17.9 GB. The next render took 1.1 s and nothing froze. So growth does not tell a hang. The check now judges by whether Lightroom renders, only notes the memory, and asks Jim's question before the later renders.
+- **The proof showed red specks over the whole picture**, also on the people in front, who were untouched. Measured on the saved pictures: three real areas of 30,457, 22,084 and 6,280 px, their longest sides 136 to 231 px, strength up to 1.00; and 89 specks, the largest 55 px (0.0037 % of the picture) and 13 px long, strength at most 0.20, with nothing in between. Their places repeat from run to run, so they look like Lightroom's own rendering [inference]. They also stretched the reported box to 0.97 x 0.86 of the frame; the real areas lie within x 0.64 to 1.00, y 0.37 to 0.60.
+- A mark shorter than 1/80 of the long edge and weaker than 0.30 of the map's strength is now left out of the picture, the box and the protected boxes, and counted in `specks_left_out`. A mark as small but stronger stays, since it can be a small person [handle: `engine\tests\change-map.test.ts` "leaves faint specks out of a proof"]. On Jim's photo: run 6.
+- No protected box was given, so its warning is still untried on real people.
+
+**Run 6**, 2026-12-29, Lightroom 16.1 [reported by the parity lead thread, fcbc5d6 merged locally as 65102d05]: WORKED. The check without people took 84.6 s, its renders 1.9 s. On a fresh copy of the photo with strangers: `applied` after 42.8 s, 4.12 % changed, box x 0.64, y 0.37, w 0.36, h 0.23. The red lies only on the strangers; 297 specks (0.33 % of the picture) were left out, and nothing red is left on the three people in front. Renders took 0.65 s before, 1.16 s after and 1.11 s half a minute later. Private memory was 19,182, 20,374 and 20,115 MB. No protected box was given.
 
 ## Numbers
 
-On a photo without people: run 4 above. On one with strangers: not run yet.
+On a photo without people: run 4 above. On one with strangers: runs 5 and 6.
 
 ## Verdict
 

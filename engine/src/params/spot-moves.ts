@@ -2,6 +2,8 @@
 // about them, and which move comes next. What one unit of LrDevelopController.moveSelectedSpot is, the SDK reference does
 // not say, so nothing here assumes one: a spot is moved one unit each way, where it went is read back, and the rest is
 // worked out from that. This also holds on a turned photo, where Lightroom's "right" may not be the stored photo's x [inference].
+// Jim's session measured 1/2088 of the width and about 1/1393 of the height on one photo [handle: docs\reports\phase11\SPOTS-372.md
+// "Run 3"]; one size on every photo is not known, so it is still measured each time.
 //
 // The fields: an ellipse's X and Y [handle: docs\reports\phase11\DEVELOP-309\run3\check-d356b32.json, RetouchAreas], a
 // painted spot's first dab "d x y", the source's SourceX and OffsetY (same dump), and "fill_method" "firefly" with the two

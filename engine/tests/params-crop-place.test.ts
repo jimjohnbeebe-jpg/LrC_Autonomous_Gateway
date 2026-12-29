@@ -1,7 +1,7 @@
 // Issue #363: where a shape goes (params\crop-place.ts placeCrop), and a part of the preview as Lightroom's keys (crop-frame.ts cropInView).
 
 import { describe, expect, it } from "vitest";
-import { cropFrame, cropInView, cropSettings, cropView, placeCrop, toPhoto, type SdkSettings, type UprightBox } from "../src/params/index.js";
+import { cropFrame, cropInView, cropSettings, cropView, placeCrop, toPhoto, wholeShape, type SdkSettings, type UprightBox } from "../src/params/index.js";
 
 const SIZE = { width: 6000, height: 4000 };
 const inside = (a: UprightBox, b: UprightBox): boolean => a.x >= b.x - 1e-9 && a.y >= b.y - 1e-9 && a.x + a.w <= b.x + b.w + 1e-9 && a.y + a.h <= b.y + b.h + 1e-9;
@@ -63,5 +63,16 @@ describe("cropInView", () => {
 
   it("refuses a mirrored photo", () => {
     expect(() => cropInView(cropFrame({ orientation: "BA" }, SIZE), part)).toThrow(/mirrored/);
+  });
+});
+
+describe("wholeShape", () => {
+  it("names the widest common shape that keeps the subject whole, with room where it can", () => {
+    expect(wholeShape(16 / 9, 2 / 3, { x: 0.35, y: 0.1, w: 0.3, h: 0.45 })).toBe("4:3"); // 7:5 would hold it with no room to spare
+    expect(wholeShape(16 / 9, 2 / 3, { x: 0, y: 0, w: 1, h: 1 })).toBe("2:3");
+  });
+  it("names the tallest one for a shape too tall, and none when nothing holds it", () => {
+    expect(wholeShape(9 / 16, 1.5, { x: 0.1, y: 0.3, w: 0.6, h: 0.3 })).toBe("1:1");
+    expect(wholeShape(16 / 9, 0.4, { x: 0, y: 0, w: 1, h: 1 })).toBeNull();
   });
 });

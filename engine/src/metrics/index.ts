@@ -31,7 +31,7 @@ export { ColorSearch, GRAY_CHROMA, swatchSource } from "./color-match.js";
 export type { Shifts } from "./color-match.js";
 export { changedElsewhere } from "./elsewhere.js";
 export { findCorrections } from "./correction-features.js";
-export type { Corrections, Line } from "./correction-features.js";
+export type { Corrections, Line, NoVerticals } from "./correction-features.js";
 export { maskMatte } from "./mask-matte.js";
 export type { MaskMatte, MatteRenders, Push } from "./mask-matte.js";
 export { VISIBLE, maskEdges } from "./mask-edges.js";

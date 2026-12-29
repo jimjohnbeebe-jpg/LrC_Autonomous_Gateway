@@ -21,7 +21,7 @@ export const check: ParityCheck = {
     const found = await kit.tools.call(setUprightGuides, { uuids: [uuid], suggest: true });
     const items = found.json["items"] as Array<{ uuid: string; guides: UprightGuide[] }>;
     kit.finding("suggested", { file: own, photos: found.json["photos"], failed: found.json["failed"] });
-    if (items.length === 0 || !found.image) throw new Skip(`no leaning walls were found on ${own}: use another photo`);
+    if (items.length === 0 || !found.image) throw new Skip(`no leaning walls were found on ${own}: ${String((found.json["photos"] as Array<{ reason?: string }>)[0]?.reason ?? "no reason given")}`);
     const set = await kit.tools.call(setUprightGuides, { items });
     kit.finding("set", set.json["photos"]);
     const after = await kit.previews.render({ longEdge: 1600, quality: 85, photoUuid: uuid });

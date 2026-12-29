@@ -114,7 +114,9 @@ describe("lr_suggest_corrections", () => {
     expect(out.image).toBeDefined();
     expect(plugin.received.filter((r) => /^(set_|apply_|create_)/.test(r.name))).toEqual([]);
     stored = () => 128;
-    expect((await tools.call(setUprightGuides, { uuids: [lr.uuid], suggest: true })).json["photos"]).toEqual([expect.objectContaining({ status: "nothing_found" })]);
+    expect((await tools.call(setUprightGuides, { uuids: [lr.uuid], suggest: true })).json["photos"]).toEqual([expect.objectContaining({ status: "nothing_found", reason: expect.stringContaining("No straight edges"), seen: { pieces: 0, agree: 0, edges: 0, longest: 0 } })]);
+    stored = (x) => (x > 1.8 && x < 4.4 ? 60 : 210);
+    expect((await tools.call(setUprightGuides, { uuids: [lr.uuid], suggest: true })).json["photos"]).toEqual([expect.objectContaining({ status: "straight" })]);
   });
 
   it("gives no guides read off a preview Transform already warps, and says why", async () => {

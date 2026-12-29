@@ -1,11 +1,11 @@
 // lr_set_upright_guides with `suggest` (GitHub issue #364): the leaning verticals of up to 20 photos, found as lr_suggest_corrections
-// finds them (metrics\correction-features.ts), marked on one sheet and handed back as `items` for the call that sets them.
+// finds them (metrics\leaning-lines.ts), marked on one sheet and handed back as `items` for the call that sets them.
 // Nothing is written: a pole or a tree can look like a wall, so the user or the AI looks at the lines first.
 
 import { findCorrections, type Corrections } from "../metrics/index.js";
 import { contactSheet, markCorrections } from "../preview/index.js";
 import { frameFor } from "../session/crop.js";
-import { uprightGuides } from "./tools-corrections.js";
+import { noVerticals, uprightGuides } from "./tools-corrections.js";
 import { eachInBudget, type Budget } from "./tools-files.js";
 import { DEFAULT_LONG_EDGE, PREVIEW_QUALITY, run, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
@@ -23,10 +23,11 @@ export function suggestGuides(ctx: ToolContext, uuids: readonly string[], budget
         const sdk = (await client.request("get_settings", { photo_uuid: uuid })).settings;
         const frame = await frameFor(sdk, () => client.request("get_context", { photo_uuid: uuid }));
         const preview = await previews.render({ longEdge: DEFAULT_LONG_EDGE, quality: PREVIEW_QUALITY, photoUuid: uuid });
-        const { verticals } = await findCorrections(preview.jpeg);
+        const { verticals, no_verticals } = await findCorrections(preview.jpeg);
         const only: Corrections = { dust: [], horizon: null, verticals };
-        cells.push({ image: await markCorrections(preview.jpeg, only, { width: preview.width, height: preview.height, quality: PREVIEW_QUALITY }), label: `${i + 1}${verticals ? "" : " NO LINES"}` });
-        if (!verticals) return void photos.push({ uuid, status: "nothing_found", reason: "No two leaning verticals far enough apart were found: draw the guides yourself, or the photo is already straight." });
+        cells.push({ image: await markCorrections(preview.jpeg, only, { width: preview.width, height: preview.height, quality: PREVIEW_QUALITY }), label: `${i + 1}${verticals ? "" : no_verticals?.why === "straight" ? " STRAIGHT" : " NO LINES"}` });
+        if (no_verticals) photos.push({ uuid, status: no_verticals.why === "straight" ? "straight" : "nothing_found", ...noVerticals(no_verticals) });
+        if (!verticals) return;
         const { lines, confidence, lr_set_upright_guides: ready, not_usable } = uprightGuides(frame, sdk, verticals);
         if (ready) items.push({ uuid, guides: ready.guides });
         photos.push({ uuid, status: ready ? "suggested" : "not_usable", ...(not_usable ? { reason: not_usable } : {}), guides: lines, confidence });

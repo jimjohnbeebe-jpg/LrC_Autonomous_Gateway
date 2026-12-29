@@ -1,0 +1,89 @@
+// Issue #364: the leaning verticals of buildings (metrics\leaning-lines.ts) on drawn towers.
+
+import sharp from "sharp";
+import { describe, expect, it } from "vitest";
+import { findCorrections } from "../src/metrics/index.js";
+import { CLUTTER, clutter } from "./helpers/clutter.js";
+import { towers, type Scene, type Shade, type Tower } from "./helpers/towers.js";
+
+const jpeg = (shade: Shade, width: number, height: number): Promise<Buffer> => {
+  const data = new Uint8Array(width * height);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) data[y * width + x] = Math.max(0, Math.min(255, shade(x, y)));
+  return sharp(data, { raw: { width, height, channels: 1 } }).toColourspace("srgb").jpeg({ quality: 88 }).toBuffer();
+};
+const look = async (shade: Shade, { width, height }: { width: number; height: number }) => findCorrections(await jpeg(shade, width, height));
+
+const PORTRAIT: Scene = { width: 800, height: 1200, lean: 0, converge: -0.7 };
+const LANDSCAPE: Scene = { width: 1200, height: 800, lean: 0.03, converge: -0.5 };
+/** Three towers: the outer ones run out of the picture, the middle one has its roof in it. */
+const THREE: Tower[] = [
+  { from: -0.75, to: -0.2, top: 0, wall: 120, window: 60 },
+  { from: -0.12, to: 0.14, top: 0.25, wall: 150, window: 80 },
+  { from: 0.24, to: 0.8, top: 0.1, wall: 95, window: 140 },
+];
+/** As on Jim's photo: the slats' steps are stronger than the towers' own edges, and there are ten times as many of them. */
+const slats = (period: number): Tower[] => THREE.map((t, i) => ({ ...t, wall: 150 - 25 * i, louvres: { period, fall: [0.5, -0.35, 0.6][i]!, depth: 150 } }));
+/** How far a guide's slope is from the true one where it runs, in degrees. */
+const off = (l: { x1: number; y1: number; x2: number; y2: number }, s: Scene): number => {
+  const slope = (l.x2 - l.x1) / (l.y2 - l.y1);
+  const [x, y] = [(l.x1 + l.x2) / 2 - 0.5, (l.y1 + l.y2) / 2 - 0.5];
+  const truth = s.lean + (s.converge * (x - s.lean * y)) / (1 + s.converge * y);
+  const degrees = (v: number): number => (Math.atan((v * s.width) / s.height) * 180) / Math.PI;
+  return Math.abs(degrees(slope) - degrees(truth));
+};
+
+describe("leaning verticals", () => {
+  it.each([
+    ["three towers cut by the frame", PORTRAIT, THREE, {}],
+    ["the same, landscape and turned a little", LANDSCAPE, THREE, {}],
+    ["leaning outward, as seen from above", { ...PORTRAIT, converge: 0.5 }, THREE, {}],
+    ["strong grain and many narrow windows", PORTRAIT, THREE, { grain: 50, columns: 16, floors: 60 }],
+    ["low contrast, as in haze", PORTRAIT, THREE.map((t) => ({ ...t, wall: 175, window: 160 })), {}],
+    ["low buildings, sky over half the picture", LANDSCAPE, THREE.map((t) => ({ ...t, top: 0.55, foot: 0.95 })), {}],
+    ["walls of slats, finer than the walls differ from the sky", LANDSCAPE, slats(6), {}],
+    ["the same, coarser slats", LANDSCAPE, slats(11), {}],
+    ["the same, slats like stairs", LANDSCAPE, slats(20), {}],
+    ["leaning by 25 degrees at the edges", { ...PORTRAIT, converge: -1.2 }, THREE, {}],
+  ] as Array<[string, Scene, Tower[], object]>)("%s", async (_name, s, all, options) => {
+    const { verticals, no_verticals } = await look(towers(s, all, options), s);
+    expect(no_verticals).toBeNull();
+    const [a, b] = verticals!.lines;
+    expect((b.x1 + b.x2 - a.x1 - a.x2) / 2).toBeGreaterThan(0.18);
+    for (const l of [a, b]) expect(off(l, s)).toBeLessThan(0.6);
+  });
+
+  it("says that plumb towers are straight", async () => {
+    const s = { ...PORTRAIT, converge: 0 };
+    expect(await look(towers(s, THREE), s)).toMatchObject({ verticals: null, no_verticals: { why: "straight" } });
+  });
+
+  it("takes trunks that lean each their own way for no building", async () => {
+    const trunks = [[0.08, 0.09], [0.2, -0.12], [0.33, 0.03], [0.45, 0.2], [0.58, -0.07], [0.7, 0.14], [0.82, -0.2], [0.93, 0.05]] as const;
+    const { verticals, no_verticals } = await look((x, y) => (trunks.some(([c, m], i) => y > 100 + 60 * (i % 3) && y < 420 + 50 * (i % 4) && Math.abs(x - 1200 * c - m * (y - 400)) < 9) ? 60 : 180), { width: 1200, height: 800 });
+    expect(verticals).toBeNull();
+    expect(no_verticals!.why).toBe("no_shared_lean");
+    expect(no_verticals!.pieces).toBeGreaterThan(8);
+  });
+
+  // LINES_SEEDS=100 for the figures in docs\reports\phase11\CROP-UPRIGHT-363.md "The test session".
+  it("finds no building in drawn leaves, trunks, people and patterns, but for a few", async () => {
+    const seeds = Number(process.env["LINES_SEEDS"] ?? 4);
+    const size = { width: 768, height: 512 };
+    const found: string[] = [];
+    for (const kind of CLUTTER) for (let seed = 1; seed <= seeds; seed++) if ((await look(clutter(kind, seed, size), size)).verticals) found.push(`${kind} ${seed}`);
+    if (seeds > 4) console.info(`${found.length} of ${CLUTTER.length * seeds}: ${found.join(", ")}`);
+    expect(found.length).toBeLessThanOrEqual(0.05 * CLUTTER.length * seeds);
+  }, 600_000);
+
+  it("finds towers behind trees that fill the lower quarter", async () => {
+    const trees = clutter("branches", 3, LANDSCAPE);
+    const front = towers(LANDSCAPE, THREE);
+    const { verticals } = await look((x, y) => (y > 600 + 40 * Math.sin(x / 60) ? trees : front)(x, y), LANDSCAPE);
+    for (const l of verticals!.lines) expect(off(l, LANDSCAPE)).toBeLessThan(0.6);
+  });
+
+  it("says when only one tower stands in the picture's side, and when there are no lines", async () => {
+    expect((await look(towers(PORTRAIT, [{ from: 0.3, to: 0.42, top: 0.1, wall: 120, window: 60 }]), PORTRAIT)).no_verticals!.why).toBe("one_side");
+    expect((await look(() => 120, PORTRAIT)).no_verticals).toEqual({ why: "no_lines", pieces: 0, agree: 0, edges: 0, longest: 0 });
+  });
+});

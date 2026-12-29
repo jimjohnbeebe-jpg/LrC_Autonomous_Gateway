@@ -1,4 +1,5 @@
 // P2 (issue #383), the part that needs Jim: which slider of the Develop module ReshapeAmount is.
+// Answered: Projection, in the Transform panel [stated: Jim, 2026-12-29].
 
 import type { ParityCheck } from "../check.js";
 import { openInDevelop, RAW } from "../lab.js";

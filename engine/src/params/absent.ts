@@ -26,7 +26,7 @@ export function differingFromStored(stored: Readonly<Record<string, unknown>>, n
 
 const ADDED: ReadonlyArray<[setting: RegExp, feature: string]> = [
   [/^(glow\.|Glow)/, "Glow"],
-  [/^ReshapeAmount$/, "Reshape"],
+  [/^ReshapeAmount$/, "Projection"],
 ];
 
 /**

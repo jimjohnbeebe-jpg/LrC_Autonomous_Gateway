@@ -223,8 +223,10 @@ _Jim's._ Suggested by the go rule: #356 go, from run 2; #355, from run 1, a tool
 
 - `lr_set_reflection_removal` works on Lightroom 16.1 on a raw and a JPEG (run 2).
 - A tool for #355 must name the choice between Super Resolution and Denoise, and must not take the photo's size from the catalog's width and height while Super Resolution is on.
-- Issue #424, on Lightroom 16.1, 2026-12-29 [reported by the parity lead thread, in that issue's comment of 04:47 UTC]: applied on a photo through a window (32 s) and at -50 (21 s), and on a virtual copy, a phone HEIC, a small JPEG and a CMYK TIFF. Two faults came out, both fixed since; in Lightroom the fixes are [unverified]:
+- Issue #424, on Lightroom 16.1, 2026-12-29 [reported by the parity lead thread, in that issue's comment of 04:47 UTC]: applied on a photo through a window (32 s) and at -50 (21 s), and on a virtual copy, a phone HEIC, a small JPEG and a CMYK TIFF. Two faults came out, both fixed since:
   - On a photo without it, `before` showed the amount and quality of the photo treated last. It now says only that it is off [handle: `plugin\spec\Reflection_spec.lua` "turns it on with Adobe's defaults"].
   - -50 is stored as 0.5, without a minus, and the filter's two images change places. The panel now gives the sign and the stored number only the size [handle: same file, "tells -50 from 50"].
+- **The fixes WORKED in Lightroom 16.1**, 2026-12-29 [reported by the parity lead thread, PR #478 at 6e7b3b5c]: on the window photo 50 was applied (before: off, with no amount or quality; 30 s), then -50 (before: 50; 20 s), and -50 again was unchanged (9 s). Off, on a photo never treated, was unchanged with no amount or quality, although another photo had just had -50.
+- How the filter stores the sign, read on that one photo [same report]: `BlendParams` is "32768/32768" at 100 and "536870912/1073741824" (0.5) at -50. At -50 the two images in `ColorVariations` change places: the one whose `MapPolynomial` has the smaller slope comes first. That their order is the sign is an [inference]; the engine does not read it, the panel gives the sign.
 - Still open there: whether the reflection is visibly less, Lightroom 14.5 to 15.2, and a photo Lightroom calls unsupported.
 - The tool for #355 is planned in issue #422; #355 is closed.

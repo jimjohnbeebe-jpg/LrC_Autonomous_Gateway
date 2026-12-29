@@ -9,9 +9,9 @@
 --   With metadata_preset and develop_preset (issue #353), a metadata preset's id and a Develop preset's uuid, addPhoto applies
 --   them as it adds the photo: its 4th and 5th arguments, UUIDs, first in 12.5 [handle: API Reference 16.1,
 --   modules\LrCatalog.html:547-551]. One the photo cannot be given is refused before the add, since what addPhoto does with an
---   unknown UUID is [unverified]; a photo already in the catalog is never changed. Whether a Develop preset's AI masks are
---   computed by the import, and at which strength a preset comes on, is [unverified]
---   (docs\reports\phase11\IMPORT-FILES-411-353.md asks both).
+--   unknown UUID is [unverified]; a photo already in the catalog is never changed. A Develop preset comes on
+--   as saved, and the import does not compute its AI masks: update_ai_settings does, afterwards [handle:
+--   docs\reports\phase11\IMPORT-FILES-411-353.md "Observed", LrC 16.1].
 --
 -- SDK facts: addPhoto(path, ...) needs write access, findPhotoByPath(path, caseSensitivity) a task [handle:
 -- https://lrc.mcor.dev/modules/LrCatalog.html, read 2026-10-04].

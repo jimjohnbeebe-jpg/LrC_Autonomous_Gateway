@@ -84,6 +84,7 @@ export async function makeCopies(ctx: SessionContext, s: Session, count: number)
         process_version: s.master.process_version,
         pipeline: s.master.pipeline,
         hdr: s.master.hdr,
+        grey: s.master.grey,
         camera_profile: s.master.camera_profile,
       }),
     );

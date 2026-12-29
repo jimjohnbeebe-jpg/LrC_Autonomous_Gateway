@@ -10,7 +10,7 @@
 
 import type { BridgeClient } from "../bridge/index.js";
 import { ToolError, requireSettings, type LightroomVersions } from "../mcp/errors.js";
-import { PROCESS_VERSION_KEY, type CanonicalSettings, type ParamMap } from "../params/index.js";
+import { PROCESS_VERSION_KEY, writeContext, type CanonicalSettings, type ParamMap } from "../params/index.js";
 import { MASK_GROUPS, type MaskGroup } from "../sync/mask.js";
 import { checkPresetName } from "./folder.js";
 import { brief, listPresets } from "./lightroom.js";
@@ -37,7 +37,7 @@ function tableOf(map: ParamMap, sdk: Record<string, unknown>, args: CheckpointAr
   if (args.settings) {
     const read = map.fromSdk(sdk);
     requireSettings(Object.keys(args.settings), read.settings, lightroom); // issue #348
-    const table = { [PROCESS_VERSION_KEY]: read.process_version, ...map.toSdk(args.settings, { processVersion: read.process_version, pipeline: read.pipeline, hdr: read.hdr }) };
+    const table = { [PROCESS_VERSION_KEY]: read.process_version, ...map.toSdk(args.settings, writeContext(read)) };
     return { table, written: Object.keys(args.settings).sort() };
   }
   const selection = selectPresetSettings(map, sdk, args.categories ?? [...MASK_GROUPS], false);

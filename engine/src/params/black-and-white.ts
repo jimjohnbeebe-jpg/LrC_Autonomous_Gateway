@@ -6,7 +6,7 @@
 import type { CameraProfiles } from "./camera-profiles.js";
 import type { SdkSettings } from "./map.js";
 import { ParamError } from "./param-error.js";
-import type { Pipeline } from "./pipeline.js";
+import { pipelineOf, type Pipeline } from "./pipeline.js";
 import { CAMERA_PROFILE_KEY, CONVERT_TO_GRAYSCALE_KEY, LOOK_KEY } from "./preset-keys.js";
 
 /** The profile a raw photo gets with the switch. */
@@ -33,4 +33,14 @@ export function withProfileFor(profiles: CameraProfiles, write: SdkSettings, now
     `${CONVERT_TO_GRAYSCALE_KEY} false would leave this photo black and white: its profile is a monochrome one. Set a colour camera_profile instead (lr_begin_session, then lr_step), or put back a snapshot from before (lr_apply_snapshot)`,
     CONVERT_TO_GRAYSCALE_KEY,
   );
+}
+
+/**
+ * Why a one-channel grey photo (settings `now`) did not take black and white, for the answer, or "". Lightroom 16.1 took it
+ * on such a photo only while another one was open in Develop; a colour photo took it either way [handle:
+ * docs\reports\phase11\GREY-JPEG-424.md "Observed"].
+ */
+export function greyNotTakenHint(now: Readonly<SdkSettings>, written: Readonly<SdkSettings>, notTaken: readonly string[]): string {
+  if (written[CONVERT_TO_GRAYSCALE_KEY] !== true || !notTaken.includes(CONVERT_TO_GRAYSCALE_KEY) || !pipelineOf(now).grey) return "";
+  return ". Lightroom refuses black and white on a photo with one grey channel while that photo is open in Develop: have the user open another photo first, then call again";
 }

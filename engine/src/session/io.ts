@@ -10,7 +10,7 @@ import { BridgeError } from "../bridge/index.js";
 import type { PassEntry } from "../log/index.js";
 import { ToolError, readbackError, toToolError } from "../mcp/errors.js";
 import type { Metrics } from "../metrics/index.js";
-import { KIND_LABELS, differingSettings, tableSettings, verifyTable, type CanonicalValue, type Correction, type FromSdkResult, type SdkSettings } from "../params/index.js";
+import { KIND_LABELS, differingSettings, tableSettings, verifyTable, writeContext, type CanonicalValue, type Correction, type FromSdkResult, type SdkSettings } from "../params/index.js";
 import { composite } from "../preview/index.js";
 import { settlePending } from "./ai-update.js";
 import { hdrNote, regionsFromHere } from "./hdr.js";
@@ -107,7 +107,7 @@ function maybeWritten(err: unknown, historyName: string): unknown {
  */
 export async function write(ctx: SessionContext, s: Session, t: Target, values: Record<string, CanonicalValue>, historyName: string, options: { putBack?: boolean; companions?: SdkSettings } = {}): Promise<FromSdkResult> {
   const { client, map } = ctx.deps;
-  const sdk = { ...map.toSdk(values, { processVersion: t.process_version, pipeline: t.pipeline, hdr: t.hdr }), ...options.companions };
+  const sdk = { ...map.toSdk(values, writeContext(t)), ...options.companions };
   const readBack = await writeSdk(ctx, s, t, sdk, historyName, options.putBack === true);
   const error = readbackError(map, sdk, readBack, historyName, client.hello()); // WRITE_NOT_TAKEN or FEATURE_UNAVAILABLE
   if (error) throw error;

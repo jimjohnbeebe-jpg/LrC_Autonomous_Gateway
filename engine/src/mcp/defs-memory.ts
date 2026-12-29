@@ -26,6 +26,7 @@ const reviewArgs = z.object({
   confirmed: z.boolean().optional().describe("with forget: true only after the user approved forgetting it in the chat"),
 });
 const getArgs = z.object({
+  offset: z.number().int().min(0).optional().describe("how many of the newest to pass over: the `next_offset` of the call before, when it had `more`"),
   stage: stage.optional().describe(`only the preferences for one kind of work: ${STAGE_TEXT}`),
   intent_id: intentId.describe("with category and pipeline: only what holds for an edit with this look"),
   category: category.describe("an intent category"),
@@ -66,7 +67,7 @@ export const MEMORY_DEFS: ToolDef[] = [
     title: "Read remembered preferences",
     description:
       "Read the user's stated preferences, newest first, optionally for one kind of work or one look. You rarely need this: the preferences that apply arrive by themselves in the " +
-      "`memory` field of lr_begin_session and of the first tool of each kind of work. Call it when that field has `more`, or when the user asks what you remember about something. " +
+      "`memory` field of lr_begin_session and of the first tool of each kind of work. Call it when that field has `more`, or when the user asks what you remember about something. A result with `more` goes on with `offset` set to its `next_offset`. " +
       "Changes nothing; does not need Lightroom.",
     schema: getArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },

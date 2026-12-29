@@ -2684,10 +2684,16 @@
   {
     "name": "lr_get_memory",
     "title": "Read remembered preferences",
-    "description": "Read the user's stated preferences, newest first, optionally for one kind of work or one look. You rarely need this: the preferences that apply arrive by themselves in the `memory` field of lr_begin_session and of the first tool of each kind of work. Call it when that field has `more`, or when the user asks what you remember about something. Changes nothing; does not need Lightroom.",
+    "description": "Read the user's stated preferences, newest first, optionally for one kind of work or one look. You rarely need this: the preferences that apply arrive by themselves in the `memory` field of lr_begin_session and of the first tool of each kind of work. Call it when that field has `more`, or when the user asks what you remember about something. A result with `more` goes on with `offset` set to its `next_offset`. Changes nothing; does not need Lightroom.",
     "inputSchema": {
       "type": "object",
       "properties": {
+        "offset": {
+          "description": "how many of the newest to pass over: the `next_offset` of the call before, when it had `more`",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
         "stage": {
           "description": "only the preferences for one kind of work: \"develop\" (editing and masks), \"library\" (catalog, collections, keywords, metadata), \"culling\" (rating, picking, comparing), \"files\" (import, export, publish) or \"any\"",
           "type": "string",

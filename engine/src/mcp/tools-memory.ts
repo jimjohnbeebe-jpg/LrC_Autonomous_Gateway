@@ -18,7 +18,7 @@ export type RememberArgs = {
   confirmed: boolean;
 };
 export type ReviewMemoryArgs = { forget?: string | undefined; confirmed?: boolean | undefined };
-export type GetMemoryArgs = { stage?: Stage | undefined; intent_id?: string | undefined; category?: string | undefined; pipeline?: "raw" | "rendered" | undefined };
+export type GetMemoryArgs = { offset?: number | undefined; stage?: Stage | undefined; intent_id?: string | undefined; category?: string | undefined; pipeline?: "raw" | "rendered" | undefined };
 
 /** lr_get_memory's most [inference: the figure; a result of a few kilobytes]. */
 export const MAX_GET = 40;
@@ -28,15 +28,18 @@ function store(ctx: ToolContext): MemoryStore {
   return ctx.deps.memory;
 }
 
-const CODES: Record<MemoryError["code"], string> = { memory_not_found: "MEMORY_NOT_FOUND", memory_full: "MEMORY_FULL", memory_unreadable: "MEMORY_UNREADABLE" };
+const CODES: Record<MemoryError["code"], string> = { memory_not_found: "MEMORY_NOT_FOUND", memory_full: "MEMORY_FULL", memory_unreadable: "MEMORY_UNREADABLE", memory_busy: "MEMORY_BUSY" };
 function guarded<T>(fn: () => T): T {
   try {
     return fn();
   } catch (err) {
-    if (err instanceof MemoryError) throw new ToolError(CODES[err.code], err.message, false);
+    if (err instanceof MemoryError) throw new ToolError(CODES[err.code], err.message, err.code === "memory_busy");
     throw err;
   }
 }
+
+/** Said when the change stands and history.jsonl did not take its line. */
+const historyNote = (saved: boolean): Record<string, unknown> => (saved ? {} : { history_problem: "The change was made, but its line could not be added to history.jsonl in the memory folder. Do not repeat the call." });
 
 const notConfirmed = (what: string) => new ToolError("NOT_CONFIRMED", `Ask the user to approve ${what} in the chat first, then call again with confirmed: true.`, false);
 
@@ -61,7 +64,7 @@ export async function remember(ctx: ToolContext, args: RememberArgs): Promise<To
     const scope = scopeOf(ctx, args);
     const saved = guarded(() => memory.stated.remember({ text: args.text, stage: args.stage, scope, replaces: args.replaces }, ctx.now()));
     const total = memory.stated.read().preferences.length;
-    return { json: { ok: true, remembered: saved, preferences: total, folder: memory.dir }, log: { id: saved.id, stage: saved.stage, replaces: args.replaces ?? null, preferences: total } };
+    return { json: { ok: true, remembered: saved.preference, preferences: total, folder: memory.dir, ...historyNote(saved.history_saved) }, log: { id: saved.preference.id, stage: saved.preference.stage, replaces: args.replaces ?? null, preferences: total, history_saved: saved.history_saved } };
   });
 }
 
@@ -72,7 +75,7 @@ export async function reviewMemory(ctx: ToolContext, args: ReviewMemoryArgs): Pr
       if (args.confirmed !== true) throw notConfirmed("forgetting this preference");
       const id = args.forget;
       const gone = guarded(() => memory.stated.forget(id, ctx.now()));
-      return { json: { ok: true, forgotten: gone, preferences: memory.stated.read().preferences.length, note: "history.jsonl in the memory folder keeps what was forgotten.", folder: memory.dir }, log: { forgotten: gone.id } };
+      return { json: { ok: true, forgotten: gone.preference, preferences: memory.stated.read().preferences.length, ...(gone.history_saved ? { note: "history.jsonl in the memory folder keeps what was forgotten." } : historyNote(false)), folder: memory.dir }, log: { forgotten: gone.preference.id, history_saved: gone.history_saved } };
     }
     const { preferences, problem } = memory.stated.read();
     const sessions = memory.digest();
@@ -92,8 +95,10 @@ export async function getMemory(ctx: ToolContext, args: GetMemoryArgs): Promise<
       .filter((p) => p.scope.catalog === undefined || (catalog !== undefined && p.scope.catalog.toLowerCase() === catalog.toLowerCase()))
       .filter((p) => !narrowed || ((p.scope.intent_id ?? args.intent_id) === args.intent_id && (p.scope.category ?? args.category) === args.category && (p.scope.pipeline ?? args.pipeline) === args.pipeline))
       .reverse();
-    const more = held.length - MAX_GET;
-    return { json: { ok: true, preferences: held.slice(0, MAX_GET), ...(more > 0 ? { more } : {}), shown_in_results: MAX_SHOWN, ...(problem ? { problem } : {}) }, log: { preferences: Math.min(held.length, MAX_GET) } };
+    const from = args.offset ?? 0;
+    const page = held.slice(from, from + MAX_GET);
+    const more = held.length - from - page.length;
+    return { json: { ok: true, preferences: page, total: held.length, ...(more > 0 ? { more, next_offset: from + page.length } : {}), shown_in_results: MAX_SHOWN, ...(problem ? { problem } : {}) }, log: { preferences: page.length, offset: from } };
   });
 }
 

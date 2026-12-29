@@ -1,0 +1,50 @@
+---
+report: SIDECAR-399
+phase: "11"
+status: "built; not run in Lightroom yet"
+authored_by: "Claude (project thread \"Build parity file and export features\", Opus 5.6): purpose, harness, pre-run findings, 2026-12-29."
+date: 2026-12-29
+---
+
+# The `.xmp` beside a raw, read and compared (#399)
+
+## Purpose
+
+Jim chose A: only read and compare `.xmp` files beside raws; no changing, no restoring [stated: Jim, 2026-12-29, through the parity lead thread]. The export half of the issue is in PR #463 (`FILES.md`).
+
+1. Does `lr_read_sidecar` read an `.xmp` that Lightroom 16.1 wrote, and find nothing different beside the photo it was exported from?
+2. After one more edit in the catalog, does it name exactly that setting, with both values?
+3. Are the raw and the `.xmp` left as they were?
+
+PHASES.md has no rule for an issue check; proposed [inference]: **go** when the run says WORKED.
+
+## Harness
+
+`npm run parity:auto -- --fixtures <folder> --only sidecar-399` (`engine\src\devtools\parity\auto\sidecar-399.ts`). It asks nothing. It imports a copy of `20260907-_OZ80093.NEF`, edits it, exports it as an original, and copies the exported `.xmp` beside its own photo. `20260906-_OZ80005` (`.NEF`, `.xmp`, `.acr`) is only read.
+
+| Step | Expected |
+|---|---|
+| no `.xmp` beside the photo | `no_sidecar` |
+| the exported original, by its path | exposure 0.35 and the curve of the edit |
+| the exported `.xmp` beside the photo | no Develop setting differs; what is only in the catalog and what was not compared goes into the findings |
+| exposure set to -0.6 in the catalog | `exposure` alone differs, 0.35 in the file, -0.6 in the catalog |
+| hashes | raw and `.xmp` unchanged |
+| the raw with masks | the masks counted, the `.acr` listed |
+
+## Pre-run findings
+
+- What is compared: every key of the catalog's own settings table that the file has too. A number is the same when it rounds to the file's decimals. The profile goes by its id, curves point by point. Masks go by number only, and with an `.acr` beside the `.xmp` not at all; Point Color, spots and Lens Blur only by whether each side has any. Each of these is named in `not_compared` [handle: `engine\src\presets\sidecar.ts`; `engine\tests\read-sidecar.test.ts`].
+- That the names in an `.xmp` are those of `getDevelopSettings()` is seen for presets only [handle: `engine\tests\fixtures\presets\reference-2.lrc15.xmp`]; for a sidecar it is [inference] until this check runs. A key only one side has never counts as a difference, so a wrong name would show up in `only_in_catalog`.
+- With As Shot white balance on both sides, temperature and tint are left out: Lightroom gives none for a raw just imported [handle: `docs\reports\phase11\DEVELOP-309.md` "Run 1"].
+- The reader refuses a DOCTYPE, so no entity can be defined and nothing outside the file is read; also a link, a file over 8 MB and text that is not UTF-8 [handle: `engine\tests\read-sidecar.test.ts`]. The file is found by the photo's own name, as the import does [handle: `engine\src\library\import-copy.ts` `sidecarsOf`].
+- A virtual copy is compared with its original's file, and the answer says it is a copy: Lightroom keeps no `.xmp` for one [handle: GitHub issue #399, "Virtual copy portability"].
+- That a keyword's parents may be written into the file is [inference]; they are not counted as a difference.
+- If Lightroom's "Automatically write changes into XMP" is on, Lightroom itself rewrites the `.xmp` during the check, and the hash step fails for that reason [inference].
+
+## Observed
+
+Not run yet.
+
+## Consequences
+
+Open until the run.

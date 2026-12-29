@@ -10,7 +10,7 @@ Built and tested on one Windows 11 PC with Lightroom Classic 15.5.1, 15.6 and 16
 
 ### Next release (in this repository, not in the download yet)
 
-Forty-four new tools, 111 in all. Each group below was checked in Lightroom Classic 16.1 in December 2026, except where it says otherwise.
+Forty-five new tools, 112 in all. Each group below was checked in Lightroom Classic 16.1 in December 2026, except where it says otherwise.
 
 - **Lens Blur, Point Color and Remove spots.** Turn on Lens Blur with a bokeh shape and the range of distances that stays sharp; shift one colour of the whole photo; list, move, fade or delete the spots you removed, and see all the results of a generative one side by side.
 - **Distracting people.** Have Lightroom find the strangers in the background and remove them; the answer shows in red exactly what was altered and warns when that reaches somebody you wanted to keep. Checked on Lightroom 16.1 with a photo without strangers only; a removal is not yet checked there.
@@ -35,6 +35,7 @@ Forty-four new tools, 111 in all. Each group below was checked in Lightroom Clas
 - **Undo a cull.** Claude can take back the ratings, flags and labels it set, a whole cull at once, and keeps whatever you changed since. Checked on Lightroom 16.1 ([Undoing an edit](#undoing-an-edit)).
 - **Locking finished photos.** Lock a photo or a virtual copy, and no AI edit reaches it until you unlock it in the Metadata panel. Checked on Lightroom 16.1, except the Metadata panel itself ([Locking finished photos](#locking-finished-photos)).
 - **Look through a card before import.** Claude shows the photos on a card or in a folder as numbered sheets, with Lightroom closed if you like: raws through the camera's own picture, a burst as one cell with its sharpest frame, brackets kept whole. You say which ones to import. Checked on Lightroom 16.1.
+- **Is the `.xmp` the same as the catalog?** Claude reads the `.xmp` file beside a raw and names each setting, rating or keyword that differs from Lightroom's catalog, or shows what a raw's `.xmp` holds before you import it. It only reads: which side to keep is yours to say. Masks are counted, not compared. Tested without Lightroom only.
 - **Publish one collection.** Claude names the service, the collection and how many photos wait, says when a GPS position would go along, and Lightroom publishes it after your yes. Off until you turn it on ([Settings](#settings)). Tested without Lightroom only.
 - **Presets at import.** Give new photos a metadata preset, a Develop preset or both as they are imported.
 - **Color drift per region.** Claude sees how far the color of skin, sky or another named area moved, for each pass and since the start. It only reports this. Tested without Lightroom only.
@@ -184,7 +185,7 @@ LrC-AVG is a standard MCP server, so other MCP clients can start it as well: Cla
 
 ## Tool profiles
 
-LrC-AVG has 111 tools. A long tool list costs the AI context and makes a wrong pick likelier, above all for smaller models (issue #165). So the engine offers two profiles, and groups in between:
+LrC-AVG has 112 tools. A long tool list costs the AI context and makes a wrong pick likelier, above all for smaller models (issue #165). So the engine offers two profiles, and groups in between:
 
 | Profile | Tools the AI sees |
 |---|---|
@@ -600,7 +601,7 @@ The evidence behind the behaviour this page describes. Paths are in this reposit
 | Known limitations | A call still working at 50 s answers `pending` and hands the result to the same call made again | [handle: `engine/src/mcp/deadline.ts` `CALL_DEADLINE_MS`, `createDeadline`; `engine/tests/mcp-deadline.test.ts`, against the simulated plugin]; that every client's model calls again [unverified] until `npm run clients:check` |
 | Known limitations | Undo line after a disconnect; Tab, Space and Enter; a long note cut with "..." | [handle: `HudText.lua:72-73`; `HudView.lua:76-81`]; all three in Lightroom 15.6 [handle: `docs/reports/phase6/hud-p1-check/check.txt` section 3] |
 | Tool profiles, What's new | What a Lightroom version is too old for: refused before anything is sent, whole tools not listed | [handle: `engine/src/mcp/lightroom-support.ts`; `engine/tests/lightroom-support.test.ts`, versions 13.1 to 16.1, simulated]; which AI apps ask for the list again when told it changed is [unverified] |
-| Tool profiles | 111 tools, 17 under `edit` | [handle: `engine/tests/mcp-v1-client.test.ts` pins 111; `EDIT_TOOLS` in `engine/src/mcp/profiles.ts` lists 17] |
+| Tool profiles | 112 tools, 17 under `edit` | [handle: `engine/tests/mcp-v1-client.test.ts` pins 112; `EDIT_TOOLS` in `engine/src/mcp/profiles.ts` lists 17] |
 | Tool profiles | The five groups, alone or combined, each with the tools every group needs; `edit` alone unchanged | [handle: `TOOL_GROUPS` in `engine/src/mcp/defs-shared.ts`; `engine/tests/tool-profiles.test.ts` "the groups (issue #366)"]; in Claude Desktop [unverified] |
 | Tool profiles | `full` by default, `edit` the 17 named tools, LRC_AVG_TOOLS, the setup's `--tools` kept on a rerun, the .mcpb setting | [handle: `engine/src/mcp/profiles.ts`, `engine/src/mcp/server.ts` `createServer`, `engine/src/setup/desktop-config.ts` `keepProfile`, `engine/src/devtools/mcpb-manifest.ts`; `engine/tests/tool-profiles.test.ts`; the setup-cli.js path: `hud/src-tauri/windows/hooks.nsh:26`]; in Claude Desktop [unverified] |
 | What LrC-AVG covers | Each SDK 16.1 feature with its tool or its issue | [handle: `docs/SDK_COVERAGE.md`, checked against `docs/sdk/sdk-16.1.json` and `TOOL_DEFS` by `engine/tests/sdk-coverage.test.ts`]; "have" there means in the code, not run in Lightroom |
@@ -620,6 +621,7 @@ The evidence behind the behaviour this page describes. Paths are in this reposit
 | Undoing an edit, What's new | Marks taken back; photos with any mark left alone | [handle: `engine/src/mcp/tools-undo-marks.ts`, `undo-marks-plan.ts`, `own-marks.ts`; `KEEP_OPERATIONS` in `engine/src/log/write-journal.ts`; `plugin/LrC-AVG.lrplugin/MarksUndo.lua`, `Marks.lua`; `engine/tests/undo-marks.test.ts`, `plugin/spec/MarksUndo_spec.lua`, against a simulated plugin]; in Lightroom [unverified] |
 | Locking finished photos, What's new | Photo locks | [handle: `plugin/LrC-AVG.lrplugin/Locks.lua`, `MetadataDefinition.lua`, `MetadataPanel.lua`; `plugin/spec/Locks_spec.lua`, `engine/tests/photo-locks.test.ts`, against simulated Lightroom]; a copy made by hand takes over the lock [community: https://community.adobe.com/questions-675/prevent-custom-plugin-metadata-fields-from-being-copied-when-creating-virtual-copy-981189]; that the lock does not go with the file [inference: the field is not in XMP]; in Lightroom [unverified] |
 | What else you can ask, What's new | A card looked through before import | [handle: `engine/src/mcp/tools-browse.ts`, `engine/src/preview/raw-container.ts`; `engine/tests/browse-files.test.ts`, `camera-picture.test.ts`, on raws the tests build]; on a real raw, and each maker's files, [unverified] until `npm run files:check -- --only 405` |
+| What's new | The `.xmp` beside a raw against the catalog | [handle: `engine/src/presets/sidecar.ts`, `engine/src/library/sidecar-file.ts`; `engine/tests/read-sidecar.test.ts`, against simulated Lightroom] |
 | What else you can ask, What's new | Export presets, publish status, client favourites | [handle: `engine/src/mcp/defs-delivery.ts`, `engine/src/library/export-preset-args.ts`, `lrtemplate.ts`, `by-name.ts` `stripPhotoExtension`; `plugin/LrC-AVG.lrplugin/Publish.lua`; `engine/tests/export-presets.test.ts`, `publish-favorites.test.ts`, `plugin/spec/Publish_spec.lua`, against simulated Lightroom]; in Lightroom [unverified] |
 | What's new | The next release: its tools, checks and fixes | [handle: `git log v1.10.0..main`; `docs/reports/phase11/LIBRARY-309.md`, `DEVELOP-309.md`, `IMPORT-STACKS.md` "Run of 2026-12-23", `DEVELOP-PARITY.md` run 4 (snapshots)]; the reconnect fix: PR #306; 67 tools in 1.10.0, 110 now [handle: the v1.10.0 release notes; `engine/tests/mcp-v1-client.test.ts`] |
 | What's new | 1.10.0 | [handle: the v1.10.0 release notes; stacking at import: `IMPORT-STACKS.md` and the closing comment of issue #139] |

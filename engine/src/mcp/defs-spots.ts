@@ -38,7 +38,7 @@ export const SPOT_DEFS: ToolDef[] = [
       '"set_opacity" sets one spot\'s opacity, on type heal only. "move" brings a spot to a place on the preview and answers where it and its source are then (it takes a few steps, some 20 s). "set_type" makes it Remove, Heal or Clone. ' +
       '"refresh" asks for new results of a generative AI spot; lr_spot_variations compares the ones it has. "delete" removes one spot and needs confirm: true: ask the user first. ' +
       "Every action but list needs the spot's index and id as listed; a spot at that index with another id is refused, since deleting a spot renumbers the ones after it. An applied change gives `spots`, the new list; otherwise list again. No spot can be added. " +
-      `Every action opens the photo in Develop. ${STATUS} ${PER_PHOTO} Needs Lightroom Classic 14.1 or later. Move, set_type and refresh are [unverified] in Lightroom. Show the user the result. ${TIMED}`,
+      `Every action opens the photo in Develop. ${STATUS} ${PER_PHOTO} Needs Lightroom Classic 14.1 or later. Refresh is [unverified] in Lightroom. Show the user the result. ${TIMED}`,
     schema: spotsArgs,
     annotations: DESTRUCTIVE,
     run: (tools, args) => tools.call(spots, args as SpotsArgs),

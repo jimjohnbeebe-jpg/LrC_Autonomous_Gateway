@@ -14,7 +14,9 @@
 -- getAllSpots needs Develop only; selecting, reading, writing and deleting a spot need the Remove tool open [handle: API
 -- Reference\modules\LrDevelopController.html, "First supported in version 14.1"], so it is opened and the tool, or the
 -- spot, selected before is put back, also after an error. The Remove tool is "dust" to getSelectedTool and selectTool
--- [upstream claim: HandlerSpots.lua withSelected]. What it does in Lightroom is [unverified].
+-- [upstream claim: HandlerSpots.lua withSelected]. On Lightroom 16.1 moving a spot and its three types work;
+-- one unit of a move is 1/2088 of the photo's width and about 1/1393 of its height, and the source stays where it is [handle:
+-- docs\reports\phase11\SPOTS-372.md "Run 2", "Run 3"]. next, previous and refresh are [unverified].
 
 local LrDevelopController = import 'LrDevelopController'
 local LrTasks = import 'LrTasks'

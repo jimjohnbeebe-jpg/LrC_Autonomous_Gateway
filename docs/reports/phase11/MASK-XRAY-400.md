@@ -68,7 +68,7 @@ Results: `%TEMP%\LrC-AVG\maskxray-check\<time>\` (`result.json`, `ramp.jpg`, `ha
 
 - The sky mask's shape and soft edge are the same as Lightroom's red overlay [stated: Jim, y]. Covered 21.72 %, full 20.57, soft 1.15, unsure 0.
 - **The edge check was too strict.** At -2 EV it said "halo and spill": a rim 3 px wide on 12.7 % of the edge, visible 5.2, and a spill 5 px wide on 73.7 %, visible 7.2. Jim saw no rim or halo there. At the advised share it still said "spill": 3 px on 19.3 %, visible 5.3.
-- A rim or spill is now named, boxed and given a fix only from a visible difference of 10. Below that the verdict is "clean to the eye", with the figures in a note. That 10 is where one begins to see it is an [inference]: the session only shows that 7.2 was not seen.
+- A rim or spill is now named, boxed and given a fix only from a visible difference of 10. Below that the verdict is "clean to the eye", with the figures in a note. Places from 10 on are judged by themselves, so a strong stretch is named although the rest is faint [handle: `engine\tests\mask-matte.test.ts` "names a rim strong on one stretch only"]; whether Jim's sky has such a stretch was not saved. That 10 is where one begins to see it is an [inference]: the session only shows that 7.2 was not seen.
 
 ## Numbers
 

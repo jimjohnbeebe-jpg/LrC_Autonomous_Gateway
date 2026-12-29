@@ -42,7 +42,7 @@ export type EdgeFault = {
   width_px: number;
   /** How strongly it shows there, middle value: an L*a*b* difference. */
   visible: number;
-  /** Whether it is strong enough to be seen at a normal look (NOTICEABLE). */
+  /** Whether it is strong enough to be seen at a normal look (NOTICEABLE); the other figures are then of those places alone. */
   noticeable: boolean;
   /** The worst places, at most three. */
   places: RegionBox[];
@@ -142,13 +142,17 @@ function places(cells: Cell[], key: "haloShown" | "spillShown", width: number, h
   return boxes;
 }
 
+/** The squares strong enough to be seen are judged first, by themselves: many faint ones must not average a strong stretch away. */
 function fault(cells: Cell[], width: "halo" | "spill", shown: "haloShown" | "spillShown", size: { width: number; height: number }): EdgeFault | null {
-  const has = cells.filter((c) => c[width] >= MIN_WIDTH);
   const count = (list: Cell[]): number => list.reduce((s, c) => s + c.n, 0);
-  const share = (count(has) / Math.max(1, count(cells))) * 100;
-  if (has.length < 2 || share < MIN_SHARE_PCT) return null;
-  const visible = round(middle(has.map((c) => c[shown])), 1);
-  return { share_pct: round(share, 1), width_px: middle(has.map((c) => c[width])), visible, noticeable: visible >= NOTICEABLE, places: places(has, shown, size.width, size.height) };
+  const share = (list: Cell[]): number => (count(list) / Math.max(1, count(cells))) * 100;
+  const enough = (list: Cell[]): boolean => list.length >= 2 && share(list) >= MIN_SHARE_PCT;
+  const all = cells.filter((c) => c[width] >= MIN_WIDTH);
+  const strong = all.filter((c) => c[shown] >= NOTICEABLE);
+  const noticeable = enough(strong);
+  const has = noticeable ? strong : all;
+  if (!enough(has)) return null;
+  return { share_pct: round(share(has), 1), width_px: middle(has.map((c) => c[width])), visible: round(middle(has.map((c) => c[shown])), 1), noticeable, places: places(has, shown, size.width, size.height) };
 }
 
 /** Compare the mask's edge with the photo's. `without`: the photo with this mask hidden; `now`: as it is. Null when the sizes differ. */

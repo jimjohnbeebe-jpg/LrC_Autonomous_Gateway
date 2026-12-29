@@ -136,6 +136,17 @@ describe("maskEdges", () => {
     expect(box.y + box.h / 2).toBeCloseTo(0.5, 1);
   });
 
+  it("names a rim strong on one stretch only, and boxes that stretch, though most of the edge is faint", async () => {
+    const at = async (ev: Shape) => (await maskEdges(await matte(scene, disc(95)), await render(scene, () => 0), await render(scene, (x, y) => ev(x, y) * disc(95)(x, y))))!;
+    const faint = (await at(() => 0.4)).halo!;
+    expect(faint).toMatchObject({ noticeable: false });
+    const e = (await at((x) => (x > 380 ? 1.5 : 0.4))).halo!;
+    expect(e.noticeable).toBe(true);
+    expect(e.share_pct).toBeLessThan(40);
+    expect(e.visible).toBeGreaterThanOrEqual(10);
+    for (const p of e.places) expect(p.x * W).toBeGreaterThan(350);
+  });
+
   it("reads a mask with a gap just inside its edge without making its effect up", async () => {
     const ring: Shape = (x, y) => Math.max(disc(100)(x, y) * (1 - disc(94)(x, y)), disc(90)(x, y));
     const e = await check(ring);

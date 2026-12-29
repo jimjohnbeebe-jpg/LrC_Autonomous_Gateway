@@ -35,6 +35,7 @@ import { RetryingBridgeClient, readStatusLrcVersion } from "../bridge/index.js";
 import { IntentLibrary } from "../intents/index.js";
 import { purgeExports } from "../library/files.js";
 import { ToolLog, WriteJournal, buildOnDisk, defaultLogDir, engineChanged, tidyLogs } from "../log/index.js";
+import { MemoryStore } from "../memory/index.js";
 import { writeLastStart } from "../log/last-start.js";
 import { loadDefaultParamMap } from "../params/index.js";
 import { defaultPresetDir } from "../presets/index.js";
@@ -86,6 +87,12 @@ const previews = new PreviewService(client);
 const toolLog = new ToolLog(defaultLogDir());
 const journal = new WriteJournal();
 const settings = new PageSettings(client);
+// Issue #482, step M0: a line in the memory digest for each ended session that has none yet (memory\store.ts). Records only;
+// read-only mode writes no file.
+const memory = new MemoryStore();
+const sweepMemory = (): void => {
+  if (!readOnly) memory.sweep(settings.folders.logDir());
+};
 const gate = new BridgeGate(client, () => acquireInstanceLock(dev.lockPort), {
   onAcquire: () => {
     say("took the Lightroom bridge lock");
@@ -93,6 +100,7 @@ const gate = new BridgeGate(client, () => acquireInstanceLock(dev.lockPort), {
     purgeExports();
     tidyLogs();
     journal.tidy();
+    sweepMemory();
     tools
       .deck()
       ?.open()
@@ -102,6 +110,7 @@ const gate = new BridgeGate(client, () => acquireInstanceLock(dev.lockPort), {
   onIdleRelease: () => {
     say(`no tool call for ${IDLE_RELEASE_MS / 1000} s; gave the Lightroom bridge back`);
     tools.deck()?.close();
+    sweepMemory(); // no session is open here (keepWhile), so the ones this engine ended are taken in
   },
   keepWhile: () => sessionOpen(),
 });

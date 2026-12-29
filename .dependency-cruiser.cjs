@@ -13,6 +13,7 @@ const MODULES = {
   log: [],
   setup: [],
   intents: ["params"],
+  memory: ["intents", "log"],
   preview: ["bridge", "metrics"],
   settings: ["bridge", "intents", "log", "session"],
   library: ["bridge", "mcp/errors", "preview", "sync"],
@@ -20,8 +21,8 @@ const MODULES = {
   presets: ["bridge", "mcp/errors", "params", "sync"],
   session: ["bridge", "intents", "log", "mcp/errors", "metrics", "params", "preview", "settings"],
   hud: ["bridge", "log", "mcp/errors", "params", "session"],
-  mcp: ["bridge", "hud", "intents", "library", "log", "metrics", "params", "presets", "preview", "session", "settings", "sync"],
-  devtools: ["bridge", "hud", "intents", "library", "log", "mcp", "metrics", "params", "presets", "preview", "session", "settings", "setup", "sync"],
+  mcp: ["bridge", "hud", "intents", "library", "log", "memory", "metrics", "params", "presets", "preview", "session", "settings", "sync"],
+  devtools: ["bridge", "hud", "intents", "library", "log", "mcp", "memory", "metrics", "params", "presets", "preview", "session", "settings", "setup", "sync"],
 };
 
 const target = (m) => (m === "mcp/errors" ? "^engine/src/mcp/errors\\.ts$" : `^engine/src/${m}/`);

@@ -40,6 +40,7 @@ flowchart LR
   mcp --> intents
   mcp --> library
   mcp --> log
+  mcp --> memory
   mcp --> metrics
   mcp --> params
   mcp --> presets
@@ -47,6 +48,9 @@ flowchart LR
   mcp --> session
   mcp --> settings
   mcp --> sync
+  memory
+  memory --> intents
+  memory --> log
   metrics
   params
   presets

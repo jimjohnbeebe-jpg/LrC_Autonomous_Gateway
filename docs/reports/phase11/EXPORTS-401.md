@@ -124,6 +124,8 @@ The estimate took the two sliders as independent, and one step of a slider as on
 
 Changed since: photos of the same thing take the place of the whole scene, the Exposure slider counts by itself, and the session check brightens three photos itself and fails when one is not found. Tested on drawn files and on figures only [handle: `engine\tests\export-odd.test.ts` "holds a photo against those like it", "finds an Exposure far from the neighbours'"]. Replayed on that shoot's figures, the three are found as brighter and three more of the 46 are listed, against nine with only one of the three among them. For 22 the picture could not be judged [handle: Claude Code, 2026-12-29, `node sim.mjs` in the cloud container over the figures sent from Jim's PC, which stay out of the repo; likeness was known only between files up to three apart]. On the files themselves, with the code of de6d8ac and without Lightroom, the same six were listed. The three brightened ones were among them, two others were fair, and one was not: more of a bright room showed behind the same person [reported from Jim's PC by the parity lead thread, 2026-12-29]. Hence the rule for blown tones alone; with it, the replay lists five.
 
+**Run 6, 2026-12-29, the automatic check on the code of e4d9cd7: WORKED** in 53.0 s [reported from the run on Jim's PC by the parity lead thread, run-2026-12-29T05-05-19-897Z, local merge 65102d05; the run file was not read here].
+
 ## Verdict
 
 Jim's.

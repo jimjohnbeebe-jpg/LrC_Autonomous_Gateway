@@ -64,6 +64,8 @@ Claude Code runs the other command.
 
 2026-12-29 (1ba7527), Jim's part, a sunset of 20 photos within 25 minutes: SKIPPED, "the first scene of the selection has 3 photos" [reported from the session on Jim's PC by the parity lead thread]. The check cut the selection, with a gap of 60 minutes and as few scenes as could be asked for, and the light still split it. The colour of the greys alone cut it: the sunset is made of exposure brackets, and nearly white +3 EV frames stood beside nearly black ones [reported by the same thread, from the figures of the 20 photos]. Such frames no longer tell the colour of the light, and the check now asks for `one_scene`. Replayed on those figures, a gap of 60 minutes and `few` give one scene; `normal` still gives two [handle: Claude Code, 2026-12-29, `node sim.mjs` in the cloud container, not kept]. On the real photos, `one_scene` and `few` with 60 minutes both give one scene [reported from Jim's PC by the parity lead thread, 2026-12-29, de6d8ac]. The blend itself has not been looked at on a real sunset.
 
+2026-12-29, the automatic check on the code of e4d9cd7: WORKED in 91.3 s [reported from the run on Jim's PC by the parity lead thread, run-2026-12-29T05-05-19-897Z, local merge 65102d05; the run file was not read here].
+
 ## Verdict
 
 Jim's.

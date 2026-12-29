@@ -15,6 +15,8 @@ import type { ParityCheck } from "../check.js";
 const EACH = 30;
 /** Far under the 30 s of a real call, so that a call stops in the middle and the next goes on. */
 const SHORT_MS = 2000;
+/** The metadata is read faster: 150 photos took 1.03 s once (SCENES-401.md "Observed"). Each call writes at least one photo, however short it is. */
+const METADATA_MS = 200;
 const days = { start_date: DAY, end_date: DAY };
 const rows = (v: unknown): Json[] => (Array.isArray(v) ? (v as Json[]) : []);
 
@@ -75,7 +77,7 @@ export const check: ParityCheck = {
     await kit.step("the metadata of 150 photos goes into one file, over as many calls as it takes", async () => {
       let end = { last: {} as Json, calls: 0 };
       const time = await beside(kit.client, "metadata", photos.length, async () => {
-        const short = async (args: Json): Promise<Json> => (await kit.tools.call((ctx, a: Json) => exportMetadata(ctx, a, SHORT_MS), args)).json;
+        const short = async (args: Json): Promise<Json> => (await kit.tools.call((ctx, a: Json) => exportMetadata(ctx, a, METADATA_MS), args)).json;
         end = await toTheEnd(short, { ...days, folder: kit.out }, "export_id");
         return Number(end.last["exported"] ?? 0);
       });

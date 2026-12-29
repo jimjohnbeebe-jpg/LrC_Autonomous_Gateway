@@ -87,7 +87,7 @@ What a looser limit costs, on the 800 pictures and on 400 random drawn towers (1
 | 0.2 | 23 | 100 | 97 | 97 | 76 |
 | 0.5 | 67 | 100 | 98 | 97 | 83 |
 
-More cuts by length (0.15 and others) added false finds and hardly any towers. So the limit for a sure answer stays at 0.05. Between 0.05 and 0.15 the lines are now given as `uncertain`: labelled so on the sheet, in `uncertain_items` and not in `items`, to be set only after the user's yes. The session question shows such lines to Jim before it sets them. On the photo with this change, and in Lightroom, it is [unverified].
+More cuts by length (0.15 and others) added false finds and hardly any towers. So the limit for a sure answer stays at 0.05. Between 0.05 and 0.15 the lines are now given as `uncertain`: labelled so on the sheet, in `uncertain_items` and not in `items`, to be set only after the user's yes. The session question shows such lines to Jim before it sets them. On the photo with this change, at 70f7ee3 (measured on the PC, reported by the lead session, 2026-12-29): the right pair, `uncertain` true, confidence 0.58; the other ten files answered as before, none with an uncertain line. In Lightroom, `npm run edit:check -- crop-upright` WORKED in all eight steps at that commit. Whether the towers stand straight to the eye is [unverified] until Jim's second session.
 
 ## Verdict
 

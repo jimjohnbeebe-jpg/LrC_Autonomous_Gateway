@@ -1,15 +1,17 @@
 // Which exported files stand out from their scene, and what would bring them back (GitHub issue #401, the check of exported
 // files): pure functions over what metrics\delivered.ts measured. Our own method; nothing of it is taken from the project the
 // issue names (AGPL).
-//   Each file is held against the median of its scene. It is odd when it is further off than LEAST, which one would see, and
-//   further than 3 times the scene's own spread (its median deviation), so an uneven scene does not list half its photos.
-//   In a scene whose light goes one way (a sunset), the median is that of the photos around it in time.
+//   By the picture: each file is held against the median of the photos of its scene that show the same thing: laid out alike and
+//   taken close in time (export-peers.ts). It is odd when it is further off than LEAST, which one would see, and further than
+//   3 times what those photos differ among themselves. A file with hardly any photo like it is not judged this way.
+//   By the settings: its Exposure is off from that of the photos taken around it (export-peers.ts exposureOff). That finds a
+//   slider moved by mistake where no photo is like it.
 // The limits are [inference], to be judged on a real shoot (docs\reports\phase11\EXPORTS-401.md).
 
 import { balanceFor, evFor, levels, middleStep, shared, type Delivered } from "../metrics/index.js";
 import type { CanonicalSettings } from "../params/index.js";
-import { driftOf } from "./scene-pick.js";
-import { median, type Frame, type Scene } from "./scenes.js";
+import { MIN_PEERS, exposureOff, peersOf, type ExposureOff, type Measured } from "./export-peers.js";
+import { median } from "./scenes.js";
 
 export const BADGES = ["EXP+", "EXP-", "CLIP", "SHAD", "WB-WARM", "WB-COOL", "WB-GRN", "WB-MAG"] as const;
 export type Badge = (typeof BADGES)[number];
@@ -19,18 +21,23 @@ type Key = keyof typeof LEAST;
 const SPREAD = 3 * 1.4826; // a median deviation as a standard deviation
 /** Fewer files in a scene than this have no middle to hold one against. */
 export const MIN_IN_SCENE = 5;
-/** In a scene that drifts: this many files on each side. */
-const AROUND = 5;
+/** Blown or crushed tones alone, in a photo as bright as those like it, are mostly a window or a lamp that shows more: then they must be off this many times as much. */
+const TONES_ALONE = 5;
+/** The white balance sliders within this of the others', and a warmer picture is more likely another content: it must be off this many times as much. */
+const SAME_SLIDERS = { mired: 5, tint: 3, times: 2 } as const;
 
-export type Measured = { frame: Frame; m: Delivered };
+export type { Measured };
 export type Middle = { L: number; blown: number; crushed: number; white: Delivered["white"] };
 export type OddFile = Measured & {
   scene: number;
   badges: Badge[];
   /** How many times over the limit, at its worst. */
   by: number;
-  middle: Middle;
-  /** The file of the scene closest to the middle, to look at beside it. */
+  /** Of the photos like it; null when there are too few. */
+  middle: Middle | null;
+  /** Set when its Exposure is off from its neighbours'. */
+  exposure_off?: ExposureOff;
+  /** The most typical of the photos like it, or else the one most like it, to look at beside it. */
   like: Measured;
 };
 
@@ -39,6 +46,7 @@ function offBy(key: Key, m: Delivered, mid: Middle): number | null {
   if (key === "warm" || key === "green") return m.white && mid.white ? shared(mid.white[key], m.white[key]) : null;
   return m[key] - mid[key];
 }
+const KEYS = Object.keys(LEAST) as Key[];
 const WORDS: Readonly<Record<Key, readonly [more: Badge, less: Badge | null]>> = { L: ["EXP+", "EXP-"], warm: ["WB-WARM", "WB-COOL"], green: ["WB-GRN", "WB-MAG"], blown: ["CLIP", null], crushed: ["SHAD", null] };
 
 function middleOf(list: readonly Measured[]): Middle {
@@ -50,39 +58,55 @@ function middleOf(list: readonly Measured[]): Middle {
 
 /** How far a file is from the middle, in visible steps. */
 const distance = (x: Measured, mid: Middle): number =>
-  (Object.keys(LEAST) as Key[]).reduce((sum, key) => sum + Math.abs(offBy(key, x.m, mid) ?? 0) / LEAST[key], 0);
+  KEYS.reduce((sum, key) => sum + Math.abs(offBy(key, x.m, mid) ?? 0) / LEAST[key], 0);
 
-/** The odd files of scene number `n`; `files` in capture order. */
-export function oddFiles(scene: Scene, n: number, files: readonly Measured[]): OddFile[] {
-  if (files.length < MIN_IN_SCENE) return [];
-  const drifts = driftOf(scene) !== null;
-  const whole = middleOf(files);
-  const middles = files.map((_, i) => {
-    if (!drifts) return whole;
-    const from = Math.max(0, Math.min(i - AROUND, files.length - 2 * AROUND - 1));
-    return middleOf(files.slice(from, from + 2 * AROUND + 1));
-  });
-  const limit = (key: Key): number => {
-    const off = files.flatMap((x, i) => {
-      const by = offBy(key, x.m, middles[i] as Middle);
-      return by === null ? [] : [Math.abs(by)];
-    });
-    return Math.max(LEAST[key], SPREAD * (median(off) ?? 0));
+/** Whether the white balance sliders are where those of the like photos are. */
+function sameBalance(x: Measured, like: readonly Measured[]): boolean {
+  const off = (key: "mired" | "tint"): number | null => {
+    const mid = median(like.flatMap((p) => p.set?.[key] ?? []));
+    const own = x.set?.[key] ?? null;
+    return mid === null || own === null ? null : Math.abs(own - mid);
   };
-  const limits = Object.fromEntries((Object.keys(LEAST) as Key[]).map((k) => [k, limit(k)])) as Record<Key, number>;
-  return files.flatMap((x, i): OddFile[] => {
-    const middle = middles[i] as Middle;
-    const over = (Object.keys(LEAST) as Key[]).flatMap((key) => {
-      const by = offBy(key, x.m, middle);
-      if (by === null || Math.abs(by) <= limits[key]) return [];
-      const badge = WORDS[key][by > 0 ? 0 : 1];
-      return badge ? [{ badge, by: Math.abs(by) / limits[key] }] : [];
-    });
+  const [mired, tint] = [off("mired"), off("tint")];
+  return mired !== null && tint !== null && mired <= SAME_SLIDERS.mired && tint <= SAME_SLIDERS.tint;
+}
+
+function byPicture(x: Measured, like: readonly Measured[], middle: Middle): Array<{ badge: Badge; by: number }> {
+  const same = sameBalance(x, like);
+  const over = KEYS.flatMap((key) => {
+    const by = offBy(key, x.m, middle);
+    const spread = median(like.flatMap((p) => offBy(key, p.m, middle) ?? []).map(Math.abs)) ?? 0;
+    const limit = Math.max(LEAST[key], SPREAD * spread) * (same && (key === "warm" || key === "green") ? SAME_SLIDERS.times : 1);
+    if (by === null || Math.abs(by) <= limit) return [];
+    const badge = WORDS[key][by > 0 ? 0 : 1];
+    return badge ? [{ badge, by: Math.abs(by) / limit }] : [];
+  });
+  const moved = over.some((o) => o.badge !== "CLIP" && o.badge !== "SHAD");
+  return moved ? over : over.filter((o) => o.by > TONES_ALONE);
+}
+
+/** The odd files of scene number `n`; `files` in capture order. `few_alike`: how many could only be checked by their
+ * Exposure; `unknown`: how many not even by that. */
+export function oddFiles(n: number, files: readonly Measured[]): { odd: OddFile[]; few_alike: number; unknown: number } {
+  if (files.length < MIN_IN_SCENE) return { odd: [], few_alike: 0, unknown: 0 };
+  let [few_alike, unknown] = [0, 0];
+  const odd = files.flatMap((x, i): OddFile[] => {
+    const { like, nearest } = peersOf(files, i);
+    const middle = like.length >= MIN_PEERS ? middleOf(like) : null;
+    const over = middle ? byPicture(x, like, middle) : [];
+    const told = exposureOff(files, i, like);
+    if (!middle && told === "unknown") unknown++;
+    else if (!middle) few_alike++;
+    const set = told === "unknown" ? null : told;
+    // One that looks the other way was moved for a reason: the photo needed it, and more.
+    const against = set !== null && over.some((o) => o.badge === (set.by > 0 ? "EXP-" : "EXP+"));
+    if (set && !against) over.push({ badge: set.by > 0 ? "EXP+" : "EXP-", by: Math.abs(set.by) / set.limit });
     if (over.length === 0) return [];
     const badges = BADGES.filter((b) => over.some((o) => o.badge === b));
-    const like = files.reduce((best, y) => (y !== x && (best === x || distance(y, middle) < distance(best, middle)) ? y : best), x);
-    return [{ ...x, scene: n, badges, by: Math.max(...over.map((o) => o.by)), middle, like }];
+    const beside = middle ? like.reduce((best, y) => (distance(y, middle) < distance(best, middle) ? y : best)) : nearest;
+    return [{ ...x, scene: n, badges, by: Math.max(...over.map((o) => o.by)), middle, like: beside, ...(set && !against ? { exposure_off: set } : {}) }];
   });
+  return { odd, few_alike, unknown };
 }
 
 /** No proposal goes further than this in one go: past it, the estimate is worth little. */
@@ -93,10 +117,10 @@ const TONE_STEP = 30;
 export const NO_KELVIN = "white balance (Lightroom reports no temperature for this photo yet, as for one just imported: set it in Develop by eye)";
 
 /**
- * The settings, by canonical name, that would bring the photo to the middle of its scene, from the settings it has `now`; `not` names
+ * The settings, by canonical name, that would bring the photo to the middle of those like it, from the settings it has `now`; `not` names
  * what has to be done by hand. `raw`: a raw photo, whose white balance is in kelvin.
  */
-export function correction(odd: Pick<OddFile, "m" | "badges" | "middle">, now: CanonicalSettings, raw: boolean): { settings: CanonicalSettings; not: string[] } {
+export function correction(odd: Pick<OddFile, "m" | "badges" | "middle" | "exposure_off">, now: CanonicalSettings, raw: boolean): { settings: CanonicalSettings; not: string[] } {
   const settings: CanonicalSettings = {};
   const not: string[] = [];
   const has = (...any: Badge[]): boolean => any.some((b) => odd.badges.includes(b));
@@ -108,10 +132,11 @@ export function correction(odd: Pick<OddFile, "m" | "badges" | "middle">, now: C
     if (Math.abs(to - v) >= step / 2) settings[name] = Math.round(to * 100) / 100;
     else not.push(name); // at its end already
   };
-  if (has("EXP+", "EXP-")) move("exposure", evFor(odd.m.tones, odd.middle.L - odd.m.L, MOST.ev), -5, 5, 0.05);
+  if (odd.exposure_off) move("exposure", odd.exposure_off.to - odd.exposure_off.exposure, -5, 5, 0.01);
+  else if (odd.middle && has("EXP+", "EXP-")) move("exposure", evFor(odd.m.tones, odd.middle.L - odd.m.L, MOST.ev), -5, 5, 0.05);
   if (has("CLIP") && !has("EXP+")) move("highlights", -TONE_STEP, -100, 100, 1);
   if (has("SHAD") && !has("EXP-")) move("shadows", TONE_STEP, -100, 100, 1);
-  if (has("WB-WARM", "WB-COOL", "WB-GRN", "WB-MAG") && odd.m.white && odd.middle.white) {
+  if (has("WB-WARM", "WB-COOL", "WB-GRN", "WB-MAG") && odd.m.white && odd.middle?.white) {
     const [kelvin, tint] = [number("temperature"), number("tint")];
     if (!raw) not.push("white balance");
     else if (kelvin === null || tint === null) not.push(NO_KELVIN);

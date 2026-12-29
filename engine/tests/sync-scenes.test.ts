@@ -112,6 +112,21 @@ describe("lr_sync_scenes, the writing", () => {
     expect(new Set(contrast).size).toBe(9);
   });
 
+  it("goes from one picked photo to the other across a cut, with one_scene", async () => {
+    edit(1, { Contrast2012: 0 });
+    edit(15, { Contrast2012: 40 });
+    const scenes = [{ scene: 1, source: photo(1).uuid, ramp_to: photo(15).uuid }];
+    expect(await code(call({ scene_id, scenes }))).toBe("INVALID_ARGUMENTS");
+    const plan = await call({ scene_id, scenes, one_scene: true });
+    expect(plan).toMatchObject({ photos: 13 });
+    expect(plan["scenes"]).toHaveLength(1);
+    await call({ plan_id: String(plan["plan_id"]) });
+    const contrast = shots.map((s) => copy(s.uuid)["Contrast2012"] as number);
+    expect(contrast).toEqual([...contrast].sort((a, b) => a - b));
+    // The cut itself is as it was.
+    expect((await call({ scene_id }))["scenes"]).toHaveLength(2);
+  });
+
   it("stops when the edited photo changed after the plan, and in another catalog", async () => {
     edit(1, { Contrast2012: 30 });
     const plan_id = await planned({ scenes: [{ scene: 1, source: photo(1).uuid }] });

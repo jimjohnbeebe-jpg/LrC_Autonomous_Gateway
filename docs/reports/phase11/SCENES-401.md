@@ -22,6 +22,10 @@ The other parts of #401 are the sync of each scene with the light ramp and the c
 - **By the exposure settings first.** They say how bright the scene was, whether the camera or the photographer set them. Exposure compensation is taken out.
 - **A pause** of over 3 minutes starts a scene when the light after it is another; an hour always does.
 - **Without a pause**, 5 frames before a place are held against 5 after it, by their medians. One odd frame or a slow sunset splits nothing.
+- **Photos the user picked as one scene** stay together with `one_scene`, whatever their light.
+- **The key photo** is the user's flagged or best starred one, else the most typical one of the sharper half. Sharpness is that of the three sharpest of 36 tiles, each held against its own contrast, so that a portrait against a soft background counts as sharp and a dark photo is not called blurred [handle: `engine\src\metrics\sharp-parts.ts`]. The figures are [inference].
+- **Bracket frames** are one moment. Frames 1.5 EV or more off the metered exposure, nearly black ones and nearly white ones do not tell the colour or lightness of the light. A side needs these from at least half its frames, or only the exposure settings are compared.
+- **Several key photos.** A scene that holds clearly different kinds of picture gets one for each, three at most, and the user picks. A kind is at least 3 photos and 15 % of the scene that are laid out alike [inference: the figures]. Not when the user flagged or starred a photo, nor when the light drifts.
 - **The picture refines this:** its lightness when the exposure did not change, and the colour of its greys. The greys are the least colourful third of the midtones, so a red dress does not count as warm light.
 
 All limits are [inference]: 2 stops, 25 L*, 10 in a*b*, 3 and 60 minutes [handle: `engine\src\mcp\scenes.ts` `STEP`, `DEFAULT_GAP_MINUTES`, `LONG_PAUSE_MINUTES`]. They were chosen on made-up shoots. The method is our own; nothing was taken from the project the issue names.
@@ -34,7 +38,7 @@ All limits are [inference]: 2 stops, 25 L*, 10 in a*b*, 3 and 60 minutes [handle
 | `npm run parity:session` (`scenes-401`) | 3 questions | Cuts a shoot Jim selects and opens the sheet |
 | `npm run perf:check -- --batches` | nothing | 100, 1,000 and 5,000 file names and the metadata of 500 and 3,000 photos, with a ping every second. It only reads, so it can run on the large catalog |
 
-The automatic check first drew 500 photos and never got past its own import: a call stops after about 30 s, and each JPEG took about 1.25 s, so 25 of 50 came in [unverified: reported by the project's test session, 2026-12-28; its run files are not in the repo]. It now goes on where a call stopped, and draws 150, about 3 minutes of import [inference: 150 x 1.25 s]. Its calls are cut short at 2 s, so that stopping and going on is still tested. The times for 500 photos and more come from `perf:check -- --batches`.
+The automatic check first drew 500 photos and never got past its own import: a call stops after about 30 s, and each JPEG took about 1.25 s, so 25 of 50 came in [unverified: reported by the project's test session, 2026-12-28; its run files are not in the repo]. It now goes on where a call stopped, and draws 150, about 3 minutes of import [inference: 150 x 1.25 s]. Its calls are cut short at 2 s, those for the metadata at 0.2 s, so that stopping and going on is still tested. The times for 500 photos and more come from `perf:check -- --batches`.
 
 ## Pre-run findings (Claude Code)
 
@@ -68,6 +72,10 @@ Claude Code runs the other two commands.
 | Metadata | 500 | | | |
 | Metadata | 3,000 | | | |
 | Scenes | 150 | | | |
+
+2026-12-29 (1ba7527), Jim's part, 50 photos of a real shoot: 5 scenes, of 6, 4, 17, 16 and 7 photos. Jim answered y to the cuts and y to the key photos [reported from the session on Jim's PC by the parity lead thread; the run file was not read here]. One key photo was a blurred close-up in that thread's view. Until then, sharpness was one of five things weighed against each other, so a very typical blurred photo could win. Now the less sharp half is passed over first. On seven public test photos at 320 px, a blur of 0.7 px brought the figure down to a fifth or a quarter, and one of 1.2 px to a twentieth or less; making them darker (x 0.4) left between a half and nearly all of it [handle: Claude Code, 2026-12-29, a script in the cloud container over `sharpestParts` on test photos of https://github.com/lovell/sharp/tree/main/test/fixtures and `docs\reports\phase8.5\ai-vegetation\photo_crop*.jpg`, not kept]. On that shoot it did not help: the cut was the same, and so was that key photo. The soft close-up has a sharply woven sofa in it, and its figure is as high as that of the portraits [reported from Jim's PC by the parity lead thread, 2026-12-29, de6d8ac]. So a scene with clearly different kinds of picture now names a key photo for each (`other_key_photos`), at least 3 photos and 15 % of the scene each [inference: the figures], and the user picks. That on that shoot is [unverified].
+
+2026-12-29, the automatic check on the code of e4d9cd7: FAILED in one point [reported from the run on Jim's PC by the parity lead thread, run-2026-12-29T05-05-19-897Z, local merge 65102d05; the run file was not read here]. "The metadata of 150 photos goes into one file" expects a call to stop and the next to go on. All 150 were written in one call of 1.03 s, under the check's own limit of 2 s. The check was wrong, not the tool: that step now has a limit of 0.2 s. Each call writes at least one photo, so it cannot stand still [handle: `engine\src\mcp\tools-metadata.ts` `readMetadata`, the deadline counts from the second photo on]. The corrected check is not run yet.
 
 ## Verdict
 

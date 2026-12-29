@@ -129,8 +129,9 @@ fn tick(app: &AppHandle) {
 }
 
 fn save_spot() {
-    let Some(m) = monitors::of_window(deck()) else { return };
-    let spots = place::remember(&store::load(), &rect(), OPEN.load(SeqCst), &m);
+    let at = rect();
+    let Some(m) = monitors::of_spot(&at) else { return };
+    let spots = place::remember(&store::load(), &at, OPEN.load(SeqCst), &m);
     let ok = store::save(&spots).map_err(|e| e.to_string());
     let s = spots[0];
     write(json!({ "ev": "saved", "left": s.left, "bottom": s.bottom, "width": s.width, "spots": spots.len(), "error": ok.err() }));
@@ -145,11 +146,12 @@ fn dragging() -> bool {
 
 /// The Deck came onto a monitor of another scale. tao then resizes the window from the old scale to the new one
 /// (tao-0.37.1 platform_impl/windows/event_loop.rs:1916-1923), which is right for a drag, but not for a Deck that
-/// place_for_edit put there at the width meant for that monitor: that one goes back to where it was put.
+/// place_for_edit put there at the width meant for that monitor: that one goes back to where it was put, unless the
+/// user has taken it to another monitor since.
 fn refit() {
     let target = *TARGET.lock().unwrap();
     match target {
-        Some((r, at)) if at.elapsed() < PLACING && !dragging() => set_rect(r, "scale"),
+        Some((r, at)) if at.elapsed() < PLACING && !dragging() && monitors::of_spot(&rect()) == monitors::of_spot(&r) => set_rect(r, "scale"),
         _ => set_open(OPEN.load(SeqCst)),
     }
 }

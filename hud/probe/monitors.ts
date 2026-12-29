@@ -36,12 +36,17 @@ if (monitorCount() < 2) stop("Only one monitor is connected: connect the second 
 stopDeck();
 const before = existsSync(WINDOW_JSON) ? readFileSync(WINDOW_JSON, "utf8") : null;
 const engine = new StandIn();
-process.once("exit", () => {
+let ended = false;
+/** The Deck stopped and its spots as they were. Also at an exit half way; after a whole run it is called, since the open channel keeps Node from ending. */
+const putBack = (): void => {
+  if (ended) return;
+  ended = true;
   engine.channel.close();
   stopDeck(); // before window.json: the Deck writes it
   if (before === null) rmSync(WINDOW_JSON, { force: true });
   else writeFileSync(WINDOW_JSON, before);
-});
+};
+process.once("exit", putBack);
 process.once("SIGINT", () => process.exit(130));
 rmSync(WINDOW_JSON, { force: true });
 
@@ -114,6 +119,7 @@ try {
   record("END", err instanceof Error ? err.message : String(err), false);
 }
 closeInput();
+putBack();
 
 mkdirSync(out, { recursive: true });
 const run = new Date(started).toISOString().replace(/[:.]/g, "-");

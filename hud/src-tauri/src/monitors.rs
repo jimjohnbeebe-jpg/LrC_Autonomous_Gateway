@@ -26,6 +26,13 @@ pub fn of_window(h: HWND) -> Option<Monitor> {
     monitor(m)
 }
 
+/// The monitor `r`'s bottom centre lies on, the taskbar included, or the nearest: the one a spot belongs to (place.rs).
+/// Not the one that holds most of the window, which is another when the Deck lies across two stacked monitors.
+pub fn of_spot(r: &Rect) -> Option<Monitor> {
+    let point = POINT { x: r.left + r.width() / 2, y: r.bottom - 1 };
+    monitor(unsafe { MonitorFromPoint(point, MONITOR_DEFAULTTONEAREST) })
+}
+
 /// Whether `rect` (window `h`'s) covers its whole monitor, taskbar included.
 pub fn fills_monitor(h: HWND, rect: RECT) -> bool {
     let mut info = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };

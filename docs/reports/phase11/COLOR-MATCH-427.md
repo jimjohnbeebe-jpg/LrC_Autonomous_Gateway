@@ -77,6 +77,10 @@ As the PC's session reported them, at 980bd7d (`parity\auto\run-2026-12-28T18-01
 
 At 980bd7d the same session also added a swatch with `lr_edit_point_colors`, source 3.801 / 0.3432 / 0.8751: applied, stored 3.8 / 0.34 / 0.88.
 
+### The test session (2026-12-29, at 1ba7527, question 6): passed
+
+As the lead session reported it from the run on Jim's PC (`parity\session\run-*`). 
+
 ## Verdict
 
-The Lightroom steps passed in runs 2 to 4. Open: Jim's answer to the session question.
+The Lightroom steps passed in runs 2 to 4, and Jim's session question passed: by the go rule, go [inference].

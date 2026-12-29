@@ -10,7 +10,7 @@
 // sign is the same [handle: tests\suggest-corrections.test.ts "levels the horizon"]; in Lightroom too [handle: docs\reports\phase11\REVIEW-309.md run 1].
 
 import { z } from "zod";
-import { findCorrections, type Corrections, type Line } from "../metrics/index.js";
+import { findCorrections, type Corrections, type Line, type NoVerticals } from "../metrics/index.js";
 import { cropFrame, cropSettings, cropView, transformOn, uprightWrite, type CropFrame, type SdkSettings } from "../params/index.js";
 import { markCorrections } from "../preview/index.js";
 import { toToolError } from "./errors.js";
@@ -45,7 +45,9 @@ function levelled(frame: CropFrame, size: Size | null, degrees: number): Record<
   });
 }
 
-export type Guides = { lines: Line[]; confidence: number; lr_set_upright_guides?: { guides: Line[] }; not_usable?: string };
+export type Guides = { lines: Line[]; confidence: number; uncertain?: string; lr_set_upright_guides?: { guides: Line[] }; not_usable?: string };
+
+const UNCERTAIN = "These lines may be chance: they can lie on trees, poles or a pattern. Set them only after the user has seen them on the photo and said that both lie on walls.";
 
 /** The verticals as lr_set_upright_guides takes them, or why it would not. Also its own `suggest` (tools-upright-suggest.ts). */
 export function uprightGuides(frame: CropFrame, sdk: SdkSettings, found: NonNullable<Corrections["verticals"]>): Guides {
@@ -55,7 +57,20 @@ export function uprightGuides(frame: CropFrame, sdk: SdkSettings, found: NonNull
     on.length > 0
       ? { not_usable: `Transform is on (${on.join(", ")}), so this preview is already warped and guides read from it would be wrong: turn it off first, then call again.` }
       : handOn("lr_set_upright_guides", () => (uprightWrite(frame, guides), { guides }));
-  return { lines: guides, confidence: found.confidence, ...usable };
+  return { lines: guides, confidence: found.confidence, ...(found.uncertain ? { uncertain: UNCERTAIN } : {}), ...usable };
+}
+
+/** Why no two verticals were found, with what was seen, for the answer. */
+export function noVerticals(m: NoVerticals): { reason: string; seen: Omit<NoVerticals, "why"> } {
+  const { why, ...seen } = m;
+  const lines = `${m.pieces} straight pieces of edges near the vertical`;
+  const reason = {
+    no_lines: m.pieces === 0 ? "No straight edges near the vertical were found." : `${lines} were found, but none long enough to be a guide.`,
+    no_shared_lean: `${lines} were found, but only ${m.agree} lean as the walls of one building do, which can be chance.`,
+    one_side: `${lines} were found and ${m.agree} lean alike, but no two far enough apart (18 % of the width) for two guides.`,
+    straight: `${lines} were found and ${m.agree} agree: the walls are already straight.`,
+  }[why];
+  return { reason: why === "straight" ? reason : `${reason} If the photo has leaning walls, read the guides off the preview yourself.`, seen };
 }
 
 export function suggestCorrections(ctx: ToolContext, args: SuggestCorrectionsArgs): Promise<ToolOutput> {
@@ -77,6 +92,7 @@ export function suggestCorrections(ctx: ToolContext, args: SuggestCorrectionsArg
         dust,
         horizon: horizon ? { line: rounded(horizon.line), degrees: horizon.degrees, confidence: horizon.confidence, ...levelled(frame, size.success ? size.data : null, horizon.degrees) } : null,
         verticals: verticals ? uprightGuides(frame, sdk, verticals) : null,
+        ...(found.no_verticals ? { no_verticals: noVerticals(found.no_verticals) } : {}),
         timings: { total_ms: ms(started) },
       };
       const image = await markCorrections(preview.jpeg, found, { width: preview.width, height: preview.height, quality: PREVIEW_QUALITY });

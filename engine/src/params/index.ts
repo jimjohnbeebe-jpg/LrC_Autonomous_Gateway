@@ -22,7 +22,7 @@ export { aiPartsComputed, hideMasks, maskNames, onlyMask, wholePhoto } from "./m
 export { boundsOf, instanceOf, pickInstance, withInstance } from "./mask-person.js";
 export { CROP, IDENTITY, MIRRORED, NO_CROP, boxToView, cropDiffers, cropFrame, cropInView, cropKeys, cropSettings, cropShare, cropView, isIdentity, needsSize, ratioOf, toPhoto, toView, withMirrorMapping } from "./crop-frame.js";
 export type { CropFrame, CropRequest, CropView, UprightBox } from "./crop-frame.js";
-export { placeCrop, type PlacedCrop } from "./crop-place.js";
+export { placeCrop, wholeShape, type PlacedCrop } from "./crop-place.js";
 export { OUTSIDE_WARN, outsideShare, outsideWarnings } from "./crop-share.js";
 export type { Box } from "./mask-person.js";
 export { REFUSED_KINDS, checkKind } from "./mask-build.js";

@@ -21,6 +21,6 @@ export const check: ParityCheck = {
     kit.finding("choices", { file: own ?? "the fixture", choices: out.json["choices"] });
     if (!out.image) throw new Error("no picture came back");
     showPicture(kit, "crop-choices.jpg", out.image);
-    await kit.ask('A picture opened: the photo now ("NOW"), then "4:5", "1:1" and "16:9". The subject was taken to be in the middle of the upper half. Is what stands there whole in each shape?');
+    await kit.ask('A picture opened: the photo now ("NOW"), then "4:5", "1:1" and "16:9". The subject was taken to be in the middle of the upper half. A shape in a red frame says itself that it cuts the subject, so leave it out. Is what stands there whole in every shape without a red frame?');
   },
 };

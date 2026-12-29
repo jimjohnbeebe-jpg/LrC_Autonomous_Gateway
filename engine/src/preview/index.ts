@@ -6,7 +6,7 @@ export { COMPOSITE_GUTTER, COMPOSITE_LABEL_STRIP, composite, planLayout } from "
 export type { Composite, Panel, PlacedPanel } from "./composite.js";
 export { MAX_SHEET_CELLS, contactSheet } from "./sheet.js";
 export type { ContactSheet } from "./sheet.js";
-export { markCorrections } from "./overlay.js";
+export { markCorrections, markCut } from "./overlay.js";
 export { mattePanels } from "./matte-panels.js";
 export { changePanels } from "./change-panels.js";
 export { cropRegion } from "./crop.js";

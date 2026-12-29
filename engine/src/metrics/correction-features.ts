@@ -1,22 +1,22 @@
 // What lr_suggest_corrections looks for in a preview (issue #309 group 3): dark dust spots on smooth areas, a tilted
-// horizon and two leaning verticals. The method and its thresholds are upstream's [upstream claim: Automaat/lightroom-mcp@c1cda03
+// horizon and two leaning verticals (leaning-lines.ts). The method for the first two and its thresholds are upstream's [upstream claim: Automaat/lightroom-mcp@c1cda03
 // server/src/correction-features.ts dustSpots, alignment], rewritten on our luma grid (sharpness.ts resampleLuma) at the
 // same 768 px long edge, its only tuning. Pure functions of the luma; findCorrections decodes with sharp. Every point is
 // in 0-1 of the image, from its top-left. A confidence is a heuristic, not a probability: a bird, or every cell of a
 // checked pattern, can look like dust, and a shoreline like a horizon.
 
 import sharp from "sharp";
+import { leaningVerticals, type Frame, type Line, type NoVerticals, type Verticals } from "./leaning-lines.js";
 import { resampleLuma } from "./sharpness.js";
 
 export const CORRECTION_LONG_EDGE = 768;
 
-export type Frame = { width: number; height: number; data: Float64Array };
-export type Line = { x1: number; y1: number; x2: number; y2: number };
+export type { Line, NoVerticals } from "./leaning-lines.js";
 /** `radius` in shares of the long edge. */
 export type DustSpot = { x: number; y: number; radius: number; confidence: number };
 /** `degrees`: how far the line falls to the right; positive when its right end is the lower one. */
 export type Horizon = { line: Line; degrees: number; confidence: number };
-export type Corrections = { dust: DustSpot[]; horizon: Horizon | null; verticals: { lines: [Line, Line]; confidence: number } | null };
+export type Corrections = { dust: DustSpot[]; horizon: Horizon | null; verticals: Verticals | null };
 
 const MAX_SPOTS = 12;
 const MAX_LINES = 6;
@@ -71,18 +71,17 @@ export function dustSpots(frame: Frame): DustSpot[] {
 }
 
 type Edge = { along: number; across: number; strength: number };
-/** A scan runs across the lines looked for: down the image for a horizon, sideways for verticals. */
-type Axis = { length: number; span: number; vertical: boolean };
 type Fit = { line: Line; confidence: number; slope: number };
 
 /** The six strongest luma steps of each of up to 128 scans. */
-function scanEdges({ width, data }: Frame, { length, span, vertical }: Axis): Edge[][] {
-  const stride = vertical ? 1 : width;
+/** A scan runs down the image, across a horizon. */
+function scanEdges({ width: length, height: span, data }: Frame): Edge[][] {
+  const stride = length;
   const scans: Edge[][] = [];
   for (let along = 0; along < length; along += Math.ceil(length / 128)) {
     const edges: Edge[] = [];
     for (let across = 2; across < span - 2; across++) {
-      const i = vertical ? along * width + across : across * width + along;
+      const i = across * length + along;
       const strength = Math.abs(data[i + stride]! + data[i + 2 * stride]! - data[i - stride]! - data[i - 2 * stride]!);
       if (strength < 50) continue;
       const last = edges.at(-1);
@@ -98,7 +97,7 @@ function scanEdges({ width, data }: Frame, { length, span, vertical }: Axis): Ed
 }
 
 /** Each slope up to 1 in 5 and each middle height that 55 % of the scans have an edge on, the best first. */
-function votedLines(scans: readonly Edge[][], { length, span }: Axis): { slope: number; centre: number; votes: number }[] {
+function votedLines(scans: readonly Edge[][], { width: length, height: span }: Frame): { slope: number; centre: number; votes: number }[] {
   const peaks: { slope: number; centre: number; votes: number }[] = [];
   const votes = new Uint16Array(span);
   for (let rise = -Math.floor(length / 5); rise <= length / 5; rise += 2) {
@@ -114,7 +113,7 @@ function votedLines(scans: readonly Edge[][], { length, span }: Axis): { slope: 
 }
 
 /** The least-squares line through the scans' edges near a voted one; null with fewer than 65 % of the scans on it. */
-function fitLine(scans: readonly Edge[][], { length, span, vertical }: Axis, peak: { slope: number; centre: number }): Fit | null {
+function fitLine(scans: readonly Edge[][], { width: length, height: span }: Frame, peak: { slope: number; centre: number }): Fit | null {
   const on = scans.flatMap((edges) => edges.find((e) => Math.abs(e.across - peak.centre - peak.slope * (e.along - length / 2)) <= 2) ?? []);
   if (on.length < 2 || on.length < scans.length * 0.65) return null;
   const mean = (key: "along" | "across"): number => on.reduce((n, e) => n + e[key], 0) / on.length;
@@ -122,17 +121,15 @@ function fitLine(scans: readonly Edge[][], { length, span, vertical }: Axis, pea
   const slope = on.reduce((n, e) => n + (e.along - x) * (e.across - y), 0) / on.reduce((n, e) => n + (e.along - x) ** 2, 0);
   const at = (along: number): [number, number] => [(along + 0.5) / length, Math.max(0, Math.min(1, (y + slope * (along - x) + 0.5) / span))];
   const [[a1, c1], [a2, c2]] = [at(on[0]!.along), at(on.at(-1)!.along)];
-  return { line: vertical ? { x1: c1, y1: a1, x2: c2, y2: a2 } : { x1: a1, y1: c1, x2: a2, y2: c2 }, slope, confidence: share(on.length / scans.length) };
+  return { line: { x1: a1, y1: c1, x2: a2, y2: c2 }, slope, confidence: share(on.length / scans.length) };
 }
 
-function findLines(frame: Frame, vertical: boolean): Fit[] {
-  const axis: Axis = vertical ? { length: frame.height, span: frame.width, vertical } : { length: frame.width, span: frame.height, vertical };
-  const scans = scanEdges(frame, axis);
-  const [from, to] = vertical ? (["x1", "x2"] as const) : (["y1", "y2"] as const);
+function findLines(frame: Frame): Fit[] {
+  const scans = scanEdges(frame);
   const found: Fit[] = [];
-  for (const peak of votedLines(scans, axis)) {
-    const fit = fitLine(scans, axis, peak);
-    if (!fit || found.some((f) => Math.abs(f.line[from] - fit.line[from]) < 0.045 && Math.abs(f.line[to] - fit.line[to]) < 0.045)) continue;
+  for (const peak of votedLines(scans, frame)) {
+    const fit = fitLine(scans, frame, peak);
+    if (!fit || found.some((f) => Math.abs(f.line.y1 - fit.line.y1) < 0.045 && Math.abs(f.line.y2 - fit.line.y2) < 0.045)) continue;
     if (found.push(fit) === MAX_LINES) break;
   }
   return found;
@@ -140,27 +137,15 @@ function findLines(frame: Frame, vertical: boolean): Fit[] {
 
 /** The strongest near-level line, when it is tilted by 0.25 degrees or more and no other about as strong has another slope. */
 export function findHorizon(frame: Frame): Horizon | null {
-  const [first, ...others] = findLines(frame, false);
+  const [first, ...others] = findLines(frame);
   if (!first || others.some((l) => l.confidence >= first.confidence - 0.1 && Math.abs(first.slope - l.slope) > 0.015)) return null;
   const degrees = Math.round(((Math.atan(first.slope) * 180) / Math.PI) * 100) / 100;
   return Math.abs(degrees) >= 0.25 ? { line: first.line, degrees, confidence: first.confidence } : null;
 }
 
-/** The first two near-vertical lines at least 0.18 of the width apart, unless both are plumb. */
-export function findVerticals(frame: Frame): Corrections["verticals"] {
-  const all = findLines(frame, true);
-  for (const a of all) {
-    for (const b of all) {
-      if (b.line.x1 - a.line.x1 < 0.18 || b.line.x2 - a.line.x2 < 0.18) continue;
-      if (Math.max(Math.abs(a.slope), Math.abs(b.slope)) < 0.005) continue;
-      return { lines: [a.line, b.line], confidence: Math.min(a.confidence, b.confidence) };
-    }
-  }
-  return null;
-}
-
-export async function findCorrections(image: Buffer): Promise<Corrections> {
+export async function findCorrections(image: Buffer): Promise<Corrections & { no_verticals: NoVerticals | null }> {
   const { data, info } = await sharp(image).rotate().removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const frame = resampleLuma(data, info.width, info.height, info.channels, Math.min(CORRECTION_LONG_EDGE, Math.max(info.width, info.height)));
-  return { dust: dustSpots(frame), horizon: findHorizon(frame), verticals: findVerticals(frame) };
+  const { verticals, missed } = leaningVerticals(frame);
+  return { dust: dustSpots(frame), horizon: findHorizon(frame), verticals, no_verticals: missed };
 }

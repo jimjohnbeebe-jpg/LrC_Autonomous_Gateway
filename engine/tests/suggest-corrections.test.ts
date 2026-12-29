@@ -17,6 +17,7 @@ import { setUprightGuides } from "../src/mcp/tools-upright.js";
 import { cropFrame, cropSettings, uprightWrite, type CropRequest, type UprightGuide } from "../src/params/index.js";
 import { PreviewService } from "../src/preview/index.js";
 import { SIZE, installScene } from "./helpers/scene-sim.js";
+import { clutter } from "./helpers/clutter.js";
 import { client, intent, logDir, lr, map, plugin, tmp, useSessionHarness, userDir } from "./helpers/session-harness.js";
 
 useSessionHarness();
@@ -114,7 +115,19 @@ describe("lr_suggest_corrections", () => {
     expect(out.image).toBeDefined();
     expect(plugin.received.filter((r) => /^(set_|apply_|create_)/.test(r.name))).toEqual([]);
     stored = () => 128;
-    expect((await tools.call(setUprightGuides, { uuids: [lr.uuid], suggest: true })).json["photos"]).toEqual([expect.objectContaining({ status: "nothing_found" })]);
+    expect((await tools.call(setUprightGuides, { uuids: [lr.uuid], suggest: true })).json["photos"]).toEqual([expect.objectContaining({ status: "nothing_found", reason: expect.stringContaining("No straight edges"), seen: { pieces: 0, agree: 0, edges: 0, longest: 0 } })]);
+    stored = (x) => (x > 1.8 && x < 4.4 ? 60 : 210);
+    expect((await tools.call(setUprightGuides, { uuids: [lr.uuid], suggest: true })).json["photos"]).toEqual([expect.objectContaining({ status: "straight" })]);
+  });
+
+  it("keeps lines that may be chance apart from the items, for the user to confirm (issue #364)", async () => {
+    const drawn = clutter("trunks", 40, { width: 768, height: 512 });
+    const grey = Array.from({ length: 768 * 512 }, (_, i) => drawn(i % 768, Math.floor(i / 768)));
+    const at = (v: number, thousands: number, size: number): number => Math.max(0, Math.min(size - 1, Math.floor((v / thousands) * size)));
+    stored = (x, y) => grey[at(y, SIZE.height / 1000, 512) * 768 + at(x, SIZE.width / 1000, 768)]!;
+    const { json } = await tools.call(setUprightGuides, { uuids: [lr.uuid], suggest: true });
+    expect(json).toMatchObject({ photos: [{ status: "uncertain", reason: expect.stringContaining("may be chance") }], items: [], uncertain_items: [{ uuid: lr.uuid }], next: expect.stringContaining("only after a yes") });
+    expect((await look()).found.verticals).toMatchObject({ uncertain: expect.stringContaining("may be chance") });
   });
 
   it("gives no guides read off a preview Transform already warps, and says why", async () => {

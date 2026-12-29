@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import { CALL_BUDGET_MS, newestExports, type ExportedFile, type FoundExports } from "../library/index.js";
 import { deliveredThumb, measureDelivered, type Delivered } from "../metrics/index.js";
-import { settingsHash } from "../params/index.js";
+import { settingsHash, writeContext } from "../params/index.js";
 import { contactSheet, type Panel } from "../preview/index.js";
 import { UNANSWERED } from "../sync/target.js";
 import { callCancelled } from "./call-context.js";
@@ -108,7 +108,7 @@ async function fixOf(ctx: ToolContext, o: OddFile, file: Read): Promise<Record<s
     if (settingsHash(raw) !== file.settings_hash) return { no_fix: "The photo's settings are no longer those of this export: export it again, then check again." };
     const now = map.fromSdk(raw);
     const { settings, not } = correction(o, now.settings, now.pipeline === "raw");
-    const sdk = map.toSdk(settings, { processVersion: now.process_version, pipeline: now.pipeline, hdr: now.hdr });
+    const sdk = map.toSdk(settings, writeContext(now));
     // Without the white balance mode, a text: lr_set_develop_settings sets it with the temperature.
     const write = Object.fromEntries(Object.entries(sdk).filter(([, v]) => typeof v === "number"));
     return { ...(Object.keys(write).length > 0 ? { settings: write } : {}), ...(not.length > 0 ? { by_hand: not } : {}) };

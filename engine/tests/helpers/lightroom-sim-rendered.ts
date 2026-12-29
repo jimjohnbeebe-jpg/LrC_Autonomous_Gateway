@@ -25,8 +25,12 @@ const GRAYSCALE_DROPS = /^(HueAdjustment|SaturationAdjustment|LuminanceAdjustmen
 
 const emptyTable = (v: unknown): boolean => v === undefined || (Array.isArray(v) ? v.length === 0 : typeof v === "object" && v !== null && Object.keys(v).length === 0);
 
-/** A rendered photo's settings carry the relative white balance and no Kelvin one. */
-export const isRendered = (settings: Record<string, unknown>): boolean => "IncrementalTemperature" in settings && !("Temperature" in settings);
+const NOT_ON_GREY = new Set([...INCREMENTAL, "CameraProfile", "Look", "Saturation", "Vibrance"]);
+/** The same JPEG with one grey channel: the keys Lightroom 16.1 left out of one, the rest as they were [handle: docs\reports\phase11\GREY-JPEG-424.md "Readings"]. */
+export const greySettings = (): Record<string, unknown> => Object.fromEntries(Object.entries(structuredClone(renderedDumps["15.4"].settings)).filter(([k]) => !NOT_ON_GREY.has(k)));
+
+/** A rendered photo's settings carry the relative white balance and no Kelvin one; a grey one's neither, and no profile. */
+export const isRendered = (settings: Record<string, unknown>): boolean => !("Temperature" in settings) && ("IncrementalTemperature" in settings || !("CameraProfile" in settings));
 
 /** Apply `written` to a rendered photo loaded in Develop, as Lightroom did in S10; the keys Lightroom kept are changed in place. */
 export function writeRendered(settings: Record<string, unknown>, written: Record<string, unknown>, ignored: ReadonlySet<string>): void {

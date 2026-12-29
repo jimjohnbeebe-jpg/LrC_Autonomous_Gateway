@@ -11,7 +11,7 @@ export function dryRun(ctx: SessionContext, c: Checked, advisory: string | null)
   const { loaded, view, settings, photo } = c;
   const s = { intent: loaded, profile: c.args.profile ?? null };
   // tone_mode "auto": the plan is the write after Lightroom's Auto Tone, whose values only Lightroom knows.
-  const plan = (variant: Parameters<typeof planPass0>[4]) => planPass0(ctx.deps.map, s, view.pipeline, view.settings, variant, c.toneMode === "auto");
+  const plan = (variant: Parameters<typeof planPass0>[4]) => planPass0(ctx.deps.map, s, view.pipeline, view.settings, variant, c.toneMode === "auto", view.grey);
   const variants = loaded.intent.variants;
   const copies = c.variantCount === null ? null : VARIANT_IDS.slice(0, c.variantCount).map((id) => ({ id, label: variants?.[id].label ?? id, pass0: plan(variants?.[id] ?? null) }));
   const hello = ctx.deps.client.hello();

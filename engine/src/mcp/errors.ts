@@ -183,6 +183,7 @@ function fromParam(err: ParamError, lightroom: LightroomVersions): ToolError {
     // Phase 8 (PHASE8_PLAN "The design"): settings that match neither pipeline, or a value of the other one.
     pipeline_unknown: "PIPELINE_UNKNOWN",
     wrong_pipeline: "WRONG_PIPELINE",
+    grey_photo: "GREY_PHOTO", // issue #424
   };
   const pv = err.code === "unsupported_process_version" || err.code === "newer_process_version";
   const running = pv && lightroom?.lrc_version ? ` Lightroom ${lightroom.lrc_version} is running.` : "";

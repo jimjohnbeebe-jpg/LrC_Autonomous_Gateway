@@ -348,7 +348,7 @@ export class LightroomSim {
   private tonal(width: number, height: number, settings: Record<string, unknown>): ReturnType<typeof sharp> {
     const data = new Uint8Array(width * height * 3);
     // A rendered photo's relative temperature: 40 units warm about as much as 2000 K [made-up, as the rest of the model].
-    const warm = isRendered(settings) ? Number(settings["IncrementalTemperature"]) / 40 : (Number(settings["Temperature"]) - this.neutralTemperature) / 2000;
+    const warm = isRendered(settings) ? Number(settings["IncrementalTemperature"] ?? 0) / 40 : (Number(settings["Temperature"]) - this.neutralTemperature) / 2000;
     // Saturation -100 turns the orange half grey; 0 leaves it as it is.
     const colour = Math.max(0, 1 + Number(settings["Saturation"] ?? 0) / 100);
     const clamp = (x: number): number => Math.max(0, Math.min(255, Math.round(x)));

@@ -4,7 +4,7 @@
 // directly.
 
 import { deltaMetrics, summarize } from "../metrics/index.js";
-import type { CanonicalValue } from "../params/index.js";
+import { writeContext, type CanonicalValue } from "../params/index.js";
 import { readbackError, toToolError } from "./errors.js";
 import { DEFAULT_LONG_EDGE, describe, ms, render, run, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
@@ -33,7 +33,7 @@ export async function setSettings(ctx: ToolContext, args: SetSettingsArgs): Prom
     const before = await client.request("get_settings", { target_uuid: args.uuid });
     const getSettingsMs = ms(t);
     const view = map.fromSdk(before.settings); // refuses an unsupported process version
-    const sdk = map.toSdk(args.settings, { processVersion: view.process_version, pipeline: view.pipeline, hdr: view.hdr }); // unknown or out-of-range: refused, nothing written
+    const sdk = map.toSdk(args.settings, writeContext(view)); // unknown or out-of-range: refused, nothing written
 
     ctx.writes++;
     const historyName = `${ctx.historyPrefix} set ${ctx.writes}`;

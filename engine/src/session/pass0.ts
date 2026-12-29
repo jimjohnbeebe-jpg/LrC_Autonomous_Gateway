@@ -9,7 +9,7 @@
 import type { GuardrailAction, PassEntry } from "../log/index.js";
 import { deltaMetrics, summarize, type MetricsDelta } from "../metrics/index.js";
 import { AUTO_TONE_PARAMS, isColourParam, priorsFor, setFor, type PriorSet } from "../intents/index.js";
-import { canonicalValuesEqual, type CanonicalSettings, type CanonicalValue, type FromSdkResult, type ParamMap, type Pipeline } from "../params/index.js";
+import { CUSTOM_WHITE_BALANCE_PARAMS, canonicalValuesEqual, type CanonicalSettings, type CanonicalValue, type FromSdkResult, type ParamMap, type Pipeline } from "../params/index.js";
 import { autoOwnsTones, autoTone, type AutoTone } from "./auto-tone.js";
 import { correct } from "./guardrail.js";
 import { historyName, render, write } from "./io.js";
@@ -50,7 +50,7 @@ export async function pass0(ctx: SessionContext, s: Session, t: Target, view: Fr
   s.renders.keep(t.id, "original", before); // issue #407
   const tuned = s.toneMode === "auto" ? await autoTone(ctx, s, t, view) : null;
   const start = tuned && Object.keys(tuned.auto.changed).length > 0 ? tuned.view : view; // unchanged: no new render
-  const { changes, requested } = planPass0(ctx.deps.map, s, t.pipeline, start.settings, variant, tuned !== null && autoOwnsTones(tuned.auto));
+  const { changes, requested } = planPass0(ctx.deps.map, s, t.pipeline, start.settings, variant, tuned !== null && autoOwnsTones(tuned.auto), t.grey);
   const historyNames: string[] = [];
   let current = start;
   if (Object.keys(changes).length > 0) {
@@ -74,16 +74,22 @@ export async function pass0(ctx: SessionContext, s: Session, t: Target, view: Fr
  */
 export type Pass0Plan = { requested: Record<string, unknown>; changes: Record<string, CanonicalValue>; dropped_for_monochrome: string[]; skipped_for_auto?: string[] };
 
-/** `autoTones`: Auto Tone set the tones, so the look's set values and priors for AUTO_TONE_PARAMS are left out. */
-export function planPass0(map: ParamMap, s: Pick<Session, "intent" | "profile">, pipeline: Pipeline, settings: CanonicalSettings, variant: PriorSet | null, autoTones = false): Pass0Plan {
+/**
+ * `autoTones`: Auto Tone set the tones, so the look's set values and priors for AUTO_TONE_PARAMS are left out.
+ * `grey`: a one-channel photo takes the look's tones; its profile, white balance, colour sliders and (while it is not black
+ * and white) B&W mixer are left out and named in `dropped_for_monochrome`.
+ */
+export function planPass0(map: ParamMap, s: Pick<Session, "intent" | "profile">, pipeline: Pipeline, settings: CanonicalSettings, variant: PriorSet | null, autoTones = false, grey = false): Pass0Plan {
   const intent = s.intent.intent;
-  const profile = s.profile ?? intent.profile?.[pipeline];
+  const wanted = s.profile ?? intent.profile?.[pipeline];
+  const profile = grey ? undefined : wanted;
   // A monochrome profile drops the colour sliders: their priors are left out, also when `profile`
   // replaces a colour one (Greptile, PR #120; the loader checks only an intent's own profile).
-  const mono = profile !== undefined && map.cameraProfiles().monochrome(profile);
+  const mono = grey || (profile !== undefined && map.cameraProfiles().monochrome(profile));
+  const notOnGrey = (name: string): boolean => grey && (CUSTOM_WHITE_BALANCE_PARAMS.includes(name) || (name.startsWith("bw.") && !(name in settings)));
   const combined = combinedPriors(priorsFor(intent, pipeline), variant ? priorsFor(variant, pipeline) : {}, map);
   const allSet = setFor(intent, pipeline);
-  const dropMono = (values: Priors): Record<string, unknown> => Object.fromEntries(Object.entries(values).filter(([name]) => !(mono && isColourParam(name))));
+  const dropMono = (values: Priors): Record<string, unknown> => Object.fromEntries(Object.entries(values).filter(([name]) => !(mono && isColourParam(name)) && !notOnGrey(name)));
   const priors = dropMono(combined);
   const set = dropMono(allSet);
   const skipped = autoTones ? [...new Set([...Object.keys(priors), ...Object.keys(set)])].filter((name) => AUTO_TONE_PARAMS.includes(name)) : [];
@@ -94,7 +100,7 @@ export function planPass0(map: ParamMap, s: Pick<Session, "intent" | "profile">,
   // A prior (a variant's, on a look) is added on top of the set value, not the photo's old one.
   const fromSet = setChanges(set, settings, map, pipeline);
   const changes = { ...fromSet, ...pass0Changes(profile, priors, { ...settings, ...fromSet }, map, pipeline) };
-  const dropped = [...Object.keys(combined), ...Object.keys(allSet)].filter((name) => !(name in priors) && !(name in set) && !skipped.includes(name));
+  const dropped = [...(grey && wanted !== undefined ? ["camera_profile"] : []), ...Object.keys(combined), ...Object.keys(allSet)].filter((name) => !(name in priors) && !(name in set) && !skipped.includes(name));
   const requested = { ...(profile ? { camera_profile: profile } : {}), ...set, ...priors };
   return { requested, changes, dropped_for_monochrome: dropped, ...(autoTones ? { skipped_for_auto: skipped } : {}) };
 }

@@ -8,7 +8,7 @@
 
 import { BridgeError } from "../bridge/index.js";
 import { ToolError, originalMissing, readbackError, requireSettings, toToolError } from "../mcp/errors.js";
-import { differingSettings, tableSettings, verifyTable, type CanonicalValue, type FromSdkResult, type SdkSettings } from "../params/index.js";
+import { differingSettings, tableSettings, verifyTable, writeContext, type CanonicalValue, type FromSdkResult, type SdkSettings } from "../params/index.js";
 import type { RenderedPreview } from "../preview/index.js";
 import { roundForSlider } from "../session/rules.js";
 import { solveExposure } from "./exposure.js";
@@ -73,12 +73,12 @@ async function send(run: SyncRun, uuid: string, settings: Record<string, unknown
   return res.read_back;
 }
 
-type Target = Pick<FromSdkResult, "process_version" | "pipeline" | "hdr">;
+type Target = Pick<FromSdkResult, "process_version" | "pipeline" | "hdr" | "grey">;
 
 /** Write canonical values, with the source's masks when `masks` is set, and check that Lightroom took them. */
 async function write(run: SyncRun, uuid: string, values: Record<string, CanonicalValue>, historyName: string, photo: Target, names: string[], masks: SyncRun["masks"] = null): Promise<{ view: FromSdkResult; raw: SdkSettings }> {
   const { client, map } = run.deps;
-  const sdk = map.toSdk(values, { processVersion: photo.process_version, pipeline: photo.pipeline, hdr: photo.hdr }); // checked against this photo's own pipeline: Lightroom checks writes only on the photo in Develop [handle: docs\reports\phase8\S10.md "Observed", "Run 1"]
+  const sdk = map.toSdk(values, writeContext(photo)); // checked against this photo's own pipeline: Lightroom checks writes only on the photo in Develop [handle: docs\reports\phase8\S10.md "Observed", "Run 1"]
   const raw = await send(run, uuid, masks ? { ...sdk, ...tableSettings(masks.entries, false) } : sdk, historyName, names, masks?.ai);
   const error = readbackError(map, sdk, raw, historyName, client.hello()); // WRITE_NOT_TAKEN or FEATURE_UNAVAILABLE
   if (error) throw error;
@@ -160,7 +160,7 @@ export async function syncTarget(run: SyncRun, uuid: string): Promise<TargetResu
   const before = map.fromSdk(raw);
   const { writable, not_transferable } = splitTransferable(map, run.copied, run.sourcePipeline, before);
   requireSettings(Object.keys(writable), before.settings, client.hello()); // issue #348: skipped before its snapshot
-  map.toSdk(writable, { processVersion: before.process_version, pipeline: before.pipeline }); // a value this photo's pipeline refuses: skipped before its snapshot
+  map.toSdk(writable, writeContext(before)); // a value this photo's pipeline refuses: skipped before its snapshot
   if (Object.keys(writable).length === 0 && !run.goal && !run.masks) {
     const groups = not_transferable.map((n) => `${n.group} (${n.names.join(", ")})`).join("; ");
     throw new ToolError("NOTHING_TRANSFERABLE", `Nothing of the source goes onto ${photo.filename ?? uuid}: ${groups}. Nothing was written to this photo.`, false, { filename: photo.filename, not_transferable });

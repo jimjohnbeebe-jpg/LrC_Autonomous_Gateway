@@ -224,6 +224,8 @@ export type Target = {
   pipeline: Pipeline;
   /** The photo is in HDR edit mode (params FromSdkResult.hdr), as of its last read (io.ts readSdk): its point curves' keys. */
   hdr: boolean;
+  /** A one-channel grey photo (params FromSdkResult.grey): no white balance, no profile. */
+  grey: boolean;
   camera_profile: string | null;
   passes: number;
   endReason: "converged" | "cap_reached" | null;

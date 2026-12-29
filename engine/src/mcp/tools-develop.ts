@@ -10,7 +10,7 @@ import { isDeepStrictEqual } from "node:util";
 import { BridgeError } from "../bridge/index.js";
 import { CALL_BUDGET_MS } from "../library/index.js";
 import { updateAiOnPhoto } from "../session/index.js";
-import { ParamError, RESET_UNNAMED_KEYS, aiCorrectionIds, differingSettings, resetKept, sdkPassthrough, tableInfo, withProfileFor, type ParamMap, type SdkSettings } from "../params/index.js";
+import { ParamError, RESET_UNNAMED_KEYS, aiCorrectionIds, differingSettings, resetKept, sdkPassthrough, tableInfo, withProfileFor, writeContext, type ParamMap, type SdkSettings } from "../params/index.js";
 import { WRITE_TIMEOUT_MS } from "../sync/target.js";
 import { aiStatusOf, judgeByStatus, pairEdits } from "./ai-status.js";
 import { ToolError, requireSettings, splitLocked, type LightroomVersions } from "./errors.js";
@@ -167,7 +167,7 @@ export function passthrough(map: ParamMap, settings: Readonly<Record<string, unk
   const view = map.fromSdk(now); // a legacy or unknown process version is refused here
   requireSettings(Object.keys(settings), now, lightroom); // issue #348: SDK keys on both sides
   try {
-    const out = sdkPassthrough(map, settings, { processVersion: view.process_version, pipeline: view.pipeline, hdr: view.hdr });
+    const out = sdkPassthrough(map, settings, writeContext(view));
     return { ...out, sdk: withProfileFor(map.cameraProfiles(), out.sdk, now, view.pipeline) };
   } catch (err) {
     if (!(err instanceof ParamError) || err.code !== "unknown_parameter") throw err;

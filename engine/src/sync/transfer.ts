@@ -10,22 +10,27 @@
 //     recipe) each target checks the value against its own range, and a refused value is reported
 //     [stated: Jim, 2026-10-09, "Go" to the row 5 plan, decision P2 A].
 
-import { CAMERA_PROFILE_PARAM, ParamError, WHITE_BALANCE_UNITS, type CanonicalSettings, type ParamMap, type Pipeline } from "../params/index.js";
+import { CAMERA_PROFILE_PARAM, GREY_PHOTO_REASON, ParamError, WHITE_BALANCE_UNITS, writeContext, type CanonicalSettings, type ParamMap, type Pipeline } from "../params/index.js";
 import { groupOf, type MaskGroup } from "./mask.js";
 
 export type NotTransferable = { group: MaskGroup; names: string[]; reason: string };
 export type Transferable = { writable: CanonicalSettings; not_transferable: NotTransferable[] };
 
+/** The photo synced to, from its read. */
+type SyncTarget = { pipeline: Pipeline; process_version: string; grey?: boolean; settings?: CanonicalSettings };
+
+/** The colour sliders Lightroom leaves out of a one-channel grey photo (saturation, vibrance; HSL too once it is black and white). */
+const COLOUR = /^(saturation|vibrance|hsl\..*)$/;
 const WHITE_BALANCE_NAMES = new Set(["temperature", "tint"]);
 
 /** Why a white balance value does not go onto the target, or null when it does. */
-function whiteBalanceReason(map: ParamMap, name: string, value: unknown, source: Pipeline | null, target: { pipeline: Pipeline; process_version: string }): string | null {
+function whiteBalanceReason(map: ParamMap, name: string, value: unknown, source: Pipeline | null, target: SyncTarget): string | null {
   if (source !== null) {
     if (source === target.pipeline) return null;
     return `the source photo is on the ${source} pipeline (${WHITE_BALANCE_UNITS[source]} units) and this photo on the ${target.pipeline} pipeline (${WHITE_BALANCE_UNITS[target.pipeline]} units): the numbers mean different things, so the white balance is not synced`;
   }
   try {
-    map.toSdk({ [name]: value }, { processVersion: target.process_version, pipeline: target.pipeline });
+    map.toSdk({ [name]: value }, writeContext(target));
     return null;
   } catch (err) {
     if (!(err instanceof ParamError)) throw err;
@@ -39,7 +44,7 @@ function whiteBalanceReason(map: ParamMap, name: string, value: unknown, source:
  * the B&W mixer when `target.settings` (its read) has none and no monochrome profile goes with it, and Glow that is
  * off in the source (amount 0) when the target has no Glow setting (issue #348).
  */
-export function splitTransferable(map: ParamMap, copied: Readonly<CanonicalSettings>, source: Pipeline | null, target: { pipeline: Pipeline; process_version: string; settings?: CanonicalSettings }): Transferable {
+export function splitTransferable(map: ParamMap, copied: Readonly<CanonicalSettings>, source: Pipeline | null, target: SyncTarget): Transferable {
   const writable: CanonicalSettings = {};
   // The B&W mixer is there only on a black-and-white photo [handle: docs\reports\phase10\S14.md "d. B&W mixer"]:
   // it goes onto a target that has it, or with a monochrome profile copied onto this pipeline.
@@ -54,6 +59,13 @@ export function splitTransferable(map: ParamMap, copied: Readonly<CanonicalSetti
     reasons.set(group, entry);
   };
   for (const [name, value] of Object.entries(copied)) {
+    if (target.grey === true && (name === CAMERA_PROFILE_PARAM || WHITE_BALANCE_NAMES.has(name))) {
+      leaveOut(name, GREY_PHOTO_REASON);
+      continue;
+    } else if (target.grey === true && target.settings !== undefined && !(name in target.settings) && COLOUR.test(name)) {
+      leaveOut(name, "this photo's file holds one grey channel, no colour to change");
+      continue;
+    }
     if (name === CAMERA_PROFILE_PARAM && typeof value === "string") {
       const its = map.cameraProfiles().pipeline(value);
       if (its !== target.pipeline) {

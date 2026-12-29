@@ -40,7 +40,7 @@ export { MODE_NAMES, VERIFIED_FORMS, formOf, uncaptured } from "./mask-combine.j
 export type { Combine } from "./mask-combine.js";
 export { CameraProfiles, UnknownCameraProfileError, isEmptyLook } from "./camera-profiles.js";
 export type { CameraProfileEntry, ProfileIdentity } from "./camera-profiles.js";
-export { CUSTOM_WHITE_BALANCE_PARAMS, ParamError, ParamMap, READBACK_TOLERANCE, canonicalValuesEqual, differingSettings } from "./map.js";
+export { CUSTOM_WHITE_BALANCE_PARAMS, GREY_PHOTO_REASON, ParamError, ParamMap, READBACK_TOLERANCE, canonicalValuesEqual, differingSettings, writeContext } from "./map.js";
 export type { CanonicalSettings, CanonicalValue, FromSdkResult, ReadbackMismatch, SdkSettings, WriteContext } from "./map.js";
 export { companionsBack, type CompanionsBack } from "./put-back.js";
 export { SdkKeyMap, UnknownSdkKeyError } from "./sdk-keys.js";

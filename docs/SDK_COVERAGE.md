@@ -108,7 +108,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 
 | ID | Feature | SDK calls | Tool | Status | Issue | Priority | Version | Added |
 |---|---|---|---|---|---|---|---|---|
-| DEV-01 | Write Develop settings; the photo is opened in Develop only for a key whose range is not known (#394) | `photo:applyDevelopSettings`, `photo:getDevelopSettings`, `LrPhoto` | `lr_set_develop_settings`, `lr_step` | have | - | - | 1.1.0 | 2026-09-26 |
+| DEV-01 | Write Develop settings; the photo is opened in Develop only for a key whose range is not known (#394); a JPEG with one grey channel too, without white balance and profile (#424, unreleased) | `photo:applyDevelopSettings`, `photo:getDevelopSettings`, `LrPhoto` | `lr_set_develop_settings`, `lr_step` | have | - | - | 1.1.0 | 2026-09-26 |
 | DEV-02 | Batch write with AI recalculation (used one photo at a time, for AI masks in a sync) | `catalog:applyDevelopSettings` | `lr_sync_series` | have | [#347](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/347) | P1 | unreleased | 2026-12-27 |
 | DEV-04 | Slider ranges | `LrDevelopController.getRange` | `lr_get_develop_range` | have | - | - | unreleased | 2026-12-24 |
 | DEV-05 | Auto Tone and white balance | `LrDevelopController.setAutoTone`, `LrDevelopController.setAutoWhiteBalance` | `lr_apply_auto` | have | - | - | 1.10.0 | 2026-10-27 |

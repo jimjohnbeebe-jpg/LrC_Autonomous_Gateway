@@ -76,6 +76,11 @@ Jim ran it on 2026-12-27, 18:10 to 18:13 local, on Lightroom Classic 16.1 with p
 - **AI masks at import: no.** The import with "Blue Drama" (Adaptive: Sky) took 1.3 s. In all 31 reads, from 1.3 s to 61.9 s after it, the mask had no digest and Lightroom said it needed an update.
 - **The first export computed the mask:** after it the mask had a digest and nothing needed an update. `lr_update_ai_settings` then answered `unchanged`. It was not tried before an export, so this run does not show it computing the mask.
 
+**Issue #424, both open questions**, Lightroom 16.1, 2026-12-29 [reported by the parity lead thread from `run-2026-12-29T05-31-19-470Z`; the file was not opened here]: `npm run parity:auto`, check `import-presets-424`, **WORKED** in 26.5 s.
+
+- **The strength last used does not carry over.** "AI Dreamy Spring Sunrise" was used at 40 percent on one photo and then given at import: the new photo got it as saved (share 1 for contrast, highlights, shadows, clarity, vibrance and saturation).
+- **`lr_update_ai_settings` right after the import computes the masks.** "Blue Drama": the import had not computed its sky mask; the update did, in 6.9 s, before any export or render.
+
 ## Numbers
 
 | Question | Run 1 | Run 2 |
@@ -93,5 +98,5 @@ _Jim's._ Suggested, by the go rule: #411 go; #353 go.
 
 ## Consequences / open questions
 
-- The tool text of `lr_import_photos` and the README now say that the preset came on as saved. They also say that an import does not compute a preset's AI masks. Open, now issue #424: whether a strength the preset was last used at carries over. Run 1 did not record how this preset had been used before. `npm run parity:auto`, check `import-presets-424`, now asks both open questions by script: a preset used at 40 percent and then given at import, and `lr_update_ai_settings` right after an import with an AI preset, before any export or render. It has not run yet.
+- The tool text of `lr_import_photos` and the README say that a preset comes on as saved, also after a use at another strength, and that `lr_update_ai_settings` computes its AI masks after the import. Seen with one preset each.
 - An overwriting export leaves an older `.acr` in the folder when the new export has none; now issue #423. Not seen in run 1, where every export had one.

@@ -15,7 +15,7 @@ import { priorsFor, setFor, type LoadedIntent } from "../intents/index.js";
 import { SessionLogFiles, type SessionLogData } from "../log/index.js";
 import { ToolError, editProtected, originalMissing, requireSettings } from "../mcp/errors.js";
 import { summarize } from "../metrics/index.js";
-import { WHITE_BALANCE_UNITS, cropKeys, type CanonicalSettings, type FromSdkResult } from "../params/index.js";
+import { WHITE_BALANCE_UNITS, cropKeys, writeContext, type CanonicalSettings, type FromSdkResult } from "../params/index.js";
 import { readPage, resolveSessionSettings, type PageRead, type SessionSettings } from "../settings/index.js";
 import { newLog, settingsEntry } from "./begin-log.js";
 import { APPROVAL_WAIT_MS } from "./approval.js";
@@ -92,7 +92,7 @@ async function readView(ctx: SessionContext, uuid: string, profile: string | und
   const { client, map } = ctx.deps;
   const sdk = (await client.request("get_settings", { target_uuid: uuid })).settings;
   const view = map.fromSdk(sdk); // LEGACY_PROCESS_VERSION
-  if (profile !== undefined) map.toSdk({ camera_profile: profile }, { processVersion: view.process_version, pipeline: view.pipeline });
+  if (profile !== undefined) map.toSdk({ camera_profile: profile }, writeContext(view));
   return { view, crop: cropKeys(sdk) };
 }
 
@@ -124,6 +124,7 @@ export async function openSession(ctx: SessionContext, given: BeginArgs): Promis
     process_version: view.process_version,
     pipeline: view.pipeline,
     hdr: view.hdr,
+    grey: view.grey,
     camera_profile: view.camera_profile.name,
   });
   const s: Session = {
@@ -239,7 +240,7 @@ export function sessionHeader(opened: Opened): Record<string, unknown> {
     ok: true,
     session_id: s.id,
     mode: s.mode,
-    target: { ...target, white_balance_unit: WHITE_BALANCE_UNITS[target.pipeline], exif: { iso: photo["iso"] ?? null, shutter: photo["shutter"] ?? null, aperture: photo["aperture"] ?? null, focal_length: photo["focal_length"] ?? null, lens: photo["lens"] ?? null, camera: photo["camera"] ?? null } },
+    target: { ...target, white_balance_unit: target.grey ? null : WHITE_BALANCE_UNITS[target.pipeline], exif: { iso: photo["iso"] ?? null, shutter: photo["shutter"] ?? null, aperture: photo["aperture"] ?? null, focal_length: photo["focal_length"] ?? null, lens: photo["lens"] ?? null, camera: photo["camera"] ?? null } },
     intent: { id: intent.id, label: intent.label, source },
     intent_brief: {
       brief: intent.brief,

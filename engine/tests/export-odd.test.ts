@@ -8,8 +8,8 @@ import sharp from "sharp";
 import { afterAll, describe, expect, it } from "vitest";
 import { newestExports, writeExportRecord, type RecordPhoto } from "../src/library/index.js";
 import { correction, oddFiles, type Measured } from "../src/mcp/export-odd.js";
-import type { Frame, Scene } from "../src/mcp/scenes.js";
-import { evFor, exposed, measureDelivered, shared, type Delivered } from "../src/metrics/index.js";
+import type { Frame } from "../src/mcp/scenes.js";
+import { alike, evFor, exposed, measureDelivered, shared, type Delivered } from "../src/metrics/index.js";
 import { colourOf, whiteOf, xyzOf } from "../src/metrics/light-shift.js";
 import { rgbToLab } from "../src/metrics/perceptual.js";
 
@@ -29,6 +29,16 @@ describe("measureDelivered", () => {
       expect(Math.abs(m.white!.warm[2]! - jpg.white!.warm[2]!)).toBeLessThan(5);
     }
     expect(jpg.white!.warm[2]).toBeGreaterThan(30);
+  });
+  it("knows a layout again in another exposure, and tells two layouts apart", async () => {
+    const draw = async (name: string, x: number, gray: number): Promise<Delivered> => {
+      const file = path.join(dir, name);
+      await flat("#202020").composite([{ input: { create: { width: 400, height: 800, channels: 3, background: { r: gray, g: gray, b: gray } } }, left: x, top: 0 }]).jpeg().toFile(file);
+      return measureDelivered(file);
+    };
+    const [left, brighter, right] = [await draw("l.jpg", 0, 120), await draw("l2.jpg", 0, 200), await draw("r.jpg", 800, 120)];
+    expect(alike(left, brighter)).toBeGreaterThan(0.98);
+    expect(alike(left, right)).toBe(0);
   });
   it("gives a black and white picture no tint, and counts blown pixels", async () => {
     const file = path.join(dir, "bw.jpg");
@@ -89,15 +99,13 @@ describe("how far a slider must go", () => {
 
 const white = (warm = 10, green = 0) => ({ warm: [-20, -10, 0, 10, 20].map((v) => v + warm), green: [-6, -3, 0, 3, 6].map((v) => v + green) });
 const tones = Array.from({ length: 20 }, (_, i) => 12 + i * 4);
-const base: Delivered = { L: 50, tones, white: white(), blown: 0.1, crushed: 0.2 };
-const shoot = (more: Array<Partial<Delivered>>, evs: number[] = []): { scene: Scene; files: Measured[] } => {
-  const files = more.map((m, i): Measured => {
+const base: Delivered = { L: 50, tones, white: white(), blown: 0.1, crushed: 0.2, layout: [] };
+const shoot = (more: Array<Partial<Delivered>>, evs: number[] = [], set: Array<number | null> = []): Measured[] =>
+  more.map((m, i): Measured => {
     const frame: Frame = { uuid: `U${i}`, filename: `U${i}.NEF`, file: `U${i}`, seconds: i, capture_time: null, rating: 0, flag: 0, look: null, exposure: { shutter_speed: 0.01 / 2 ** (evs[i] ?? 0), aperture: 4, iso: 100, bias: 0 } };
-    return { frame, m: { ...base, ...m } };
+    return { frame, m: { ...base, ...m }, set: set[i] === undefined ? null : { exposure: set[i] ?? null, mired: null, tint: null } };
   });
-  return { scene: { frames: files.map((f) => f.frame), starts: "start" }, files };
-};
-const badges = (s: ReturnType<typeof shoot>) => Object.fromEntries(oddFiles(s.scene, 1, s.files).map((o) => [o.frame.uuid, o.badges]));
+const badges = (s: ReturnType<typeof shoot>) => Object.fromEntries(oddFiles(1, s).odd.map((o) => [o.frame.uuid, o.badges]));
 
 describe("the white balance of a file that Lightroom exported", () => {
   // Levels of one photo at 4600 K, Tint 12, and of its copies 45 mired warmer and with Tint 42 [handle: docs\reports\phase11\EXPORTS-401.md "Run 3"].
@@ -118,7 +126,7 @@ describe("oddFiles", () => {
   it("names each way to stand out, with a typical file beside it", () => {
     const s = shoot([{}, { L: 62 }, { L: 40 }, { blown: 4 }, { crushed: 9 }, { white: white(40) }, { white: white(-20) }, { white: white(10, 25) }, { white: white(10, -25) }, ...Array.from({ length: 12 }, () => ({}))]);
     expect(badges(s)).toEqual({ U1: ["EXP+"], U2: ["EXP-"], U3: ["CLIP"], U4: ["SHAD"], U5: ["WB-WARM"], U6: ["WB-COOL"], U7: ["WB-GRN"], U8: ["WB-MAG"] });
-    expect(oddFiles(s.scene, 1, s.files)[0]!.like.m).toEqual(base);
+    expect(oddFiles(1, s).odd[0]!.like.m).toEqual(base);
   });
   it("lets an uneven scene be uneven, and says nothing of a handful", () => {
     expect(badges(shoot([30, 38, 45, 50, 55, 62, 70].map((L) => ({ L }))))).toEqual({});
@@ -130,6 +138,27 @@ describe("oddFiles", () => {
     expect(badges(shoot(L.map((v) => ({ L: v })), evs))).toEqual({});
     L[15] = 80;
     expect(badges(shoot(L.map((v) => ({ L: v })), evs))).toEqual({ U15: ["EXP+"] });
+  });
+  it("holds a photo against those like it, not against another kind in the same scene", () => {
+    const [face, detail] = [[1, 0, 0, 0], [0, 1, 0, 0]];
+    const mixed = (odd = 62): Array<Partial<Delivered>> => Array.from({ length: 24 }, (_, i) => (i % 3 === 0 ? { L: i === 12 ? odd : 62, layout: face } : { L: 30, layout: detail }));
+    expect(badges(shoot(mixed()))).toEqual({});
+    expect(badges(shoot(mixed(75)))).toEqual({ U12: ["EXP+"] });
+    // Nothing like it: not judged by its picture, and said so.
+    expect(badges(shoot(Array.from({ length: 12 }, (_, i) => (i === 5 ? { L: 48, layout: face } : { L: 30, layout: detail }))))).toEqual({});
+  });
+  it("finds an Exposure far from the neighbours', whatever the picture looks like", () => {
+    const [n, plain] = [15, Array.from({ length: 15 }, () => ({}))];
+    const set = (at: number, v: number | null): Array<number | null> => Array.from({ length: n }, (_, i) => (i === at ? v : i % 4 === 0 ? -0.2 : -0.33));
+    const [found] = oddFiles(1, shoot(plain, [], set(7, 0.67))).odd;
+    expect(found).toMatchObject({ frame: { uuid: "U7" }, badges: ["EXP+"], exposure_off: { exposure: 0.67, neighbours: -0.33 } });
+    expect(correction(found!, { exposure: 0.67 }, true)).toEqual({ settings: { exposure: -0.33 }, not: [] });
+    expect(badges(shoot(plain, [], set(0, -1.4)))).toEqual({ U0: ["EXP-"] });
+    expect(badges(shoot(plain, [], set(7, null)))).toEqual({});
+    // A slider that makes up for the camera, one that was not enough, and a scene edited photo by photo.
+    expect(badges(shoot(plain, plain.map((_, i) => (i === 7 ? 1 : 0)), set(7, 0.67)))).toEqual({});
+    expect(badges(shoot(plain.map((_, i) => (i === 7 ? { L: 35 } : {})), [], set(7, 0.67)))).toEqual({ U7: ["EXP-"] });
+    expect(badges(shoot(plain, [], plain.map((_, i) => (i % 5) * 0.4)))).toEqual({});
   });
   it("leaves a black and white photo out of the colour check", () => {
     expect(badges(shoot([{ white: null }, ...Array.from({ length: 6 }, () => ({ white: white(60) }))]))).toEqual({});

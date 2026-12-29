@@ -7,7 +7,7 @@
 import { randomUUID } from "node:crypto";
 import { BridgeError } from "../bridge/index.js";
 import { CALL_BUDGET_MS } from "../library/index.js";
-import { evenedSharpness, lightColor } from "../metrics/index.js";
+import { lightColor, sharpestParts } from "../metrics/index.js";
 import { contactSheet } from "../preview/index.js";
 import { callCancelled } from "./call-context.js";
 import { ToolError } from "./errors.js";
@@ -41,6 +41,7 @@ export type ScenesArgs = SourceArgs & {
   scene_id?: string | undefined;
   gap_minutes?: number | undefined;
   sensitivity?: Sensitivity | undefined;
+  one_scene?: boolean | undefined;
   page?: number | undefined;
   show?: number | undefined;
   limit?: number | undefined;
@@ -62,7 +63,7 @@ type Kept = {
   stride: number;
   floor: number;
   back: number | null;
-  options: { gap_minutes: number; sensitivity: Sensitivity };
+  options: { gap_minutes: number; sensitivity: Sensitivity; one_scene: boolean };
   scenes: Scene[] | null;
   read_ms: number;
 };
@@ -75,7 +76,7 @@ function keptFor(ctx: ToolContext, args: ScenesArgs, now: number): Kept {
   if (args.scene_id === undefined) {
     const k: Kept = {
       id: randomUUID(), until: now + KEEP_MS, catalog: open, list: new PhotoList(ctx.deps.client, args, MAX_SCENE_PHOTOS, true), frames: null, looked: 0, missed: 0, stride: 0, floor: -1, back: null, scenes: null, read_ms: 0,
-      left_out: { videos: 0, no_capture_time: 0, no_uuid: 0 }, options: { gap_minutes: args.gap_minutes ?? DEFAULT_GAP_MINUTES, sensitivity: args.sensitivity ?? "normal" },
+      left_out: { videos: 0, no_capture_time: 0, no_uuid: 0 }, options: { gap_minutes: args.gap_minutes ?? DEFAULT_GAP_MINUTES, sensitivity: args.sensitivity ?? "normal", one_scene: args.one_scene ?? false },
     };
     kept.set(ctx, k);
     return k;
@@ -84,17 +85,22 @@ function keptFor(ctx: ToolContext, args: ScenesArgs, now: number): Kept {
   if (!k || k.id !== args.scene_id || k.until <= now) throw gone("These scenes are no longer kept.");
   if (k.catalog !== undefined && open !== undefined && open !== k.catalog) throw gone("Another catalog is open in Lightroom now.");
   k.until = now + KEEP_MS;
-  const options = { gap_minutes: args.gap_minutes ?? k.options.gap_minutes, sensitivity: args.sensitivity ?? k.options.sensitivity };
-  if (options.gap_minutes !== k.options.gap_minutes || options.sensitivity !== k.options.sensitivity) k.scenes = null;
+  const options = {
+    gap_minutes: args.gap_minutes ?? k.options.gap_minutes,
+    sensitivity: args.sensitivity ?? k.options.sensitivity,
+    // Asked for a cut, it is no longer one scene.
+    one_scene: args.one_scene ?? (args.gap_minutes === undefined && args.sensitivity === undefined && k.options.one_scene),
+  };
+  if (options.gap_minutes !== k.options.gap_minutes || options.sensitivity !== k.options.sensitivity || options.one_scene !== k.options.one_scene) k.scenes = null;
   k.options = options;
   return k;
 }
 
-/** The scenes of `scene_id` as last cut, for lr_sync_scenes. */
-export function keptScenes(ctx: ToolContext, scene_id: string): Scene[] {
+/** The scenes of `scene_id` as last cut, for lr_sync_scenes and lr_audit_exports; `one_scene`: all its photos as one. */
+export function keptScenes(ctx: ToolContext, scene_id: string, one_scene = false): Scene[] {
   const k = keptFor(ctx, { scene_id }, performance.now());
   if (!done(k)) throw new ToolError("SCENES_NOT_READY", "This shoot is not read to the end yet: call lr_segment_scenes with this scene_id until `complete` is true.", true);
-  return (k.scenes ??= splitScenes(k.frames as Seen[], k.options));
+  return one_scene ? splitScenes(k.frames as Seen[], { ...k.options, one_scene }) : (k.scenes ??= splitScenes(k.frames as Seen[], k.options));
 }
 
 /** The photos that can be put in order; the others are counted. */
@@ -116,7 +122,7 @@ async function look(ctx: ToolContext, f: Seen): Promise<void> {
   try {
     const p = await ctx.deps.previews.render({ longEdge: THUMB_EDGE, quality: PREVIEW_QUALITY, photoUuid: f.uuid, fast: true });
     if (p.metrics.luma_std === 0) return; // a blank one is no picture yet (tools-preview-fast.ts BLANK)
-    f.look = { ...(await lightColor(p.jpeg)), sharpness: evenedSharpness(p.metrics), clipped: p.metrics.clip_high_tone_pct + p.metrics.clip_low_pct };
+    f.look = { ...(await lightColor(p.jpeg)), sharpness: await sharpestParts(p.jpeg), clipped: p.metrics.clip_high_tone_pct + p.metrics.clip_low_pct };
     f.thumb = p.jpeg;
   } catch (err) {
     if (!(err instanceof BridgeError) || !NO_CACHED_PREVIEW.has(err.code)) throw err;

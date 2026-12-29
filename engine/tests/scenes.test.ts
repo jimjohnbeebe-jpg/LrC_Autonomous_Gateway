@@ -76,6 +76,34 @@ describe("splitScenes", () => {
     expect(scenes.map((s) => s.frames.length)).toEqual([11, 10]);
     expect(new Set(scenes.flatMap((s) => s.frames.map((f) => f.uuid))).size).toBe(21);
   });
+  it("does not take the greys of a sunset's bracket frames for another light", () => {
+    // Made up: nearly white +3 EV frames, metered ones, and nearly black -3 EV ones whose greys come out red.
+    const kinds = [{ bias: 3, L: 90, a: 0 }, { bias: 3, L: 88, a: 0 }, { bias: 3, L: 89, a: 1 }, { bias: 0, L: 60, a: 15 }, { bias: -3, L: 20, a: 20 }, { bias: -3, L: 15, a: 22 }, { bias: -3, L: 13, a: 19 }, { bias: 0, L: 65, a: 15 }, { bias: -3, L: 18, a: 9 }, { bias: -3, L: 19, a: 8 }, { bias: -3, L: 17, a: 5 }, { bias: -3, L: 14, a: 2 }];
+    const f = shoot({ n: kinds.length });
+    f.forEach((x, i) => {
+      const k = kinds[i]!;
+      x.seconds = i * 100;
+      x.exposure = { shutter_speed: 0.8 * 2 ** k.bias, aperture: 8, iso: 64, bias: k.bias };
+      x.look = { ...x.look!, L: k.L, tint: { a: k.a, b: 0 } };
+    });
+    expect(splitScenes(f, { gap_minutes: 3, sensitivity: "normal" })).toHaveLength(1);
+    // The three frames of one bracket are one moment, whose metered frame speaks for it.
+    const g = shoot({ n: 30 });
+    g.forEach((x, i) => {
+      const bias = [-3, 0, 3][i % 3]!;
+      x.seconds = Math.floor(i / 3) * 60 + (i % 3);
+      x.exposure = { shutter_speed: 0.01 * 2 ** bias, aperture: 8, iso: 64, bias };
+      x.look = { ...x.look!, L: 50 + 13 * bias, tint: { a: -4 * bias, b: 0 } };
+    });
+    expect(splitScenes(g, { gap_minutes: 3, sensitivity: "many" })).toHaveLength(1);
+    expect(keyOf({ frames: g, starts: "start" }).frame.exposure?.bias).toBe(0);
+  });
+  it("leaves what the user picked as one scene uncut, in the order taken", () => {
+    const f = shoot({ n: 4, ev: 12 }, { n: 5, ev: 5 });
+    f[8]!.seconds = 90_000;
+    const cut = splitScenes([...f].reverse(), { gap_minutes: 3, sensitivity: "normal", one_scene: true });
+    expect(cut.map((s) => s.frames.map((x) => x.uuid))).toEqual([f.map((x) => x.uuid)]);
+  });
   it("cuts 5,000 photos in under 3 s", () => {
     const t0 = performance.now();
     expect(splitScenes(shoot(...Array.from({ length: 50 }, (_, i) => ({ n: 100, ev: i % 2 === 0 ? 14 : 7 }))), NORMAL)).toHaveLength(50);
@@ -110,6 +138,14 @@ describe("what is said of a scene", () => {
     expect(keyOf(sceneOf(f)).frame.uuid).toBe("p5");
     f[4]!.look = { ...f[4]!.look!, clipped: 40 };
     expect(keyOf(sceneOf(f)).frame.uuid).not.toBe("p5");
+  });
+  it("passes over a blurred photo, the most typical one too", () => {
+    const f = shoot({ n: 9 });
+    const typical = keyOf(sceneOf(f)).frame;
+    typical.look = { ...typical.look!, sharpness: 40 };
+    expect(keyOf(sceneOf(f)).frame.uuid).not.toBe(typical.uuid);
+    f.forEach((x) => (x.look = null));
+    expect(keyOf(sceneOf(f)).because).toBe("typical");
   });
   it("says how a photo is unlike the rest", () => {
     const f = shoot({ n: 12 }, { n: 1, L: 15 }, { n: 1, tint: [0, 30] });

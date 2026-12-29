@@ -22,6 +22,9 @@ The other parts of #401 are the sync of each scene with the light ramp and the c
 - **By the exposure settings first.** They say how bright the scene was, whether the camera or the photographer set them. Exposure compensation is taken out.
 - **A pause** of over 3 minutes starts a scene when the light after it is another; an hour always does.
 - **Without a pause**, 5 frames before a place are held against 5 after it, by their medians. One odd frame or a slow sunset splits nothing.
+- **Photos the user picked as one scene** stay together with `one_scene`, whatever their light.
+- **The key photo** is the user's flagged or best starred one, else the most typical one of the sharper half. Sharpness is that of the three sharpest of 36 tiles, each held against its own contrast, so that a portrait against a soft background counts as sharp and a dark photo is not called blurred [handle: `engine\src\metrics\sharp-parts.ts`]. The figures are [inference].
+- **Bracket frames** are one moment. Frames 1.5 EV or more off the metered exposure, nearly black ones and nearly white ones do not tell the colour or lightness of the light. A side needs these from at least half its frames, or only the exposure settings are compared.
 - **The picture refines this:** its lightness when the exposure did not change, and the colour of its greys. The greys are the least colourful third of the midtones, so a red dress does not count as warm light.
 
 All limits are [inference]: 2 stops, 25 L*, 10 in a*b*, 3 and 60 minutes [handle: `engine\src\mcp\scenes.ts` `STEP`, `DEFAULT_GAP_MINUTES`, `LONG_PAUSE_MINUTES`]. They were chosen on made-up shoots. The method is our own; nothing was taken from the project the issue names.
@@ -68,6 +71,8 @@ Claude Code runs the other two commands.
 | Metadata | 500 | | | |
 | Metadata | 3,000 | | | |
 | Scenes | 150 | | | |
+
+2026-12-29 (1ba7527), Jim's part, 50 photos of a real shoot: 5 scenes, of 6, 4, 17, 16 and 7 photos. Jim answered y to the cuts and y to the key photos [reported from the session on Jim's PC by the parity lead thread; the run file was not read here]. One key photo was a blurred close-up in that thread's view. Until then, sharpness was one of five things weighed against each other, so a very typical blurred photo could win. Now the less sharp half is passed over first. On seven public test photos at 320 px, a blur of 0.7 px brought the figure down to a fifth or a quarter, and one of 1.2 px to a twentieth or less; making them darker (x 0.4) left between a half and nearly all of it [handle: Claude Code, 2026-12-29, a script in the cloud container over `sharpestParts` on test photos of https://github.com/lovell/sharp/tree/main/test/fixtures and `docs\reports\phase8.5\ai-vegetation\photo_crop*.jpg`, not kept]. On that shoot it is [unverified].
 
 ## Verdict
 

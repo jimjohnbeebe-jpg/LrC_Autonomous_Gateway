@@ -2,7 +2,7 @@
 // through it, and the photos that look unlike the rest. The scenes themselves are cut in scenes.ts.
 // The figures are [inference], as there.
 
-import { median, sceneLight, type Frame, type Scene } from "./scenes.js";
+import { median, sceneLight, type Frame, type Look, type Scene } from "./scenes.js";
 
 /** Of a scene that goes from its first third to its last by this much, in EV, the light drifts. */
 const DRIFT_EV = 1;
@@ -50,7 +50,11 @@ export function oddOnes(scene: Scene): Odd[] {
 }
 
 export type Key = { frame: Frame; because: "flagged" | "starred" | "typical" };
-/** The user's own choice first: the flagged photos, else the best starred ones. Among those left, the one most like the scene, sharp and without lost tones. */
+/**
+ * The user's own choice first: the flagged photos, else the best starred ones. Among those left, the one most
+ * like the scene, sharp and without lost tones. One less sharp than half of them is passed over: a blurred photo can be the
+ * most typical one (docs\reports\phase11\SCENES-401.md, the session run).
+ */
 export function keyOf(scene: Scene): Key {
   const kept = scene.frames.filter((f) => f.flag >= 0);
   const open = kept.length > 0 ? kept : scene.frames;
@@ -58,16 +62,21 @@ export function keyOf(scene: Scene): Key {
   const stars = Math.max(...open.map((f) => f.rating));
   const [among, because] = flagged.length > 0 ? ([flagged, "flagged"] as const) : stars > 0 ? ([open.filter((f) => f.rating === stars), "starred"] as const) : ([open, "typical"] as const);
   const mid = { ev: median(known(scene.frames.map(evOf))), L: median(known(scene.frames.map((f) => f.look?.L))), a: median(known(scene.frames.map((f) => f.look?.tint?.a))), b: median(known(scene.frames.map((f) => f.look?.tint?.b))) };
-  const sharpest = Math.max(...among.map((f) => f.look?.sharpness ?? 0));
+  const seen = among.filter((f) => f.look);
+  const usual = median(seen.map((f) => (f.look as Look).sharpness)) ?? 0;
+  const sharp = seen.length > 0 ? seen.filter((f) => (f.look as Look).sharpness >= usual) : among;
+  const sharpest = Math.max(...sharp.map((f) => f.look?.sharpness ?? 0));
   const off = (v: number | null | undefined, m: number | null, step: number): number => (v === null || v === undefined || m === null ? 0 : Math.abs(v - m) / step);
   const cost = (f: Frame): number =>
     off(evOf(f), mid.ev, 1) +
     off(f.look?.L, mid.L, 12) +
     Math.hypot(off(f.look?.tint?.a, mid.a, 6), off(f.look?.tint?.b, mid.b, 6)) +
-    (f.look ? f.look.clipped / 5 + (sharpest > 0 ? 1 - f.look.sharpness / sharpest : 0) : 3) +
+    Math.abs(f.exposure?.bias ?? 0) / 2 + // of a bracket, the metered frame
+    (f.look?.clipped ?? 0) / 5 +
+    (f.look && sharpest > 0 ? (1 - f.look.sharpness / sharpest) / 2 : 0) +
     (f.copy_name === undefined ? 0 : 0.1);
-  let best = among[0] as Frame;
-  for (const f of among) if (cost(f) < cost(best)) best = f;
+  let best = sharp[0] as Frame;
+  for (const f of sharp) if (cost(f) < cost(best)) best = f;
   return { frame: best, because };
 }
 

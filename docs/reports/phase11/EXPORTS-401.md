@@ -1,7 +1,7 @@
 ---
 report: EXPORTS-401
 phase: "11"
-status: "automatic check WORKED on 2026-12-28; Jim's part and verdict open"
+status: "automatic check WORKED on 2026-12-28; Jim's part of 2026-12-29 (run 5) missed two of three brightened files, changed since; verdict open"
 authored_by: "Claude Code (Opus 5.6), 2026-12-28: purpose, harness, pre-run findings. Observed: run 1 stopped in its set-up, run 2 failed on two measurements, run 3 on the white balance, run 4 worked."
 date: 2026-12-28
 ---
@@ -10,7 +10,7 @@ date: 2026-12-28
 
 ## Purpose
 
-`lr_audit_exports` measures the exported files of a shoot and lists those that stand out from the others of their scene. Each comes with Develop values that should bring it back. It writes nothing: the values go through the dry run of `lr_set_develop_settings`, where the user agrees to them.
+`lr_audit_exports` measures the exported files of a shoot and lists those that stand out from the similar photos of their scene, or whose Exposure is far from that of the photos around them. Each comes with Develop values that should bring it back. It writes nothing: the values go through the dry run of `lr_set_develop_settings`, where the user agrees to them.
 
 **Go rule** (proposed [inference]): **go** when the four copies made odd on purpose are found and no other, none stands out after the proposed values are written, and Jim agrees with most of the files it names in a real shoot. **No-go** when the proposed values make a photo worse.
 
@@ -19,19 +19,20 @@ date: 2026-12-28
 - **The scenes** are those of `lr_segment_scenes`.
 - **The file of a photo** is its newest one in the export records (issue #346). A file whose name a later export gave to another photo is counted as `replaced`, not measured.
 - **What is measured**, at 1024 px in sRGB: mean lightness, how warm and how green its midtones are, the share of blown and of crushed pixels.
-- **Odd** means further from the scene's median than a least step, and further than 3 times the scene's own spread. In a scene whose light drifts, the median is that of the 11 files around it in time. Under 5 files, a scene is not judged.
+- **By the picture**, a file is held against up to 8 photos of its scene that show the same thing: laid out alike, brighter or darker as they may be, and close in time. It is odd when it is further from their median than a least step, and further than 3 times what they differ among themselves. Where the white balance sliders are the same as theirs, warmth and tint must be off twice as much. With fewer than 3 such photos a file is not judged by its picture; `only_exposure_checked` counts those. Under 5 files, a scene is not judged.
+- **By the settings**, a file is odd when its Exposure is 0.7 EV or more from the median of the 10 photos around it, and further than 3 times what those differ. Not when it makes up for a camera that let in more or less light than for photos of the same thing, nor when the picture looks the other way. This counts only while the photo still has the settings it was exported with.
 - **Warmth and tint** are held as five levels, the values that 20, 35, 50, 65 and 80 % of the midtones lie under. Only what all five share counts, because light of another colour moves the whole picture and a red dress moves a part of it.
-- **The proposed values** go to the median: exposure by how fast Lightroom moves each lightness (below, run 2), white balance in mired and Tint, or a step of 30 on Highlights or Shadows. White balance is proposed for raw photos only.
+- **The proposed values** go to the median of its like. An Exposure that is off by the settings goes to its neighbours' Exposure. Otherwise: exposure by how fast Lightroom moves each lightness (below, run 2), white balance in mired and Tint, or a step of 30 on Highlights or Shadows. White balance is proposed for raw photos only.
 - **No values** are given when the photo's settings are not those it was exported with (the record keeps a fingerprint of them), or the file is no longer the one exported. Otherwise a second check of old files would correct a photo twice.
 
-All limits are [inference]: 8 L*, 12 mired, 12 Tint, 1 % blown, 3 % crushed [handle: `engine\src\mcp\export-odd.ts` `LEAST`]. The method is our own; nothing was taken from the project the issue names.
+All limits are [inference]: 8 L*, 12 mired, 12 Tint, 1 % blown, 3 % crushed [handle: `engine\src\mcp\export-odd.ts` `LEAST`], a likeness of 0.8, 0.7 EV, 8 and 10 photos [handle: `engine\src\mcp\export-peers.ts`]. The method is our own; nothing was taken from the project the issue names.
 
 ## Harness
 
 | Command | Asks | What it does |
 |---|---|---|
 | `npm run parity:auto` (`exports-401`) | nothing | Imports one raw, makes 10 copies, four of them one stop brighter, one stop darker, warmer and more magenta. Exports all, checks them, writes the proposed values, exports the four again and checks again. Removes the photos |
-| `npm run parity:session` (`exports-401`) | 2 or 3 questions | Exports a shoot Jim selects into the check's own folder and opens the sheet of odd files |
+| `npm run parity:session` (`exports-401`) | 2 or 3 questions | Makes three photos of a shoot Jim selects 1 EV brighter, exports the shoot into the check's own folder, tests that the three are found, opens the sheet of odd files, and puts the three back |
 
 ## Pre-run findings (Claude Code)
 
@@ -43,7 +44,7 @@ All limits are [inference]: 8 L*, 12 mired, 12 Tint, 1 % blown, 3 % crushed [han
 
 ## Steps for Jim
 
-1. Run `npm run parity:session`. For this check it asks you to select 30 to 200 edited photos of one shoot in Library, then exports small copies and opens the sheet.
+1. Run `npm run parity:session`. For this check it asks you to select 30 to 200 edited photos of one shoot in Library, then makes three of them brighter, exports small copies and opens the sheet. It puts the three back at the end.
 2. Answer its questions with y or n: do the numbered files look different from the one beside them, and do the words above them fit?
 
 Claude Code runs the automatic check.
@@ -51,6 +52,7 @@ Claude Code runs the automatic check.
 ## If something goes wrong
 
 - If the sheet does not open, it is in the run's folder, whose path the last line shows. Claude Code reads it from there.
+- If "the brightened photos are put back" says FAILED, the photos and their former Exposure are in the run's `planted` finding. Claude Code puts them back.
 - If it says that no file stands out, answer whether the photos look even to you: that is a result too.
 
 ## Observed
@@ -113,6 +115,14 @@ The estimate took the two sliders as independent, and one step of a slider as on
 | One stop darker | -1 EV | 0 |
 | Warmer | 45 mired | +4.83 mired, -4 Tint |
 | More magenta | 30 Tint | +4.83 mired, -5 Tint |
+
+**Run 5, 2026-12-29 (1ba7527), Jim's part, 50 photos of a real shoot: said WORKED, and was wrong** [reported from the session on Jim's PC by the parity lead thread; the run file was not read here]. Jim had made three photos 1 EV brighter (Exposure 0.67 where nearly all others have -0.33). Two of them were not listed. The third was, but as warmer, not as brighter. Nine files were listed in all; five were called brighter, all in one scene that holds portraits by a window and dark close-ups.
+
+- **Why normal photos were called odd** [inference]: a scene had one middle. In a scene of two kinds of picture that middle is one kind, and the other kind stands out from it.
+- **Why brightened ones were missed**: a mixed scene differs a lot within itself, which lifted the limit for lightness from 8 L* to between 14 and 33, and the three were off by less than that [reported by the same thread, from the figures of the 50 files]. Nothing looked at the sliders.
+- **Why it said WORKED**: the check asked whether the listed files look odd, and never whether the brightened ones were among them.
+
+Changed since: photos of the same thing take the place of the whole scene, the Exposure slider counts by itself, and the session check brightens three photos itself and fails when one is not found. Tested on drawn files and on figures only [handle: `engine\tests\export-odd.test.ts` "holds a photo against those like it", "finds an Exposure far from the neighbours'"]. Replayed on that shoot's figures, the three are found as brighter and three more of the 46 are listed, against nine with only one of the three among them. For 22 the picture could not be judged [handle: Claude Code, 2026-12-29, `node sim.mjs` in the cloud container over the figures sent from Jim's PC, which stay out of the repo; likeness was known only between files up to three apart]. On the files themselves it is [unverified].
 
 ## Verdict
 

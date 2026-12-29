@@ -22,6 +22,7 @@ Still open in #401: the check of exported files, after #346. The command line ve
 - **Two calls.** With `scene_id` it plans and writes nothing. With `plan_id` it writes, as `lr_sync_series` does: a snapshot on each photo first, one History step, read back. It stops after about 30 seconds and goes on with the next call.
 - **The plan is a file** in the log folder (`scene-sync\<plan_id>.json`), so a sync goes on after a restart. Each photo has two lines in a second file: one before it is written, one once Lightroom answered.
 - **Between two calls the user goes first.** A photo edited or rejected after the plan is left alone and listed (`EDITED_SINCE`, `REJECTED_SINCE`), unless the plan was told to take those. A photo that was tried before is tried again only when its settings are what that attempt found or left, and it keeps its first snapshot [handle: `engine\tests\sync-scenes.test.ts` "between two calls"].
+- **Photos the user picked** are one scene with `one_scene`, however they were cut, so two of them can be the ends of a ramp over all the others.
 - **Left alone:** photos that already have Develop edits, and rejected ones, as they are at the time of the plan. A photo locked against AI edits is refused by the plugin and listed.
 - **Exposure in one light:** a frame the camera let more light into is turned down by as much, from shutter, aperture and ISO. Nothing is rendered. Beyond 1.5 EV [inference: the figure] it is another picture, a flash or a bracket: it gets the look without a shift and is listed.
 - **Exposure in a ramp:** the camera's steps are held against their own smooth course, and each photo gets the difference. A photo's place between the two looks is half its capture time, half how far the light has gone [inference: the shares].
@@ -54,12 +55,14 @@ Claude Code runs the other command.
 
 ## If something goes wrong
 
-- If it says SKIPPED, the selection was split by a pause of over an hour or a large change of light: select photos closer together and run it again.
+- If it says SKIPPED, the selection holds fewer than 5 photos: select more and run it again.
 - If a photo is not put back, its snapshot "AVG pre-sync …" in Develop > Snapshots holds it as it was.
 
 ## Observed
 
-2026-12-28, Lightroom Classic 16.1, the automatic check: WORKED on 980bd7d and again on ab57d06 [reported from the run on Jim's PC by the parity lead thread; the result file `%TEMP%\LrC-AVG\parity\auto\run-2026-12-28T18-14-42-322Z\results.json` was not opened here], and run-2026-12-28T18-28-04-179Z. Jim's part (`sync-scenes-401` of `npm run parity:session`) is not run yet.
+2026-12-28, Lightroom Classic 16.1, the automatic check: WORKED on 980bd7d and again on ab57d06 [reported from the run on Jim's PC by the parity lead thread; the result file `%TEMP%\LrC-AVG\parity\auto\run-2026-12-28T18-14-42-322Z\results.json` was not opened here], and run-2026-12-28T18-28-04-179Z.
+
+2026-12-29 (1ba7527), Jim's part, a sunset of 20 photos within 25 minutes: SKIPPED, "the first scene of the selection has 3 photos" [reported from the session on Jim's PC by the parity lead thread]. The check cut the selection, with a gap of 60 minutes and as few scenes as could be asked for, and the light still split it. The colour of the greys alone cut it: the sunset is made of exposure brackets, and nearly white +3 EV frames stood beside nearly black ones [reported by the same thread, from the figures of the 20 photos]. Such frames no longer tell the colour of the light, and the check now asks for `one_scene`. Replayed on those figures, a gap of 60 minutes and `few` give one scene; `normal` still gives two [handle: Claude Code, 2026-12-29, `node sim.mjs` in the cloud container, not kept]. The blend itself has not been looked at on a real sunset.
 
 ## Verdict
 

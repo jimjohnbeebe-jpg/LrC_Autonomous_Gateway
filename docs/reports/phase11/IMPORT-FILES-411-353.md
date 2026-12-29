@@ -95,5 +95,5 @@ _Jim's._ Suggested, by the go rule: #411 go; #353 go.
 
 ## Consequences / open questions
 
-- The tool text of `lr_import_photos` and the README now say that the preset came on as saved. They also say that an import does not compute a preset's AI masks. Open, now issue #424: whether a strength the preset was last used at carries over. Run 1 did not record how this preset had been used before.
+- The tool text of `lr_import_photos` and the README now say that the preset came on as saved. They also say that an import does not compute a preset's AI masks. Open, now issue #424: whether a strength the preset was last used at carries over. Run 1 did not record how this preset had been used before. `npm run parity:auto`, check `import-presets-424`, now asks both open questions by script: a preset used at 40 percent and then given at import, and `lr_update_ai_settings` right after an import with an AI preset, before any export or render. It has not run yet.
 - An overwriting export leaves an older `.acr` in the folder when the new export has none; now issue #423. Not seen in run 1, where every export had one.

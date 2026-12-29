@@ -38,7 +38,7 @@ describe("findCorrections", () => {
   });
 
   it("finds nothing in a flat image, a level horizon, plumb walls, two edges that disagree, or texture", async () => {
-    const nothing = { dust: [], horizon: null, verticals: null };
+    const nothing = { dust: [], horizon: null, verticals: null, no_verticals: expect.any(Object) };
     let seed = 7;
     const noise = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 120 + 60;
     for (const shade of [() => 114, (_x: number, y: number) => (y < 150 ? 220 : 90), (x: number) => (x < 100 || x > 300 ? 60 : 200), (x: number, y: number) => (y < 60 + x / 10 || y > 235 - x / 10 ? 60 : 220), noise]) {
@@ -53,7 +53,7 @@ describe("findCorrections", () => {
   });
 
   it("survives an image a few pixels high", async () => {
-    expect(await look(() => 100, 400, 3)).toEqual({ dust: [], horizon: null, verticals: null });
+    expect(await look(() => 100, 400, 3)).toMatchObject({ dust: [], horizon: null, verticals: null });
   });
 });
 

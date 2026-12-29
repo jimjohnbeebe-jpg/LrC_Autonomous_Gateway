@@ -19,8 +19,8 @@ export type Kit = {
   /** This check's own folder, for pictures and dumps worth keeping. */
   out: string;
   fixture: (file: string) => string;
-  /** Copies of these files, imported, in the same order. */
-  photos: (files: readonly string[]) => Promise<Photo[]>;
+  /** Copies of these files, imported, in the same order; `with_`: more arguments for lr_import_photos. */
+  photos: (files: readonly string[], with_?: Json) => Promise<Photo[]>;
   /** A tool's answer, or `{ code, message, details }` when it refused. */
   call: (name: string, args: Json) => Promise<Json>;
   /** What must hold; one that does not makes the check FAILED, and the next step still runs. */

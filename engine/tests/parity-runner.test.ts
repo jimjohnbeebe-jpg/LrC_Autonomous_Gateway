@@ -6,6 +6,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { buildName, pluginProblem, type PluginFiles } from "../src/devtools/parity/build.js";
+import { strengthAt } from "../src/devtools/parity/auto/import-presets-424.js";
 import { RestartNeeded, Skip, type Kit, type Outcome } from "../src/devtools/parity/check.js";
 import { attempt, importAll, stillAnswers, type Lightroom } from "../src/devtools/parity/kit.js";
 import { register, runAll, save, STAGES, summary, unfinished, type Registered, type RunState } from "../src/devtools/parity/run.js";
@@ -259,4 +260,11 @@ describe("a check in the simulated Lightroom", () => {
     jim.says = "no answer";
     expect(await asks()).toMatchObject({ status: "FAILED", why: "the check looked at nothing" });
   });
+});
+
+it("tells a preset that came on as saved from one at the strength last used (issue #424)", () => {
+  const preset = { contrast: 40, shadows: -20, vibrance: 2, exposure: 1 };
+  const at = (photo: Record<string, unknown>) => strengthAt(preset, photo, 40).came_on;
+  expect([at({ contrast: 40, shadows: -20 }), at({ contrast: 16, shadows: -8 }), at({ contrast: 40, shadows: -8 }), at({})]).toEqual(["as saved", "as last used", "unclear", "unclear"]);
+  expect(strengthAt({ exposure: 1 }, {}, 40).came_on).toBe("unclear");
 });

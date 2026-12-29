@@ -19,9 +19,15 @@ export const check: ParityCheck = {
     if (!own) throw new Skip(`no photo in ${FOLDER} with "building", "wall", "house" or "tower" in its name`);
     const uuid = (await kit.photos([path.join(FOLDER, own)]))[0]!.uuid;
     const found = await kit.tools.call(setUprightGuides, { uuids: [uuid], suggest: true });
-    const items = found.json["items"] as Array<{ uuid: string; guides: UprightGuide[] }>;
+    const uncertain = found.json["uncertain_items"] !== undefined;
+    const items = (found.json["uncertain_items"] ?? found.json["items"]) as Array<{ uuid: string; guides: UprightGuide[] }>;
     kit.finding("suggested", { file: own, photos: found.json["photos"], failed: found.json["failed"] });
-    if (items.length === 0 || !found.image) throw new Skip(`no leaning walls were found on ${own}: use another photo`);
+    if (items.length === 0 || !found.image) throw new Skip(`no leaning walls were found on ${own}: ${String((found.json["photos"] as Array<{ reason?: string }>)[0]?.reason ?? "no reason given")}`);
+    if (uncertain) {
+      // As the tool asks: nothing uncertain is set before the user has seen the lines.
+      showPicture(kit, "uncertain-guides.jpg", found.image);
+      if ((await kit.ask("A picture opened with two cyan lines the tool is not sure of. Do both lie on walls or window columns of a building?")) !== "y") return;
+    }
     const set = await kit.tools.call(setUprightGuides, { items });
     kit.finding("set", set.json["photos"]);
     const after = await kit.previews.render({ longEdge: 1600, quality: 85, photoUuid: uuid });

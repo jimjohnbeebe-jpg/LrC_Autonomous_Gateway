@@ -188,6 +188,8 @@ describe("mcp server", () => {
       "lr_list_export_presets",
       "lr_get_publish_status",
       "lr_publish_collection",
+      // Issue #398.
+      "lr_edit_in",
       // Issue #309 group 4.
       "lr_audit_catalog",
       "lr_get_write_status",

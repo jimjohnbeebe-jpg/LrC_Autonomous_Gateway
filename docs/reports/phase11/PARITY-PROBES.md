@@ -2,7 +2,7 @@
 report: PARITY-PROBES
 phase: "11"
 status: observed
-authored_by: "Claude Code, 2026-12-28: everything; the runs were made by script on Jim's PC, with nobody at Lightroom. P5, P9, P11 and one question of P2 wait for Jim."
+authored_by: "Claude Code, 2026-12-28: everything; the runs were made by script on Jim's PC, with nobody at Lightroom. P9, P11 and one question of P2 wait for Jim."
 date: 2026-12-28
 ---
 
@@ -26,7 +26,7 @@ The handle of every line in "Observed" is the probe's file in [`PARITY-PROBES\`]
 | P2 | What does `ReshapeAmount` do? (#383) | It bends the whole picture and leaves empty corners | `p02-reshape.json` |
 | P3 | What moves when HDR is turned on? (#360) | `HDREditMode` and four extended curves, nothing else | `p03-hdr-settings.json` |
 | P4 | JPEG XL and AVIF exports? (#282) | **Yes, both**, with their own quality keys | `p04-jxl-avif.json` |
-| P5 | What does Edit in Photoshop do? (#398) | Waits for Jim | |
+| P5 | What does Edit in Photoshop do? (#398) | **No dialog for a raw**; the saved copy comes back as a photo of its own, not stacked | [`PHOTOSHOP-398.md`](PHOTOSHOP-398.md) |
 | P6 | Does each virtual copy export its own XMP? (#399) | **Yes** | `p06-copy-xmp.json` |
 | P7 | GPS altitude and direction, IPTC fields? (#352, #359) | **All can be written**; clearing differs | `p07-gps-iptc.json` |
 | P8 | Does a copy inherit a lock, can Undo remove one? (#403) | It inherits it; Undo removes it only when written in the normal gate | `p08-lock-copy-undo.json` |

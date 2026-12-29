@@ -18,6 +18,7 @@ import {
   PlaceError,
   placeExport,
   type AppliedPreset,
+  type ColorSpace,
   type OldSidecar,
   type OnExisting,
   type Placed,
@@ -43,6 +44,7 @@ export type ExportPhotosArgs = {
   quality?: number | undefined;
   lossless?: boolean | undefined;
   bit_depth?: 8 | 16 | undefined;
+  color_space?: ColorSpace | undefined;
   long_edge?: number | undefined;
   width?: number | undefined;
   height?: number | undefined;
@@ -141,7 +143,7 @@ async function exportOne(ctx: ToolContext, uuid: string, payload: ReturnType<typ
     throw new ToolError("PLUGIN_TOO_OLD", "Lightroom runs an LrC-AVG plugin that does not know remove_location, so the file may hold the photo's position: it was not put in the folder. Restart Lightroom so it loads the current plugin.", false);
   }
   if (settings && r.settings === undefined) {
-    throw new ToolError("PLUGIN_TOO_OLD", "Lightroom runs an LrC-AVG plugin that does not take a preset's settings, so the file is not what the preset asks for: it was not put in the folder. Restart Lightroom so it loads the current plugin.", false);
+    throw new ToolError("PLUGIN_TOO_OLD", "Lightroom runs an LrC-AVG plugin that does not take a color space or a preset's settings, so the file is not what was asked for: it was not put in the folder. Restart Lightroom so it loads the current plugin.", false);
   }
   // This photo's own files are never older ones; after a failure `written` does not have them yet (Greptile, PR #448).
   const setAside = async (placed: readonly Placed[]) => (payload.format === "original" && onExisting === "overwrite" ? oldSidecars(placed, new Set([...written, ...placed.map((p) => p.file.toLowerCase())])) : []);
@@ -183,6 +185,7 @@ export async function exportPhotos(ctx: ToolContext, args: ExportPhotosArgs, bud
     const used = effective(args, preset);
     const folder = expandHome(used.folder);
     const payload = exportPayload(used);
+    const color = args.color_space !== undefined && payload.format !== "original" ? { LR_export_colorSpace: args.color_space } : undefined;
     const before = args.done_before ?? 0;
     return sessions.whenIdle("lr_export_photos", async () => {
       const earlier = pausedRun(folder, before, args.uuids);
@@ -198,7 +201,7 @@ export async function exportPhotos(ctx: ToolContext, args: ExportPhotosArgs, bud
         if (refused) throw refused;
         if (recorded) await hashInto(ctx, uuid, hashes);
         try {
-          exported.push(await exportOne(ctx, uuid, payload, preset?.settingsFor(i, args.uuids.length), folder, used.on_existing ?? "rename", written));
+          exported.push(await exportOne(ctx, uuid, payload, preset ? preset.settingsFor(i, args.uuids.length) : color, folder, used.on_existing ?? "rename", written));
         } catch (err) {
           const { placed } = ((err instanceof ToolError ? err.details : undefined) ?? {}) as { placed?: Placed[] };
           if (placed) partly.set(uuid, placed);

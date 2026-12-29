@@ -3,7 +3,7 @@
 // lr_apply_denoise (tools-denoise.ts, issue #190), which works through photos the same way.
 
 import { z } from "zod";
-import { MAX_CHOSEN, MAX_COLLECTION_PHOTOS, MAX_EXPORT_PHOTOS, isAbsoluteFolder, templateProblem } from "../library/index.js";
+import { COLOR_SPACES, MAX_CHOSEN, MAX_COLLECTION_PHOTOS, MAX_EXPORT_PHOTOS, isAbsoluteFolder, templateProblem } from "../library/index.js";
 import { setLevels } from "./tools-collections.js";
 import { TIMED, type ToolDef } from "./defs-shared.js";
 
@@ -50,6 +50,7 @@ const exportArgs = z
     quality: z.number().int().min(1).max(100).optional().describe("quality 1-100 of a jpeg, jxl or avif (default 90); each format has its own scale; ignored for the other formats and with lossless"),
     lossless: z.boolean().optional().describe("jxl only: true writes it without loss, several times the size; default false. Refused with jpeg and avif"),
     bit_depth: z.union([z.literal(8), z.literal(16)]).optional().describe("bits per channel, 8 or 16, of a png or tiff (default 8) or jxl (default 16); ignored for the other formats"),
+    color_space: z.enum(COLOR_SPACES).optional().describe("the file's color space: sRGB (default, for the web and anyone's screen), DisplayP3, AdobeRGB or ProPhotoRGB (for more editing, with bit_depth 16; looks wrong where profiles are ignored); ignored for original"),
     long_edge: pixels.optional().describe("resize so the long edge is at most this many pixels; wins over width and height; ignored for original"),
     width: pixels.optional().describe("with height: resize to fit inside width x height pixels, keeping the aspect ratio; ignored with long_edge and for original"),
     height: pixels.optional().describe("with width, as above"),
@@ -163,7 +164,7 @@ export const FILE_DEFS: ToolDef[] = [
     groups: ["files"],
     title: "Export photos to a folder",
     description:
-      "Export photos named by uuid, with their Lightroom edits, to files in a folder: JPEG, PNG, TIFF, JPEG XL, AVIF (sRGB, no output sharpening) or the " +
+      "Export photos named by uuid, with their Lightroom edits, to files in a folder: JPEG, PNG, TIFF, JPEG XL, AVIF (sRGB unless color_space says otherwise, no output sharpening) or the " +
       "original file (for a raw with its Develop settings in an .xmp beside it, so each virtual copy gives a raw with that copy's look; `copy_name` says which); full size, or resized by long_edge or to fit width x height. `preset` uses a saved Lightroom export preset: its naming, colour space, output sharpening, metadata options, sizing and watermark as far as the SDK has a setting for them (arguments given win, and the sRGB and no-sharpening above are what applies without one). The result lists `applied`, `overridden` (arguments that beat the preset) and `not_applied`: tell the user what was not applied. The GPS position is left out even if the preset keeps it, and a preset never overwrites a file. Passing a preset's settings on has not yet been tried in Lightroom, a watermark included. The files keep the photo's metadata, but its GPS position only with remove_location: false (or format original): say so when the user wants it kept. Each photo's `files` give the paths written, and whether a " +
       `name already there was renamed, overwritten or skipped; \`old_sidecars\` names an older .acr or .xmp found beside a raw it overwrote, with \`renamed_to\` or why it was \`left\`: tell the user. Ask for \`record\` when the files go to a client; its path is in \`record\` (a run continued with done_before writes one file a call). lr_list_export_presets says what a preset carries: check its privacy_losses first. Writes only into that folder; the catalog and the photos are unchanged. ${TIMED} ${META_WRITE}`,
     schema: exportArgs,

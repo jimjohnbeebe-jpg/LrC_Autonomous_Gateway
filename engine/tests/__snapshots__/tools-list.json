@@ -4255,7 +4255,7 @@
   {
     "name": "lr_export_photos",
     "title": "Export photos to a folder",
-    "description": "Export photos named by uuid, with their Lightroom edits, to files in a folder: JPEG, PNG, TIFF, JPEG XL, AVIF (sRGB, no output sharpening) or the original file (for a raw with its Develop settings in an .xmp beside it, so each virtual copy gives a raw with that copy's look; `copy_name` says which); full size, or resized by long_edge or to fit width x height. `preset` uses a saved Lightroom export preset: its naming, colour space, output sharpening, metadata options, sizing and watermark as far as the SDK has a setting for them (arguments given win, and the sRGB and no-sharpening above are what applies without one). The result lists `applied`, `overridden` (arguments that beat the preset) and `not_applied`: tell the user what was not applied. The GPS position is left out even if the preset keeps it, and a preset never overwrites a file. Passing a preset's settings on has not yet been tried in Lightroom, a watermark included. The files keep the photo's metadata, but its GPS position only with remove_location: false (or format original): say so when the user wants it kept. Each photo's `files` give the paths written, and whether a name already there was renamed, overwritten or skipped; `old_sidecars` names an older .acr or .xmp found beside a raw it overwrote, with `renamed_to` or why it was `left`: tell the user. Ask for `record` when the files go to a client; its path is in `record` (a run continued with done_before writes one file a call). lr_list_export_presets says what a preset carries: check its privacy_losses first. Writes only into that folder; the catalog and the photos are unchanged. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`. Tell the user what will change before calling. Runs only between editing sessions. If Lightroom stops answering, the call stops and the error lists what was done.",
+    "description": "Export photos named by uuid, with their Lightroom edits, to files in a folder: JPEG, PNG, TIFF, JPEG XL, AVIF (sRGB unless color_space says otherwise, no output sharpening) or the original file (for a raw with its Develop settings in an .xmp beside it, so each virtual copy gives a raw with that copy's look; `copy_name` says which); full size, or resized by long_edge or to fit width x height. `preset` uses a saved Lightroom export preset: its naming, colour space, output sharpening, metadata options, sizing and watermark as far as the SDK has a setting for them (arguments given win, and the sRGB and no-sharpening above are what applies without one). The result lists `applied`, `overridden` (arguments that beat the preset) and `not_applied`: tell the user what was not applied. The GPS position is left out even if the preset keeps it, and a preset never overwrites a file. Passing a preset's settings on has not yet been tried in Lightroom, a watermark included. The files keep the photo's metadata, but its GPS position only with remove_location: false (or format original): say so when the user wants it kept. Each photo's `files` give the paths written, and whether a name already there was renamed, overwritten or skipped; `old_sidecars` names an older .acr or .xmp found beside a raw it overwrote, with `renamed_to` or why it was `left`: tell the user. Ask for `record` when the files go to a client; its path is in `record` (a run continued with done_before writes one file a call). lr_list_export_presets says what a preset carries: check its privacy_losses first. Writes only into that folder; the catalog and the photos are unchanged. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`. Tell the user what will change before calling. Runs only between editing sessions. If Lightroom stops answering, the call stops and the error lists what was done.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4324,6 +4324,16 @@
               "type": "number",
               "const": 16
             }
+          ]
+        },
+        "color_space": {
+          "description": "the file's color space: sRGB (default, for the web and anyone's screen), DisplayP3, AdobeRGB or ProPhotoRGB (for more editing, with bit_depth 16; looks wrong where profiles are ignored); ignored for original",
+          "type": "string",
+          "enum": [
+            "sRGB",
+            "AdobeRGB",
+            "ProPhotoRGB",
+            "DisplayP3"
           ]
         },
         "long_edge": {
@@ -7647,6 +7657,59 @@
       "destructiveHint": true,
       "idempotentHint": false,
       "openWorldHint": true
+    }
+  },
+  {
+    "name": "lr_edit_in",
+    "title": "Edit in Photoshop or another editor",
+    "description": "Open one photo in Photoshop or another photo editor on the user's PC, for what Lightroom cannot do (layers, compositing, retouching). Only when the user asked to open it there: a program opens on their screen. Without editor nothing opens and it lists `editors`. \"Photoshop\" sends a raw through Lightroom's own Edit in Photoshop: the photo opens in Develop, then in Photoshop, and what the user saves becomes a photo of its own. The other editors are programs the user put on a list on the Plug-in Manager page, which no tool can change; EDITOR_NOT_APPROVED: tell them where. These get a new TIFF of the photo as edited, full size, 16 bit, ProPhoto RGB unless said otherwise, with its GPS position: `file`, beside the photo as \"<name>-Edit.tif\" (never over an older one), in the catalog as `uuid`, above the photo in its stack. Tell the user the program, the file and its color profile. The user does the editing and saves; this cannot see or press anything in that program. A call for a photo that was sent before makes another TIFF, without the user's work in the first: to go on with that one, they open it themselves. Runs between sessions only. Not yet tried in Lightroom, except that its Edit in Photoshop opened a raw and brought the copy back. Tell the user what will change before calling. Runs only between editing sessions. If Lightroom stops answering, the call stops and the error lists what was done.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string",
+          "minLength": 1,
+          "description": "the photo's uuid (from lr_search_photos or lr_get_selected_photos); a virtual copy goes with its own edits"
+        },
+        "editor": {
+          "description": "the editor's name: \"Photoshop\", or one the user approved. Omit it to get the list; a path is refused",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "color_space": {
+          "description": "the TIFF's color space for an approved program (default ProPhotoRGB, which keeps every color; DisplayP3 or sRGB for a program that ignores profiles)",
+          "type": "string",
+          "enum": [
+            "sRGB",
+            "AdobeRGB",
+            "ProPhotoRGB",
+            "DisplayP3"
+          ]
+        },
+        "bit_depth": {
+          "description": "the TIFF's bits per channel (default 16)",
+          "anyOf": [
+            {
+              "type": "number",
+              "const": 8
+            },
+            {
+              "type": "number",
+              "const": 16
+            }
+          ]
+        }
+      },
+      "required": [
+        "uuid"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
     }
   },
   {

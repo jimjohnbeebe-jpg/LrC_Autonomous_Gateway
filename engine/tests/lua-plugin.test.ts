@@ -19,7 +19,7 @@ describe("lua: every plugin file", () => {
     const names = files.filter((f) => f.startsWith(avgPlugin)).map((f) => path.basename(f)).sort();
     expect(names).toEqual([
       "AiStatus.lua", "Audit.lua", "BatchProbe.lua", "Bridge.lua", "Catalog.lua", "CatalogGuard.lua", "CatalogInfo.lua", "CollectionEdit.lua", "CollectionTree.lua", "Copies.lua", "Denoise.lua", "Develop.lua", "DevelopRange.lua", "DevelopSession.lua", "DevelopTools.lua",
-      "Dispatch.lua", "Endpoint.lua", "Enhance.lua", "EnhanceProbe.lua", "Events.lua", "Folders.lua", "Gate.lua", "Gps.lua", "Hud.lua", "HudClick.lua", "HudSelection.lua", "HudState.lua", "HudText.lua",
+      "Dispatch.lua", "Endpoint.lua", "EditIn.lua", "Enhance.lua", "EnhanceProbe.lua", "Events.lua", "Folders.lua", "Gate.lua", "Gps.lua", "Hud.lua", "HudClick.lua", "HudSelection.lua", "HudState.lua", "HudText.lua",
       "HudView.lua", "Import.lua", "Info.lua", "Json.lua", "KeywordEdit.lua", "KeywordMove.lua", "KeywordTree.lua", "LensBlur.lua", "Library.lua", "Locks.lua", "Log.lua", "Marks.lua", "MarksUndo.lua", "MaskClean.lua", "MaskControl.lua", "MaskProbe.lua",
       "MaskSelect.lua", "MaskSwatches.lua", "Masks.lua", "MenuAbort.lua", "MenuAccept.lua", "MenuApprove.lua", "MenuHud.lua", "MenuPickA.lua", "MenuPickB.lua", "MenuPickC.lua", "MenuStatus.lua",
       "Metadata.lua", "MetadataDefinition.lua", "MetadataPanel.lua", "MetadataPresets.lua", "Needs.lua", "ParityProbe.lua", "Pending.lua", "People.lua", "Photos.lua", "PluginDisable.lua", "PluginEnable.lua", "PluginInfoProvider.lua", "PluginInit.lua",

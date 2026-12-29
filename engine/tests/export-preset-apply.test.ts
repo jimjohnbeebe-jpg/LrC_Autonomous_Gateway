@@ -93,6 +93,17 @@ describe("a preset under lr_export_photos' arguments", () => {
     expect(apply('format = "TIFF", jpeg_quality = 0.6', { folder: "C:\\out", format: "jpeg", quality: 80 }).overridden).toEqual(["format", "quality"]);
   });
 
+  it("lets color_space win over the preset's, and says so (issue #398)", () => {
+    const value = 'format = "TIFF", export_colorSpace = "AdobeRGB"';
+    const own = apply(value, { folder: "C:\\out" });
+    expect(own.settingsFor(0, 1)?.LR_export_colorSpace).toBe("AdobeRGB");
+    const a = apply(value, { folder: "C:\\out", color_space: "sRGB" });
+    expect(a.settingsFor(0, 1)?.LR_export_colorSpace).toBe("sRGB");
+    expect(a.overridden).toContain("color_space");
+    expect(a.applied.join()).not.toContain("AdobeRGB");
+    expect(apply(value, { folder: "C:\\out", color_space: "AdobeRGB" }).overridden).not.toContain("color_space");
+  });
+
   it("does not put the GPS position into the names unless remove_location is false", () => {
     const value = 'format = "JPEG", renamingTokensOn = true, tokens = "{{com.adobe.GPS}}"';
     const a = apply(value);

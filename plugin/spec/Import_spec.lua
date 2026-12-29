@@ -49,6 +49,14 @@ describe("Import.photo", function()
         assert.are.same({}, catalog.insideGate)
     end)
 
+    it("adds the file above the photo when asked, and takes no other word (issue #398)", function()
+        Import.photo({ path = "C:\\in\\b.tif", stack_with = "uuid-top", stack_position = "above" })
+        assert.are.equal("above", added[1].position)
+        local _, bad = Import.photo({ path = "C:\\in\\b.tif", stack_with = "uuid-top", stack_position = "beside" })
+        assert.are.equal("bad_request", bad.code)
+        assert.are.equal(1, #added)
+    end)
+
     it("keeps a stack read back as false (Lightroom put it in none)", function()
         stackRead = false
         assert.are.equal(false, Import.photo({ path = "C:\\in\\b.NEF", stack_with = "uuid-top" }).stack)

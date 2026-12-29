@@ -97,6 +97,16 @@ describe("Publish.status", function()
         assert.are.equal("edited", r.photos[2].status)
     end)
 
+    it("keeps publication data that names no photo as a row, when every photo in the collection has its own (Greptile, PR #470)", function()
+        members[3].getPhoto = raises
+        table.remove(photos, 3)
+        local r = Publish.status({ service_id = 7, collection_id = 21 })
+        assert.are.equal(5, r.count)
+        assert.are.equal("D.NEF", r.photos[3].filename)
+        assert.are.same({ status = "unavailable" }, r.photos[5])
+        assert.are.same({ { status = "unavailable" } }, Publish.status({ service_id = 7, collection_id = 21, offset = 4 }).photos)
+    end)
+
     it("lists a photo published and since taken out of the collection, last", function()
         table.remove(photos, 2)
         local r = Publish.status({ service_id = 7, collection_id = 21 })

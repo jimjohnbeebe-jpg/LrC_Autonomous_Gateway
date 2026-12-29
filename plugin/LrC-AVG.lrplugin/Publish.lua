@@ -104,12 +104,13 @@ end
 
 -- Every photo of the collection, then those published and since taken out: { photo, member, removed, unknown }. `member` is
 -- its publication data, nil when it has none; `unknown` when some data could not be matched to its photo, so that a photo
--- without data may be the one. nil when Lightroom could not give either list.
+-- without data may be the one; when there are fewer such photos than such data, the rest are entries of their own, without a
+-- photo, so that the collection never reads as whole (Greptile, PR #470). nil when Lightroom could not give either list.
 function Publish.entries(collection)
     local photos = read("table", function() return collection:getPhotos() end)
     local members = photos and read("table", function() return collection:getPublishedPhotos() end)
     if not members then return nil end
-    local memberOf, order, unmatched = {}, {}, false
+    local memberOf, order, unmatched = {}, {}, 0
     for i, member in ipairs(members) do
         if i % 50 == 0 then LrTasks.yield() end -- PRD NFR-1
         local ok, photo = LrTasks.pcall(function() return member:getPhoto() end)
@@ -118,20 +119,23 @@ function Publish.entries(collection)
             memberOf[id] = member
             order[#order + 1] = { id = id, photo = photo }
         else
-            unmatched = true
+            unmatched = unmatched + 1
         end
     end
-    local entries, inside = {}, {}
+    local entries, inside, doubtful = {}, {}, 0
     for i, photo in ipairs(photos) do
         if i % 50 == 0 then LrTasks.yield() end
         local id = idOf(photo)
         local member = id and memberOf[id] or nil
+        local unknown = member == nil and (unmatched > 0 or not id)
+        if unknown then doubtful = doubtful + 1 end
         if id then inside[id] = true end
-        entries[i] = { photo = photo, member = member, unknown = member == nil and (unmatched or not id) }
+        entries[i] = { photo = photo, member = member, unknown = unknown }
     end
     for _, o in ipairs(order) do
         if not inside[o.id] then entries[#entries + 1] = { photo = o.photo, member = memberOf[o.id], removed = true } end
     end
+    for _ = doubtful + 1, unmatched do entries[#entries + 1] = { unknown = true } end
     return entries
 end
 
@@ -147,15 +151,18 @@ local function entryStatus(entry)
 end
 
 local function photoRows(catalog, entries)
-    local rows, photos = {}, {}
+    local rows, photos, rowOf = {}, {}, {}
     for i, entry in ipairs(entries) do
         if i > 1 then LrTasks.yield() end -- PRD NFR-1
         local status, count = entryStatus(entry)
         rows[i] = { status = status, publish_count = count }
-        photos[i] = entry.photo
+        if entry.photo then
+            photos[#photos + 1] = entry.photo
+            rowOf[#photos] = rows[i]
+        end
     end
     local described = read("table", function() return Photos.describePage(catalog, photos) end) or {}
-    for i, row in ipairs(rows) do
+    for i, row in ipairs(rowOf) do
         local d = described[i] or {}
         row.uuid, row.filename = d.uuid, d.filename
     end

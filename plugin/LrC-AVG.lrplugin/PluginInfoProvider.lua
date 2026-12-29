@@ -14,7 +14,7 @@
 -- docs\reports\phase11\UPKEEP-406-382.md "Observed"; that the click was the reason is an inference]. The number fields
 -- were numeric (`precision`, `min`, `max`) until then; as text they give no warning over a maximum, and while "1600" is
 -- typed a "1" need not be refused. Prefs.lua reads a number from the text. While a value is half typed it is not valid,
--- so the default counts, or for the approved catalogs no change at all.
+-- so the default counts. The approved catalogs are typed into a draft, which counts at Done (CatalogGuard.lua DRAFT).
 -- What the fields hold is checked again on every read (Prefs.lua), so a value the page lets through
 -- can never reach the engine unchecked.
 
@@ -129,13 +129,13 @@ end
 -- works in a task because getPath may yield [inference].
 local function catalogBox(f, prefs)
     return box(f, prefs, "Approved catalogs (blank: LrC-AVG may change any catalog)", {
-        row(f, prefs, "May change only:", text(f, CatalogGuard.KEY, 45)),
-        f:static_text { title = "Catalog files (.lrcat) or folders, separated by |. In any other catalog the AI can look, but change nothing." },
+        row(f, prefs, "May change only:", text(f, CatalogGuard.DRAFT, 45)),
+        f:static_text { title = "Catalog files (.lrcat) or folders, separated by |. In any other catalog the AI can look, but change nothing. A change counts when you click Done." },
         f:row {
             f:push_button { title = "Add the open catalog", action = function()
-                LrTasks.startAsyncTask(function() prefs[CatalogGuard.KEY] = CatalogGuard.withOpen(prefs[CatalogGuard.KEY]) end)
+                LrTasks.startAsyncTask(function() prefs[CatalogGuard.DRAFT] = CatalogGuard.withOpen(prefs[CatalogGuard.DRAFT]) end)
             end },
-            f:push_button { title = "Clear the list", action = function() prefs[CatalogGuard.KEY] = "" end },
+            f:push_button { title = "Clear the list", action = function() prefs[CatalogGuard.DRAFT] = "" end },
         },
         f:static_text { title = "When this page opened: " .. CatalogGuard.line() },
     })
@@ -159,7 +159,7 @@ function Provider.sectionsForTopOfDialog(f, _propertyTable)
     Prefs.migrate(prefs)
     Prefs.fillDefaults(prefs)
     Prefs.numbersAsText(prefs)
-    if prefs[CatalogGuard.KEY] == nil then prefs[CatalogGuard.KEY] = "" end
+    CatalogGuard.draft(prefs)
     return {
         {
             title = "LrC-AVG settings",
@@ -176,6 +176,10 @@ function Provider.sectionsForTopOfDialog(f, _propertyTable)
             invalidLines(f, prefs),
         },
     }
+end
+
+function Provider.endDialog(_propertyTable, _why)
+    CatalogGuard.commit(LrPrefs.prefsForPlugin())
 end
 
 return Provider

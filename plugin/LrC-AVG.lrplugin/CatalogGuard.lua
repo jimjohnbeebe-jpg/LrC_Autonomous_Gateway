@@ -20,6 +20,10 @@ local LrTasks = import 'LrTasks'
 local CatalogGuard = {}
 
 CatalogGuard.KEY = "allowedCatalogs"
+-- The list as it is being written on the page. It counts only once that page closes (commit); while it differs from the list,
+-- every change is refused. Typed straight into the list, a blank field or "D:\\" on the way to a path would approve catalogs
+-- the user never named (Greptile, PR #470).
+CatalogGuard.DRAFT = "allowedCatalogsDraft"
 CatalogGuard.TRY_SECONDS = 60
 CatalogGuard.HOW = "The user changes this in Lightroom: File > Plug-in Manager > LrC-AVG > Approved catalogs."
 
@@ -97,7 +101,11 @@ end
 -- { path, limited, allowed, catalogs, problem }: the list in force and whether the open catalog may be changed.
 function CatalogGuard.state()
     local path = CatalogGuard.openPath()
-    local state = judge(LrPrefs.prefsForPlugin()[CatalogGuard.KEY], path)
+    local prefs = LrPrefs.prefsForPlugin()
+    local state = judge(prefs[CatalogGuard.KEY], path)
+    if prefs[CatalogGuard.DRAFT] ~= nil and prefs[CatalogGuard.DRAFT] ~= (prefs[CatalogGuard.KEY] or "") then
+        state = { limited = true, allowed = false, catalogs = {}, problem = "it is being changed on the Plug-in Manager page and counts once that page is closed with Done" }
+    end
     if tried and LrDate.currentTime() >= tried.till then tried = nil end
     if tried and state.allowed then state = judge(tried.text, path) end
     state.path = path
@@ -142,6 +150,15 @@ function CatalogGuard.withOpen(text)
     if entries and CatalogGuard.covers(entries, path) then return text end
     local before = type(text) == "string" and trim(text) or ""
     return before == "" and path or (before .. " | " .. path)
+end
+
+-- For the settings page: a new draft when it opens (one left by a Lightroom that stopped is dropped), and the draft made the
+-- list when it closes: Lightroom calls endDialog at Done [handle: docs\reports\phase5\S8.md "Numbers", endDialog].
+function CatalogGuard.draft(prefs) prefs[CatalogGuard.DRAFT] = prefs[CatalogGuard.KEY] or "" end
+function CatalogGuard.commit(prefs)
+    if prefs[CatalogGuard.DRAFT] == nil then return end
+    prefs[CatalogGuard.KEY] = prefs[CatalogGuard.DRAFT]
+    prefs[CatalogGuard.DRAFT] = nil
 end
 
 -- For the settings page: the state in one line.

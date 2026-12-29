@@ -1,5 +1,6 @@
 // What `npm run filter:check` cannot see: whether the filter bar is on the screen, and whether a new filter takes out a flag
-// condition the user clicked on, which the engine asks for with the text "<nil>" [unverified until this has run] (GitHub issue #375).
+// condition the user clicked on, which the engine asks for with the text "<nil>" (GitHub issue #375). It does
+// [handle: docs\reports\phase11\FILTER-375-370.md "Observed", Jim's session].
 
 import type { Json } from "../../library-check.js";
 import { undoShow } from "../../show-undo.js";

@@ -1,8 +1,7 @@
-// The connected monitors' work areas and scales, for place.rs (Win32: EnumDisplayMonitors,
-// GetMonitorInfoW rcWork, GetDpiForMonitor MDT_EFFECTIVE_DPI).
+// A window's monitor, its work area and scale, for place.rs (Win32: MonitorFromWindow, GetMonitorInfoW rcWork,
+// GetDpiForMonitor MDT_EFFECTIVE_DPI).
 use crate::place::{Monitor, Rect};
-use windows::core::BOOL;
-use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT};
+use windows::Win32::Foundation::{HWND, POINT, RECT};
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 
@@ -17,20 +16,6 @@ fn monitor(h: HMONITOR) -> Option<Monitor> {
         let w = info.rcWork;
         Some(Monitor { work: Rect { left: w.left, top: w.top, right: w.right, bottom: w.bottom }, scale: dx as f64 / 96.0 })
     }
-}
-
-unsafe extern "system" fn enum_cb(h: HMONITOR, _: HDC, _: *mut RECT, lp: LPARAM) -> BOOL {
-    let all = &mut *(lp.0 as *mut Vec<Monitor>);
-    all.extend(monitor(h));
-    true.into()
-}
-
-pub fn all() -> Vec<Monitor> {
-    let mut all: Vec<Monitor> = Vec::new();
-    unsafe {
-        let _ = EnumDisplayMonitors(None, None, Some(enum_cb), LPARAM(&mut all as *mut Vec<Monitor> as isize));
-    }
-    all
 }
 
 /// The monitor of window `h`, or the primary one when `h` is 0.

@@ -23,6 +23,7 @@ npm run s9:build -w spikes  # Phase 7 spike S9: build the Tauri HUD (rustup MSVC
 node spikes\S9\measure.ts   # spike S9 run: Lightroom in Develop and Claude Desktop open (docs\reports\phase7\S9.md)
 npm run deck:build          # the Deck: engine\dist, then hud\ui-dist + the Tauri build + NSIS installer (hud\src-tauri\target\release\bundle\nsis\)
 npm run deck:probe          # row 4b probe: Lightroom in Develop, Claude Desktop quit; installs, checks, uninstalls the Deck (docs\reports\phase7\deck-shell.md)
+npm run deck:monitors       # issue #308: two monitors connected, Lightroom open, Claude Desktop quit, `deck:build` first; the Deck opens on Lightroom's monitor, one spot per monitor (docs\reports\phase11\DECK-MONITORS-308.md)
 npm run deck:states         # row 4c probe: the Deck's states, clicks and keys; keeps the Deck installed only when all YES (docs\reports\phase7\deck-ui.md)
 npm run deck:menu           # row 5 probe: the menu items with the Deck, two real edits on the selected photo, put back; plugin 0.18.0 (docs\reports\phase7\plugin-menu.md)
 npm run phase7:check        # Phase 7 acceptance on the Deck: five edits, two Claude Desktop chats, no-Deck fallback, Lightroom quit; resumes (-- --new, -- --redo E1,E2,E3) (docs\reports\phase7\PHASE7.md)

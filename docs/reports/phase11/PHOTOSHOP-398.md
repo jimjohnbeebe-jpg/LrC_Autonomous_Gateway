@@ -1,7 +1,7 @@
 ---
 report: PHOTOSHOP-398
 phase: "11"
-status: "probe P5 done on 2026-12-28; the tool is built and waits for its Lightroom checks"
+status: "probe P5 done on 2026-12-28; files-398 WORKED on 2026-12-29; Jim's part (edit-in-398) open"
 authored_by: "Claude Code (Opus 5.6), cloud session, 2026-12-29: purpose, harness, analysis. Observed: probe P5 as the parity lead thread reported Jim's run."
 date: 2026-12-29
 ---
@@ -24,7 +24,9 @@ date: 2026-12-29
 
 **Probe P5**, Jim's session of 2026-12-28 on 1ba7527, Lightroom Classic 16.1, a raw [reported from the run by the parity lead thread; the result file was not opened here]: `LrDevelopController.editInPhotoshop()` opened the photo in Photoshop with no dialog. Ctrl+S saved without asking for a name. A "-Edit.psd" was beside the photo and in the catalog as a photo of its own, not stacked with it.
 
-The checks above: not run yet.
+**`files-398`**, 2026-12-29, Lightroom Classic 16.1, PR #475 at 7e37695: **WORKED**, 17.3 s [reported from the run on Jim's PC by the parity lead thread; `run-2026-12-29T05-28-12-365Z` was not opened here]. Each color space was in the file; a program not on the list was refused and nothing was made; the TIFF lay above its photo in the stack and kept the position. No program was started.
+
+`edit-in-398`: not run yet.
 
 ## Analysis
 

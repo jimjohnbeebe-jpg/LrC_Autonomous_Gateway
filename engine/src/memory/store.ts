@@ -13,6 +13,7 @@ import path from "node:path";
 import { documentsFolder } from "../intents/index.js";
 import { sessionLogSchema } from "../log/index.js";
 import { digestLineSchema, digestOf, type DigestLine } from "./digest.js";
+import { StatedMemory } from "./stated.js";
 
 /** LRC_AVG_MEMORY_DIR when set, else <Documents>\LrC-AVG\memory. `documentsDir` is for the tests. */
 export function defaultMemoryDir(env: NodeJS.ProcessEnv = process.env, documentsDir: () => string = documentsFolder): string {
@@ -26,9 +27,12 @@ export type Sweep = { added: number; skipped: number };
 
 export class MemoryStore {
   readonly dir: string;
+  /** What the user told the AI to remember (stated.ts, step M1). */
+  readonly stated: StatedMemory;
 
   constructor(dir: string = defaultMemoryDir()) {
     this.dir = dir;
+    this.stated = new StatedMemory(dir);
   }
 
   get digestPath(): string {

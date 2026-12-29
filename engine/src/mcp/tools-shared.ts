@@ -14,6 +14,7 @@ import type { PresetRoot } from "../library/index.js";
 import type { ParamMap, PresetFormat, SdkSettings } from "../params/index.js";
 import type { PreviewRequest, PreviewService, RenderedPreview } from "../preview/index.js";
 import { SessionManager, endedError } from "../session/index.js";
+import type { MemoryStore } from "../memory/index.js";
 import type { KnownLogFolders, PageSettings } from "../settings/index.js";
 import { callLogFields } from "./call-context.js";
 import { guardedBridge } from "./catalog-guard.js";
@@ -70,6 +71,8 @@ export type ToolsDeps = {
    * folders never change.
    */
   settings?: PageSettings;
+  /** The memory folder (memory\store.ts; issue #482): the memory tools refuse without it, and no result carries a `memory` field. */
+  memory?: MemoryStore;
   /** The log folders sessions were written to (settings\log-folders.ts); only the current folder is searched without it. */
   logFolders?: KnownLogFolders;
   /** The plugin's export folder (library\files.ts defaultExportDir when absent); lr_export_photos moves files only from inside it. */

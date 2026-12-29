@@ -2588,6 +2588,145 @@
     }
   },
   {
+    "name": "lr_remember",
+    "title": "Remember a preference",
+    "description": "Remember something the user asks you to keep in mind from now on, in their own words: a standing preference for how they edit, organise, pick or deliver (\"never crush the blacks on portraits\", \"web exports at 2048 px\", \"keyword every client shoot with the client's name\"). ONLY call this after the user asked for it to be remembered or approved the exact words in this chat; `confirmed: true` states that they did. Never store your own conclusion about their taste, and never a Develop value meant to be applied by itself: a look with values is an intent (lr_save_intent). One preference per call. It holds in every catalog and for every look unless the user narrowed it (intent_id, category, pipeline, this_catalog). From then on it comes back in the `memory` field of lr_begin_session and of the first tool of that kind of work, so you need not read it yourself. `replaces` swaps an older one. Does not touch Lightroom.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "the preference in the user's own words, one thing only, at most 300 characters (\"Never crush the blacks on portraits.\")"
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "any",
+            "develop",
+            "library",
+            "culling",
+            "files"
+          ],
+          "description": "the kind of work it is about: \"develop\" (editing and masks), \"library\" (catalog, collections, keywords, metadata), \"culling\" (rating, picking, comparing), \"files\" (import, export, publish) or \"any\""
+        },
+        "intent_id": {
+          "description": "only when the user said it holds for one look: that intent's id (lr_list_intents)",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "category": {
+          "description": "only when the user said it holds for one kind of photo: an intent category, such as \"portrait\" or \"landscape\"",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "pipeline": {
+          "description": "only when the user said it holds for raw files only (\"raw\") or for JPEG, TIFF and the like only (\"rendered\")",
+          "type": "string",
+          "enum": [
+            "raw",
+            "rendered"
+          ]
+        },
+        "this_catalog": {
+          "description": "true only when the user said it holds for the catalog open now; otherwise it holds in every catalog",
+          "type": "boolean"
+        },
+        "replaces": {
+          "description": "the id of the preference this one takes the place of, when the user changed their mind",
+          "type": "string",
+          "minLength": 1
+        },
+        "confirmed": {
+          "type": "boolean",
+          "description": "true only after the user asked for this to be remembered, or approved these exact words, in the chat"
+        }
+      },
+      "required": [
+        "text",
+        "stage",
+        "confirmed"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_review_memory",
+    "title": "Review what is remembered",
+    "description": "Show the user everything LrC-AVG remembers for them: each stated preference with its id, its kind of work and what it is limited to, and how many ended edit sessions are on record (`recorded`: kept only, nothing is learned from them yet). With `forget` and `confirmed: true`, after the user approved it in this chat, take one preference out; the memory folder's history.jsonl keeps it. `folder` is where the files are. Does not touch Lightroom.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "forget": {
+          "description": "the id of a preference to forget; without it the tool only lists",
+          "type": "string",
+          "minLength": 1
+        },
+        "confirmed": {
+          "description": "with forget: true only after the user approved forgetting it in the chat",
+          "type": "boolean"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "lr_get_memory",
+    "title": "Read remembered preferences",
+    "description": "Read the user's stated preferences, newest first, optionally for one kind of work or one look. You rarely need this: the preferences that apply arrive by themselves in the `memory` field of lr_begin_session and of the first tool of each kind of work. Call it when that field has `more`, or when the user asks what you remember about something. Changes nothing; does not need Lightroom.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "stage": {
+          "description": "only the preferences for one kind of work: \"develop\" (editing and masks), \"library\" (catalog, collections, keywords, metadata), \"culling\" (rating, picking, comparing), \"files\" (import, export, publish) or \"any\"",
+          "type": "string",
+          "enum": [
+            "any",
+            "develop",
+            "library",
+            "culling",
+            "files"
+          ]
+        },
+        "intent_id": {
+          "description": "with category and pipeline: only what holds for an edit with this look",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "category": {
+          "description": "an intent category",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "pipeline": {
+          "description": "\"raw\" or \"rendered\"",
+          "type": "string",
+          "enum": [
+            "raw",
+            "rendered"
+          ]
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "lr_sync_series",
     "title": "Sync settings to other photos",
     "description": "Copy settings onto other photos: the recipe of a session that ended with accept ({session_id}), a recipe file ({recipe_path}), or canonical settings as absolute values ({settings}). Targets are the photos selected in Lightroom (\"selected\") or {uuids}; the photos are written by uuid and the selection is not changed. `parameter_mask` limits what is copied, by group. For each target the engine takes a Develop snapshot \"AVG pre-sync <id>\" (applying it undoes the sync), writes the copied settings as one History step \"AVG sync <id>\" and reads them back. adaptive_exposure (for bursts of the same scene): exposure is not copied; each target is rendered and its exposure moved (\"AVG sync <id> exposure k\", at most 4 renders of about 3.5 s) until its mean luma is within 2/255 of the source photo's; the source photo must still hold the recipe's settings (else SOURCE_CHANGED). masks copies the source photo's masks as they are now, in the same History step: Lightroom finds sky, subject, background, landscape and people masks afresh on each photo (Lightroom Classic 16 or later; a few seconds each), linear and radial ones keep their relative place, luminance ranges their tones. Brushes, color and depth ranges and one person's masks stay behind, listed in `masks.left_out`. Tell the user about each target's `masks.not_made`: masks Lightroom could not make on that photo. At most 500 targets per call. A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling until `not_yet` is gone, and tell the user how far along it is. A call still busy at 50 seconds returns `pending` with `next`. Each call has its own sync id, so its photos' snapshots and History steps carry it. Tell the user which photos will change before calling. A target that fails is listed in `skipped` with the reason, and the others still sync; if Lightroom stops answering, the call stops and the error names the photo it stopped at and any step that may still have been written (`maybe_written`). Across pipelines (a raw recipe onto a JPEG, or the reverse) the shared groups are written and the target's `not_transferable` lists white_balance (Kelvin on raw, relative -100..100 on rendered: the numbers mean different things) and camera_profile (each pipeline has its own profiles) with the reason; a target that could take nothing is skipped (NOTHING_TRANSFERABLE). Returns applied, skipped, per_target_exposure_offsets (target exposure minus the source's), each target's pipeline, History steps, snapshot and not_transferable, and a contact sheet. Not while a session is open.",

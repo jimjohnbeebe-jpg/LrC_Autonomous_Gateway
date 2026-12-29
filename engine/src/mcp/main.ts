@@ -127,6 +127,7 @@ const tools = new Tools({
   sessionLogDir: () => settings.folders.logDir(),
   settings,
   logFolders,
+  memory,
   presetDir: defaultPresetDir() ?? undefined,
   engineVersion: ENGINE_VERSION,
   ensureBridge: (waitMs) => gate.ready(waitMs),

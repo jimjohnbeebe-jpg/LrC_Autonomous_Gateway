@@ -290,7 +290,7 @@ export const CATALOG_RESULTS = {
     services: z.array(z.object({ service_id: z.number().optional(), name: z.string().optional(), unavailable: z.boolean().optional() })).optional(),
     collections: z.array(z.object({ collection_id: z.number().optional(), path: z.string().optional(), unavailable: z.boolean().optional() })).optional(),
     photos: z
-      .array(z.object({ uuid: z.string().optional(), filename: z.string().optional(), status: z.enum(["never_published", "edited", "unchanged", "unavailable"]), publish_count: z.number().optional() }))
+      .array(z.object({ uuid: z.string().optional(), filename: z.string().optional(), status: z.enum(["never_published", "edited", "unchanged", "removed", "unavailable"]), publish_count: z.number().optional() }))
       .optional(),
   }),
   publish_info: z.object({

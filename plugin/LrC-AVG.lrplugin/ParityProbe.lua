@@ -17,7 +17,9 @@
 --   "source"   opens the photo's folder; restore puts back the sources there were before: {}
 --   "spot"     moves spot `index` with moveSelectedSpot(leftOrRight, upOrDown, horizontal, vertical, source) (issue #372)
 --   "photoshop" LrDevelopController.editInPhotoshop(), in Jim's session only (issue #398)
--- [handle: API Reference 16.1, modules\LrPhoto.html, LrCatalog.html, LrUndo.html, LrDevelopController.html].
+--   "publish_folders" names, uuids: published folders of these names, with these photos, in the first Hard Drive publish service
+--              (never another service's): { service_id, service, collection_ids }; "publish_drop" deletes those it made (issue #377)
+-- [handle: API Reference 16.1, modules\LrPhoto.html, LrPublishService.html, LrPublishedCollection.html, LrCatalog.html, LrUndo.html, LrDevelopController.html].
 
 local LrApplication = import 'LrApplication'
 local LrDate = import 'LrDate'
@@ -167,6 +169,46 @@ function ops.spot(p)
     LrDevelopController.moveSelectedSpot(p.leftOrRight, p.upOrDown, p.horizontal, p.vertical, p.source)
     LrTasks.sleep(1)
     return { selected = LrDevelopController.getSelectedSpotIndex() }
+end
+
+-- Adobe's own Hard Drive service; making, filling and deleting folders in it worked from here [handle:
+-- docs\reports\phase11\PUBLISH-377.md "Observed", 2026-12-29].
+local HARD_DRIVE = "com.adobe.ag.export.file"
+local folders = {}
+
+function ops.publish_folders(p, catalog)
+    local service
+    for _, s in ipairs(catalog:getPublishServices() or {}) do
+        if not service and s:getPluginId() == HARD_DRIVE then service = s end
+    end
+    if not service then error("no Hard Drive publish service is set up", 0) end
+    local photos, made, ids = {}, {}, {}
+    for i, uuid in ipairs(p.uuids) do
+        photos[i] = catalog:findPhotoByUuid(uuid)
+        if not photos[i] then error("no photo " .. tostring(uuid), 0) end
+    end
+    Gate.run(catalog, "AVG publish folders", function()
+        for i, name in ipairs(p.names) do made[i] = service:createPublishedCollection(name, nil, false) end
+    end)
+    for i in ipairs(p.names) do
+        if not made[i] then error("Lightroom made no folder " .. p.names[i], 0) end
+        folders[#folders + 1], ids[i] = made[i], made[i].localIdentifier
+    end
+    Gate.run(catalog, "AVG fill publish folders", function()
+        for _, collection in ipairs(made) do collection:addPhotos(photos) end
+    end)
+    return { service_id = service.localIdentifier, service = service:getName(), collection_ids = ids }
+end
+
+function ops.publish_drop(_, catalog)
+    local n = #folders
+    Gate.run(catalog, "AVG delete publish folders", function()
+        for i = n, 1, -1 do
+            folders[i]:delete()
+            folders[i] = nil
+        end
+    end)
+    return { deleted = n }
 end
 
 function ops.photoshop()

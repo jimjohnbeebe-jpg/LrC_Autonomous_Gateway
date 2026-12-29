@@ -1,7 +1,7 @@
 ---
 report: AI-STATUS-350
 phase: "11"
-status: run once, WORKED; verdict waits for Jim
+status: run once, WORKED; Jim: go
 authored_by: "Claude Code (Sonnet 5.6): purpose, harness, pre-run findings, 2026-12-26. Claude Code (Opus 5.6): run, Observed, Numbers, 2026-12-27."
 date: 2026-12-26
 ---
@@ -70,5 +70,7 @@ Not covered by the harness: a mask that is out of date (`ok` false), Remove and 
 | `lr_update_ai_settings` on either photo | 3189, 3247; never locked |
 
 ## Verdict
+
+**Go** [stated: Jim, 2026-12-29, "A" to "go for all" of the reports whose runs worked; [`SESSION-2026-12-29.md`](SESSION-2026-12-29.md), decision 10.3].
 
 Jim's. Proposed [inference]: **go** for the status and the lock check. **Keep the guard in `Pending.lua`**: Lightroom said the photo was free in the 2 s after an update, which the guard covers, and an update of a mask that is out of date has not been seen.

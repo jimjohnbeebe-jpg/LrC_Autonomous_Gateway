@@ -217,6 +217,8 @@ Each applied call made a snapshot first. No photo was skipped or put back, so wh
 
 ## Verdict
 
+**Go** [stated: Jim, 2026-12-29, "A" to "go for all" of the reports whose runs worked; [`SESSION-2026-12-29.md`](SESSION-2026-12-29.md), decision 10.3].
+
 _Jim's._ Suggested by the go rule: #356 go, from run 2; #355, from run 1, a tool can be planned as Denoise's was, since crop keys, masks and preview did not change.
 
 ## Consequences / open questions

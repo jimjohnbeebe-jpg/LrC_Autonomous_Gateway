@@ -89,6 +89,8 @@ Jim ran it on 2026-12-27, 18:10 to 18:13 local, on Lightroom Classic 16.1 with p
 
 ## Verdict
 
+**Go** [stated: Jim, 2026-12-29, "A" to "go for all" of the reports whose runs worked; [`SESSION-2026-12-29.md`](SESSION-2026-12-29.md), decision 10.3].
+
 _Jim's._ Suggested, by the go rule: #411 go; #353 go.
 
 ## Consequences / open questions

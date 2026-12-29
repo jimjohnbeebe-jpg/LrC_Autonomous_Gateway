@@ -2,7 +2,7 @@
 report: PARITY-PROBES
 phase: "11"
 status: observed
-authored_by: "Claude Code, 2026-12-28: everything; the runs were made by script on Jim's PC, with nobody at Lightroom. P5, P9, P11 and one question of P2 wait for Jim."
+authored_by: "Claude Code, 2026-12-28: everything; the runs were made by script on Jim's PC, with nobody at Lightroom. P5, P9, P11 and one question of P2: Jim's test session of 2026-12-29."
 date: 2026-12-28
 ---
 
@@ -26,13 +26,13 @@ The handle of every line in "Observed" is the probe's file in [`PARITY-PROBES\`]
 | P2 | What does `ReshapeAmount` do? (#383) | It bends the whole picture and leaves empty corners | `p02-reshape.json` |
 | P3 | What moves when HDR is turned on? (#360) | `HDREditMode` and four extended curves, nothing else | `p03-hdr-settings.json` |
 | P4 | JPEG XL and AVIF exports? (#282) | **Yes, both**, with their own quality keys | `p04-jxl-avif.json` |
-| P5 | What does Edit in Photoshop do? (#398) | Waits for Jim | |
+| P5 | What does Edit in Photoshop do? (#398) | **A PSD beside the photo, in the catalog, not stacked**; no dialog | [`SESSION-2026-12-29.md`](SESSION-2026-12-29.md) |
 | P6 | Does each virtual copy export its own XMP? (#399) | **Yes** | `p06-copy-xmp.json` |
 | P7 | GPS altitude and direction, IPTC fields? (#352, #359) | **All can be written**; clearing differs | `p07-gps-iptc.json` |
 | P8 | Does a copy inherit a lock, can Undo remove one? (#403) | It inherits it; Undo removes it only when written in the normal gate | `p08-lock-copy-undo.json` |
-| P9 | How is a mask's Glow stored? | Waits for Jim | |
+| P9 | How is a mask's Glow stored? | **`LocalGlow` on the mask**, a fraction | [`SESSION-2026-12-29.md`](SESSION-2026-12-29.md) |
 | P10 | Does pushing one mask on a copy show its shape? (#400) | **Yes**, for the 10 kinds tried | `p10-xray-copy.json` |
-| P11 | How far is one unit when moving a spot? (#372) | Waits for Jim | |
+| P11 | How far is one unit when moving a spot? (#372) | **1/2088 of the width**, about 1/1393 of the height | [`SESSION-2026-12-29.md`](SESSION-2026-12-29.md) |
 | P12 | What does people detection report? (#373) | Nothing on a photo without people; the rest is not measured | `p12-people.json` |
 | P13 | Does the filmstrip list leave out filtered photos? (#370, #375) | **Yes** | `p13-filmstrip.json` |
 
@@ -51,7 +51,7 @@ P14, how often the slider observer is called (#379), was dropped: #379 is built 
 - At 100, the frame's edges bow outward and the corners are left white, more on the wide-angle JPEG than on the raw. 50 lies between.
 - No other setting moved, `CropLeft` and the other crop keys included. A crop set before it kept its values.
 - A radial mask kept its place in the frame within 2 % (overlap 0.98 at 0 and 100).
-- It looks like a correction for wide-angle stretching, the Projection slider issue #383 names as the candidate [inference]. `p02-reshape-slider` asks Jim which slider shows the value.
+- It looks like a correction for wide-angle stretching, the Projection slider issue #383 names as the candidate [inference]. It is: the slider that shows the value is **Projection**, in the Transform panel [stated: Jim, 2026-12-29, "Projection"; [`SESSION-2026-12-29.md`](SESSION-2026-12-29.md)].
 
 ### P3, HDR
 
@@ -126,6 +126,6 @@ With one photo selected and the folder open, `getMultipleSelectedOrAllPhotos()` 
 - **#400:** the X-ray can use a virtual copy.
 - **#383:** treat `ReshapeAmount` as geometry: it leaves empty corners that a crop has to cover.
 
-## Open, for Jim's session
+## Answered in Jim's session
 
-`npm run parity:session` asks these first: which slider `ReshapeAmount` is (P2), Edit in Photoshop (P5), a mask's Glow (P9), one spot (P11). P12 needs a photo with strangers in `D:\LrC-AVG-Checks-16\session-photos`, with "people" or "strangers" in its name.
+P2, P5, P9, P11, and P12 on a photo with strangers: [`SESSION-2026-12-29.md`](SESSION-2026-12-29.md).

@@ -85,6 +85,8 @@ Step 1 asks Jim to quit Claude Desktop, because its engine could take the plugin
 
 ## Verdict
 
+**Go** [stated: Jim, 2026-12-29, "A" to "go for all" of the reports whose runs worked; [`SESSION-2026-12-29.md`](SESSION-2026-12-29.md), decision 10.3].
+
 Suggested by the rule above: **go** for all three PRs. The decision is Jim's.
 
 ## Consequences / open questions

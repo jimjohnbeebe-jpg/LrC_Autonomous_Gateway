@@ -77,9 +77,10 @@ From the same runs, reported the same way; each is one call, the wait for the fi
 
 ## Verdict
 
-_Jim's._
+**Go** [stated: Jim, 2026-12-29, "A" to "go for all" of the reports whose runs worked; [`SESSION-2026-12-29.md`](SESSION-2026-12-29.md), decision 10.3].
+
 
 ## Consequences / open questions
 
-- The go rule is met by run 2 [inference]; the verdict is Jim's.
+- The go rule is met by run 2 [inference]; Jim: go.
 - Still open: the two `[unverified]` points and the one not covered, under "Pre-run findings".

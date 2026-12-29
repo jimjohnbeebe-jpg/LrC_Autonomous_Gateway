@@ -1,7 +1,7 @@
 ---
 report: DEVELOP-WRITE-394
 phase: "11"
-status: SAME 2026-12-27 (runs 1 and 2); verdict open
+status: SAME 2026-12-27 (runs 1 and 2); Jim: go
 authored_by: "Claude Code (Opus 5.6): purpose, harness, steps, expected, 2026-12-27. Observed: from the file Jim's run saved. The verdict is Jim's."
 date: 2026-12-27
 ---
@@ -101,6 +101,8 @@ Jim ran it on 2026-12-27, 12:55 to 12:57 local, on LrC 16.1 with plugin and engi
 Times are the whole call. Today's route was faster here than the 20 to 54 s expected; the time by uuid does not include a render.
 
 ## Verdict
+
+**Go** [stated: Jim, 2026-12-29, "A" to "go for all" of the reports whose runs worked; [`SESSION-2026-12-29.md`](SESSION-2026-12-29.md), decision 10.3].
 
 Jim's. By the proposed rule: SAME and much faster, so go.
 

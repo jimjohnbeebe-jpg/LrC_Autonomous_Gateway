@@ -62,6 +62,8 @@ Lightroom's question "Enable address lookup?" held `set_gps` until the connectio
 
 ## Verdict
 
+**Go** [stated: Jim, 2026-12-29, "A" to "go for all" of the reports whose runs worked; [`SESSION-2026-12-29.md`](SESSION-2026-12-29.md), decision 10.3].
+
 Suggested by Claude Code: **go**. By the go rule, both steps are as expected. The verdict is Jim's.
 
 ## Consequences / open questions

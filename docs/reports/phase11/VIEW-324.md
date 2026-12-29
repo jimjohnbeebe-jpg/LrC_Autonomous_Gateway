@@ -82,6 +82,8 @@ Two earlier starts did nothing to Lightroom: at 17:14 the open catalog was not t
 
 ## Verdict
 
+**Go** [stated: Jim, 2026-12-29, "A" to "go for all" of the reports whose runs worked; [`SESSION-2026-12-29.md`](SESSION-2026-12-29.md), decision 10.3].
+
 Jim's. By the proposed go rule: **go**. One run on one photo set; the times before and after come from different photos, so they are no measure of speed.
 
 ## Consequences / open questions

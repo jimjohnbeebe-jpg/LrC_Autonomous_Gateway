@@ -98,6 +98,8 @@ Run of 2026-12-26, 09:47 local time, LrC 16.1, build `b587366` [handle: `MASK-CO
 
 ## Verdict
 
+**Go** [stated: Jim, 2026-12-29, "A" to "go for all" of the reports whose runs worked; [`SESSION-2026-12-29.md`](SESSION-2026-12-29.md), decision 10.3].
+
 Jim's. By the proposed go rule: **SAME**, twice, and `lr_compare_edits` works on these photos, so the refusal can go (PR #341).
 
 ## Consequences / open questions

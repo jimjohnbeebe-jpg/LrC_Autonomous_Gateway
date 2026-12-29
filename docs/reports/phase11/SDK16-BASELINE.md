@@ -69,6 +69,8 @@ In runs 1 to 3 Lightroom stalled for up to 31 s at a time [handle: `%TEMP%\LrC-A
 
 ## Verdict
 
+**Go** [stated: Jim, 2026-12-29, "A" to "go for all" of the reports whose runs worked; [`SESSION-2026-12-29.md`](SESSION-2026-12-29.md), decision 10.3].
+
 Jim's. Suggested: **go**, with the minimum version unchanged at 13.0.
 
 ## Consequences

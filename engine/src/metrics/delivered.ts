@@ -37,8 +37,9 @@ export function alike(a: Pick<Delivered, "layout">, b: Pick<Delivered, "layout">
   return a.layout.length === 0 ? 1 : Math.max(0, a.layout.reduce((sum, v, i) => sum + v * (b.layout[i] as number), 0));
 }
 
-async function layoutOf(raw: Buffer, info: { width: number; height: number; channels: 1 | 2 | 3 | 4 }): Promise<number[]> {
-  const { data, info: small } = await sharp(raw, { raw: { width: info.width, height: info.height, channels: info.channels } }).resize(GRID, GRID, { fit: "fill" }).raw().toBuffer({ resolveWithObject: true });
+/** The `layout` of a picture; `raw`: the size of it when `image` holds bare pixels, not a file. */
+export async function layoutOf(image: Buffer, raw?: { width: number; height: number; channels: 1 | 2 | 3 | 4 }): Promise<number[]> {
+  const { data, info: small } = await sharp(image, raw ? { raw: { width: raw.width, height: raw.height, channels: raw.channels } } : {}).rotate().resize(GRID, GRID, { fit: "fill" }).toColourspace("srgb").removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const L = Array.from({ length: GRID * GRID }, (_, i) => {
     const at = (c: number): number => data[i * small.channels + (small.channels >= 3 ? c : 0)] as number;
     return rgbToLab(at(0), at(1), at(2)).L;

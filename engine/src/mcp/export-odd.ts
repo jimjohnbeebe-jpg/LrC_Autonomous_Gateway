@@ -21,6 +21,8 @@ type Key = keyof typeof LEAST;
 const SPREAD = 3 * 1.4826; // a median deviation as a standard deviation
 /** Fewer files in a scene than this have no middle to hold one against. */
 export const MIN_IN_SCENE = 5;
+/** Blown or crushed tones alone, in a photo as bright as those like it, are mostly a window or a lamp that shows more: then they must be off this many times as much. */
+const TONES_ALONE = 5;
 /** The white balance sliders within this of the others', and a warmer picture is more likely another content: it must be off this many times as much. */
 const SAME_SLIDERS = { mired: 5, tint: 3, times: 2 } as const;
 
@@ -71,7 +73,7 @@ function sameBalance(x: Measured, like: readonly Measured[]): boolean {
 
 function byPicture(x: Measured, like: readonly Measured[], middle: Middle): Array<{ badge: Badge; by: number }> {
   const same = sameBalance(x, like);
-  return KEYS.flatMap((key) => {
+  const over = KEYS.flatMap((key) => {
     const by = offBy(key, x.m, middle);
     const spread = median(like.flatMap((p) => offBy(key, p.m, middle) ?? []).map(Math.abs)) ?? 0;
     const limit = Math.max(LEAST[key], SPREAD * spread) * (same && (key === "warm" || key === "green") ? SAME_SLIDERS.times : 1);
@@ -79,6 +81,8 @@ function byPicture(x: Measured, like: readonly Measured[], middle: Middle): Arra
     const badge = WORDS[key][by > 0 ? 0 : 1];
     return badge ? [{ badge, by: Math.abs(by) / limit }] : [];
   });
+  const moved = over.some((o) => o.badge !== "CLIP" && o.badge !== "SHAD");
+  return moved ? over : over.filter((o) => o.by > TONES_ALONE);
 }
 
 /** The odd files of scene number `n`; `files` in capture order. `few_alike`: how many could only be checked by their

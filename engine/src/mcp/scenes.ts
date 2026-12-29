@@ -17,7 +17,7 @@ import type { Light } from "../metrics/index.js";
 import { BRACKET_GAP_SECONDS, lightOf, type Exposure } from "./brackets.js";
 
 /** `sharpness`: of the sharpest parts of the picture (metrics\sharp-parts.ts). */
-export type Look = Light & { sharpness: number; clipped: number };
+export type Look = Light & { sharpness: number; clipped: number; /** metrics\delivered.ts layoutOf. */ layout?: number[] | undefined };
 export type Frame = {
   uuid: string;
   filename: string | null;

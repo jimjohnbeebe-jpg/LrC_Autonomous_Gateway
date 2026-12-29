@@ -8,7 +8,7 @@ export type { Patch } from "./patch.js";
 export { evenedSharpness } from "./evened.js";
 export { lightColor } from "./neutral.js";
 export type { Light } from "./neutral.js";
-export { alike, deliveredThumb, measureDelivered } from "./delivered.js";
+export { alike, deliveredThumb, layoutOf, measureDelivered } from "./delivered.js";
 export type { Delivered } from "./delivered.js";
 export { evFor, exposed, levels, middleStep, shared } from "./light-shift.js";
 export { balanceFor, castMoved } from "./white-balance.js";

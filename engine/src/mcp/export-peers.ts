@@ -13,7 +13,7 @@ export type Sliders = { exposure: number | null; mired: number | null; tint: num
 export type Measured = { frame: Frame; m: Delivered; set: Sliders | null };
 
 /** Photos laid out this much alike show the same thing; with fewer than MIN_PEERS of them a file is not judged by its picture. */
-const LIKE = 0.8;
+export const LIKE = 0.8;
 export const MIN_PEERS = 3;
 /** How many like photos; an odd one or two among them do not move their median. */
 const PEERS = 8;

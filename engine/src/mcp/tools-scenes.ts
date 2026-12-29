@@ -7,13 +7,13 @@
 import { randomUUID } from "node:crypto";
 import { BridgeError } from "../bridge/index.js";
 import { CALL_BUDGET_MS } from "../library/index.js";
-import { lightColor, sharpestParts } from "../metrics/index.js";
+import { layoutOf, lightColor, sharpestParts } from "../metrics/index.js";
 import { contactSheet } from "../preview/index.js";
 import { callCancelled } from "./call-context.js";
 import { ToolError } from "./errors.js";
 import { IMAGE_MAX_EDGE } from "./image-cap.js";
 import { PhotoList, type ListedPhoto, type SourceArgs } from "./photo-source.js";
-import { driftOf, keyOf, oddOnes, rowOf } from "./scene-pick.js";
+import { driftOf, keysOf, oddOnes, rowOf, type Key } from "./scene-pick.js";
 import { DEFAULT_GAP_MINUTES, sceneLight, splitScenes, type Frame, type Scene, type Sensitivity } from "./scenes.js";
 import type { Budget } from "./tools-files.js";
 import { NO_CACHED_PREVIEW } from "./tools-preview-fast.js";
@@ -122,7 +122,7 @@ async function look(ctx: ToolContext, f: Seen): Promise<void> {
   try {
     const p = await ctx.deps.previews.render({ longEdge: THUMB_EDGE, quality: PREVIEW_QUALITY, photoUuid: f.uuid, fast: true });
     if (p.metrics.luma_std === 0) return; // a blank one is no picture yet (tools-preview-fast.ts BLANK)
-    f.look = { ...(await lightColor(p.jpeg)), sharpness: await sharpestParts(p.jpeg), clipped: p.metrics.clip_high_tone_pct + p.metrics.clip_low_pct };
+    f.look = { ...(await lightColor(p.jpeg)), sharpness: await sharpestParts(p.jpeg), layout: await layoutOf(p.jpeg), clipped: p.metrics.clip_high_tone_pct + p.metrics.clip_low_pct };
     f.thumb = p.jpeg;
   } catch (err) {
     if (!(err instanceof BridgeError) || !NO_CACHED_PREVIEW.has(err.code)) throw err;
@@ -156,12 +156,13 @@ const round = (n: number): number => Math.round(n * 10) / 10;
 
 function described(scene: Scene, n: number): Record<string, unknown> {
   const [first, last] = [scene.frames[0] as Frame, scene.frames.at(-1) as Frame];
-  const key = keyOf(scene);
+  const [key, ...others] = keysOf(scene) as [Key, ...Key[]];
   const drift = driftOf(scene);
   const odd = drift ? [] : oddOnes(scene);
   return {
     scene: n, photos: scene.frames.length, from: first.capture_time, to: last.capture_time, minutes: round((last.seconds - first.seconds) / 60), starts_because: scene.starts,
-    key_photo: { ...brief(key.frame), because: key.because },
+    key_photo: { ...brief(key.frame), because: key.because, ...(key.group ? { stands_for: key.group } : {}) },
+    ...(others.length > 0 ? { other_key_photos: others.map((o) => ({ ...brief(o.frame), stands_for: o.group })) } : {}),
     ...(drift ? { drift: { ev: drift.ev, first: brief(drift.first), last: brief(drift.last) } } : {}),
     ...(odd.length > 0 ? { unlike_the_rest: odd.length } : {}),
   };
@@ -169,8 +170,9 @@ function described(scene: Scene, n: number): Record<string, unknown> {
 
 async function sheetOf(scenes: readonly Scene[], from: number): Promise<Awaited<ReturnType<typeof contactSheet>> | null> {
   const cells = scenes.flatMap((scene, i) => {
-    const key = keyOf(scene).frame;
-    const row = (rowOf(scene, key, COLS) as Seen[]).map((f) => (f.thumb ? { image: f.thumb, label: `${from + i + 1}${f === key ? " KEY" : ""} ${scene.frames.indexOf(f) + 1}/${scene.frames.length}` } : null));
+    const keys = keysOf(scene).map((k) => k.frame);
+    const mark = (f: Frame): string => (!keys.includes(f) ? "" : keys.length === 1 ? " KEY" : ` KEY ${keys.indexOf(f) + 1}`);
+    const row = (rowOf(scene, keys, COLS) as Seen[]).map((f) => (f.thumb ? { image: f.thumb, label: `${from + i + 1}${mark(f)} ${scene.frames.indexOf(f) + 1}/${scene.frames.length}` } : null));
     return [...row, ...Array.from({ length: COLS - row.length }, () => null)];
   });
   return cells.some((c) => c) ? contactSheet(cells, { longEdge: IMAGE_MAX_EDGE, quality: PREVIEW_QUALITY, cols: COLS }) : null;

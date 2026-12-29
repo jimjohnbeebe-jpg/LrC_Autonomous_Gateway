@@ -124,9 +124,15 @@ describe("the white balance of a file that Lightroom exported", () => {
 
 describe("oddFiles", () => {
   it("names each way to stand out, with a typical file beside it", () => {
-    const s = shoot([{}, { L: 62 }, { L: 40 }, { blown: 4 }, { crushed: 9 }, { white: white(40) }, { white: white(-20) }, { white: white(10, 25) }, { white: white(10, -25) }, ...Array.from({ length: 12 }, () => ({}))]);
+    const s = shoot([{}, { L: 62 }, { L: 40 }, { blown: 8 }, { crushed: 20 }, { white: white(40) }, { white: white(-20) }, { white: white(10, 25) }, { white: white(10, -25) }, ...Array.from({ length: 12 }, () => ({}))]);
     expect(badges(s)).toEqual({ U1: ["EXP+"], U2: ["EXP-"], U3: ["CLIP"], U4: ["SHAD"], U5: ["WB-WARM"], U6: ["WB-COOL"], U7: ["WB-GRN"], U8: ["WB-MAG"] });
     expect(oddFiles(1, s).odd[0]!.like.m).toEqual(base);
+  });
+  it("lists blown tones in a photo as bright as the others only when there are far more", () => {
+    const rest = Array.from({ length: 8 }, () => ({ blown: 3.5 }));
+    expect(badges(shoot([{ blown: 8, L: 55 }, ...rest]))).toEqual({});
+    expect(badges(shoot([{ blown: 8, L: 62 }, ...rest]))).toEqual({ U0: ["EXP+", "CLIP"] });
+    expect(badges(shoot([{ blown: 12 }, ...rest]))).toEqual({ U0: ["CLIP"] });
   });
   it("lets an uneven scene be uneven, and says nothing of a handful", () => {
     expect(badges(shoot([30, 38, 45, 50, 55, 62, 70].map((L) => ({ L }))))).toEqual({});

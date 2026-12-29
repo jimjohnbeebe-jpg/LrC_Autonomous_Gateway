@@ -3,7 +3,7 @@
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { lightColor } from "../src/metrics/index.js";
-import { driftOf, keyOf, oddOnes, rowOf } from "../src/mcp/scene-pick.js";
+import { driftOf, keyOf, keysOf, oddOnes, rowOf } from "../src/mcp/scene-pick.js";
 import { splitScenes, type Frame, type Look, type Scene, type SplitOptions } from "../src/mcp/scenes.js";
 
 const NORMAL: SplitOptions = { gap_minutes: 3, sensitivity: "normal" };
@@ -147,16 +147,31 @@ describe("what is said of a scene", () => {
     f.forEach((x) => (x.look = null));
     expect(keyOf(sceneOf(f)).because).toBe("typical");
   });
+  it("names a key photo for each kind of picture in a scene, unless the user marked one", () => {
+    const kinds = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    const f = shoot({ n: 16 });
+    // Six portraits, seven details, three single ones that are like nothing else.
+    f.forEach((x, i) => (x.look = { ...x.look!, layout: i < 6 ? kinds[0] : i < 13 ? kinds[1] : i === 13 ? kinds[2] : [0, 0, 0] }));
+    const keys = keysOf(sceneOf(f));
+    expect(keys.map((k) => [k.group, k.because])).toEqual([[7, "typical"], [6, "typical"]]);
+    expect(f.indexOf(keys[0]!.frame)).toBeGreaterThanOrEqual(6);
+    expect(f.indexOf(keys[1]!.frame)).toBeLessThan(6);
+    const row = rowOf(sceneOf(f), [f[7]!, f[8]!], 6);
+    expect([row.length, row.includes(f[7]!), row.includes(f[8]!), row[0], row.at(-1)]).toEqual([6, true, true, f[0], f[15]]);
+    f[2]!.flag = 1;
+    expect(keysOf(sceneOf(f)).map((k) => k.frame.uuid)).toEqual(["p3"]);
+    expect(keysOf(sceneOf(shoot({ n: 9 })))).toHaveLength(1);
+  });
   it("says how a photo is unlike the rest", () => {
     const f = shoot({ n: 12 }, { n: 1, L: 15 }, { n: 1, tint: [0, 30] });
     expect(oddOnes(sceneOf(f)).map((o) => [o.frame.uuid, o.looks])).toEqual([["p13", ["darker"]], ["p14", ["warmer"]]]);
   });
   it("shows the first, the last and the key photo in the row", () => {
     const f = shoot({ n: 40 });
-    const row = rowOf(sceneOf(f), f[5] as Frame, 6).map((x) => x.uuid);
+    const row = rowOf(sceneOf(f), [f[5] as Frame], 6).map((x) => x.uuid);
     expect(row).toHaveLength(6);
     expect([row[0], row.at(-1), row.includes("p6"), new Set(row).size]).toEqual(["p1", "p40", true, 6]);
-    expect(rowOf(sceneOf(f.slice(0, 3)), f[1] as Frame, 6)).toHaveLength(3);
+    expect(rowOf(sceneOf(f.slice(0, 3)), [f[1] as Frame], 6)).toHaveLength(3);
   });
 });
 

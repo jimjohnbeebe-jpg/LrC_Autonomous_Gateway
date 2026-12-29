@@ -66,7 +66,7 @@ function overrides(s: LuaTable, preset: ExportPresetArgs, given: GivenArgs, drop
     ...SIZE_KEYS.filter((k) => resized && given[k] !== undefined && given[k] !== preset[k]),
     ...(beat("on_existing", s.get("collisionHandling")) ? ["on_existing"] : []),
     ...(beat("remove_location", s.get("removeLocationMetadata")) ? ["remove_location"] : []),
-    ...(dropped.some((c) => c.by === "color" && c.set.LR_export_colorSpace !== given.color_space) ? ["color_space"] : []),
+    ...(given.color_space !== undefined && (given.format ?? preset.format) !== "original" && s.get("export_colorSpace") !== undefined && s.get("export_colorSpace") !== given.color_space ? ["color_space"] : []),
     ...(given.start_number !== undefined && s.get("renamingTokensOn") === true ? ["start_number"] : []),
   ];
 }

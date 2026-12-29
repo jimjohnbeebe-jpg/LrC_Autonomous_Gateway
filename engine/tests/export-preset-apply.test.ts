@@ -102,6 +102,9 @@ describe("a preset under lr_export_photos' arguments", () => {
     expect(a.overridden).toContain("color_space");
     expect(a.applied.join()).not.toContain("AdobeRGB");
     expect(apply(value, { folder: "C:\\out", color_space: "AdobeRGB" }).overridden).not.toContain("color_space");
+    // sRGB in the preset is one too, though it is never carried (Greptile, PR #475).
+    expect(apply('format = "TIFF", export_colorSpace = "sRGB"', { folder: "C:\\out", color_space: "AdobeRGB" }).overridden).toContain("color_space");
+    expect(apply(value, { folder: "C:\\out", format: "original", color_space: "sRGB" }).overridden).toEqual(["format"]);
   });
 
   it("does not put the GPS position into the names unless remove_location is false", () => {

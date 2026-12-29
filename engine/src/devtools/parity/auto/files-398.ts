@@ -41,7 +41,7 @@ export const check: ParityCheck = {
     });
 
     await kit.step("the TIFF is above its photo in the stack and keeps the position", async () => {
-      await kit.call("lr_set_gps", { uuids: [uuid], ...PLACE });
+      await kit.call("lr_set_gps", { uuids: [uuid], position: PLACE });
       // Beside the photo, as lr_edit_in puts it; the kit removes it with the photo.
       const json = await tiff("ProPhotoRGB", path.dirname(file), { remove_location: false, long_edge: 800 });
       const made = fileOf(json);

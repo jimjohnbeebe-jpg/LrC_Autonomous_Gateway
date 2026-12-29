@@ -16,6 +16,12 @@ import { round } from "./types.js";
 
 /** An L*a*b* difference one just notices [handle: 2.3, https://en.wikipedia.org/wiki/Color_difference "just noticeable difference"]. */
 export const VISIBLE = 2.3;
+/**
+ * From here on a thin rim or spill counts as one to put right; under it, it is there but faint. A band a few pixels wide shows far
+ * less than two areas side by side: Jim saw none at a sky's edge with a rim of 5.2, 3 px wide, and a spill of 7.2, 5 px wide
+ * [handle: docs\reports\phase11\MASK-XRAY-400.md "Run 5"]. That one sees it from 10 on is [inference].
+ */
+export const NOTICEABLE = 10;
 /** How far across the mask's edge is read, each way, as a share of the long edge (26 px at 1600). */
 const REACH_SHARE = 0.016;
 /** The photo's own step must be at least this strong, L*a*b* difference of its two sides, to say where the edge is [inference]. */
@@ -36,6 +42,10 @@ export type EdgeFault = {
   width_px: number;
   /** How strongly it shows there, middle value: an L*a*b* difference. */
   visible: number;
+  /** Whether it is strong enough to be seen at a normal look (NOTICEABLE); the other figures are then of those places alone. */
+  noticeable: boolean;
+  /** The strength that decides whether it shows: so little of the edge is stronger that it would not count by itself. */
+  strong: number;
   /** The worst places, at most three. */
   places: RegionBox[];
 };
@@ -52,7 +62,7 @@ export type EdgeCheck = {
 
 type Planes = [Float32Array, Float32Array, Float32Array];
 type Reading = { halo: number; haloShown: number; spill: number; spillShown: number };
-type Cell = Reading & { x: number; y: number; n: number };
+export type Cell = Reading & { x: number; y: number; n: number };
 
 const middle = (v: number[]): number => [...v].sort((a, b) => a - b)[v.length >> 1] ?? 0;
 
@@ -134,12 +144,19 @@ function places(cells: Cell[], key: "haloShown" | "spillShown", width: number, h
   return boxes;
 }
 
-function fault(cells: Cell[], width: "halo" | "spill", shown: "haloShown" | "spillShown", size: { width: number; height: number }): EdgeFault | null {
-  const has = cells.filter((c) => c[width] >= MIN_WIDTH);
+/** The squares strong enough to be seen are judged first, by themselves: many faint ones must not average a strong stretch away. */
+export function fault(cells: Cell[], width: "halo" | "spill", shown: "haloShown" | "spillShown", size: { width: number; height: number }): EdgeFault | null {
   const count = (list: Cell[]): number => list.reduce((s, c) => s + c.n, 0);
-  const share = (count(has) / Math.max(1, count(cells))) * 100;
-  if (has.length < 2 || share < MIN_SHARE_PCT) return null;
-  return { share_pct: round(share, 1), width_px: middle(has.map((c) => c[width])), visible: round(middle(has.map((c) => c[shown])), 1), places: places(has, shown, size.width, size.height) };
+  const share = (list: Cell[]): number => (count(list) / Math.max(1, count(cells))) * 100;
+  const enough = (list: Cell[]): boolean => list.length >= 2 && share(list) >= MIN_SHARE_PCT;
+  const all = cells.filter((c) => c[width] >= MIN_WIDTH);
+  const strong = all.filter((c) => c[shown] >= NOTICEABLE);
+  const noticeable = enough(strong);
+  const has = noticeable ? strong : all;
+  if (!enough(has)) return null;
+  const down = [...has].sort((a, b) => b[shown] - a[shown]);
+  const strong_at = (down[down.findIndex((_, i) => enough(down.slice(0, i + 1)))] as Cell)[shown];
+  return { share_pct: round(share(has), 1), width_px: middle(has.map((c) => c[width])), visible: round(middle(has.map((c) => c[shown])), 1), noticeable, strong: round(strong_at, 1), places: places(has, shown, size.width, size.height) };
 }
 
 /** Compare the mask's edge with the photo's. `without`: the photo with this mask hidden; `now`: as it is. Null when the sizes differ. */

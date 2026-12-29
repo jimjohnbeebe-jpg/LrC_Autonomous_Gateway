@@ -28,7 +28,7 @@ Results: `%TEMP%\LrC-AVG\depthmask-check\<time>\result.json`.
 
 - No way was found for a script to give an ordinary raw a depth map that a mask uses. Tried on one landscape raw: writing the mask and calling `updateAISettings`; `createNewMask`; Lens Blur first; Lens Blur first with the photo open in Develop. Lens Blur makes a depth map, but a depth range still selected nothing, near or far. With the photo open in Develop, Lightroom filled in the mask's depth sample although the mask was empty, so that field proves nothing [reported by the unattended probe P1 on Lightroom 16.1, 2026-12-28: docs/reports/phase11/PARITY-PROBES.md, PR #442].
 - So the engine looks at the picture. When a new depth range changed nothing, the same mask is tried over every distance at -4 EV, then at +4 EV, since a black photo gets no darker; when neither changes anything, the masks are put back. Without a depth map this costs two renders and three History steps more. If a write or render fails during the try, the masks go back too, unless they are no longer the ones the engine wrote; if they cannot go back, the error says so and names the History step [handle: `engine\tests\session-mask-kinds.test.ts`].
-- Whether 0 is the nearest on a photo with its own depth is [upstream claim: Automaat PR #334].
+- Whether 0 is the nearest on a photo with its own depth is [upstream claim: Automaat PR #334]; confirmed on one photo, see "Observed".
 
 ## Steps for Jim
 
@@ -38,11 +38,13 @@ Results: `%TEMP%\LrC-AVG\depthmask-check\<time>\result.json`.
 
 ## Observed
 
-2026-12-28, Lightroom 16.1: **WORKED** for what a script can see on a photo without a depth map of its own, which is the refusal [reported by the parity run's session on Jim's PC]. The depth map Lightroom generates cannot be used. Near, middle and far on a photo that carries depth (`depth-mask` of `npm run parity:session`) is not run yet.
+2026-12-28, Lightroom 16.1: **WORKED** for what a script can see on a photo without a depth map of its own, which is the refusal [reported by the parity run's session on Jim's PC]. The depth map Lightroom generates cannot be used. Near, middle and far on a photo that carries depth (`depth-mask` of `npm run parity:session`) followed in Jim's session.
+
+2026-12-29, Lightroom 16.1, 1ba7527, an iPhone HEIC with its own depth (`run-2026-12-29T03-57-59-830Z`) [reported by the parity lead thread]: **WORKED**. The near, the middle and the far part were each made brighter in the right place [stated: Jim, y three times]. So 0 is the nearest.
 
 ## Numbers
 
-Not run yet.
+None taken.
 
 ## Verdict
 

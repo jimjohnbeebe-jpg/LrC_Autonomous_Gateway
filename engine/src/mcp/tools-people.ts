@@ -3,7 +3,7 @@
 // and removes them in one command (People.lua says why not in two). The photo is compared before and after
 // (metrics\change-map.ts): the picture shows exactly what was altered, and a warning says when that reaches a subject the
 // caller boxed. It is rendered only once the plugin has closed the Remove tool and Lightroom answers promptly. On a photo
-// with people all of it is [unverified] in Lightroom (docs\reports\phase11\PEOPLE-373.md).
+// with strangers it worked three times of three on Lightroom 16.1; no protected box was tried there (docs\reports\phase11\PEOPLE-373.md "Run 5").
 
 import { changeMap, changedInside, type ChangeMap, type RegionBox } from "../metrics/index.js";
 import { changePanels, type RenderedPreview } from "../preview/index.js";
@@ -29,7 +29,7 @@ type Proof = { json: Record<string, unknown>; image: Buffer };
 /** What the two renders say was altered, and which protected subjects that reaches. */
 async function prove(before: RenderedPreview, after: RenderedPreview, protect: NonNullable<RemovePeopleArgs["protect"]>): Promise<Proof> {
   const none = (reason: string): Proof => ({ image: after.jpeg, json: { proof: { shown: false, reason: `${reason}; the image is the photo as it is now` } } });
-  const map: ChangeMap | null = await changeMap(before.jpeg, after.jpeg, { keepLone: true });
+  const map: ChangeMap | null = await changeMap(before.jpeg, after.jpeg, { proof: true });
   if (!map) return none("the two renders differ in size");
   if (map.changed_pct < LEAST_PCT || !map.box) return none("no change shows in the picture");
   const { jpeg } = await changePanels(after.jpeg, map, { map: "ALTERED (RED)", after: "NOW" }, { longEdge: IMAGE_MAX_EDGE, quality: PREVIEW_QUALITY });
@@ -37,7 +37,7 @@ async function prove(before: RenderedPreview, after: RenderedPreview, protect: N
   return {
     image: jpeg,
     json: {
-      proof: { shown: true, changed_pct: map.changed_pct, box: map.box },
+      proof: { shown: true, changed_pct: map.changed_pct, box: map.box, ...(map.left_out.marks > 0 ? { specks_left_out: map.left_out } : {}) },
       protected: { checked: protect.length, touched },
       ...(touched.length > 0 ? { warning: `The removal altered ${touched.map((t) => `${t.changed_pct} % of the box of ${t.label}`).join(" and ")}. Show the user the picture and ask whether to keep it; the snapshot puts the photo back.` } : {}),
     },

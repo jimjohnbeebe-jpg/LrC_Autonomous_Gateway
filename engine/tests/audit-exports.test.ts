@@ -22,11 +22,12 @@ const EXPORTED = new Date(Date.UTC(2026, 11, 28, 12)).toISOString();
 let tools: Tools;
 let out: string;
 let edited: Set<string>;
+let exposure: Map<string, number>;
 
-/** A grey wall with a red thing on it, `by` brighter or darker, `warm` more red than blue. */
+/** A grey wall with a red thing on it in the same light, `gray` brighter or darker, `warm` more red than blue. */
 const draw = (file: string, gray = 128, warm = 0) =>
   sharp({ create: { width: 300, height: 200, channels: 3, background: { r: gray + warm, g: gray, b: gray - warm } } })
-    .composite([{ input: Buffer.from('<svg width="60" height="60"><circle cx="30" cy="30" r="28" fill="#c02030"/></svg>'), left: 20, top: 20 }])
+    .composite([{ input: Buffer.from(`<svg width="60" height="60"><circle cx="30" cy="30" r="28" fill="rgb(${[192, 32, 48].map((v) => Math.min(255, Math.round((v * gray) / 128))).join()})"/></svg>`), left: 20, top: 20 }])
     .jpeg({ quality: 95 })
     .toFile(file);
 const fileOf = (n: number): string => path.join(out, `P${n}.jpg`);
@@ -36,6 +37,7 @@ beforeEach(async () => {
   out = path.join(tmp, "out");
   mkdirSync(out, { recursive: true });
   edited = new Set();
+  exposure = new Map();
   const records = path.join(tmp, "records");
   tools = new Tools({ client, map, previews: new PreviewService(client, { previewDir: path.join(tmp, "previews") }), intents: new IntentLibrary({ map }), sessionLogDir: logDir, exportRecordDir: records, engineVersion: "test", ensureBridge: () => client.waitConnected(2000).then(() => undefined) });
   const photos = Array.from({ length: 14 }, (_, i) => ({
@@ -44,7 +46,7 @@ beforeEach(async () => {
   }));
   plugin.handlers.set("search_photos", (p) => ({ ok: true as const, payload: { count: photos.length, photos: photos.slice(p["offset"] as number, (p["offset"] as number) + (p["limit"] as number)) } }));
   plugin.handlers.set("thumbnail_preview", () => ({ ok: false as const, error: { code: "thumbnail_failed", message: "none", recoverable: true } }));
-  plugin.handlers.set("get_settings", (p) => ({ ok: true as const, payload: { uuid: String(p["photo_uuid"]), settings: { ...structuredClone(lr.settings), ...(edited.has(String(p["photo_uuid"])) ? { Contrast2012: 33 } : {}) } } }));
+  plugin.handlers.set("get_settings", (p) => ({ ok: true as const, payload: { uuid: String(p["photo_uuid"]), settings: { ...structuredClone(lr.settings), ...(edited.has(String(p["photo_uuid"])) ? { Contrast2012: 33 } : {}), ...(exposure.has(String(p["photo_uuid"])) ? { Exposure2012: exposure.get(String(p["photo_uuid"])) } : {}) } } }));
   for (let n = 1; n <= 12; n++) await draw(fileOf(n), n === 3 ? 180 : n === 5 ? 80 : 128, n === 7 ? 25 : 0);
   await writeExportRecord(records, { run_id: "r", part: 1, created: EXPORTED, catalog: null, folder: out, requested: { format: "jpeg", preset: null }, engine_version: null, photos: Array.from({ length: 13 }, (_, i) => row(i + 1)) });
 });
@@ -81,6 +83,16 @@ describe("lr_audit_exports", () => {
     expect(list.find((r) => r["uuid"] === "P3")).toMatchObject({ badges: ["EXP+"], no_fix: expect.stringContaining("no longer those of this export") });
     expect(list.find((r) => r["uuid"] === "P5")).toMatchObject({ no_fix: expect.stringContaining("no longer the one") });
     expect(list.find((r) => r["uuid"] === "P7")).toMatchObject({ no_fix: expect.stringContaining("does not say which settings") });
+  });
+
+  it("finds a photo whose Exposure is far from its neighbours', and only from the settings it was exported with", async () => {
+    const was = (lr.settings as Record<string, number>)["Exposure2012"]!;
+    exposure.set("P10", was + 1);
+    const again = async (hash: string): Promise<void> => void (await writeExportRecord(path.join(tmp, "records"), { run_id: hash, part: 1, created: new Date(Date.parse(EXPORTED) + 1000).toISOString(), catalog: null, folder: out, requested: { format: "jpeg", preset: null }, engine_version: null, photos: [{ ...row(10), settings_hash: hash }] }));
+    const p10 = async () => ((await call({ scene_id: await scenes() })).json["list"] as Row[]).find((r) => r["uuid"] === "P10");
+    expect(await p10()).toBeUndefined();
+    await again(settingsHash({ ...lr.settings, Exposure2012: was + 1 }));
+    expect(await p10()).toMatchObject({ badges: ["EXP+"], exposure_set: { this: was + 1, neighbors: was }, settings: { Exposure2012: was } });
   });
 
   it("a raw Lightroom gives no temperature for: exposure is proposed, white balance is not, and a temperature added later is no edit", async () => {

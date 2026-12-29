@@ -18,12 +18,12 @@ export const check: ParityCheck = {
   run: async (kit) => {
     kit.say(`In Library, select 5 to ${MOST} photos of one sunset, taken within an hour.`);
     await kit.ask("Are they selected?");
-    let cut = await kit.call("lr_segment_scenes", { gap_minutes: 60, sensitivity: "few" });
+    let cut = await kit.call("lr_segment_scenes", { one_scene: true });
     while (cut["complete"] === false) cut = await kit.call("lr_segment_scenes", { scene_id: cut["scene_id"] });
     const scene_id = cut["scene_id"];
     const { shown } = (await kit.call("lr_segment_scenes", { scene_id, show: 1, limit: MOST })) as { shown?: Json };
     const list = rows(shown?.["list"]);
-    if (list.length < 5) throw new Skip(`the first scene of the selection has ${list.length} photos; it takes at least 5: ${String(cut["code"] ?? "")}`);
+    if (list.length < 5) throw new Skip(`the selection has ${list.length} photos; it takes at least 5: ${String(cut["code"] ?? "")}`);
     const [first, last] = [list[0] as Json, list.at(-1) as Json];
     kit.say(`In Develop, edit two photos to taste, exposure and white balance too: ${String(first["filename"])} and ${String(last["filename"])}. No masks and no crop: these are not copied.`);
     await kit.ask("Are both edited?");

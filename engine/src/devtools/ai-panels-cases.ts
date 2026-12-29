@@ -24,12 +24,12 @@ const SAME = { mean: 0, p999: 0, max: 0 };
 const alike = async (a: Buffer, b: Buffer): Promise<boolean> => imageDiff(a, b).then((x) => isSame(x, SAME), () => false);
 const FULL_TIMEOUT_MS = 300_000;
 
-/** What the stored settings say of Reflection Removal, as Reflection.lua reads them: its filter, and the amount there. */
+/** What the stored settings say of Reflection Removal, as Reflection.lua reads them: its filter, and how large the amount there is. Its sign is not in that number (GitHub issue #424): the panel has it. */
 function storedReflection(s: SdkSettings): { on: boolean; amount: number | null } {
   const list = (s["FilterList"] as { Filters?: Array<{ Name?: string; Images?: Array<{ BlendParams?: string[] }> }> } | undefined)?.Filters;
   const filter = Array.isArray(list) ? list.find((f) => f.Name === "Reflections") : undefined;
   const [n, of] = (filter?.Images?.[0]?.BlendParams?.[0] ?? "").split("/").map(Number);
-  return { on: filter !== undefined, amount: of ? Math.round((100 * (n ?? NaN)) / of) : null };
+  return { on: filter !== undefined, amount: of ? Math.round((100 * Math.abs(n ?? NaN)) / of) : null };
 }
 
 /** One reflection call after another with the Remove tool's Reflection Removal open, each finished before the next. */
@@ -50,7 +50,7 @@ async function reflection(d: Rig, uuid: string): Promise<void> {
   for (const [i, [step, what, want]] of steps.entries()) {
     const shown = (l: Acted["look"]): boolean => {
       const s = storedReflection(l.settings);
-      return Object.entries(want).every(([k, v]) => l.reflection?.[k] === v) && s.on === want["checkboxState"] && (!s.on || s.amount === want["amount"]);
+      return Object.entries(want).every(([k, v]) => l.reflection?.[k] === v) && s.on === want["checkboxState"] && (!s.on || s.amount === Math.abs(Number(want["amount"])));
     };
     const a = await act(d, uuid, what, shown);
     const p = await twice(d, uuid, `reflection-${i + 1}`);

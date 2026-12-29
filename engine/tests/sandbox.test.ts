@@ -76,7 +76,9 @@ describe("sandbox guest script", () => {
     expect(text.trimEnd().endsWith("shutdown.exe /s /t 5")).toBe(true);
   });
 
-  it.skipIf(process.platform !== "win32")("parses without a syntax error in Windows PowerShell", () => {
+  it.skipIf(process.platform !== "win32")("parses without a syntax error in Windows PowerShell", { timeout: 90_000 }, () => {
+    // The call may take 60 s, so the test must outlast it: PowerShell took 2 to 3 s on most CI runs, 14 s once and 36.7 s once
+    // [handle: GitHub Actions jobs 162273118917 and 162284904315, shard (3)].
     const ps = "$e=$null;$t=$null;[void][System.Management.Automation.Language.Parser]::ParseFile($env:GUEST,[ref]$t,[ref]$e);if($e.Count){$e|ForEach-Object{$_.Message+' line '+$_.Extent.StartLineNumber};exit 1}";
     const r = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", ps], { encoding: "utf8", env: { ...process.env, GUEST }, timeout: 60_000 });
     expect(r.stdout + r.stderr).toBe("");

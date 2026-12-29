@@ -81,16 +81,19 @@ function byPicture(x: Measured, like: readonly Measured[], middle: Middle): Arra
   });
 }
 
-/** The odd files of scene number `n`; `files` in capture order. `few_alike`: how many could only be checked by their Exposure. */
-export function oddFiles(n: number, files: readonly Measured[]): { odd: OddFile[]; few_alike: number } {
-  if (files.length < MIN_IN_SCENE) return { odd: [], few_alike: 0 };
-  let few_alike = 0;
+/** The odd files of scene number `n`; `files` in capture order. `few_alike`: how many could only be checked by their
+ * Exposure; `unknown`: how many not even by that. */
+export function oddFiles(n: number, files: readonly Measured[]): { odd: OddFile[]; few_alike: number; unknown: number } {
+  if (files.length < MIN_IN_SCENE) return { odd: [], few_alike: 0, unknown: 0 };
+  let [few_alike, unknown] = [0, 0];
   const odd = files.flatMap((x, i): OddFile[] => {
     const { like, nearest } = peersOf(files, i);
     const middle = like.length >= MIN_PEERS ? middleOf(like) : null;
-    if (!middle) few_alike++;
     const over = middle ? byPicture(x, like, middle) : [];
-    const set = exposureOff(files, i, like);
+    const told = exposureOff(files, i, like);
+    if (!middle && told === "unknown") unknown++;
+    else if (!middle) few_alike++;
+    const set = told === "unknown" ? null : told;
     // One that looks the other way was moved for a reason: the photo needed it, and more.
     const against = set !== null && over.some((o) => o.badge === (set.by > 0 ? "EXP-" : "EXP+"));
     if (set && !against) over.push({ badge: set.by > 0 ? "EXP+" : "EXP-", by: Math.abs(set.by) / set.limit });
@@ -99,7 +102,7 @@ export function oddFiles(n: number, files: readonly Measured[]): { odd: OddFile[
     const beside = middle ? like.reduce((best, y) => (distance(y, middle) < distance(best, middle) ? y : best)) : nearest;
     return [{ ...x, scene: n, badges, by: Math.max(...over.map((o) => o.by)), middle, like: beside, ...(set && !against ? { exposure_off: set } : {}) }];
   });
-  return { odd, few_alike };
+  return { odd, few_alike, unknown };
 }
 
 /** No proposal goes further than this in one go: past it, the estimate is worth little. */
@@ -125,7 +128,7 @@ export function correction(odd: Pick<OddFile, "m" | "badges" | "middle" | "expos
     if (Math.abs(to - v) >= step / 2) settings[name] = Math.round(to * 100) / 100;
     else not.push(name); // at its end already
   };
-  if (odd.exposure_off) settings["exposure"] = odd.exposure_off.neighbours;
+  if (odd.exposure_off) move("exposure", odd.exposure_off.to - odd.exposure_off.exposure, -5, 5, 0.01);
   else if (odd.middle && has("EXP+", "EXP-")) move("exposure", evFor(odd.m.tones, odd.middle.L - odd.m.L, MOST.ev), -5, 5, 0.05);
   if (has("CLIP") && !has("EXP+")) move("highlights", -TONE_STEP, -100, 100, 1);
   if (has("SHAD") && !has("EXP-")) move("shadows", TONE_STEP, -100, 100, 1);

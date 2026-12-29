@@ -3,6 +3,7 @@
 // (docs\reports\phase11\EXPORTS-401.md "Run 5").
 
 import type { Json } from "../library-check.js";
+import { describeError } from "../phase1-check.js";
 import { Skip, type Kit } from "./check.js";
 
 export const PLANTED_EV = 1;
@@ -47,9 +48,9 @@ export async function plant(kit: Kit, scene_id: string, planted: Planted[]): Pro
     planted.push(p);
     const problem = await write(kit, uuid, was + PLANTED_EV);
     if (problem) {
-      planted.pop();
       passed.push(`${p.filename}: ${problem}`);
       await write(kit, uuid, was); // in case it was written all the same
+      planted.pop();
     }
   }
   kit.finding("planted", { planted, passed });
@@ -59,7 +60,7 @@ export async function plant(kit: Kit, scene_id: string, planted: Planted[]): Pro
 export async function putBack(kit: Kit, planted: readonly Planted[]): Promise<void> {
   await kit.step("the brightened photos are put back", async () => {
     const back: Record<string, string> = {};
-    for (const p of planted) back[p.filename] = (await write(kit, p.uuid, p.was)) ?? "yes";
+    for (const p of planted) back[p.filename] = (await write(kit, p.uuid, p.was).catch((err: unknown) => describeError(err))) ?? "yes"; // one that fails does not keep the others
     return { checks: { "all of them": Object.values(back).every((v) => v === "yes") }, detail: back };
   });
 }

@@ -157,8 +157,16 @@ describe("oddFiles", () => {
     expect(badges(shoot(plain, [], set(7, null)))).toEqual({});
     // A slider that makes up for the camera, one that was not enough, and a scene edited photo by photo.
     expect(badges(shoot(plain, plain.map((_, i) => (i === 7 ? 1 : 0)), set(7, 0.67)))).toEqual({});
+    // Half as much light, made up for and then raised by another 1.
+    const [more] = oddFiles(1, shoot(plain, plain.map((_, i) => (i === 7 ? 1 : 0)), set(7, 1.67))).odd;
+    expect(correction(more!, { exposure: 1.67 }, true).settings).toEqual({ exposure: 0.67 });
     expect(badges(shoot(plain.map((_, i) => (i === 7 ? { L: 35 } : {})), [], set(7, 0.67)))).toEqual({ U7: ["EXP-"] });
     expect(badges(shoot(plain, [], plain.map((_, i) => (i % 5) * 0.4)))).toEqual({});
+  });
+  it("counts a file with nothing to compare apart from one checked by its Exposure alone (Greptile, PR #472)", () => {
+    const layouts = Array.from({ length: 8 }, (_, i) => ({ layout: Array.from({ length: 8 }, (_, k) => Number(k === i)) }));
+    expect(oddFiles(1, shoot(layouts))).toEqual({ odd: [], few_alike: 0, unknown: 8 });
+    expect(oddFiles(1, shoot(layouts, [], layouts.map((_, i) => (i === 3 ? null : 0))))).toEqual({ odd: [], few_alike: 7, unknown: 1 });
   });
   it("leaves a black and white photo out of the colour check", () => {
     expect(badges(shoot([{ white: null }, ...Array.from({ length: 6 }, () => ({ white: white(60) }))]))).toEqual({});

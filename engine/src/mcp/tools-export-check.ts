@@ -33,7 +33,7 @@ const NAMED = 10;
 
 export type ExportCheckArgs = { scene_id?: string | undefined; folder?: string | undefined; audit_id?: string | undefined; page?: number | undefined };
 type Read = ExportedFile & { frame: Frame; m: Delivered | null; set: Sliders | null; why?: "missing" | "unreadable"; changed: boolean };
-type Kept = { id: string; until: number; catalog: string | undefined; scenes: Scene[]; found: FoundExports; files: Read[]; read: number; read_ms: number; odd: OddFile[] | null; few_alike: number };
+type Kept = { id: string; until: number; catalog: string | undefined; scenes: Scene[]; found: FoundExports; files: Read[]; read: number; read_ms: number; odd: OddFile[] | null; few_alike: number; unknown: number };
 
 const kept = new WeakMap<ToolContext, Kept>();
 const gone = (why: string): ToolError => new ToolError("AUDIT_EXPIRED", `${why} Start again: call lr_audit_exports with the scene_id.`, true);
@@ -58,7 +58,7 @@ async function keptFor(ctx: ToolContext, args: ExportCheckArgs, now: number): Pr
     const where = args.folder === undefined ? "" : ` in ${args.folder}`;
     throw new ToolError("NO_EXPORTS", `No export record names a file of these ${frames.length} photos${where} that can be checked (${found.records} records read). Only exports made with lr_export_photos and record: true can be checked, as JPEG, TIFF, PNG or AVIF.`, false);
   }
-  const k: Kept = { id: randomUUID(), until: now + KEEP_MS, catalog: open, scenes, found, files, read: 0, read_ms: 0, odd: null, few_alike: 0 };
+  const k: Kept = { id: randomUUID(), until: now + KEEP_MS, catalog: open, scenes, found, files, read: 0, read_ms: 0, odd: null, few_alike: 0, unknown: 0 };
   kept.set(ctx, k);
   return k;
 }
@@ -165,6 +165,7 @@ function leftOut(k: Kept, small: number): Record<string, unknown> {
     missing: k.files.filter((f) => f.why === "missing").length,
     unreadable: k.files.filter((f) => f.why === "unreadable").length,
     scene_too_small: small,
+    nothing_to_compare: k.unknown,
   };
   const some = Object.fromEntries(Object.entries(count).filter(([, n]) => n > 0));
   const bad = k.files.filter((f) => f.why);
@@ -185,12 +186,13 @@ async function finished(ctx: ToolContext, k: Kept, page: number): Promise<ToolOu
   if (!k.odd) {
     const seen = measured.map((files, i) => oddFiles(i + 1, files));
     k.odd = seen.flatMap((s) => s.odd).sort((x, y) => y.by - x.by);
+    k.unknown = seen.reduce((sum, s) => sum + s.unknown, 0);
     k.few_alike = seen.reduce((sum, s) => sum + s.few_alike, 0);
   }
   const { odd } = k;
   const pages = Math.max(1, Math.ceil(odd.length / PER_PAGE));
   if (page > pages) throw new ToolError("INVALID_ARGUMENTS", `There is no page ${page}: there are ${pages}.`, false);
-  const checked = measured.reduce((sum, s) => sum + s.length, 0) - small;
+  const checked = measured.reduce((sum, s) => sum + s.length, 0) - small - k.unknown;
   const badges = Object.fromEntries(BADGES.map((b: Badge) => [b, odd.filter((o) => o.badges.includes(b)).length]).filter(([, n]) => (n as number) > 0));
   const head = { ok: true, audit_id: k.id, complete: true, files: k.files.length, checked, ...(k.few_alike > 0 ? { only_exposure_checked: k.few_alike } : {}), odd: odd.length, ...(odd.length > 0 ? { badges } : {}), ...leftOut(k, small) };
   const log = { complete: true, files: k.files.length, checked, odd: odd.length, badges, read_ms: k.read_ms };

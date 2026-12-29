@@ -47,15 +47,16 @@ export function peersOf(files: readonly Measured[], i: number): { like: Measured
   return { like: all.filter((p) => p.same >= LIKE).slice(0, PEERS).map((p) => p.file), nearest: (all[0] as { file: Measured }).file };
 }
 
-/** `by`: how far the photo's Exposure is from the `neighbours'`, in EV; `limit`: how far it may be. */
-export type ExposureOff = { exposure: number; neighbours: number; by: number; limit: number };
+/** `by`: how far the photo's Exposure is from the `neighbours'`, in EV; `limit`: how far it may be;
+ * `to`: the Exposure to go to, the neighbours' plus what makes up for the camera. */
+export type ExposureOff = { exposure: number; neighbours: number; to: number; by: number; limit: number };
 
-/** Null when the Exposure is like the neighbours', or makes up for a camera that let in more or less light than for the photos `like` it. */
-export function exposureOff(files: readonly Measured[], i: number, like: readonly Measured[]): ExposureOff | null {
+/** "unknown" when it or its neighbours' cannot be told; null when the Exposure is like the neighbours', or makes up for a camera that let in more or less light than for the photos `like` it. */
+export function exposureOff(files: readonly Measured[], i: number, like: readonly Measured[]): ExposureOff | "unknown" | null {
   const { frame } = files[i] as Measured;
   const exposure = (files[i] as Measured).set?.exposure ?? null;
   const around = near(files, i, AROUND).flatMap((k) => (files[k] as Measured).set?.exposure ?? []);
-  if (exposure === null || around.length < MIN_KNOWN) return null;
+  if (exposure === null || around.length < MIN_KNOWN) return "unknown";
   const neighbours = median(around) as number;
   const by = exposure - neighbours;
   const limit = Math.max(LEAST_EV, SPREAD * (median(around.map((f) => Math.abs(f - neighbours))) as number));
@@ -64,7 +65,8 @@ export function exposureOff(files: readonly Measured[], i: number, like: readonl
   const light = lightOf(frame.exposure);
   const usual = median(like.flatMap((f) => lightOf(f.frame.exposure) ?? []));
   const camera = light === null || usual === null ? 0 : light - usual;
-  if (Math.sign(camera) === -Math.sign(by) && Math.abs(by + camera) < LEAST_EV) return null;
+  const madeUp = Math.sign(camera) === -Math.sign(by) ? -camera : 0;
+  if (madeUp !== 0 && Math.abs(by - madeUp) < LEAST_EV) return null;
   const round = (n: number): number => Math.round(n * 100) / 100;
-  return { exposure: round(exposure), neighbours: round(neighbours), by, limit };
+  return { exposure: round(exposure), neighbours: round(neighbours), to: round(neighbours + madeUp), by, limit };
 }

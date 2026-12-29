@@ -42,7 +42,9 @@ Results: `%TEMP%\LrC-AVG\maskamount-check\<time>\` (`result.json` and the render
 
 ## Observed
 
-Not run yet.
+2026-12-28, Lightroom 16.1: the unattended check WORKED [reported by the parity lead thread].
+
+Jim's session, 2026-12-29, Lightroom 16.1, 1ba7527 [reported by the parity lead thread]: the mask `AVG amount look` shows Amount 60, Exposure 1.00 and Glow 35 [stated: Jim, y]. Probe `p09-mask-glow` (`run-2026-12-29T03-24-33-672Z`): dragging a mask's Glow slider by hand stored `LocalGlow` 0.24088, so Glow is a share of 1 under that name, as the tool writes it.
 
 ## Numbers
 

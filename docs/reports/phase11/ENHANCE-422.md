@@ -45,6 +45,8 @@ date: 2026-12-28
 
 **Later runs**, 2026-12-28, Lightroom 16.1, the last at 980bd7d (batch 3, PR #464) [reported by the parity lead thread from `run-2026-12-28T18-17-02-016Z`]: WORKED. Lightroom's private memory reached about 25 GB in that round and stayed there, without a freeze [same report].
 
+**Jim's session**, 2026-12-29, Lightroom 16.1, 1ba7527 (`run-2026-12-29T03-39-17-799Z`) [reported by the parity lead thread]: Super Resolution at 100 % shows clean fine detail without artifacts [stated: Jim, y].
+
 ## Verdict
 
 _Jim's._

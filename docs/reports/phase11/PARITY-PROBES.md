@@ -30,9 +30,9 @@ The handle of every line in "Observed" is the probe's file in [`PARITY-PROBES\`]
 | P6 | Does each virtual copy export its own XMP? (#399) | **Yes** | `p06-copy-xmp.json` |
 | P7 | GPS altitude and direction, IPTC fields? (#352, #359) | **All can be written**; clearing differs | `p07-gps-iptc.json` |
 | P8 | Does a copy inherit a lock, can Undo remove one? (#403) | It inherits it; Undo removes it only when written in the normal gate | `p08-lock-copy-undo.json` |
-| P9 | How is a mask's Glow stored? | Waits for Jim | |
+| P9 | How is a mask's Glow stored? | `LocalGlow`, a share of 1: 0.24088 after Jim dragged it, 2026-12-29 | `MASK-AMOUNT-426.md` |
 | P10 | Does pushing one mask on a copy show its shape? (#400) | **Yes**, for the 10 kinds tried | `p10-xray-copy.json` |
-| P11 | How far is one unit when moving a spot? (#372) | Waits for Jim | |
+| P11 | How far is one unit when moving a spot? (#372) | 1/2088 of the width, about 1/1393 of the height; the source stays, 2026-12-29 | `SPOTS-372.md` |
 | P12 | What does people detection report? (#373) | Nothing on a photo without people; the rest is not measured | `p12-people.json` |
 | P13 | Does the filmstrip list leave out filtered photos? (#370, #375) | **Yes** | `p13-filmstrip.json` |
 

@@ -16,6 +16,12 @@ import { round } from "./types.js";
 
 /** An L*a*b* difference one just notices [handle: 2.3, https://en.wikipedia.org/wiki/Color_difference "just noticeable difference"]. */
 export const VISIBLE = 2.3;
+/**
+ * From here on a thin rim or spill counts as one to put right; under it, it is there but faint. A band a few pixels wide shows far
+ * less than two areas side by side: Jim saw none at a sky's edge with a rim of 5.2, 3 px wide, and a spill of 7.2, 5 px wide
+ * [handle: docs\reports\phase11\MASK-XRAY-400.md "Run 5"]. That one sees it from 10 on is [inference].
+ */
+export const NOTICEABLE = 10;
 /** How far across the mask's edge is read, each way, as a share of the long edge (26 px at 1600). */
 const REACH_SHARE = 0.016;
 /** The photo's own step must be at least this strong, L*a*b* difference of its two sides, to say where the edge is [inference]. */
@@ -36,6 +42,8 @@ export type EdgeFault = {
   width_px: number;
   /** How strongly it shows there, middle value: an L*a*b* difference. */
   visible: number;
+  /** Whether it is strong enough to be seen at a normal look (NOTICEABLE). */
+  noticeable: boolean;
   /** The worst places, at most three. */
   places: RegionBox[];
 };
@@ -139,7 +147,8 @@ function fault(cells: Cell[], width: "halo" | "spill", shown: "haloShown" | "spi
   const count = (list: Cell[]): number => list.reduce((s, c) => s + c.n, 0);
   const share = (count(has) / Math.max(1, count(cells))) * 100;
   if (has.length < 2 || share < MIN_SHARE_PCT) return null;
-  return { share_pct: round(share, 1), width_px: middle(has.map((c) => c[width])), visible: round(middle(has.map((c) => c[shown])), 1), places: places(has, shown, size.width, size.height) };
+  const visible = round(middle(has.map((c) => c[shown])), 1);
+  return { share_pct: round(share, 1), width_px: middle(has.map((c) => c[width])), visible, noticeable: visible >= NOTICEABLE, places: places(has, shown, size.width, size.height) };
 }
 
 /** Compare the mask's edge with the photo's. `without`: the photo with this mask hidden; `now`: as it is. Null when the sizes differ. */

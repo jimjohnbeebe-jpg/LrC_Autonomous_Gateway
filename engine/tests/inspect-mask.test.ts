@@ -86,7 +86,7 @@ beforeEach(() => {
 
 describe("lr_inspect_mask", () => {
   it("measures the only mask, finds the rim it leaves, and changes nothing", async () => {
-    put(mask("small"));
+    put(mask("small", "radial", { LocalExposure2012: 0.4 }));
     const out = await inspect();
     const area = (Math.PI * 76 ** 2) / (W * H) * 100;
     expect(out.json).toMatchObject({ ok: true, empty: false, selection_restored: true, mask: { name: "small", kind: "radial" }, edge: { checked: true, verdict: "halo", spill: null } });
@@ -94,6 +94,16 @@ describe("lr_inspect_mask", () => {
     expect((out.json["edge"] as { fixes: string[] }).fixes[0]).toMatch(/rim about \d px wide keeps its old look\. Sliders at about \d+ %.*geometry/);
     expect(out.json["left_behind"]).toBeUndefined();
     expect((await sharp(out.image).metadata()).width).toBeGreaterThan(900);
+    clean();
+  });
+
+  it("does not call a rim one cannot see a fault (Jim's session, 2026-12-29)", async () => {
+    put(mask("small", "radial", { LocalExposure2012: 0.25 }));
+    const out = await inspect();
+    const edge = out.json["edge"] as { verdict: string; note: string; fixes?: string[]; halo: { visible: number; noticeable: boolean } };
+    expect(edge).toMatchObject({ verdict: "clean to the eye", note: expect.stringMatching(/halo \d px.*Leave the mask as it is/), halo: { noticeable: false } });
+    expect(edge.halo.visible).toBeLessThan(10);
+    expect(edge.fixes).toBeUndefined();
     clean();
   });
 

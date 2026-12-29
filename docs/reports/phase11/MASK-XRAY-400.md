@@ -64,9 +64,15 @@ Results: `%TEMP%\LrC-AVG\maskxray-check\<time>\` (`result.json`, `ramp.jpg`, `ha
 
 **Run 4**, 2026-12-28, Lightroom 16.1, 980bd7d (batch 3, PR #464) [reported by the parity lead thread from `run-2026-12-28T17-57-15-915Z`]: WORKED, the new point on patches included. `ramp.jpg` is a smooth ramp over the dark slope too, `oval.jpg` a clean soft oval. `unsure_pct` was 0, once 0.1.
 
+**Run 5**, Jim's session, 2026-12-29, Lightroom 16.1, 1ba7527 (`run-2026-12-29T03-39-17`) [reported by the parity lead thread]:
+
+- The sky mask's shape and soft edge are the same as Lightroom's red overlay [stated: Jim, y]. Covered 21.72 %, full 20.57, soft 1.15, unsure 0.
+- **The edge check was too strict.** At -2 EV it said "halo and spill": a rim 3 px wide on 12.7 % of the edge, visible 5.2, and a spill 5 px wide on 73.7 %, visible 7.2. Jim saw no rim or halo there. At the advised share it still said "spill": 3 px on 19.3 %, visible 5.3.
+- A rim or spill is now named, boxed and given a fix only from a visible difference of 10. Below that the verdict is "clean to the eye", with the figures in a note. That 10 is where one begins to see it is an [inference]: the session only shows that 7.2 was not seen.
+
 ## Numbers
 
-Run 4 above.
+Runs 4 and 5 above.
 
 ## Verdict
 

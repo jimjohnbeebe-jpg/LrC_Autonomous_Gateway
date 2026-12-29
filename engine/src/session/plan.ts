@@ -69,7 +69,7 @@ export function planStep(requested: Readonly<Record<string, unknown>>, current: 
       // The B&W mixer keys exist only while the photo is black and white [handle: docs\reports\phase10\S14.md "d. B&W mixer"].
       const why = name.startsWith("bw.")
         ? grey
-          ? "the B&W mixer is there only on a black-and-white photo: set ConvertToGrayscale true with lr_set_develop_settings when no session is open, then begin again"
+          ? "the B&W mixer is there only on a black-and-white photo: set ConvertToGrayscale true with lr_set_develop_settings when no session is open and another photo is open in Develop, then begin again"
           : "the B&W mixer is there only on a black-and-white photo: set a monochrome camera_profile in an earlier step"
         : CUSTOM_WHITE_BALANCE_PARAMS.includes(name)
           ? "Lightroom reports no white balance number at times, for a raw just imported or after a reset or preset: end the session, set both with lr_set_develop_settings (e.g. Temperature 5200, Tint 10), then begin again"

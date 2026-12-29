@@ -10,7 +10,7 @@ import { isDeepStrictEqual } from "node:util";
 import { BridgeError } from "../bridge/index.js";
 import { CALL_BUDGET_MS } from "../library/index.js";
 import { updateAiOnPhoto } from "../session/index.js";
-import { ParamError, RESET_UNNAMED_KEYS, aiCorrectionIds, differingSettings, resetKept, sdkPassthrough, tableInfo, withProfileFor, writeContext, type ParamMap, type SdkSettings } from "../params/index.js";
+import { ParamError, RESET_UNNAMED_KEYS, aiCorrectionIds, differingSettings, greyNotTakenHint, resetKept, sdkPassthrough, tableInfo, withProfileFor, writeContext, type ParamMap, type SdkSettings } from "../params/index.js";
 import { WRITE_TIMEOUT_MS } from "../sync/target.js";
 import { aiStatusOf, judgeByStatus, pairEdits } from "./ai-status.js";
 import { ToolError, requireSettings, splitLocked, type LightroomVersions } from "./errors.js";
@@ -225,7 +225,8 @@ export function writeDevelop(
     const not_taken = r.status === "set" ? map.verifyReadback(sdk, r.read_back) : [];
     ctx.lastWrite = not_taken.length === 0 && r.status === "set" ? { uuid, before, after: r.read_back, compare: raw, snapshot: r.snapshot } : null;
     if (not_taken.length === 0 || !r.snapshot) return { ...r, ...extra };
-    const why = `Lightroom did not take ${not_taken.map((m) => m.sdk_key).join(", ")} as written`;
+    const keys = not_taken.map((m) => m.sdk_key);
+    const why = `Lightroom did not take ${keys.join(", ")} as written`;
     let back;
     try {
       back = await client.request("apply_snapshot", { photo_uuid: uuid, snapshot_id: r.snapshot.id, restore_view: true, put_back: true }, timeout);
@@ -234,7 +235,7 @@ export function writeDevelop(
       if (!(err instanceof BridgeError) || err.code !== "photo_locked") throw err;
       return { ...r, ...extra, status: "not_taken", not_taken, reason: `${why}, and putting the photo back was refused (${err.message}): lr_apply_snapshot with id ${r.snapshot.id} puts it back` };
     }
-    return { ...r, ...extra, status: "not_taken", not_taken, reason: `${why}, so the photo was put back from the snapshot`, read_back: back.read_back };
+    return { ...r, ...extra, status: "not_taken", not_taken, reason: `${why}, so the photo was put back from the snapshot${greyNotTakenHint(before, sdk, keys)}`, read_back: back.read_back };
   }, need);
 }
 

@@ -36,6 +36,7 @@ it("takes a look's tones and leaves its profile, white balance, colour and B&W m
   const dry = (await tools.beginSession({ intent_id: "test_grey", dry_run: true, ...quiet })).json;
   expect(dry["pass0"]).toMatchObject({ changes: { exposure: 0.2 }, dropped_for_monochrome: expect.arrayContaining(["camera_profile", "temperature", "saturation", "vibrance", "hsl.red.sat"]) });
   const begun = (await tools.beginSession({ intent_id: "test_grey", ...quiet })).json;
+  expect(begun["look_left_out"]).toMatch(/camera_profile, .*temperature.*one grey channel/);
   expect(begun["target"]).toMatchObject({ pipeline: "rendered", grey: true, white_balance_unit: null });
   expect(lr.settings).toEqual({ ...before, Exposure2012: 0.2 });
   const session_id = begun["session_id"] as string;
@@ -62,10 +63,11 @@ it("takes a sync's tones, and names what it left out and why", async () => {
   const uuid = addCopy(1);
   const target = lr.copies.get(uuid) as { settings: Record<string, unknown> };
   target.settings = greySettings();
-  const out = await sync({ source: { settings: { exposure: 0.4, temperature: 10, camera_profile: "Color", saturation: 10 } }, targets: { uuids: [uuid] }, adaptive_exposure: false, return_image: "none" });
+  const out = await sync({ source: { settings: { exposure: 0.4, temperature: 10, camera_profile: "Monochrome", saturation: 10, "bw.blue": 10 } }, targets: { uuids: [uuid] }, adaptive_exposure: false, return_image: "none" });
   expect(out.json["applied"]).toBe(1);
   expect(target.settings).toEqual({ ...greySettings(), Exposure2012: 0.4 });
   expect(JSON.stringify(out.json)).toContain("no white balance and no camera profile");
+  expect(JSON.stringify(out.json)).toContain("bw.blue"); // named, not written: no profile turns its mixer on (Greptile, PR #480)
 });
 
 it("the Lightroom check draws a JPEG of one channel, and its steps hold on the simulated Lightroom", async () => {
@@ -74,11 +76,16 @@ it("the Lightroom check draws a JPEG of one channel, and its steps hold on the s
   expect((await sharp(await greyJpeg(colour, path.join(tmp, "grey.jpg"))).metadata()).channels).toBe(1);
   const { kit, steps } = makeKit({ client, map, previews: new PreviewService(client, { previewDir: path.join(tmp, "previews") }), tools }, { root: tmp, out: tmp, fixtures: tmp, say: () => undefined });
   const uuid = (await tools.getActivePhotoContext()).json["uuid"] as string;
+  const create = plugin.handlers.get("create_snapshot")!;
   const apply = plugin.handlers.get("apply_settings")!;
   plugin.handlers.set("set_develop_settings", async (p, id) => {
-    const r = (await apply(p, id)) as { payload: Record<string, unknown> };
-    return { ok: true, payload: { uuid, status: "set", snapshot: { id: "S1", name: String(p["snapshot_name"]) }, ms: 1, read_back: r.payload["read_back"] } };
+    const snap = (await create({ photo_uuid: uuid, name: p["snapshot_name"] }, id)) as { payload: { snapshot_id: string } };
+    // On the photo open in Develop, black and white is not taken [handle: docs\\reports\\phase11\\GREY-JPEG-424.md "Observed"].
+    const { ConvertToGrayscale: bw, ...rest } = p["settings"] as Record<string, unknown>;
+    const settings = bw === true && lr.selected === uuid ? rest : p["settings"];
+    const r = (await apply({ ...p, settings }, id)) as { payload: Record<string, unknown> };
+    return { ok: true, payload: { uuid, status: "set", snapshot: { id: snap.payload.snapshot_id, name: String(p["snapshot_name"]) }, ms: 1, read_back: r.payload["read_back"] } };
   });
-  await greySteps(kit, uuid);
+  await greySteps(kit, uuid, addCopy(1));
   expect(steps.filter((s) => !s.ok).map((s) => [s.step, JSON.stringify(s.detail).slice(0, 700)])).toEqual([]);
 });

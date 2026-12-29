@@ -22,9 +22,10 @@ export async function greyJpeg(file: string, to: string): Promise<string> {
   return to;
 }
 
-/** The steps on one grey photo in the catalog. */
-export async function greySteps(kit: Kit, uuid: string): Promise<void> {
+/** The steps on one grey photo in the catalog; `other`: a photo to open in its place. */
+export async function greySteps(kit: Kit, uuid: string, other: string): Promise<void> {
   const sdk = () => kit.lab.settings(uuid);
+  const open = (photo: string) => kit.client.request("select_photo", { uuid: photo, in_develop: true }, { timeoutMs: 60_000 });
   const set = (settings: Json): Promise<Json> => kit.call("lr_set_develop_settings", { uuids: [uuid], settings });
 
   await kit.step("it is read as a rendered photo without white balance and profile", async () => {
@@ -41,12 +42,9 @@ export async function greySteps(kit: Kit, uuid: string): Promise<void> {
     return { checks: { "exposure reads back": now["Exposure2012"] === 0.5, "saturation reads back": now["Saturation"] === 20, "the picture changed": apart >= SEEN }, detail: { answer, apart } };
   });
 
-  // Not known before this check: Vibrance is missing from the photo's settings as Saturation is. Either answer is a good one.
   await kit.step("lr_set_develop_settings: vibrance", async () => {
     const answer = await set({ Vibrance: 10 });
-    const taken = (await sdk())["Vibrance"] === 10;
-    kit.finding("vibrance on a grey photo", taken ? "taken" : "not taken");
-    return { checks: { "taken, or said not to be": taken || /not_taken/.test(JSON.stringify(answer)) }, detail: answer };
+    return { checks: { "vibrance reads back": (await sdk())["Vibrance"] === 10 }, detail: answer };
   });
 
   await kit.step("a temperature is refused, with the reason", async () => {
@@ -57,7 +55,7 @@ export async function greySteps(kit: Kit, uuid: string): Promise<void> {
   });
 
   await kit.step("a session: contrast is set, a temperature and a profile are refused, and it is put back", async () => {
-    await kit.client.request("select_photo", { uuid, in_develop: true }, { timeoutMs: 60_000 });
+    await open(uuid);
     const before = kit.map.fromSdk(await sdk()).settings;
     const begun = await kit.call("lr_begin_session", { max_passes: 1, return_image: "none", guardrails: { clip_high_pct: 100, clip_low_pct: 100 } });
     const session_id = begun["session_id"];
@@ -82,7 +80,17 @@ export async function greySteps(kit: Kit, uuid: string): Promise<void> {
     };
   });
 
-  await kit.step("black and white on, with its mixer, and off again", async () => {
+  // The session left it open in Develop, where Lightroom 16.1 refused black and white on it [handle: GREY-JPEG-424.md "Observed"].
+  await kit.step("black and white while the photo is open in Develop: not taken, with the way round it", async () => {
+    await open(uuid);
+    const before = await sdk();
+    const answer = await set({ ConvertToGrayscale: true });
+    const now = await sdk();
+    return { checks: { "it says what helps": /not_taken/.test(JSON.stringify(answer)) && /open another photo first/.test(JSON.stringify(answer)), "put back": differingSettings(before, now).length === 0 }, detail: answer };
+  });
+
+  await kit.step("black and white with another photo open: on, with its mixer, and off again", async () => {
+    await open(other);
     const on = await set({ ConvertToGrayscale: true });
     const mixer = await set({ GrayMixerBlue: 10 });
     const bw = await sdk();
@@ -98,5 +106,9 @@ export async function greySteps(kit: Kit, uuid: string): Promise<void> {
 export const check: ParityCheck = {
   title: "a JPEG with one grey channel is edited, and what it does not have is refused",
   issues: [424],
-  run: async (kit) => greySteps(kit, (await kit.photos([await greyJpeg(kit.fixture(JPEG), path.join(kit.out, "grey.jpg"))]))[0]!.uuid),
+  run: async (kit) => {
+    const file = kit.fixture(JPEG);
+    const [grey, colour] = await kit.photos([await greyJpeg(file, path.join(kit.out, "grey.jpg")), file]);
+    await greySteps(kit, grey!.uuid, colour!.uuid);
+  },
 };

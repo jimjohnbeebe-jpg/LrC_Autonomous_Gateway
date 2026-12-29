@@ -104,7 +104,7 @@ Each format below was tested on one Windows 11 PC with Lightroom Classic 15.6. A
 
 - **Older photos:** Lightroom's process versions 5 and 6 edit as they are. Four photos on version 5, raw and JPEG, were in the test. An older process version is refused; Claude says so.
 - **Between raw and rendered:** a sync from a raw photo onto a JPEG (or back) copies everything except white balance and the profile, and says it left those two out.
-- **A JPEG with one grey channel (next release)** takes exposure, contrast, curves, color grading and the other tone sliders. Lightroom gives it no white balance and no profile, so Claude leaves those out and says so. Not yet tried in Lightroom through LrC-AVG [unverified].
+- **A JPEG with one grey channel (next release)** takes exposure, contrast, curves, color grading and the other tone sliders. Lightroom gives it no white balance and no profile, so Claude leaves those out and says so. Lightroom turns such a photo black and white only while another photo is open in Develop; Claude tells you when that is needed.
 - **HDR photos** (the 32-bit TIFF, the HDR AVIF) edit like the others, with exposure limited to ±5.
 - **Video** is not supported: Lightroom does not develop it.
 
@@ -597,7 +597,7 @@ The evidence behind the behaviour this page describes. Paths are in this reposit
 | Supported formats | HEIC: every slider's limits written and read back, Color and Monochrome, export, put back; not in the full-session test | [handle: `docs/reports/phase8/S10.md` "Observed", run 2, `IMG_0027.HEIC` rows (limits 55+55, Color and Monochrome YES, export YES, put back YES); it was not in the "fixtures" collection when `PHASE8.md` ran: `docs/reports/phase8/P8/p8_state.json` `photos`] |
 | Supported formats | Raw-to-rendered sync leaves out exactly white balance and the profile and says so | [handle: `PHASE8.md` "Observed", Part 3; `engine/src/sync/transfer.ts`] |
 | Supported formats, Known limitations | HDR photos edit, exposure limited to ±5 | [handle: `PHASE8.md` per-format table, sessions `338637` (32-bit TIFF), `2e5d8a` (HDR AVIF)]; the ±5 limit [handle: `docs/reports/phase8/S10.md` "Numbers"; vault `PHASE8_PLAN.md` row 3, R3 A] |
-| Supported formats | A JPEG with one grey channel: no white balance, no profile | [handle: `docs/reports/phase11/GREY-JPEG-424.md` "Readings"; `engine/src/params/pipeline.ts` `pipelineOf`; `engine/tests/grey-jpeg.test.ts`, against the simulated Lightroom]; in Lightroom [unverified] until `npm run parity:auto`, check `grey-jpeg-424` |
+| Supported formats | A JPEG with one grey channel: no white balance, no profile | [handle: `docs/reports/phase11/GREY-JPEG-424.md` "Readings", "Observed" (Lightroom 16.1); `engine/src/params/pipeline.ts` `pipelineOf`; `engine/tests/grey-jpeg.test.ts`, against the simulated Lightroom] |
 | Supported formats | Video not developed by Lightroom | [handle: https://helpx.adobe.com/lightroom-classic/help/supported-file-formats.html, read 2026-10-08 (vault `PHASE8_PLAN.md` finding 6)] |
 | Known limitations | Plug-in Manager pauses; the 60 s allowance untested; Desktop's hold untested | [handle: `PHASE5.md` "Consequences" item 2]; both [unverified] |
 | Known limitations | A call still working at 50 s answers `pending` and hands the result to the same call made again | [handle: `engine/src/mcp/deadline.ts` `CALL_DEADLINE_MS`, `createDeadline`; `engine/tests/mcp-deadline.test.ts`, against the simulated plugin]; that every client's model calls again [unverified] until `npm run clients:check` |

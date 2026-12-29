@@ -54,7 +54,7 @@ export type { PointColorsOp } from "./mask-point-colors.js";
 export { HDR_MODE_KEY, SDR_NAMES, SDR_SLIDERS, hdrOf, hdrWrites } from "./hdr.js";
 export type { HdrRequest, HdrState, SdrSlider, SdrValues } from "./hdr.js";
 export { rangeParams, type RangeParam } from "./develop-range.js";
-export { isBlackAndWhite, withProfileFor } from "./black-and-white.js";
+export { greyNotTakenHint, isBlackAndWhite, withProfileFor } from "./black-and-white.js";
 export { absentFeature, differingFromStored } from "./absent.js";
 export { sdkPassthrough, type Passthrough } from "./sdk-passthrough.js";
 export { UPRIGHT_KEYS, UPRIGHT_LIMITS, transformOn, uprightIsNone, uprightNotTaken, uprightWrite, type UprightGuide, type UprightWrite } from "./upright.js";

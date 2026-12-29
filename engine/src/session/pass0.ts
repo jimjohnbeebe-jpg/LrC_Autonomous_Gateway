@@ -9,7 +9,7 @@
 import type { GuardrailAction, PassEntry } from "../log/index.js";
 import { deltaMetrics, summarize, type MetricsDelta } from "../metrics/index.js";
 import { AUTO_TONE_PARAMS, isColourParam, priorsFor, setFor, type PriorSet } from "../intents/index.js";
-import { CUSTOM_WHITE_BALANCE_PARAMS, canonicalValuesEqual, type CanonicalSettings, type CanonicalValue, type FromSdkResult, type ParamMap, type Pipeline } from "../params/index.js";
+import { CUSTOM_WHITE_BALANCE_PARAMS, GREY_PHOTO_REASON, canonicalValuesEqual, type CanonicalSettings, type CanonicalValue, type FromSdkResult, type ParamMap, type Pipeline } from "../params/index.js";
 import { autoOwnsTones, autoTone, type AutoTone } from "./auto-tone.js";
 import { correct } from "./guardrail.js";
 import { historyName, render, write } from "./io.js";
@@ -32,6 +32,8 @@ export type Pass0 = {
   delta: MetricsDelta;
   /** tone_mode "auto": what Lightroom's Auto Tone did before the write (auto-tone.ts); null otherwise. */
   auto: AutoTone | null;
+  /** What of the look this photo did not get, and why; null for nothing. */
+  left_out: string | null;
 };
 
 /**
@@ -50,7 +52,7 @@ export async function pass0(ctx: SessionContext, s: Session, t: Target, view: Fr
   s.renders.keep(t.id, "original", before); // issue #407
   const tuned = s.toneMode === "auto" ? await autoTone(ctx, s, t, view) : null;
   const start = tuned && Object.keys(tuned.auto.changed).length > 0 ? tuned.view : view; // unchanged: no new render
-  const { changes, requested } = planPass0(ctx.deps.map, s, t.pipeline, start.settings, variant, tuned !== null && autoOwnsTones(tuned.auto), t.grey);
+  const { changes, requested, dropped_for_monochrome: dropped } = planPass0(ctx.deps.map, s, t.pipeline, start.settings, variant, tuned !== null && autoOwnsTones(tuned.auto), t.grey);
   const historyNames: string[] = [];
   let current = start;
   if (Object.keys(changes).length > 0) {
@@ -65,7 +67,13 @@ export async function pass0(ctx: SessionContext, s: Session, t: Target, view: Fr
     return { name, before: was, requested: after, after, delta: typeof was === "number" && typeof after === "number" ? roundForSlider(name, after - was) : null };
   });
   const delta = deltaMetrics(before.metrics, corrected.rendered.metrics);
-  return { passStarted, original: before, requested, applied, historyNames, view: corrected.view, rendered: corrected.rendered, actions: corrected.actions, delta, auto: tuned?.auto ?? null };
+  return { passStarted, original: before, requested, applied, historyNames, view: corrected.view, rendered: corrected.rendered, actions: corrected.actions, delta, auto: tuned?.auto ?? null, left_out: leftOut(dropped, t.grey) };
+}
+
+/** Said in the begin result (`look_left_out`) and in pass 0's log entry. */
+function leftOut(names: readonly string[], grey: boolean): string | null {
+  if (names.length === 0) return null;
+  return `Not applied from the look: ${[...new Set(names)].join(", ")} (${grey ? GREY_PHOTO_REASON : "a monochrome profile drops the colour sliders"}).`;
 }
 
 /**
@@ -130,6 +138,7 @@ export function pass0Entry(s: Session, t: Target, beforeView: FromSdkResult, p: 
     preview_hash: p.rendered.hash,
     preview_source: "export",
     guardrail_actions: p.actions,
+    ...(p.left_out ? { warnings: [p.left_out] } : {}),
     converged_by_metrics: false,
   };
 }

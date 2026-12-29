@@ -289,6 +289,7 @@ function beginJson(opened: Opened, p: Pass0): Record<string, unknown> {
     history_names: p.historyNames,
     ...(p.auto ? { auto_tone: p.auto } : {}),
     pass0_applied: p.applied,
+    ...(p.left_out ? { look_left_out: p.left_out } : {}),
     guardrail_actions: p.actions,
     settings: p.view.settings,
     metrics: summarize(p.rendered.metrics),

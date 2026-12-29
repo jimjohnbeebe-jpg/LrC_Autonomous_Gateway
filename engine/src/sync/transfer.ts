@@ -50,7 +50,7 @@ export function splitTransferable(map: ParamMap, copied: Readonly<CanonicalSetti
   // it goes onto a target that has it, or with a monochrome profile copied onto this pipeline.
   const profile = copied[CAMERA_PROFILE_PARAM];
   const profiles = map.cameraProfiles();
-  const toMono = typeof profile === "string" && profiles.pipeline(profile) === target.pipeline && profiles.monochrome(profile);
+  const toMono = target.grey !== true && typeof profile === "string" && profiles.pipeline(profile) === target.pipeline && profiles.monochrome(profile);
   const reasons = new Map<MaskGroup, { names: string[]; reason: string }>();
   const leaveOut = (name: string, reason: string): void => {
     const group = groupOf(name) as MaskGroup;

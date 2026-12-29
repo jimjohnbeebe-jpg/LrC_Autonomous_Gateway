@@ -10,6 +10,7 @@ import {
   LOOK_KEY,
   MASK_TABLE_KEY,
   NO_CROP,
+  TONE_CURVE_NAME_KEY,
   WHITE_BALANCE_KEY,
   cropKeys,
   lightroomLabel,
@@ -57,8 +58,10 @@ function items(v: string | XmlNode | undefined): string[] | null {
   const list = nodeOf(v)?.children.find((c) => c.name === "rdf:Seq" || c.name === "rdf:Bag");
   return list ? list.children.filter((c) => c.name === "rdf:li").map((c) => c.text) : null;
 }
-/** How many entries a list has; 0 for none. */
-const count = (v: string | XmlNode | undefined): number => items(v)?.length ?? 0;
+/** Lightroom's entry for "none": Point Color without a swatch is one entry of nineteen times -1 [handle: docs\reports\phase11\SIDECAR-399.md "Observed"]. */
+const PLACEHOLDER = /^-1(\.0+)?(\s*,\s*-1(\.0+)?)+$/;
+/** How many entries a list has, a placeholder not counted; 0 for none. */
+const count = (v: string | XmlNode | undefined): number => items(v)?.filter((i) => !PLACEHOLDER.test(i.trim())).length ?? 0;
 /** "0, 0" "255, 255" as [0, 0, 255, 255]; null when it is no curve. */
 function points(v: string | XmlNode | undefined): number[] | null {
   const flat = items(v)?.flatMap((p) => p.split(",").map((n) => (NUMBER.test(n.trim()) ? Number(n) : NaN)));
@@ -135,8 +138,8 @@ function groups(props: SidecarProps, sdk: SdkSettings, hasAcr: boolean, out: Dev
   else if (inFile > 0) out.not_compared.push({ setting: "masks", reason: `${counts}; what each mask does is not compared` });
 }
 
-/** What Lightroom's own files carry beside the settings: versions, digests and tables [handle: engine\tests\fixtures\presets\reference-2.lrc15.xmp]. */
-const BOOKKEEPING = /^(Version|CompatibleVersion|HasSettings|AllowFilters|CameraProfileDigest|Table_[0-9A-F]+)$/;
+/** What Lightroom's own files carry beside the settings: versions, digests and tables [handle: engine\tests\fixtures\presets\reference-2.lrc15.xmp; RawFileName: docs\reports\phase11\SIDECAR-399.md "Observed"]. */
+const BOOKKEEPING = /^(Version|CompatibleVersion|HasSettings|AllowFilters|CameraProfileDigest|RawFileName|Table_[0-9A-F]+)$/;
 
 /** What the file changes and the catalog's table does not have: never passed over, as it may be an edit (Greptile, PR #476). */
 function fileOnly(props: SidecarProps, inCatalog: (key: string) => boolean, names: ReadonlyMap<string, string>, out: DevelopComparison): void {
@@ -159,7 +162,9 @@ export function compareDevelop(map: ParamMap, props: SidecarProps, sdk: SdkSetti
   if (![...names.keys()].some((k) => props.has(CRS + k))) return { ...out, verdict: "no_develop_settings_in_file" };
   // As shot on both sides: the numbers are the camera's, and Lightroom gives none for a photo just imported (params\fingerprint.ts).
   const asShot = sdk[WHITE_BALANCE_KEY] === AS_SHOT_WHITE_BALANCE && props.get(CRS + WHITE_BALANCE_KEY) === AS_SHOT_WHITE_BALANCE;
-  const skipped = new Set([LOOK_KEY, MASK_TABLE_KEY, ...(asShot ? ["temperature", "tint"].map((n) => map.sdkKey(n)) : [])]);
+  // The curve's name is left out, as the curve itself is compared: after a write through the plug-in Lightroom goes on saying
+  // "Linear", and its own export of that photo says "Custom" [handle: docs\reports\phase11\SIDECAR-399.md "Observed"].
+  const skipped = new Set([LOOK_KEY, MASK_TABLE_KEY, TONE_CURVE_NAME_KEY, ...(asShot ? ["temperature", "tint"].map((n) => map.sdkKey(n)) : [])]);
   // Lightroom's "no value" counts as absent (params\map.ts LR_UNSET).
   const has = (key: string): boolean => skipped.has(key) || (key in sdk && sdk[key] !== LOAD_WATCH.unset);
   for (const [key, value] of Object.entries(sdk).sort(([a], [b]) => (a < b ? -1 : 1))) {

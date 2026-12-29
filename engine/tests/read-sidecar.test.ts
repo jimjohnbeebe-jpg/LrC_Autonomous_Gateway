@@ -114,6 +114,22 @@ describe("the comparison of Develop settings", () => {
     expect(r.not_compared).toEqual([{ setting: "other", reason: expect.stringMatching(/: SomethingNew$/) as string }]);
   });
 
+  // Both seen in Lightroom 16.1 on an .xmp that was up to date (docs\reports\phase11\SIDECAR-399.md "Observed").
+  it("takes Lightroom's placeholder for no Point Color as none, and a real swatch as a difference", () => {
+    const pointColors = (entry: string): string => fileOf(catalog()).replace(look, `${look}<crs:PointColors><rdf:Seq><rdf:li>${entry}</rdf:li></rdf:Seq></crs:PointColors>`);
+    const none = compared(pointColors(Array(19).fill("-1.000000").join(", ")), catalog({ PointColors: [] }));
+    expect(none).toMatchObject({ verdict: "same", differences: [], not_compared: [] });
+    const some = compared(pointColors(["0.500000", ...(Array(18).fill("-1.000000") as string[])].join(", ")), catalog({ PointColors: [] }));
+    expect(some.differences).toEqual([{ setting: "PointColors", in_file: "1 entries", in_catalog: "none" }]);
+  });
+
+  it("goes by the curve, not by its name", () => {
+    const pts = [0, 0, 64, 58, 192, 200, 255, 255];
+    const file = fileOf(catalog({ ToneCurvePV2012: pts, ToneCurveName2012: "Custom" }));
+    expect(compared(file, catalog({ ToneCurvePV2012: pts, ToneCurveName2012: "Linear" }))).toMatchObject({ verdict: "same", differences: [], not_compared: [] });
+    expect(compared(file, catalog()).differences.map((d) => d.setting)).toEqual(["tone_curve.master"]);
+  });
+
   it("takes Lightroom's 'no value' as absent", () => {
     const r = compared(fileOf(catalog({ WhiteBalance: "Custom", Temperature: 5150, Tint: 4 })), catalog({ Temperature: -999999, Tint: -999999 }));
     expect(r.differences.map((d) => d.setting)).toEqual(["WhiteBalance"]);

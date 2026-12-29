@@ -1,7 +1,7 @@
 ---
 report: SIDECAR-399
 phase: "11"
-status: "built; not run in Lightroom yet"
+status: "first run FAILED on 2026-12-29, both causes fixed; to be run again"
 authored_by: "Claude (project thread \"Build parity file and export features\", Opus 5.6): purpose, harness, pre-run findings, 2026-12-29."
 date: 2026-12-29
 ---
@@ -34,7 +34,7 @@ PHASES.md has no rule for an issue check; proposed [inference]: **go** when the 
 ## Pre-run findings
 
 - What is compared: every key of the catalog's own settings table that the file has too. A number is the same when it rounds to the file's decimals. The profile goes by its id and amount, curves point by point. Masks go by number only, and with an `.acr` beside the `.xmp` not at all; Point Color, spots and Lens Blur only by whether each side has any. Each of these is named in `not_compared` [handle: `engine\src\presets\sidecar.ts`; `engine\tests\read-sidecar.test.ts`].
-- That the names in an `.xmp` are those of `getDevelopSettings()` is seen for presets only [handle: `engine\tests\fixtures\presets\reference-2.lrc15.xmp`]; for a sidecar it is [inference] until this check runs. A key only one side has is listed (`only_in_catalog`, `only_in_file`, or by name in `not_compared`), so a wrong name would show up there.
+- That the names in an `.xmp` are those of `getDevelopSettings()` is seen for presets only [handle: `engine\tests\fixtures\presets\reference-2.lrc15.xmp`]; for a sidecar the first run bears it out ("Observed"). A key only one side has is listed (`only_in_catalog`, `only_in_file`, or by name in `not_compared`), so a wrong name would show up there.
 - With As Shot white balance on both sides, temperature and tint are left out: Lightroom gives none for a raw just imported [handle: `docs\reports\phase11\DEVELOP-309.md` "Run 1"].
 - The reader refuses a DOCTYPE, so no entity can be defined and nothing outside the file is read; also a link, a file over 8 MB and text that is not UTF-8 [handle: `engine\tests\read-sidecar.test.ts`]. The file is found by the photo's own name, as the import does [handle: `engine\src\library\import-copy.ts` `sidecarsOf`].
 - A virtual copy is compared with its original's file, and the answer says it is a copy: Lightroom keeps no `.xmp` for one [handle: GitHub issue #399, "Virtual copy portability"].
@@ -43,8 +43,25 @@ PHASES.md has no rule for an issue check; proposed [inference]: **go** when the 
 
 ## Observed
 
-Not run yet.
+2026-12-29, Lightroom Classic 16.1, PR #476 at 3021027: **FAILED** [reported from the run on Jim's PC by the parity lead thread; the result file was not opened here]. Two causes:
+
+1. The check gave `lr_set_develop_settings` the engine's names (`exposure`), and the tool takes Lightroom's own keys. Nothing was written, and the check did not look at the answer. It now writes the keys, reads them back and stops when one was not taken.
+2. The tool gave two false differences. The lead thread repeated the steps from a script with the right keys:
+   - `PointColors`: the file holds one entry of nineteen times -1.000000 where Lightroom gives an empty list. Such an entry now counts as none.
+   - `ToneCurveName2012`: "Custom" in the file, "Linear" from the plug-in after the curve was written through it. The name is no longer compared; the curve is.
+
+What that script saw besides:
+
+| Question | Seen |
+|---|---|
+| the `.xmp` by its path | exposure 0.35, contrast 12, orange saturation -8, sharpening 55 and the curve, as written |
+| after exposure -0.6 in the catalog | 0.35 in the file, -0.6 in the catalog |
+| only in the catalog | ten, all defaults of effects that were off: `lens.corrections_enable` true; `glow.directional_softness`, `range`, `spread` 50, `style` 1; `grain.frequency` 50, `size` 25; `vignette.feather`, `midpoint` 50, `style` 1 |
+| only in the file | none |
+| not compared | `ColorVariance` (one entry, -50.000000) and `RawFileName`; the second is a name, not a setting, and is no longer listed |
+
+These steps WORKED in the run itself: no `.xmp` beside the photo; nothing was written; the raw with masks (5 counted, the `.acr` listed).
 
 ## Consequences
 
-Open until the run.
+An `.xmp` names its settings as `getDevelopSettings()` does, as far as these photos show. Open until the second run.

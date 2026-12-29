@@ -15,9 +15,18 @@ const hash = (file: string): string => createHash("sha256").update(readFileSync(
 const xmpOf = (raw: string): string => raw.replace(/\.[^.]+$/, ".xmp");
 const compare = async (kit: Kit, p: Photo): Promise<Json> => kit.call("lr_read_sidecar", { uuids: [p.uuid] });
 
+/** The edit under Lightroom's own keys, which is what the tool takes. Throws when it was not written: every step after it would look at the wrong photo. */
+async function write(kit: Kit, photo: Photo, values: Record<string, number | number[]>): Promise<void> {
+  const settings = Object.fromEntries(Object.entries(values).map(([name, v]) => [kit.map.sdkKey(name) ?? name, v]));
+  const answer = await kit.call("lr_set_develop_settings", { uuids: [photo.uuid], settings });
+  const now = kit.map.fromSdk((await kit.client.request("get_settings", { photo_uuid: photo.uuid })).settings).settings;
+  const missed = Object.keys(values).filter((name) => JSON.stringify(now[name]) !== JSON.stringify(values[name]));
+  if (missed.length > 0) throw new Error(`the edit was not taken (${missed.join(", ")}): ${JSON.stringify(answer).slice(0, 500)}`);
+}
+
 /** The photo is edited and exported as an original: the .xmp that comes with it is Lightroom's own. */
 async function exported(kit: Kit, photo: Photo): Promise<{ raw: string; answer: Json }> {
-  await kit.call("lr_set_develop_settings", { uuids: [photo.uuid], settings: EDIT });
+  await write(kit, photo, EDIT);
   const folder = path.join(kit.out, "originals");
   const answer = await kit.call("lr_export_photos", { uuids: [photo.uuid], folder, format: "original" });
   const raw = readdirSync(folder).find((f) => /\.nef$/i.test(f));
@@ -53,7 +62,7 @@ export const check: ParityCheck = {
       return { checks: { "no Develop setting differs": settingsOf(row(j)).length === 0 && /^same/.test(String(at(row(j), "develop", "verdict"))) }, detail: j };
     });
     await kit.step("after another edit in the catalog", async () => {
-      await kit.call("lr_set_develop_settings", { uuids: [photo.uuid], settings: { exposure: -0.6 } });
+      await write(kit, photo, { exposure: -0.6 });
       const j = await compare(kit, photo);
       return { checks: { "exposure alone differs": settingsOf(row(j)).join() === "exposure", "both values are given": JSON.stringify(at(row(j), "develop", "differences")).includes('"in_file":0.35,"in_catalog":-0.6') }, detail: j };
     });

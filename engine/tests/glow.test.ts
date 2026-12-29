@@ -64,7 +64,7 @@ describe("glow: the map", () => {
   it("names the feature of a key the photo lacks, by canonical name or SDK key", () => {
     expect(absentFeature(["exposure", "glow.amount"], {})).toBe("Glow");
     expect(absentFeature(["GlowStyle"], { Glow: 0 })).toBe("Glow");
-    expect(absentFeature(["ReshapeAmount"], {})).toBe("Reshape");
+    expect(absentFeature(["ReshapeAmount"], {})).toBe("Projection");
     expect(absentFeature(["exposure", "Glow"], { Glow: 0 })).toBeNull();
     expect(loadDefaultParamMap().fromSdk(lr.settings).settings["glow.amount"]).toBeUndefined();
   });

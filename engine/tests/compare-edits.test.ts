@@ -346,6 +346,19 @@ describe("lr_compare_edits: a removal that fails", () => {
   });
 });
 
+it("says when the user's Library filter went off while a copy was made, though the removal then had none to turn on (issue #467)", async () => {
+  const filter = (at: number, restored: boolean) => (real: FakeHandler, n: number, p: Record<string, unknown>, id: string) => {
+    const r = real(p, id) as { ok: true; payload: object };
+    return n === at ? { ...r, payload: { ...r.payload, filter_restored: restored } } : r;
+  };
+  wrap("copy_photo", filter(0, false));
+  expect((await compare()).json).toMatchObject({ filter_restored: false, filter_note: expect.stringContaining("filter bar") });
+  wrap("remove_photos", filter(0, true));
+  const { json } = await compare();
+  expect(json).toMatchObject({ filter_restored: true });
+  expect(json).not.toHaveProperty("filter_note");
+});
+
 it("says when the photos selected afterwards are not the ones from before", async () => {
   wrap("remove_photos", (real, _n, p, id) => ((lr.selected = users[0]!), real(p, id)));
   expect((await compare()).json).toMatchObject({ selection_restored: false, selection_note: expect.stringContaining("tell the user") });

@@ -26,13 +26,14 @@ export {
   sameIptc,
   textNotTaken,
   textToWire,
+  LR_EPOCH_SECONDS,
 } from "./metadata.js";
 export type { ColorLabel, ExtendedField, FlagName, IptcField, IptcFields, IptcText, TextField } from "./metadata.js";
 export { KEYWORD_SEPARATOR, keywordKey, keywordLevels, keywordsNotTaken, normalizeKeyword } from "./keywords.js";
 export { MAX_TEMPLATES, MAX_TEMPLATE_BYTES, exportPresetRoots, findExportPreset, listExportPresets, type PresetRoot } from "./export-presets.js";
 export { applyPreset, type AppliedPreset } from "./export-preset-apply.js";
 export { contentOf, metadataPresetRoots, metadataPresetText, readMetadataPresets, type PresetFields } from "./metadata-presets.js";
-export { MAX_FILE_NAMES, matchNames, nameCriteria, nameKey, readEvery, stripPhotoExtension } from "./by-name.js";
+export { MAX_FILE_NAMES, NAMES_PER_SEARCH, matchNames, nameCriteria, nameKey, readEvery, stripPhotoExtension } from "./by-name.js";
 export { AUDIT_CHECKS, CatalogAudit, OPT_IN_CHECKS, folderCounts, readPublished } from "./audit.js";
 export type { AuditCheck, AuditFinding } from "./audit.js";
 export { TURNS } from "./rotation.js";
@@ -51,6 +52,7 @@ export {
   defaultExportDir,
   expandHome,
   importFiles,
+  isJpeg,
   isAbsoluteFolder,
   PlaceError,
   placeExport,
@@ -60,10 +62,12 @@ export { FORMAT_NAMES, isCheckedFormat, writtenFormat } from "./export-format.js
 export { MAX_FAVORITES, MAX_LIST_LENGTH, listedNames, recordedFiles, type ListedName, type Recorded } from "./favorites.js";
 export { oldSidecars, type OldSidecar } from "./old-sidecars.js";
 export { exportRecordSchema, fileRows, newRun, readExportRecords, writeExportRecord, type ExportRecord, type RecordPhoto, type RecordRun } from "./export-record.js";
-export { copyForImport, sidecarCopies } from "./import-copy.js";
+export { newestExports, type ExportedFile, type FoundExports } from "./export-record-read.js";
+export { copyForImport, sidecarCopies, sidecarsOf } from "./import-copy.js";
 export { listForImport } from "./raw-jpeg.js";
+export { MAX_CHOSEN, chosenFiles, relativeName } from "./chosen.js";
 export type { ImportListing } from "./raw-jpeg.js";
-export { TEMPLATE_TOKENS, captureDate, expandTemplate, importDestination, readCaptureDate, templateProblem } from "./capture-date.js";
-export type { CaptureDate, ImportTemplates } from "./capture-date.js";
+export { TEMPLATE_TOKENS, captureDate, expandTemplate, importDestination, readCaptureDate, readExposure, templateProblem } from "./capture-date.js";
+export type { CaptureDate, Exposure, ImportTemplates } from "./capture-date.js";
 export { captureSeconds, datesOnce, joinsPrevious } from "./stack-groups.js";
 export type { DateOf } from "./stack-groups.js";

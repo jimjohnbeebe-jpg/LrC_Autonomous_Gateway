@@ -60,7 +60,8 @@ describe("Metadata.getMetadata and the catalog", function()
             }
         end
         Metadata = helper.load('Metadata', {
-            Photos = { find = function() looked = looked + 1; return photo, { uuid = "U1" } end, labelName = function() return "none" end, position = function() return nil end },
+            Photos = { find = function() looked = looked + 1; return photo, { uuid = "U1" } end, labelName = function() return "none" end, position = function() return nil end,
+                exposureFrom = helper.load('Photos', { Log = helper.log() }).exposureFrom },
             KeywordTree = { listed = function() return { paths = {} } end, fold = string.lower },
             Needs = { release = function() return nil end }, Gate = {}, Log = helper.log(),
         })
@@ -112,7 +113,7 @@ describe("CatalogInfo.get", function()
         local info = helper.load('CatalogInfo', { Photos = { recordsHistory = function() return false end } }).get()
         assert.is_false(info.record_history)
         assert.are.equal("D:\\Main.lrcat", info.path)
-        assert.are.equal(10, #info.features)
+        assert.are.equal(12, #info.features)
         local by = {}
         for _, f in ipairs(info.features) do by[f.feature] = f end
         assert.is_true(by["Deleting empty masks"].available)

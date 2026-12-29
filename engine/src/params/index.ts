@@ -18,9 +18,11 @@ export { AI_KINDS, AMOUNT_RANGE, amountPct, newerSliders, KIND_LABELS, LOCAL_PAR
 export type { AiKind, Correction, LocalParam, MaskKind } from "./mask-table.js";
 export { summarize } from "./mask-summary.js";
 export type { MaskSummary } from "./mask-summary.js";
+export { aiPartsComputed, hideMasks, maskNames, onlyMask, wholePhoto } from "./mask-xray.js";
 export { boundsOf, instanceOf, pickInstance, withInstance } from "./mask-person.js";
-export { CROP, IDENTITY, MIRRORED, NO_CROP, boxToView, cropDiffers, cropFrame, cropKeys, cropSettings, cropView, isIdentity, needsSize, toPhoto, toView, withMirrorMapping } from "./crop-frame.js";
+export { CROP, IDENTITY, MIRRORED, NO_CROP, boxToView, cropDiffers, cropFrame, cropInView, cropKeys, cropSettings, cropShare, cropView, isIdentity, needsSize, ratioOf, toPhoto, toView, withMirrorMapping } from "./crop-frame.js";
 export type { CropFrame, CropRequest, CropView, UprightBox } from "./crop-frame.js";
+export { placeCrop, type PlacedCrop } from "./crop-place.js";
 export { OUTSIDE_WARN, outsideShare, outsideWarnings } from "./crop-share.js";
 export type { Box } from "./mask-person.js";
 export { REFUSED_KINDS, checkKind } from "./mask-build.js";
@@ -44,9 +46,13 @@ export { companionsBack, type CompanionsBack } from "./put-back.js";
 export { SdkKeyMap, UnknownSdkKeyError } from "./sdk-keys.js";
 export { summarizeSettings, type SettingsRecord, type SettingsGroup } from "./settings-summary.js";
 export { RESET_UNNAMED_KEYS, resetKept } from "./reset-check.js";
-export { BOKEH, GLOBAL_POINT_COLORS_KEY, LENS_BLUR_KEY, OPACITY_SPOT_TYPE, bokehMoved, depthLayerOf, focalByHand, globalPointColorsOf, globalSwatchRequest, lensBlurMissing, lensBlurOf, lensBlurStored, lensBlurWrites, pointColorsTook, spotOpacity, spotsOf, spotsTook, storedSpots, unstamped } from "./develop-panels.js";
+export { BOKEH, GLOBAL_POINT_COLORS_KEY, LENS_BLUR_KEY, OPACITY_SPOT_TYPE, bokehMoved, depthLayerOf, focalByHand, globalPointColorsOf, addedSwatch, globalSwatchRequest, lensBlurMissing, lensBlurOf, lensBlurStored, lensBlurWrites, pointColorsTook, roundedSource, spotOpacity, spotsOf, spotsTook, storedSpots, unstamped } from "./develop-panels.js";
 export type { LensBlurRequest, Spot } from "./develop-panels.js";
+export { distance as spotDistance, SPOT_TYPES, isGenerated, othersKept, reached, spotAt, spotPrint, spotReach, spotSource, unitsTo } from "./spot-moves.js";
+export type { Response as SpotResponse, SpotType, Units as SpotUnits } from "./spot-moves.js";
 export type { PointColorsOp } from "./mask-point-colors.js";
+export { HDR_MODE_KEY, SDR_NAMES, SDR_SLIDERS, hdrOf, hdrWrites } from "./hdr.js";
+export type { HdrRequest, HdrState, SdrSlider, SdrValues } from "./hdr.js";
 export { rangeParams, type RangeParam } from "./develop-range.js";
 export { isBlackAndWhite, withProfileFor } from "./black-and-white.js";
 export { absentFeature, differingFromStored } from "./absent.js";
@@ -73,6 +79,8 @@ export type { NumberFormat, PresetFormat } from "./preset-format.js";
 export function loadDefaultPresetFormat(): PresetFormat {
   return parsePresetFormat(presetFormatJson as unknown);
 }
+
+export { settingsHash } from "./fingerprint.js";
 
 /** Each pipeline's pinned key dump: sdk-keys.lrc15.json (raw) and sdk-keys.lrc15.rendered.json (S10). */
 export function loadDefaultSdkKeys(): { raw: SdkKeyMap; rendered: SdkKeyMap } {

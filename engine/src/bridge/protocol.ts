@@ -70,7 +70,7 @@ export type CommandResult<N extends CommandName> = z.infer<(typeof COMMANDS)[N]>
 export type AiWatch = { ids: string[]; table: string; id: string; masks: string; digest: string; error: string; hold?: boolean };
 
 /** A Point Color change as MaskControl.lua makes it: "set" writes `list` back (an undo); `max` refuses an add over it. */
-export type SwatchOp = { param: string; action: "add" | "update" | "delete" | "clear" | "set"; index?: number; swatch?: Record<string, unknown>; list?: unknown[]; max?: number; tolerance?: number };
+export type SwatchOp = { param: string; action: "add" | "update" | "delete" | "clear" | "set"; index?: number; swatch?: Record<string, unknown>; list?: unknown[]; max?: number; tolerance?: number; /** Issue #427: how far off Lightroom may store these fields of an added swatch. */ loose?: Record<string, unknown> };
 
 /** What the plugin checks a photo found by uuid against (Photos.lua); each field optional. */
 export type PhotoExpect = { copy_name?: string; master_local_id?: number; is_virtual_copy?: boolean };
@@ -87,6 +87,9 @@ type Target = { target_uuid?: string; photo_uuid?: never; expect?: never } | { p
  * params\pipeline.ts LOAD_WATCH): none of `filled` holds a number other than `unset`, and `profile` is not `rendered`.
  */
 export type LoadWatch = { filled: string[]; unset: number; profile: string; rendered: string };
+
+/** One LrDevelopController call on the selected spot (Spots.lua ACTS); `seconds`: how long its change may take. */
+export type SpotAct = ({ call: "move"; side: "left" | "right"; up_down: "up" | "down"; x: number; y: number; source: boolean } | { call: "type"; type: string; gen_ai: boolean } | { call: "next" | "previous" | "refresh" }) & { seconds?: number };
 
 export type CommandPayloads = {
   hello: { protocol: number; engine_version: string; load_watch?: LoadWatch };
@@ -110,14 +113,31 @@ export type CommandPayloads = {
   /** Refused with identity_mismatch when the photo found differs from a field given in `expect`. in_develop (issue #309, DevelopSession.selectPhoto): opened in Develop, through its own folder when the source shown does not hold it; for the checks. */
   select_photo: { uuid: string; expect?: PhotoExpect; in_develop?: true };
   /** max: how many photos to describe, 1-500 (the plugin's default 100). Refused with no_target_photo when none is selected. */
-  get_selection: { max?: number };
+  /** offset and light (issue #401): a further page; each photo's capture time, exposure, flag and whether it is a video. */
+  get_selection: { max?: number; offset?: number; light?: true };
   /** Issue #324 (DevelopSession.lua): from hold_view on, the commands that move the view keep the one the first of them found; release_view puts it back, once. */
   /** Issue #326 (Sources.lua): what the user has open in Lightroom; works with no photo selected. */
   get_active_sources: Record<string, never>;
+  /** Issue #358 (ShowPhotos.lua): at least one; reveal: one slider's controller names, tried in turn. */
+  show_photos: {
+    uuids?: string[];
+    /** Not with uuids: nothing stays selected. */
+    select_none?: true;
+    source?: { kind: "all_photographs" | "quick_collection" | "previous_import" } | { kind: "collection"; id: number } | { kind: "folder"; path: string };
+    view?: "grid" | "loupe" | "compare" | "survey" | "develop" | "before_after";
+    zoom?: "fit" | "fill" | "100";
+    reveal?: string[];
+  };
+  /** Issue #374 (QuickCollection.lua), Lightroom 16.1: 1-500 uuids; remove: true takes them out. */
+  quick_collection_photos: { uuids: string[]; remove: boolean };
+  /** Issue #375 (ViewFilter.lua): at least one; filter: catalog:setViewFilter's fields; show_bar: Lightroom 16.1. */
+  set_view_filter: { filter?: Record<string, unknown>; show_bar?: boolean };
+  /** Issue #370 (ViewFilter.lua): limit 1-500. */
+  get_filmstrip: { offset: number; limit: number };
   hold_view: { hold_id: string };
   release_view: { hold_id: string };
   /** The criteria intersected; with `collection_id`, only that collection's photos; with `folder` (plugin 0.22.0, a full path), only that folder's. limit 1-500. */
-  search_photos: { criteria: Array<SearchCriterion | CriteriaUnion>; collection_id?: number; folder?: string; include_subfolders?: boolean; offset: number; limit: number };
+  search_photos: { criteria: Array<SearchCriterion | CriteriaUnion>; collection_id?: number; folder?: string; include_subfolders?: boolean; offset: number; limit: number; light?: true };
   list_collections: Record<string, never>;
   /** query: only paths that contain it, case aside. limit 1-500. refresh: walk the tree again, not the plugin's last walk (kept 120 s). */
   list_keywords: { query?: string; offset: number; limit: number; refresh?: boolean; details?: boolean };
@@ -210,12 +230,17 @@ export type CommandPayloads = {
   /** Issue #309 (LensBlur.lua): the controller writes in order, "on" first (params\develop-panels.ts lensBlurWrites). */
   set_lens_blur: { photo_uuid: string; snapshot_name: string; writes: Array<{ param: string; value: unknown }>; bokeh?: string; off?: { param: string; value: unknown }; stored?: { key: string; fields: Record<string, unknown>; focal?: { field: string; near: number; far: number } } };
   /** Issue #356 (Reflection.lua): the panel brought to this state, never blindly toggled; amount and quality only with active true, Adobe's defaults (100, preview) when turned on without them. */
+  set_enhance: { photo_uuid: string; snapshot_name: string; option: "raw_details" | "super_resolution"; active: boolean };
   set_reflection_removal: { photo_uuid: string; snapshot_name: string; active: boolean; amount?: number | undefined; quality?: "preview" | "standard" | "best" | undefined };
   /** Issue #309 (PointColors.lua): the photo's own swatches; refused when Develop does not show `count` of them. */
-  edit_point_colors: { photo_uuid: string; snapshot_name: string; swatches: SwatchOp & { count: number } };
-  /** Issue #309 (Spots.lua). expect: spot `index` as list_spots gave it; set: the fields to change, left out to delete the spot. */
+  edit_point_colors: { photo_uuid: string; snapshot_name: string; /** One this engine took of the photo before: no new one is taken (an older plugin takes one). */ snapshot_id?: string; swatches: SwatchOp & { count: number } };
+  /** Issue #309 (Spots.lua). expect: spot `index` as list_spots gave it; set: the fields to change; without it the spot is deleted. */
   list_spots: { photo_uuid: string };
+  /** Issue #373 (People.lua): found, removed and the Remove tool closed again, all in one command. */
+  remove_people: { photo_uuid: string; snapshot_name: string };
   edit_spot: { photo_uuid: string; snapshot_name: string; index: number; expect: Record<string, unknown>; set?: Record<string, unknown> };
+  /** Issue #372: a command of its own, because edit_spot without `set` deletes, which a plugin from before `act` would do. */
+  act_on_spot: { photo_uuid: string; snapshot_name: string; index: number; expect: Record<string, unknown>; act: SpotAct; snapshot_id?: string };
   /** Decision D2 (DevelopTools.lua): LrUndo.undo() once, when LrUndo.canUndo(); with photo_uuid, while that photo is active in Develop. */
   undo_last_step: { confirm: true; photo_uuid?: string };
   /** Issue #378 (DevelopTools.lua): LrUndo.redo() once, when LrUndo.canRedo(); photo_uuid as for the undo it takes back. */

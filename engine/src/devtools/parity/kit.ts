@@ -18,7 +18,7 @@ import { call, step, type Json, type Step } from "../library-check.js";
 import { ask } from "../mask-carry-probe.js";
 import { describeError } from "../phase1-check.js";
 import { loadedPluginProblem } from "./build.js";
-import { Skip, type Kit, type Outcome, type ParityCheck, type Photo } from "./check.js";
+import { RestartNeeded, Skip, type Kit, type Outcome, type ParityCheck, type Photo } from "./check.js";
 
 export const NAME = "AVGparity";
 // "-Edit", "-Edit-2": what Lightroom makes of ours for Photoshop.
@@ -45,6 +45,22 @@ export async function removePhotos(tools: Tools, root: string): Promise<number> 
   return removed;
 }
 
+/**
+ * The photos in `dir` imported, over as many calls as it takes: a call stops after about 30 s, and each JPEG took about 1.25 s
+ * on Jim's PC [unverified: reported by the test session of 2026-12-28, whose import of 50 stopped at 25].
+ */
+export async function importAll(tools: Tools, dir: string): Promise<{ imported: Json[]; last: Json }> {
+  const imported: Json[] = [];
+  let last = await call(tools, "lr_import_photos", { source: dir });
+  imported.push(...rows(last, "imported"));
+  for (let from = last["resume_after"]; typeof from === "string"; from = last["resume_after"]) {
+    last = await call(tools, "lr_import_photos", { source: dir, resume_after: from });
+    imported.push(...rows(last, "imported"));
+    if (last["resume_after"] === from) break; // no further
+  }
+  return { imported, last };
+}
+
 export type Lightroom = { gate: BridgeGate; client: BridgeClient; tools: Tools; map: ParamMap; previews: PreviewService };
 export function connect(): Lightroom {
   const dev = devOverrides();
@@ -52,7 +68,9 @@ export function connect(): Lightroom {
   const client = new BridgeClient({ engineVersion: ENGINE_VERSION, log: () => undefined, silenceAllowanceMs: () => SESSION_SILENCE_MS, ...dev.bridge });
   const gate = new BridgeGate(client, () => acquireInstanceLock(dev.lockPort));
   const previews = new PreviewService(client);
-  const tools = new Tools({ client, map, previews, intents: new IntentLibrary({ map }), sessionLogDir: mkdtempSync(path.join(os.tmpdir(), "lrc-avg-parity-")), engineVersion: ENGINE_VERSION, ensureBridge: (ms) => gate.ready(ms), hud: false });
+  const own = mkdtempSync(path.join(os.tmpdir(), "lrc-avg-parity-"));
+  // Export records too: a check leaves none in Documents.
+  const tools = new Tools({ client, map, previews, intents: new IntentLibrary({ map }), sessionLogDir: own, exportRecordDir: path.join(own, "records"), engineVersion: ENGINE_VERSION, ensureBridge: (ms) => gate.ready(ms), hud: false });
   return { gate, client, tools, map, previews };
 }
 
@@ -74,10 +92,10 @@ export function makeKit(lr: Omit<Lightroom, "gate">, place: Place): { kit: Kit; 
     mkdirSync(dir, { recursive: true });
     const names = from.map((f, i) => `${NAME}-${stamp}-${i + 1}${path.extname(f)}`);
     from.forEach((f, i) => copyFileSync(f, path.join(dir, names[i] as string)));
-    const answer = await call(tools, "lr_import_photos", { source: dir });
+    const { imported, last } = await importAll(tools, dir);
     return names.map((filename) => {
-      const got = rows(answer, "imported").find((p) => path.basename(String(p["path"])) === filename);
-      if (typeof got?.["uuid"] !== "string") throw new Error(`the import did not bring ${filename} in: ${JSON.stringify(answer).slice(0, 600)}`);
+      const got = imported.find((p) => path.basename(String(p["path"])) === filename);
+      if (typeof got?.["uuid"] !== "string") throw new Error(`the import did not bring ${filename} in: ${JSON.stringify(last).slice(0, 600)}`);
       return { uuid: got["uuid"], filename, path: String(got["path"]) };
     });
   };
@@ -118,19 +136,22 @@ export async function attempt(run: (kit: Kit) => Promise<void>, place: Place, gu
     const { kit, steps, findings, answers } = makeKit(lr, place);
     const bad: string[] = [];
     let skipped: string | null = null;
+    let restart = false;
     try {
       await run(kit);
     } catch (err) {
       if (err instanceof Skip) skipped = err.message;
       else bad.push(describeError(err));
+      restart = err instanceof RestartNeeded;
     }
     // Lightroom may have been restarted into another catalog meanwhile: nothing is removed there.
-    const back = refused() ?? (await removePhotos(lr.tools, place.root).then(() => null, describeError));
+    // Nor in one that may hang: the next run takes the photos out.
+    const back = restart ? "the photos stay in the catalog until the next run" : refused() ?? (await removePhotos(lr.tools, place.root).then(() => null, describeError));
     if (back) bad.push(`not put back: ${back}`);
     bad.unshift(...steps.filter((s) => !s.ok).map((s) => s.step));
     if (skipped === null && steps.length === 0 && Object.keys(findings).length === 0 && !Object.values(answers).some((a) => a === "y" || a === "n") && bad.length === 0) bad.push("the check looked at nothing");
     const result = { steps, findings, answers, put_back: back === null };
-    if (bad.length > 0) return { status: "FAILED", why: bad.join("; "), result };
+    if (bad.length > 0) return { status: "FAILED", why: bad.join("; "), result, ...(restart ? { then_stop: "Restart Lightroom." } : {}) };
     return skipped === null ? { status: "WORKED", result } : { status: "SKIPPED", why: skipped, result };
   } finally {
     await lr.gate.release();

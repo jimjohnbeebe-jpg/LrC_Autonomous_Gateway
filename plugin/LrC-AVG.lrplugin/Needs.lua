@@ -19,10 +19,12 @@
 --   setEnhance                       15.3 documented [handle: API Reference\modules\LrDevelopController.html:2181, SDK
 --                                    16.1]; absent from the 15.2 reference. The gate stays at 14.5, that of the two
 --                                    calls beside it: whether 14.5 to 15.2 already have setEnhance is [unverified].
---                                    EnhanceProbe.lua, a spike, asks for all of it at 15.3.
+--                                    Enhance.lua and EnhanceProbe.lua, a spike, ask for it at 15.3.
 --   catalog:applyDevelopSettings     16.0  Develop.applySettingsAi [handle: API Reference 16.1, modules\LrCatalog.html:631]
 --   isAvailableForEditing 15.3, catalog batch writes and paste 16.0 (pasteSettings itself 15.3): BatchProbe.lua, a
 --                                    spike [handle: API Reference 16.1, each "First supported"]
+--   setViewFilter's showFilterBar    16.1  ViewFilter.set, by release: an argument cannot be looked up [handle: GitHub issue #375]
+--   LrSystemInfo.getAll      16.1  SystemReport.save, which leaves the report out without an error [handle: docs\sdk\sdk-16.1.json]
 -- The mask calls (getAllMasks, createNewMask, ...) are from 11.0 [handle: LrDevelopController.html, "First supported
 -- in version 11.0"], below LrSdkMinimumVersion 13.0, so they have no gate of their own; MaskProbe.lua still probes
 -- them, to name a build that lacks one.

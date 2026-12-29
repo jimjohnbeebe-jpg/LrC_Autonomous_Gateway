@@ -7,7 +7,7 @@
 
 import { z } from "zod";
 import { hudDeckResultSchema, hudUpdateResultSchema } from "./hud-protocol.js";
-import { gpsMoreWire, gpsPosition, gpsWire } from "./protocol-metadata.js";
+import { exposureSettings, gpsMoreWire, gpsPosition, gpsWire } from "./protocol-metadata.js";
 
 /** A getDevelopSettings() table as the plugin sends it. */
 export const sdkSettingsSchema = z.record(z.string(), z.unknown());
@@ -100,7 +100,15 @@ const keywordsWritten = z.object({
 });
 
 /** A photo in a listing (get_selection, search_photos). A photo whose uuid could not be read has none. */
-const listedPhoto = z.object({ ...photoIdentity, uuid: z.string().optional() });
+const listedPhoto = z.object({
+  ...photoIdentity,
+  uuid: z.string().optional(),
+  /** With `light` (issue #401); false: Lightroom has none. An older plugin leaves all four out. */
+  capture_seconds: z.union([z.literal(false), z.number()]).optional(),
+  exposure: exposureSettings.optional(),
+  flag: z.number().optional(),
+  video: z.boolean().optional(),
+});
 
 /**
  * One step of create_ai_mask_dc (MaskProbe.lua record()): an LrDevelopController or LrApplicationView
@@ -164,7 +172,9 @@ export const COMMAND_RESULTS = {
   select_photo: z.object({ ...targeted, ...photoIdentity }),
   // Plugin 0.4.0 (Catalog.lua): the selected photos, the active one first; `count` is how many are
   // selected, `photos` at most the `max` asked for. A photo whose uuid could not be read has none.
-  get_selection: z.object({ count: z.number(), photos: z.array(listedPhoto) }),
+  get_selection: z.object({ count: z.number(), offset: z.number().optional(), photos: z.array(listedPhoto) }),
+  // Issue #370 (ViewFilter.lua): the photos on show; with several selected Lightroom cannot list them, and only selected_count comes.
+  get_filmstrip: z.object({ selected_count: z.number(), count: z.number().optional(), photos: z.array(listedPhoto).optional(), unsettled: z.boolean().optional() }),
   // Plugin 0.8.0 (Library.lua): `count` matched, `photos` from offset + 1, at most `limit`.
   search_photos: z.object({ count: z.number(), photos: z.array(listedPhoto) }),
   // Every collection; `set_path` names its collection sets, "Set / Subset", absent at the top level.

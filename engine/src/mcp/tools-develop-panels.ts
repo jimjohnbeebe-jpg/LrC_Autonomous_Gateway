@@ -1,29 +1,27 @@
-// GitHub issue #309 (upstream v0.32.0 parity): lr_set_lens_blur, lr_edit_point_colors and lr_spots; the plugin's LensBlur.lua,
-// PointColors.lua and Spots.lua. Issue #356: lr_set_reflection_removal (Reflection.lua). Upstream's names, for users of both: set_lens_blur, edit_point_colors, list_spots,
-// update_spot, delete_spot [upstream claim: Automaat/lightroom-mcp c1cda03, server\src\tool-contracts.ts]. As the other
+// GitHub issue #309 (upstream v0.32.0 parity): lr_set_lens_blur and lr_edit_point_colors; the plugin's LensBlur.lua and
+// PointColors.lua (lr_spots: tools-spots.ts). Issue #356: lr_set_reflection_removal (Reflection.lua). Upstream's names, for users of both:
+// set_lens_blur, edit_point_colors [upstream claim: Automaat/lightroom-mcp c1cda03, server\src\tool-contracts.ts]. As the other
 // Develop tools (tools-develop.ts developTool): between sessions, photo by photo, a snapshot first. The plugin makes the
 // controller calls and reports; whether the stored settings now hold what was asked is judged here (params\
 // develop-panels.ts), and a photo that does not hold it is put back from its snapshot. A plugin older than these commands
 // answers unknown_command, which reaches Claude as FEATURE_UNAVAILABLE (errors.ts).
 
 import {
-  GLOBAL_POINT_COLORS_KEY, LENS_BLUR_KEY, OPACITY_SPOT_TYPE, bokehMoved, depthLayerOf, differingSettings, focalByHand, globalPointColorsOf, globalSwatchRequest, lensBlurMissing, lensBlurOf, lensBlurStored,
-  lensBlurWrites, pointColorsTook, spotOpacity, spotsOf, spotsTook, storedSpots, unstamped, type LensBlurRequest, type PointColorsOp, type SdkSettings,
+  GLOBAL_POINT_COLORS_KEY, LENS_BLUR_KEY, bokehMoved, depthLayerOf, differingSettings, focalByHand, globalPointColorsOf, globalSwatchRequest, lensBlurMissing, lensBlurOf, lensBlurStored,
+  lensBlurWrites, pointColorsTook, roundedSource, type LensBlurRequest, type PointColorsOp, type SdkSettings,
 } from "../params/index.js";
 import { AI_WRITE_TIMEOUT_MS } from "../sync/masks.js";
 import { ToolError, toToolError } from "./errors.js";
-import { withHeldView } from "./held-view.js";
 import type { Budget } from "./tools-files.js";
 import { developTool, realBudget, timeout, type Answer, type Changes } from "./tools-develop.js";
-import { run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
+import type { ToolContext, ToolOutput } from "./tools-shared.js";
 
 export type SetLensBlurArgs = { uuids: string[] } & LensBlurRequest;
 export type EditPointColorsArgs = { uuids: string[] } & PointColorsOp;
 export type SetReflectionRemovalArgs = { uuids: string[]; active: boolean; amount?: number | undefined; quality?: "preview" | "standard" | "best" | undefined };
-export type SpotsArgs = { uuid: string; action: "list" | "set_opacity" | "delete"; index?: number | undefined; id?: string | undefined; opacity?: number | undefined; confirm?: true | undefined };
 
 /** Decoded parts before and after, shown on the photo and, where they differ, in its `changed` (Greptile on PR #317). */
-const both = (parts: Changes["changed"]) => ({ ...parts, decoded: parts });
+export const both = (parts: Changes["changed"]) => ({ ...parts, decoded: parts });
 
 type Judged = Pick<Answer, "uuid" | "status" | "reason" | "snapshot" | "read_back" | "ms"> & Record<string, unknown>;
 
@@ -31,7 +29,7 @@ type Judged = Pick<Answer, "uuid" | "status" | "reason" | "snapshot" | "read_bac
  * `r` as it is when the stored settings hold the change (`missing` null); else, once a snapshot was taken, the photo put
  * back from it: `put_back` says whether `part` of the settings then reads as before.
  */
-async function putBackUnless(ctx: ToolContext, before: SdkSettings, part: (s: SdkSettings) => unknown, r: Judged, missing: string | null): Promise<Judged> {
+export async function putBackUnless(ctx: ToolContext, before: SdkSettings, part: (s: SdkSettings) => unknown, r: Judged, missing: string | null): Promise<Judged> {
   if (r.status === "skipped" || !r.snapshot || (r.status !== "failed" && missing === null)) return r;
   const reason = r.status === "failed" ? (r.reason ?? "Lightroom did not make the change") : `Lightroom did not store ${missing}`;
   const status = r.status === "failed" ? "failed" : "not_taken";
@@ -45,8 +43,8 @@ async function putBackUnless(ctx: ToolContext, before: SdkSettings, part: (s: Sd
 }
 
 /** Refuses a process version the map does not read, before anything is sent, as lr_set_develop_settings does. */
-const supported = (ctx: ToolContext, before: SdkSettings): void => void ctx.deps.map.fromSdk(before);
-const asItWas = (uuid: string, before: SdkSettings): Judged => ({ uuid, status: "unchanged", read_back: before, ms: 0 });
+export const supported = (ctx: ToolContext, before: SdkSettings): void => void ctx.deps.map.fromSdk(before);
+export const asItWas = (uuid: string, before: SdkSettings): Judged => ({ uuid, status: "unchanged", read_back: before, ms: 0 });
 
 // Lightroom rebuilt the depth layer 3.2 and 5.0 s after the update was asked for [handle: docs\reports\phase11\DEVELOP-309.md "Run 3"]; 15 s is [inference].
 const LAYER_WAIT_MS = 15_000;
@@ -89,7 +87,8 @@ export function setLensBlur(ctx: ToolContext, args: SetLensBlurArgs, budget: Bud
 }
 
 export function editPointColors(ctx: ToolContext, args: EditPointColorsArgs, budget: Budget = realBudget()): Promise<ToolOutput> {
-  const { uuids, ...op } = args;
+  const { uuids, ...asked } = args;
+  const op = roundedSource(asked);
   return developTool(ctx, "lr_edit_point_colors", args, uuids, "pre-point-color", budget, async (uuid, before, name) => {
     supported(ctx, before);
     const had = globalPointColorsOf(before);
@@ -122,48 +121,5 @@ export function setReflectionRemoval(ctx: ToolContext, args: SetReflectionRemova
     const asItStood = out["put_back"] === true || (r.snapshot === undefined && r.status !== "applied"); // put back, or nothing was written: a skipped photo too
     const after = asItStood ? had : out["put_back"] === false ? null : has;
     return { ...out, ...both({ reflection_removal: { before: had, after } }) };
-  });
-}
-
-const refused = (message: string): ToolError => new ToolError("INVALID_ARGUMENTS", `${message} Nothing was changed.`, false);
-
-export function spots(ctx: ToolContext, args: SpotsArgs): Promise<ToolOutput> {
-  const { uuid, action, index, opacity } = args;
-  if (action === "list") {
-    return run(ctx, "lr_spots", args, async () => {
-      const sessions = sessionTools(ctx);
-      await ctx.deps.ensureBridge();
-      return sessions.whenIdle("lr_spots", () => withHeldView(ctx, async () => {
-        const r = await ctx.deps.client.request("list_spots", { photo_uuid: uuid }, timeout);
-        return { json: { uuid: r.uuid, count: r.spots.length, spots: spotsOf(r.spots) }, log: { count: r.spots.length } };
-      }));
-    });
-  }
-  return developTool(ctx, "lr_spots", args, [uuid], action === "delete" ? "pre-spot-delete" : "pre-spot-opacity", realBudget(), async (_uuid, before, name) => {
-    supported(ctx, before);
-    if (index === undefined) throw refused(`${action} needs index, from action "list".`);
-    if (action === "delete" && args.confirm !== true) throw refused("delete needs confirm: true, after the user agreed to remove this spot.");
-    if (action === "set_opacity" && opacity === undefined) throw refused("set_opacity needs opacity, 0-1.");
-    const listed = (await ctx.deps.client.request("list_spots", { photo_uuid: uuid }, timeout)).spots;
-    const [expect, spot] = [listed[index - 1], spotsOf(listed)[index - 1]];
-    if (!expect || !spot) throw refused(`The photo has ${listed.length} spots; there is no spot ${index}.`);
-    if (spot.id !== args.id) throw refused(args.id === undefined ? `${action} needs id, the spot's from action "list".` : `Spot ${index} is not the one with id ${args.id}: the spots changed since they were listed. List them again.`);
-    const wanted = action === "delete" ? undefined : (opacity as number);
-    if (wanted !== undefined && (spot.type !== OPACITY_SPOT_TYPE || spot.opacity === null)) {
-      throw refused(`Spot ${index} is of type ${spot.type ?? "unknown"}; the opacity is set only on spots of type "${OPACITY_SPOT_TYPE}".`);
-    }
-    if (wanted !== undefined && spotsTook(listed, listed, index, wanted)) return { ...asItWas(uuid, before), spots: spotsOf(listed) };
-    const r = await ctx.deps.client.request("edit_spot", { photo_uuid: uuid, snapshot_name: name, index, expect: unstamped([expect])[0]!, ...(wanted !== undefined ? { set: spotOpacity(wanted) } : {}) }, timeout);
-    const { spots: after, ...answer } = r;
-    // The stored list too: the controller can show a change that does not last (params\develop-panels.ts header). Its
-    // order against the controller's is not known, so the spot is found there by its id.
-    const stored = spotsOf(storedSpots(r.read_back));
-    const same = stored.find((s) => s.id === spot.id);
-    const kept = wanted === undefined ? !same && stored.length === storedSpots(before).length - 1 : same?.opacity != null && Math.abs(same.opacity - wanted) <= 0.001;
-    const took = after !== undefined && spotsTook(listed, after, index, wanted) && kept;
-    const out = await putBackUnless(ctx, before, (s) => unstamped(storedSpots(s)), answer, took ? null : `the ${action === "delete" ? "deletion" : "opacity"} of spot ${index} and only that`);
-    // Lightroom's own list, whose indices and ids the next call takes; after anything else, list again.
-    const decoded = { spots: { before: spotsOf(storedSpots(before)), after: spotsOf(storedSpots(out.read_back)) } };
-    return { ...out, decoded, ...(after && (out.status === "applied" || out.status === "unchanged") ? { spots: spotsOf(after) } : {}) };
   });
 }

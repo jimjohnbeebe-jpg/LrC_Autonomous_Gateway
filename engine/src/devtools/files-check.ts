@@ -9,6 +9,7 @@ import path from "node:path";
 import type { BridgeClient } from "../bridge/index.js";
 import { exportRecordSchema, writtenFormat, type ExportRecord } from "../library/index.js";
 import type { Tools } from "../mcp/index.js";
+import { browse } from "./files-check-browse.js";
 import { call, step, type Json, type StepLog } from "./library-check.js";
 
 /** One raw with its .xmp (AI masks in it) and .acr, and one as it left the camera (fixtures of import-files-check.ts). */
@@ -16,8 +17,8 @@ export const MASKS = "20260906-_OZ80005";
 export const PLAIN = "20260907-_OZ80093";
 export const SOURCES = [`${MASKS}.NEF`, `${MASKS}.xmp`, `${MASKS}.acr`, `${PLAIN}.NEF`];
 
-/** `dir`: an empty folder of this run's; `run`: how the names of its photos start; `raws`: [with masks, plain], imported. */
-export type Deps = StepLog & { client: BridgeClient; dir: string; run: string; raws: [string, string] };
+/** `dir`: an empty folder of this run's; `run`: how the names of its photos start; `raws`: [with masks, plain], imported; `many`: how many files #405 times. */
+export type Deps = StepLog & { client: BridgeClient; dir: string; run: string; raws: [string, string]; many?: number };
 
 const rows = (v: unknown): Json[] => (Array.isArray(v) ? (v as Json[]) : []);
 const names = (dir: string): string[] => (existsSync(dir) ? readdirSync(dir).sort() : []);
@@ -239,7 +240,7 @@ async function copyOriginals(d: Deps): Promise<void> {
   });
 }
 
-export const PARTS: Record<string, (d: Deps) => Promise<void>> = { "346": exportRecord, "423": oldAcr, "367": favorites, "282": newFormats, "399": copyOriginals };
+export const PARTS: Record<string, (d: Deps) => Promise<void>> = { "346": exportRecord, "423": oldAcr, "367": favorites, "282": newFormats, "399": copyOriginals, "405": browse };
 
 /** The parts asked for (all without `only`); each runs whether the one before worked or not. */
 export async function runFiles(d: Deps, only: readonly string[] = Object.keys(PARTS)): Promise<void> {

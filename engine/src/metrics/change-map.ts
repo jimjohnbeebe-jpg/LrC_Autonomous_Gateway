@@ -28,7 +28,7 @@ const BOX_TRIM = 0.005;
 export type ChangeMap = {
   width: number;
   height: number;
-  /** The averaged L*a*b* distance of every pixel, 0 for a lone mark (LONE). */
+  /** The averaged L*a*b* distance of every pixel, 0 for a lone mark (LONE) unless those are kept. */
   distance: Float32Array;
   /** The % of the picture's pixels at or over CHANGE_THRESHOLD. */
   changed_pct: number;
@@ -96,8 +96,11 @@ function patches(distance: Float32Array, width: number, height: number, reach: n
   return kept;
 }
 
-/** Compare two renders. Null when their sizes differ: a crop between them moved every pixel. */
-export async function changeMap(before: Buffer, after: Buffer): Promise<ChangeMap | null> {
+/**
+ * Compare two renders. Null when their sizes differ: a crop between them moved every pixel. `keepLone` leaves the lone
+ * marks in (LONE), for a proof that may hide nothing (issue #373): a small change can be a small person.
+ */
+export async function changeMap(before: Buffer, after: Buffer, { keepLone = false }: { keepLone?: boolean } = {}): Promise<ChangeMap | null> {
   const [a, b] = await Promise.all([read(before), read(after)]);
   const { width, height } = b.info;
   if (a.info.width !== width || a.info.height !== height) return null;
@@ -112,7 +115,7 @@ export async function changeMap(before: Buffer, after: Buffer): Promise<ChangeMa
     for (let i = 0; i < mean.length; i++) distance[i] = (distance[i] as number) + (mean[i] as number) ** 2;
   });
   for (let i = 0; i < distance.length; i++) distance[i] = Math.sqrt(distance[i] as number);
-  const at = patches(distance, width, height, Math.max(width, height) * LONE);
+  const at = patches(distance, width, height, keepLone ? 0 : Math.max(width, height) * LONE);
   if (at.length === 0) return { width, height, distance, changed_pct: 0, box: null, strength: 0 };
   const changed = at.map((i) => distance[i] as number);
   const columns = new Uint32Array(width);

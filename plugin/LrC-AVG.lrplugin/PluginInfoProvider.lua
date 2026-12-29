@@ -95,6 +95,20 @@ local function folderBox(f, prefs)
     })
 end
 
+-- Issue #377. The AI cannot change it: no bridge command writes a setting.
+local function publishBox(f, prefs)
+    return box(f, prefs, "Publish Services", {
+        row(f, prefs, "Publishing:", f:popup_menu {
+            value = LrView.bind("publishing"),
+            items = {
+                { title = "Off", value = "off" },
+                { title = "Ask me for each collection", value = "ask" },
+            },
+        }),
+        f:static_text { title = "With \"Ask me\", the AI can publish one collection at a time to its service, after your yes in the chat." },
+    })
+end
+
 local function bridgeBox(f, prefs)
     return box(f, prefs, "Bridge ports (apply at the next Lightroom start)", {
         row(f, prefs, "Receive port " .. range("receivePort") .. ":", number(f, "receivePort", specOf("receivePort"), 0, 7)),
@@ -146,6 +160,7 @@ function Provider.sectionsForTopOfDialog(f, _propertyTable)
             catalogBox(f, prefs),
             previewBox(f, prefs),
             folderBox(f, prefs),
+            publishBox(f, prefs),
             bridgeBox(f, prefs),
             f:static_text { title = "Photos you locked against AI edits: only you can unlock them.\n" .. Locks.STEPS, width_in_chars = 70, height_in_lines = 3 },
             invalidLines(f, prefs),

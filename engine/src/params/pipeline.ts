@@ -34,6 +34,8 @@ export const EMBEDDED_PROFILE = "Embedded";
 export const WHITE_BALANCE_UNITS: Readonly<Record<Pipeline, "kelvin" | "relative">> = { raw: "kelvin", rendered: "relative" };
 
 const RAW_TEMPERATURE_KEY = (CANONICAL_PARAMS.get("temperature") as { sdkKey: string }).sdkKey;
+/** A raw's temperature and tint, which Lightroom leaves out at times. */
+export const RAW_WHITE_BALANCE_KEYS: readonly string[] = [RAW_TEMPERATURE_KEY, (CANONICAL_PARAMS.get("tint") as { sdkKey: string }).sdkKey];
 const RENDERED_TEMPERATURE_KEY = RENDERED_WHITE_BALANCE.keys.temperature;
 
 /** Lightroom's number for a setting without a value; the map reads it as absent. */

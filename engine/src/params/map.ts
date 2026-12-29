@@ -13,6 +13,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { isEmptyLook, type CameraProfiles, type ProfileIdentity } from "./camera-profiles.js";
 import { CAMERA_PROFILE_PARAM, CANONICAL_PARAMS, RENDERED_PARAMS, type ParamSpec } from "./canonical.js";
+import { HDR_MODE_KEY } from "./hdr.js";
 import { tableInfo } from "./mask-table.js";
 import { ParamError } from "./param-error.js";
 import { LR_UNSET, PIPELINES, checkProcessVersion, describeSignals, pipelineOf, type Pipeline } from "./pipeline.js";
@@ -35,7 +36,7 @@ export type WriteContext = { processVersion: string; pipeline: Pipeline; hdr?: b
  * 0 in the raw pin's other four sources (sdk-keys.lrc15.json "sources"). In the S10 census the four dumps with 1 are
  * the four with the extended keys [handle: grep of docs\reports\phase8\S10\census\*.json, 2026-10-25].
  */
-const HDR_EDIT_MODE_KEY = "HDREditMode";
+const HDR_EDIT_MODE_KEY = HDR_MODE_KEY;
 
 /** The SDK key a spec writes and reads: a point curve's extended key on a photo in HDR edit mode. */
 function keyOf(spec: ParamSpec, hdr: boolean): string {

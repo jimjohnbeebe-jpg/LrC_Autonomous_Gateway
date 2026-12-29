@@ -23,12 +23,18 @@ export type ContactSheet = {
   cells: PlacedPanel[];
 };
 
-export async function contactSheet(cells: readonly Panel[], options: { longEdge: number; quality: number }): Promise<ContactSheet> {
-  const n = cells.length;
-  if (n < 1 || n > MAX_SHEET_CELLS) throw new RangeError(`a contact sheet takes 1 to ${MAX_SHEET_CELLS} cells, got ${n}`);
+/**
+ * `cols` fixes the columns and lifts the cell limit, for a sheet whose rows mean something (scenes, issue #401); a null
+ * cell stays empty there.
+ */
+export async function contactSheet(panels: ReadonlyArray<Panel | null>, options: { longEdge: number; quality: number; cols?: number }): Promise<ContactSheet> {
+  const n = panels.length;
+  const at = panels.flatMap((c, i) => (c ? [i] : []));
+  const cells = panels.filter((c) => c !== null);
+  if (cells.length < 1 || (options.cols === undefined && n > MAX_SHEET_CELLS)) throw new RangeError(`a contact sheet takes 1 to ${MAX_SHEET_CELLS} cells, got ${n}`);
   const gutter = COMPOSITE_GUTTER;
   const strip = COMPOSITE_LABEL_STRIP;
-  const cols = Math.ceil(Math.sqrt(n));
+  const cols = options.cols ?? Math.ceil(Math.sqrt(n));
   const rows = Math.ceil(n / cols);
   const sizes = await Promise.all(cells.map((c) => displayedSize(c.image)));
   const boxW = Math.min(Math.floor((options.longEdge - gutter * (cols - 1)) / cols), Math.max(...sizes.map((s) => s.width)));
@@ -39,8 +45,9 @@ export async function contactSheet(cells: readonly Panel[], options: { longEdge:
 
   const boxes: PlacedPanel[] = [];
   const placed: PlacedPanel[] = sizes.map((s, i) => {
-    const left = (i % cols) * (boxW + gutter);
-    const top = Math.floor(i / cols) * (strip + boxH + gutter) + strip;
+    const place = at[i] as number;
+    const left = (place % cols) * (boxW + gutter);
+    const top = Math.floor(place / cols) * (strip + boxH + gutter) + strip;
     boxes.push({ label: cells[i]!.label, left, top, width: boxW, height: boxH });
     const scale = Math.min(boxW / s.width, boxH / s.height, 1);
     const w = Math.max(1, Math.floor(s.width * scale));

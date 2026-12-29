@@ -1,6 +1,7 @@
 -- get_active_sources {} (GitHub issues #326, #324): what the user has open in the Catalog, Folders, Collections or
 -- Publish Services panel, and how many photos are selected; works with none selected.
---   { selected_count, sources = { { kind, id, name, set_path, smart, path, error } } }
+--   { selected_count, sources = { { kind, id, name, set_path, smart, path, error } }, filter, filter_error }
+-- filter: the Library filter over it (ViewFilter.lua, issue #375); not read while a batch holds the view.
 -- kind: collection, smart_collection, collection_set, published_collection, published_collection_set, folder,
 --   all_photographs, quick_collection, previous_import, temporary_images, last_catalog_export, other (`name` is then
 --   what Lightroom calls it) or unreadable (`error` says why): a source is never left out.
@@ -18,6 +19,7 @@ local LrTasks = import 'LrTasks'
 
 local Catalog = require 'Catalog'
 local Transfer = require 'Transfer'
+local ViewFilter = require 'ViewFilter'
 
 local Sources = {}
 
@@ -72,6 +74,8 @@ local function describe(catalog, sources)
     return list
 end
 
+Sources.describe = describe -- ShowPhotos.lua says with it what was open
+
 local function answer(catalog, sources, active, selection)
     -- With no photo selected getTargetPhotos is not "none" [handle: LrCatalog.html getTargetPhotos], so the active one decides.
     return { selected_count = active and #(selection or { active }) or 0, sources = describe(catalog, sources) }
@@ -93,7 +97,9 @@ function Sources.active()
             return nil, { code = "read_failed", recoverable = true, message = "Lightroom did not say what is open: " .. tostring(sources) }
         end
         local active = catalog:getTargetPhoto()
-        return answer(catalog, sources, active, active and catalog:getTargetPhotos())
+        local a = answer(catalog, sources, active, active and catalog:getTargetPhotos())
+        a.filter, a.filter_error = ViewFilter.read(catalog)
+        return a
     end)
 end
 

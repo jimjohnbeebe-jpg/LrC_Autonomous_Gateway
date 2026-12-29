@@ -104,8 +104,8 @@ export const check: ParityCheck = {
 };
 ```
 
-- `kit.step` says what must hold; `kit.finding` keeps an answer; `throw new Skip("why")` when the PC has no suitable photo. A check that asks Jim something sets `asks: true` and uses `kit.ask`.
-- A step that fails, or a check that breaks, does not stop the others. Results are written after every check to `%TEMP%\LrC-AVG\parity\<stage>\run-<time>\results.json`. The same command goes on with an unfinished run of the same build; `-- --new` starts over and `-- --only <id>` runs one.
+- `kit.step` says what must hold; `kit.finding` keeps an answer; `throw new Skip("why")` when the PC has no suitable photo. A check that asks Jim something sets `asks: true` and uses `kit.ask`. `throw new RestartNeeded("why")` when Lightroom may hang after what the check did: its photos stay until the next run, and the run ends there.
+- A step that fails, or a check that breaks, does not stop the others (`RestartNeeded` does). Results are written after every check to `%TEMP%\LrC-AVG\parity\<stage>\run-<time>\results.json`. The same command goes on with an unfinished run of the same build; `-- --new` starts over and `-- --only <id>` runs one.
 - Nothing is written unless `D:\LrC-AVG-Checks-16\LrC-AVG-Checks-16.lrcat` is open, carries the throwaway mark, and Lightroom runs this build's plugin. Lightroom loads the plugin from the main folder, so that folder must be on the same build.
 - `npm run parity:restart` loads a new plugin build without mouse control: it closes Lightroom normally, opens the checks catalog again and waits for the plugin. It took 26 s, 13 of them to close [handle: `npm run parity:restart`, 2026-12-28, "Restart: WORKED", plugin loaded 14:09:38Z].
 
@@ -161,6 +161,7 @@ writes the two release assets to `release\`: `lrc-avg-<version>.tgz` (the engine
 | `npm run catalog:throwaway` | Issue #213: marks the open catalog as a throwaway one, so the live checks run on it ("Live checks on a throwaway catalog" above; `docs\reports\phase11\THROWAWAY.md`) |
 | `npm run lua:lint`, `npm run lua:test` | Issue #213: selene and busted on the plugin's Lua ("Lua lint and specs" above) |
 | `npm run perf:check` | Issue #212: read-only timings of the catalog reads, p50/p95; `-- --label baseline` before the speed-up, `-- --label after` after it (`docs\reports\phase11\PERF.md`) |
+| `npm run perf:check -- --batches` | Issue #369: long file name lists and the metadata of up to 3,000 photos, with a ping beside them; read only (`docs\reports\phase11\SCENES-401.md`) |
 | `npm test` (`engine\tests\sdk-coverage.test.ts`) | [`SDK_COVERAGE.md`](SDK_COVERAGE.md): the Lightroom Classic SDK feature list, checked against the SDK pin and the registered `lr_*` tools |
 | `npm run sdk:pin -- <kit folder>` | Writes the SDK pin `docs\sdk\sdk-<version>.json`: names, argument names, the version each entry is first supported in and a hash of its text, none of Adobe's text |
 | `npm run sdk:diff -- <old kit or pin> <new kit or pin>` | Lists what changed between two SDKs |

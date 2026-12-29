@@ -117,6 +117,26 @@ describe("lr_set_upright_guides", () => {
     expect(sent("set_upright_guides")).toHaveLength(1);
   });
 
+  it("takes several photos, each with its own guides: one that cannot be read does not stop the next (issue #364)", async () => {
+    const second = "SIM-COPY-1";
+    lr.copies.set(second, { uuid: second, local_id: 101, copy_name: "B", settings: { ...structuredClone(lr.settings), orientation: "BC" } });
+    const items = [{ uuid: "missing", guides: GUIDES }, { uuid: lr.uuid, guides: GUIDES }, { uuid: second, guides: [GUIDES[1]!, GUIDES[0]!] }];
+    const { json } = await tools.call(setUprightGuides, { items });
+    expect(json["failed"]).toEqual([expect.objectContaining({ uuid: "missing" })]);
+    expect((json["photos"] as Array<{ uuid: string; status: string }>).map((p) => [p.uuid, p.status])).toEqual([[lr.uuid, "set"], [second, "set"]]);
+    expect(sent("set_upright_guides").map((p) => (p["settings"] as SdkSettings)["UprightFourSegments_1"])).toEqual(["0.900000000,0.250000000,0.850000000,0.750000000", "0.200000000,0.900000000,0.800000000,0.900000000"]);
+  });
+
+  it("says to call again with the items that are left when time is up", async () => {
+    let t = 0;
+    const second = "SIM-COPY-1";
+    lr.copies.set(second, { uuid: second, local_id: 101, copy_name: "B", settings: structuredClone(lr.settings) });
+    const items = [lr.uuid, second].map((uuid) => ({ uuid, guides: GUIDES }));
+    const { json } = await tools.call((ctx, a: { items: typeof items }) => setUprightGuides(ctx, a, { now: () => (t += 40_000), ms: 30_000 }), { items });
+    expect(json["not_yet"]).toEqual([second]);
+    expect(json["next"]).toMatch(/only the items whose uuid is in not_yet \(1\)/);
+  });
+
   it("asks for the photo's size on a rotated crop, by its uuid", async () => {
     Object.assign(lr.settings, { CropLeft: 0.2, CropTop: 0.2, CropRight: 0.7, CropBottom: 0.7, CropAngle: 5 });
     expect((await go()).status).toBe("set");

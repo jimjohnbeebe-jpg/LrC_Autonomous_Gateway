@@ -5,6 +5,7 @@
 // params module stays the only path to an SDK key string (.claude\rules\03-lightroom.md):
 //   * a key the canonical map holds goes through the map itself (map.ts toSdk): its type and range, WhiteBalance
 //     "Custom" with Temperature/Tint, a point curve on a photo in HDR edit mode written to its extended key;
+//   * an HDR key is checked against its measured range (hdr.ts);
 //   * another pinned key takes only a finite number or a boolean of the pinned type. Its range is not pinned (but RANGES), so it
 //     is listed in `unranged` and the read-back decides: the tool then writes on the photo active in Develop, where
 //     Lightroom checks a write [handle: LR_SDK_NOTES "Recorded in Phase 8 — 2026-10-09", docs\reports\phase8\S10.md
@@ -14,6 +15,7 @@
 // Unknown keys and the legacy process versions are refused, never guessed (PRD FR-4.2, ARCHITECTURE section 5).
 
 import { CAMERA_PROFILE_PARAM } from "./canonical.js";
+import { checkHdrKey } from "./hdr.js";
 import type { ParamMap, SdkSettings, WriteContext } from "./map.js";
 import { MASK_TABLE_KEY } from "./mask-table.js";
 import { ParamError } from "./param-error.js";
@@ -32,7 +34,7 @@ const ELSEWHERE: Readonly<Record<string, string>> = {
 
 /**
  * Ranges of keys without a canonical name: checked here, so the photo need not be opened in Develop for them.
- * ReshapeAmount (issue #383) has no canonical name since it is geometry, as Transform is: it bends the whole picture and
+ * ReshapeAmount (issue #383), the slider Projection in the Transform panel [stated: Jim, 2026-12-29, test session: "Projection"], has no canonical name since it is geometry, as Transform is: it bends the whole picture and
  * leaves empty corners, so a look or a sync must not carry it [handle: docs\reports\phase11\PARITY-PROBES.md P2, on PR
  * #442; its range: docs\reports\phase11\SDK16-BASELINE.md "Observed"].
  */
@@ -78,9 +80,10 @@ export function sdkPassthrough(map: ParamMap, settings: Readonly<Record<string, 
     }
     const range = RANGES[key];
     if (range && typeof value === "number" && (value < range[0] || value > range[1])) throw new ParamError("out_of_range", `${key} takes ${range[0]} to ${range[1]}, got ${value}`, key);
+    const ranged = range !== undefined || checkHdrKey(key, value); // its measured range (hdr.ts, issue #360)
     out[key] = value;
     raw.push(key);
-    if (type === "number" && !range) unranged.push(key);
+    if (type === "number" && !ranged) unranged.push(key);
   }
   return { sdk: out, unranged, raw };
 }

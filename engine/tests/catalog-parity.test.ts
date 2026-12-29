@@ -267,12 +267,12 @@ describe("row 8: lr_export_metadata", () => {
     expect(existsSync(nowhere)).toBe(false);
   });
 
-  it("exports the selection when no uuid is named, and lists photos past the budget in not_yet", async () => {
+  it("exports the selection when no uuid is named, and counts photos past the budget in not_yet", async () => {
     photoKeywords("SIM-LIB-3", []);
     const out = await tools.call((ctx, a: { folder: string }) => exportMetadata(ctx, a, -1), { folder: path.join(tmp, "sel") });
     expect(out.json).toMatchObject({ exported: 1 });
     plugin.handlers.set("get_selection", () => ok({ count: 2, photos: [{ uuid: "SIM-UUID", local_id: 1 }, { uuid: "SIM-LIB-2", local_id: 2 }] }));
     const cut = await tools.call((ctx, a: { folder: string }) => exportMetadata(ctx, a, -1), { folder: path.join(tmp, "sel") });
-    expect(cut.json).toMatchObject({ exported: 1, not_yet: ["SIM-LIB-2"] });
+    expect(cut.json).toMatchObject({ exported: 1, not_yet: 1, complete: false, export_id: expect.any(String) });
   });
 });

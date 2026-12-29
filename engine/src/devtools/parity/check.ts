@@ -34,6 +34,8 @@ export type Kit = {
 
 /** Thrown by a check that cannot run here (no suitable photo): SKIPPED, with the reason. */
 export class Skip extends Error {}
+/** Thrown by a check after which Lightroom may hang: FAILED, nothing more is asked of Lightroom, not even to take the photos out, and the run stops. */
+export class RestartNeeded extends Error {}
 
 type About = {
   title: string;
@@ -43,5 +45,5 @@ type About = {
 };
 /** `run` works through the kit; `command` is an existing check that asks nothing, run by itself: `npm run <command>`. */
 export type ParityCheck = About & ({ run: (kit: Kit) => Promise<void> } | { command: string; args?: readonly string[] });
-/** What a check came to. `stop`: nothing can go on (Lightroom closed, another catalog): the check stays to be done. */
-export type Outcome = { status: "WORKED" | "FAILED" | "SKIPPED"; why?: string; result?: unknown } | { stop: string };
+/** What a check came to. `stop`: nothing can go on (Lightroom closed, another catalog): the check stays to be done. `then_stop`: this check is done, and the run ends after it, with this to do first. */
+export type Outcome = { status: "WORKED" | "FAILED" | "SKIPPED"; why?: string; result?: unknown; then_stop?: string } | { stop: string };

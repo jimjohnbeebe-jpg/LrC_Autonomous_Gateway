@@ -24,19 +24,24 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 |---|---|---|
 | Accessibility text | 13.2 | lr_set_iptc alt_text and extended_description; lr_get_metadata |
 | Mask Point Color | 13.2 | lr_edit_mask point_colors |
-| Point Color | 13.2 | lr_edit_point_colors |
+| Point Color | 13.2 | lr_edit_point_colors; lr_match_color |
 | Lens Blur | 13.3 | lr_set_lens_blur |
 | Computing an AI mask | 13.3 | lr_update_ai_settings; lr_create_mask_batch; AI kinds in lr_create_mask and lr_edit_mask, AI masks of a preset in lr_apply_preset |
 | Deleting empty masks | 14.0 | lr_delete_empty_masks |
-| The Remove tool's spots | 14.1 | lr_spots |
-| Removing photos from the catalog | 14.3 | lr_remove_photos; lr_compare_edits |
+| The Remove tool's spots | 14.1 | lr_spots; lr_spot_variations |
+| Removing photos from the catalog | 14.3 | lr_remove_photos; lr_compare_edits; lr_inspect_mask |
 | AI Denoise | 14.5 | lr_apply_denoise |
 | Reflection removal | 14.5 | lr_set_reflection_removal |
+| Distracting people removal | 14.5 | lr_remove_people |
+| Raw Details and Super Resolution | 15.3 | lr_set_enhance |
 | Color grading in a mask | 16.0 | lr_create_mask grading; lr_edit_mask grading |
 | Glow in a mask | 16.0 | local.glow of lr_create_mask, lr_edit_mask and lr_create_mask_batch |
-| Glow and Reshape | 16.0 | settings of lr_step, lr_set_develop_settings, lr_compare_edits, looks, checkpoints and lr_sync_series |
+| Glow and Projection | 16.0 | settings of lr_step, lr_set_develop_settings, lr_compare_edits, looks, checkpoints and lr_sync_series |
 | Copying AI masks to other photos | 16.0 | lr_sync_series masks |
+| Zooming to fit or fill | 16.0 | lr_show_photos zoom fit and fill |
 | The list of AI edits | 16.0 | lr_update_ai_settings ai_edits |
+| The Quick Collection | 16.1 | lr_add_to_collection quick_collection |
+| Showing or hiding the filter bar | 16.1 | lr_set_library_filter show_filter_bar |
 
 ## SDK features
 
@@ -50,16 +55,16 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 
 | ID | Feature | SDK calls | Tool | Status | Issue | Priority | Version | Added |
 |---|---|---|---|---|---|---|---|---|
-| LIB-01 | Photo search | `catalog:findPhotos`, `catalog:findPhotoByUuid` | `lr_search_photos` | have | [#369](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/369) | P3 | 1.1.0 | 2026-10-02 |
-| LIB-02 | Read the selection and open source | `catalog:getTargetPhotos`, `catalog:getTargetPhoto`, `catalog:getActiveSources` | `lr_get_selected_photos`, `lr_get_catalog_info` | partial | [#370](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/370) | P3 | 1.1.0 | 2026-10-02 |
-| LIB-03 | Show a source and select photos on screen | `catalog:setSelectedPhotos`, `catalog:setActiveSources` | none | planned #358 | [#358](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/358) | P2 | - | - |
+| LIB-01 | Photo search; by up to 500 exact file names (2026-12-28) | `catalog:findPhotos`, `catalog:findPhotoByUuid` | `lr_search_photos` | have | [#369](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/369) | P3 | 1.1.0 | 2026-10-02 |
+| LIB-02 | Read the selection, the filmstrip and the open source | `catalog:getTargetPhotos`, `catalog:getTargetPhoto`, `catalog:getActiveSources`, `catalog:getMultipleSelectedOrAllPhotos` | `lr_get_selected_photos`, `lr_get_catalog_info` | have | - | - | 1.1.0 | 2026-10-02 |
+| LIB-03 | Show a source and select photos on screen | `catalog:setSelectedPhotos`, `catalog:setActiveSources` | `lr_show_photos` | have | - | - | unreleased | 2026-12-28 |
 | LIB-04 | Folders | `catalog:getFolders`, `folder:getPhotos`, `LrFolder` | `lr_list_folders`, `lr_search_photos` | have | - | - | 1.1.0 | 2026-10-13 |
 | LIB-05 | Read collections | `catalog:getChildCollections`, `collection:getPhotos`, `LrCollection`, `LrCollectionSet` | `lr_list_collections`, `lr_search_photos` | have | - | - | 1.1.0 | 2026-10-02 |
 | LIB-06 | Create and fill collections | `catalog:createCollection`, `catalog:createCollectionSet`, `collection:addPhotos`, `collection:removePhotos` | `lr_create_collection`, `lr_add_to_collection` | have | - | - | 1.1.0 | 2026-10-04 |
 | LIB-07 | Delete collections; rename and move (unreleased, 2026-12-24) | `collection:setName`, `collection:setParent`, `collection:delete`, `collectionSet:delete` | `lr_edit_collection`, `lr_delete_collection` | have | - | - | 1.10.0 | 2026-10-27 |
 | LIB-08 | Smart collections | `catalog:createSmartCollection`, `collection:setSearchDescription` | `lr_create_smart_collection`, `lr_edit_collection`, `lr_list_collections` | have | - | - | 1.10.0 | 2026-10-27 |
-| LIB-09 | Quick Collection | `catalog:addToQuickCollection`, `catalog:removeFromQuickCollection` | none | planned #374 | [#374](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/374) | P3 | - | - |
-| LIB-10 | Library filter bar | `catalog:setViewFilter`, `catalog:getCurrentViewFilter` | none | planned #375 | [#375](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/375) | P3 | - | - |
+| LIB-09 | Quick Collection | `catalog:addToQuickCollection`, `catalog:removeFromQuickCollection` | `lr_add_to_collection` | have | - | - | unreleased | 2026-12-28 |
+| LIB-10 | Library filter bar | `catalog:setViewFilter`, `catalog:getCurrentViewFilter` | `lr_set_library_filter`, `lr_get_catalog_info` | have | - | - | unreleased | 2026-12-28 |
 | LIB-11 | Virtual copies | `catalog:createVirtualCopies` | `lr_create_virtual_copies` | have | - | - | 1.10.0 | 2026-10-27 |
 | LIB-12 | Remove from catalog | `LrSelection.removeFromCatalog` | `lr_remove_photos` | have | - | - | 1.10.0 | 2026-10-28 |
 | LIB-13 | Rotate | `photo:rotateLeft`, `photo:rotateRight` | `lr_rotate_photos` | have | - | - | unreleased | 2026-12-24 |
@@ -82,7 +87,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | MET-09 | Move a keyword, Include on Export | `keyword:setParent`, `keyword:setAttributes`, `keyword:getAttributes` | `lr_edit_keyword`, `lr_list_keywords` | have | - | - | unreleased | 2026-12-28 |
 | MET-10 | Metadata presets | `LrApplication.metadataPresets`, `photo:applyMetadataPreset` | `lr_list_presets`, `lr_apply_metadata_preset`, `lr_create_metadata_preset` | have | - | - | unreleased | 2026-12-24 |
 | MET-11 | Private plug-in metadata | `photo:setPropertyForPlugin`, `photo:getPropertyForPlugin` | `lr_set_ai_metadata`, `lr_get_ai_metadata` | have | - | - | 1.10.0 | 2026-10-27 |
-| MET-12 | Metadata to a file | `catalog:batchGetFormattedMetadata` | `lr_export_metadata` | have | - | - | 1.10.0 | 2026-10-27 |
+| MET-12 | Metadata to a file, up to 5,000 photos in one (2026-12-28) | `catalog:batchGetFormattedMetadata` | `lr_export_metadata` | have | - | - | 1.10.0 | 2026-10-27 |
 
 ### Import, export and publishing
 
@@ -93,11 +98,11 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | IO-03 | Stack at import | `catalog:addPhoto` | `lr_import_photos` | have | - | - | 1.10.0 | 2026-10-29 |
 | IO-04 | Export photos; an original and its sidecars keep one name (2026-12-27, unreleased); an older `.acr` beside an overwritten raw is renamed, and a virtual copy is named in the answer, its original coming with its own settings (2026-12-28, unreleased) | `LrExportSession`, `exportSession:doExportOnCurrentTask` | `lr_export_photos` | have | - | - | 1.1.0 | 2026-10-04 |
 | IO-05 | Export presets: listed as arguments; applied by name (2026-12-27); no free-form export settings | `LrExportSession` | `lr_list_export_presets`, `lr_export_photos` | partial | [#351](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/351) | P1 | unreleased | 2026-12-25 |
-| IO-06 | Export record: which file came from which photo ([format](EXPORT_RECORD.md)) | `LrExportSession` | `lr_export_photos` | have | [#346](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/346) | P3 | unreleased | 2026-12-28 |
+| IO-06 | Export record: which file came from which photo ([format](EXPORT_RECORD.md)) | `LrExportSession` | `lr_export_photos` | have | [#346](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/346) | P2 | unreleased | 2026-12-28 |
 | IO-07 | JPEG XL (also without loss) and AVIF output | `LrExportSession` | `lr_export_photos` | have | [#282](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/282) | P3 | unreleased | 2026-12-28 |
 | IO-08 | Video export | `LrExportSettings.applyVideoExportPreset`, `LrVideoExportPreset` | none | planned #381 | [#381](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/381) | P3 | - | - |
 | IO-09 | Publish status | `catalog:getPublishServices`, `publishedPhoto:getEditedFlag`, `LrPublishService`, `LrPublishedCollection`, `LrPublishedCollectionSet`, `LrPublishedPhoto` | `lr_get_publish_status` | have | - | - | unreleased | 2026-12-25 |
-| IO-10 | Publish now | `pubCollection:publishNow` | none | planned #377 | [#377](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/377) | P3 | - | - |
+| IO-10 | Publish now: one collection, after a yes, off by default | `pubCollection:publishNow`, `publishService:getPublishSettings` | `lr_publish_collection` | have | [#377](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/377) | P3 | unreleased | 2026-12-28 |
 
 ### Develop: global editing
 
@@ -109,13 +114,14 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | DEV-05 | Auto Tone and white balance | `LrDevelopController.setAutoTone`, `LrDevelopController.setAutoWhiteBalance` | `lr_apply_auto` | have | - | - | 1.10.0 | 2026-10-27 |
 | DEV-06 | Reset | `LrDevelopController.resetAllDevelopAdjustments` | `lr_reset` | have | - | - | 1.10.0 | 2026-10-27 |
 | DEV-07 | Process version (no second route for Windows 16.0) | `LrDevelopController.setProcessVersion`, `LrDevelopController.getProcessVersion` | `lr_set_process_version` | have | [#371](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/371) | P3 | 1.10.0 | 2026-10-27 |
-| DEV-08 | Crop and straighten (only inside an edit session) | `photo:applyDevelopSettings` | `lr_crop` | partial | [#363](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/363) | P3 | 1.10.0 | 2026-10-29 |
-| DEV-09 | Guided Upright (one photo a call) | `photo:applyDevelopSettings` | `lr_set_upright_guides` | partial | [#364](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/364) | P3 | unreleased | 2026-12-24 |
+| DEV-08 | Crop and straighten, in a session or on many photos in one call; a shape placed around each photo's subject; one photo in several shapes, kept as virtual copies | `photo:applyDevelopSettings` | `lr_crop` | have | [#363](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/363) | P3 | 1.10.0 | 2026-10-29 |
+| DEV-09 | Guided Upright on many photos in one call, each with its own guides; guides suggested for many photos | `photo:applyDevelopSettings` | `lr_set_upright_guides` | have | [#364](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/364) | P3 | unreleased | 2026-12-24 |
 | DEV-10 | Point Color, whole photo | `LrDevelopController.addPointColorSwatch`, `LrDevelopController.updateSelectedPointColorSwatch`, `LrDevelopController.deletePointColorSwatch` | `lr_edit_point_colors` | have | - | - | unreleased | 2026-12-24 |
+| DEV-17 | Match one color across photos: Point Color adjusted, rendered and measured until close | `LrDevelopController.addPointColorSwatch`, `LrDevelopController.updateSelectedPointColorSwatch` | `lr_match_color` | have | [#427](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/427) | P2 | unreleased | 2026-12-28 |
 | DEV-11 | Lens Blur | `LrDevelopController.setLensBlurBokeh` | `lr_set_lens_blur` | have | - | - | unreleased | 2026-12-24 |
 | DEV-12 | Glow: seven named parameters, refused on a photo without them; not in the preset files we write | `LrDevelopController.setValue`, `Glow`, `GlowStyle`, `GlowRange`, `GlowSpread`, `GlowWarmth`, `GlowDirection`, `GlowDirectionalSoftness` | `lr_step`, `lr_set_develop_settings`, `lr_sync_series` | have | [#348](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/348) | P1 | unreleased | 2026-12-27 |
-| DEV-13 | Reshape: 0 to 100, bends the picture and leaves empty corners; not in looks or syncs | `photo:applyDevelopSettings`, `ReshapeAmount` | `lr_set_develop_settings` | have | [#383](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/383) | P3 | unreleased | 2026-12-28 |
-| DEV-14 | HDR editing (curves; other keys unranged) | `photo:applyDevelopSettings` | `lr_set_develop_settings` | partial | [#360](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/360) | P2 | 1.10.0 | 2026-10-25 |
+| DEV-13 | Reshape, the slider Projection in the Transform panel: 0 to 100, bends the picture and leaves empty corners; not in looks or syncs | `photo:applyDevelopSettings`, `ReshapeAmount` | `lr_set_develop_settings` | have | [#383](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/383) | P3 | unreleased | 2026-12-28 |
+| DEV-14 | HDR editing: the switch, the limit and the seven SDR sliders with their ranges, the SDR version tuned to the edit without HDR; point curves in HDR (1.10.0) | `photo:applyDevelopSettings` | `lr_set_hdr`, `lr_set_develop_settings`, `lr_step` | have | [#360](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/360) | P2 | unreleased | 2026-12-28 |
 | DEV-15 | Copy settings to other photos, with masks when asked (masks added 2026-12-27, unreleased; brushes, color and depth ranges and one person's masks stay behind; `copySettings`, `pasteSettings` and the settings groups are not used) | `photo:applyDevelopSettings`, `photo:copySettings`, `catalog:pasteSettings`, `LrDevelopSettingsGroups` | `lr_sync_series` | partial | [#274](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/274) | P1 | 1.1.0 | 2026-09-27 |
 
 ### Develop: AI and retouching
@@ -123,13 +129,13 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | ID | Feature | SDK calls | Tool | Status | Issue | Priority | Version | Added |
 |---|---|---|---|---|---|---|---|---|
 | AI-01 | AI Denoise | `LrDevelopController.setEnhance`, `LrDevelopController.changeDenoiseAmount`, `LrDevelopController.getEnhancePanelState` | `lr_apply_denoise` | have | - | - | 1.1.0 | 2026-10-24 |
-| AI-02 | Raw Details and Super Resolution | `LrDevelopController.setEnhance` | none | planned #422 | [#422](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/422) | P2 | - | - |
+| AI-02 | Raw Details and Super Resolution, and whether a print needs it | `LrDevelopController.setEnhance`, `LrDevelopController.getEnhancePanelState` | `lr_set_enhance`, `lr_check_print_size` | have | [#422](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/422) | P2 | unreleased | 2026-12-28 |
 | AI-03 | Update AI edits | `photo:updateAISettings` | `lr_update_ai_settings` | have | - | - | unreleased | 2026-12-24 |
 | AI-04 | AI edit status and photo lock: a locked photo refuses a Develop write, the edits named on 16; not for snapshot deletion, copies, removal or metadata writes | `photo:needsUpdateAISettings`, `photo:isAvailableForEditing`, `catalog:getPhotosAvailableForEditing` | `lr_update_ai_settings` | partial | [#350](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/350) | P1 | unreleased | 2026-12-27 |
 | AI-05 | Remove tool spots | `LrDevelopController.getAllSpots`, `LrDevelopController.deleteSelectedSpot`, `LrDevelopController.setSelectedSpotParams` | `lr_spots` | have | - | - | unreleased | 2026-12-24 |
-| AI-06 | Move spots, change type, step variations | `LrDevelopController.moveSelectedSpot`, `LrDevelopController.setSelectedSpotType`, `LrDevelopController.gotoNextVariation` | none | planned #372 | [#372](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/372) | P3 | - | - |
+| AI-06 | Move spots, change type, new results, and all generated results in one picture to pick from | `LrDevelopController.moveSelectedSpot`, `LrDevelopController.setSelectedSpotType`, `LrDevelopController.gotoNextVariation`, `LrDevelopController.refreshSelectedSpot` | `lr_spots`, `lr_spot_variations` | have | - | - | unreleased | 2026-12-28 |
 | AI-07 | Reflection removal | `LrDevelopController.toggleReflectionRemoval`, `LrDevelopController.changeReflectionRemovalAmount`, `LrDevelopController.changeReflectionRemovalQuality`, `LrDevelopController.getReflectionRemovalPanelState` | `lr_set_reflection_removal` | have | - | - | unreleased | 2026-12-27 |
-| AI-08 | Distracting people removal | `LrDevelopController.detectDistractingPeople`, `LrDevelopController.applyRemovalOnDetectedDistractingPeople` | none | planned #373 | [#373](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/373) | P3 | - | - |
+| AI-08 | Distracting people found and removed, with a picture of exactly what was altered | `LrDevelopController.detectDistractingPeople`, `LrDevelopController.applyRemovalOnDetectedDistractingPeople` | `lr_remove_people` | have | - | - | unreleased | 2026-12-28 |
 
 ### Masking
 
@@ -149,6 +155,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | MASK-12 | Clear empty masks | `catalog:deleteAllEmptyMasks` | `lr_delete_empty_masks` | have | - | - | 1.10.0 | 2026-10-27 |
 | MASK-13 | One mask on many photos | `LrDevelopController.createNewMask` | `lr_create_mask_batch` | have | - | - | unreleased | 2026-12-24 |
 | MASK-14 | A mask's Amount and Glow; one mask at several Amounts on one sheet | `photo:applyDevelopSettings` | `lr_create_mask`, `lr_edit_mask`, `lr_balance_mask` | have | - | - | unreleased | 2026-12-28 |
+| MASK-15 | A mask's real shape as a picture, and whether its edge sits on the photo's (halo, spill); measured on a temporary copy | `catalog:createVirtualCopies`, `photo:applyDevelopSettings` | `lr_inspect_mask` | partial | [#400](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/400) | P2 | unreleased | 2026-12-28 |
 
 ### Presets, snapshots and history
 
@@ -159,7 +166,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | PRE-03 | Preset amount, 0 to 200; says when Lightroom did not scale the preset | `photo:applyDevelopPreset` | `lr_apply_preset` | have | [#357](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/357) | P2 | unreleased | 2026-12-27 |
 | PRE-04 | Create presets | `LrApplication.addDevelopPresetForPlugin` | `lr_create_checkpoint`, `lr_create_preset_from_active` | have | - | - | 1.1.0 | 2026-09-27 |
 | PRE-05 | Export a preset file | `preset:getFile` | `lr_export_preset` | have | - | - | 1.10.0 | 2026-10-27 |
-| PRE-06 | Develop settings to a file | `photo:getDevelopSettings` | `lr_export_metadata` | have | [#369](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/369) | P3 | 1.10.0 | 2026-10-27 |
+| PRE-06 | Develop settings to a file, up to 5,000 photos in one (2026-12-28) | `photo:getDevelopSettings` | `lr_export_metadata` | have | [#369](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/369) | P3 | 1.10.0 | 2026-10-27 |
 | PRE-07 | Snapshots | `photo:createDevelopSnapshot`, `photo:applyDevelopSnapshot`, `photo:deleteDevelopSnapshot`, `photo:getDevelopSnapshots` | `lr_list_snapshots`, `lr_create_snapshot`, `lr_apply_snapshot`, `lr_delete_snapshot` | have | - | - | 1.10.0 | 2026-10-27 |
 | PRE-08 | Undo | `LrUndo.undo` | `lr_undo_last_step` | have | - | - | 1.10.0 | 2026-10-28 |
 | PRE-09 | Redo | `LrUndo.redo` | `lr_redo_last_step` | have | [#378](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/378) | P3 | unreleased | 2026-12-28 |
@@ -174,12 +181,12 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | VIEW-06 | Summary of past edits | `photo:getDevelopSettings` | `lr_summarize_develop_settings` | have | - | - | unreleased | 2026-12-24 |
 | EDIT-03 | Variants A, B, C | `catalog:createVirtualCopies` | `lr_select_variant`, `lr_begin_session` | have | - | - | 1.1.0 | 2026-09-27 |
 | EDIT-07 | On-screen HUD and Deck | `LrDialogs.presentFloatingDialog` | `lr_begin_session` | have | - | - | 1.1.0 | 2026-09-29 |
-| EDIT-08 | Notice the user's own slider moves in an edit and leave them alone (compares the settings at each pass; the observer does not say what changed) | `LrDevelopController.addAdjustmentChangeObserver` | `lr_step`, `lr_end_session` | have | [#379](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/379) | P3 | unreleased | 2026-12-28 |
+| EDIT-08 | Notice the user's own slider moves in an edit and leave them alone (compares the settings at each pass; the observer does not say what changed) | `LrDevelopController.addAdjustmentChangeObserver` | `lr_step`, `lr_end_session` | have | [#379](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/379) | P2 | unreleased | 2026-12-28 |
 | SAFE-01 | Link to Lightroom (one engine at a time) | `LrSocket.bind` | `lr_get_active_photo_context` | partial | [#260](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/260) | P2 | 1.1.0 | 2026-09-26 |
-| SAFE-04 | Approved catalogs: a list on the Plug-in Manager page; changes to any other catalog are refused (not yet checked in Lightroom) | `catalog:getPath` | `lr_get_catalog_info`, `lr_help` | have | [#354](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/354) | P2 | unreleased | 2026-12-28 |
-| SAFE-09 | Photo locks: a locked photo is refused by every tool that edits, rotates or removes it; only the user unlocks (not yet checked in Lightroom) | `photo:setPropertyForPlugin`, `photo:getPropertyForPlugin`, `catalog:withPrivateWriteAccessDo`, `catalog:findPhotosWithProperty` | `lr_lock_photos` | have | [#403](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/403) | P2 | unreleased | 2026-12-28 |
-| SAFE-07 | System report | `LrSystemInfo.getAll` | none | planned #382 | [#382](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/382) | P3 | - | - |
-| UI-01 | Module, zoom and view (switching used internally) | `LrApplicationView.switchToModule`, `LrApplicationView.zoomToOneToOne`, `LrApplicationView.zoomToFit`, `LrApplicationView.zoomToFill` | none | planned #358 | [#358](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/358) | P2 | - | - |
+| SAFE-04 | Approved catalogs: a list on the Plug-in Manager page; changes to any other catalog are refused | `catalog:getPath` | `lr_get_catalog_info`, `lr_help` | have | [#354](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/354) | P2 | unreleased | 2026-12-28 |
+| SAFE-09 | Photo locks: a locked photo is refused by every tool that edits, rotates or removes it; only the user unlocks | `photo:setPropertyForPlugin`, `photo:getPropertyForPlugin`, `catalog:withPrivateWriteAccessDo`, `catalog:findPhotosWithProperty` | `lr_lock_photos` | have | [#403](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/403) | P2 | unreleased | 2026-12-28 |
+| SAFE-07 | System report, saved beside the status file by the menu item LrC-AVG - Status (no tool) | `LrSystemInfo.getAll` | none | internal | [#382](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/382) | P3 | unreleased | 2026-12-28 |
+| UI-01 | Module, zoom and view; a slider's Develop panel | `LrApplicationView.switchToModule`, `LrApplicationView.showView`, `LrDevelopController.revealPanel`, `LrApplicationView.zoomToOneToOne`, `LrApplicationView.zoomToFit`, `LrApplicationView.zoomToFill` | `lr_show_photos` | have | - | - | unreleased | 2026-12-28 |
 | UI-02 | Tethered capture | `LrTether.startTether`, `LrTether.triggerCapture` | none | planned #380 | [#380](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/380) | P3 | - | - |
 | UI-03 | Slideshow, sounds, haptics, FTP | `LrSlideshow.startSlideshow`, `LrSounds.playSystemSound`, `LrApplication.addHapticObserver`, `LrFtp` | none | not planned | - | - | - | - |
 | UI-04 | Second display and screen modes | `LrApplicationView.toggleSecondaryDisplay`, `LrApplicationView.showSecondaryView`, `LrApplicationView.nextScreenMode` | none | not planned | - | - | - | - |
@@ -222,6 +229,9 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | VIEW-03 | Contact sheet (not interactive) | - | `lr_get_contact_sheet` | partial | [#365](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/365) | P3 | 1.10.0 | 2026-10-29 |
 | VIEW-04 | Duplicates, bursts and brackets | - | `lr_find_duplicates` | have | - | - | unreleased | 2026-12-25 |
 | VIEW-07 | Client favorites: a pasted list or CSV matched through the export records, then by file name, shown, and made a collection after a yes | - | `lr_client_favorites` | have | [#367](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/367) | P3 | unreleased | 2026-12-28 |
+| VIEW-11 | Scenes: a shoot split by its light, a key photo each; each scene synced from its edited photo, a sunset blended between two | - | `lr_segment_scenes`, `lr_sync_scenes` | partial | [#401](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/401) | P2 | unreleased | 2026-12-28 |
+| VIEW-13 | Check of a shoot's exported files against their scene, with a proposed correction for each odd one | - | `lr_audit_exports` | have | [#401](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/401) | P2 | unreleased | 2026-12-28 |
+| VIEW-09 | Look through a card or folder before import, bursts grouped, and import only the chosen photos; raws shown through the camera's own JPEG; works with Lightroom closed | - | `lr_browse_files`, `lr_import_photos` | have | [#405](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/405) | P2 | unreleased | 2026-12-28 |
 | VIEW-08 | Local visual search and tagging | - | none | not planned | - | - | - | - |
 | DEV-03 | Review before a batch write (text only) | - | `lr_set_develop_settings` | partial | [#365](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/365) | P3 | unreleased | 2026-12-25 |
 | DEV-16 | Match a reference photo, in two calls (route added to `lr_help` 2026-12-27) | - | `lr_get_metadata`, `lr_sync_series` | have | [#368](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/368) | P3 | unreleased | 2026-12-27 |
@@ -237,5 +247,5 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | X03 | Publish to package registries | - | none | planned #273 | [#273](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/273) | P2 | - | - |
 | X04 | Signed Windows setup | - | none | planned #171 | [#171](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/171) | P3 | - | - |
 | X09 | A picture of what a mask pass changed (first slice; the mask's own shape is still to come) | - | `lr_create_mask`, `lr_edit_mask`, `lr_delete_mask` | partial | [#400](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/400) | P2 | unreleased | 2026-12-28 |
-| X17 | Undo one batch of ratings, flags and labels, keeping later edits (not yet checked in Lightroom) | - | `lr_undo_marks` | have | [#418](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/418) | P2 | unreleased | 2026-12-28 |
-| X18 | Leave a photo alone when it has any mark (not yet checked in Lightroom) | - | `lr_set_rating`, `lr_set_flag`, `lr_set_color_label` | have | [#419](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/419) | P3 | unreleased | 2026-12-28 |
+| X17 | Undo one batch of ratings, flags and labels, keeping later edits | - | `lr_undo_marks` | have | [#418](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/418) | P2 | unreleased | 2026-12-28 |
+| X18 | Leave a photo alone when it has any mark | - | `lr_set_rating`, `lr_set_flag`, `lr_set_color_label` | have | [#419](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/419) | P3 | unreleased | 2026-12-28 |

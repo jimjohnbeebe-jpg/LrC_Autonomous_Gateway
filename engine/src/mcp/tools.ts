@@ -45,6 +45,7 @@ import {
   setRating,
   type ListKeywordsArgs,
   type SearchPhotosArgs,
+  type SelectedPhotosArgs,
   type SetKeywordsArgs,
   type SetRatingArgs,
 } from "./tools-catalog.js";
@@ -288,7 +289,7 @@ export class Tools {
     return searchPhotos(this.ctx, args);
   }
 
-  getSelectedPhotos(args: { limit?: number | undefined } = {}): Promise<ToolOutput> {
+  getSelectedPhotos(args: SelectedPhotosArgs = {}): Promise<ToolOutput> {
     return getSelectedPhotos(this.ctx, args);
   }
 

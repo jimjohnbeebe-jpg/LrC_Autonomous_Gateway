@@ -6,8 +6,8 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { buildName, pluginProblem, type PluginFiles } from "../src/devtools/parity/build.js";
-import { Skip, type Kit, type Outcome } from "../src/devtools/parity/check.js";
-import { attempt, type Lightroom } from "../src/devtools/parity/kit.js";
+import { RestartNeeded, Skip, type Kit, type Outcome } from "../src/devtools/parity/check.js";
+import { attempt, importAll, type Lightroom } from "../src/devtools/parity/kit.js";
 import { register, runAll, save, STAGES, summary, unfinished, type Registered, type RunState } from "../src/devtools/parity/run.js";
 import { IntentLibrary } from "../src/intents/index.js";
 import { Tools, type BridgeGate } from "../src/mcp/index.js";
@@ -66,6 +66,32 @@ describe("the checks of each stage", () => {
   });
 });
 
+describe("importing a check's photos", () => {
+  /** A stand-in for lr_import_photos that takes `per` files a call; `stuck`: it never gets further. */
+  const importer = (per: number, stuck = false) => {
+    const files = Array.from({ length: 60 }, (_, i) => `f${String(i).padStart(2, "0")}.jpg`);
+    const asked: unknown[] = [];
+    const tools = { importPhotos: async (a: { resume_after?: string }) => {
+      asked.push(a.resume_after);
+      const from = a.resume_after === undefined ? 0 : files.indexOf(a.resume_after) + 1;
+      const now = files.slice(from, from + per);
+      const more = from + per < files.length;
+      return { json: { imported: now.map((f) => ({ uuid: f, path: f })), ...(more ? { not_yet: 1, resume_after: stuck ? "f00.jpg" : now.at(-1) } : {}) } };
+    } } as unknown as Tools;
+    return { tools, asked, files };
+  };
+  it("goes on after a call that ran out of time, until every file is in", async () => {
+    const { tools, asked, files } = importer(25);
+    expect((await importAll(tools, tmp)).imported.map((p) => p["uuid"])).toEqual(files);
+    expect(asked).toEqual([undefined, "f24.jpg", "f49.jpg"]);
+  });
+  it("stops when a call gets no further", async () => {
+    const { tools, asked } = importer(1, true);
+    await importAll(tools, tmp);
+    expect(asked).toEqual([undefined, "f00.jpg"]);
+  });
+});
+
 describe("a run", () => {
   it("goes on after a check that fails or throws, in order, and says FAILED", async () => {
     const state = fresh("a", "b", "c");
@@ -98,6 +124,20 @@ describe("a run", () => {
     expect(summary(before!.state).headline).toBe("WORKED");
     expect(unfinished(stage, "b1")).toBeNull();
     expect((JSON.parse(readFileSync(path.join(dir, "results.json"), "utf8")) as RunState).finished).toBeDefined();
+  });
+
+  it("ends after a check that leaves Lightroom to be restarted, keeps its result, and goes on with the rest next time", async () => {
+    const stage = path.join(tmp, "restart");
+    const dir = path.join(stage, "run-1");
+    const ran: string[] = [];
+    const go = (state: RunState): Promise<string | null> => runAll({ dir, state, checks: checks("a", "b"), say: quiet, attempt: (r) => (ran.push(r.id), Promise.resolve(r.id === "a" ? { status: "FAILED", why: "hangs", then_stop: "Restart Lightroom." } : { status: "WORKED" })) });
+    expect(await go(fresh("a", "b"))).toBe("Restart Lightroom.");
+    expect(ran).toEqual(["a"]);
+    const left = unfinished(stage, "b1")!.state;
+    expect(left.checks).toMatchObject({ a: { status: "FAILED", why: "hangs" } });
+    expect(await go(left)).toBeNull();
+    expect(ran).toEqual(["a", "b"]);
+    expect(summary(left).headline).toBe("FAILED");
   });
 
   it("does not call a run of skipped checks WORKED", async () => {
@@ -163,6 +203,18 @@ describe("a check in the simulated Lightroom", () => {
     expect(await run(async (kit) => kit.step("does not", () => Promise.resolve({ checks: { no: false }, detail: null })))).toMatchObject({ status: "FAILED", why: "does not" });
     expect(await run(() => Promise.reject(new Skip("no photo")))).toMatchObject({ status: "SKIPPED", why: "no photo" });
     expect(await run(() => Promise.resolve())).toMatchObject({ status: "FAILED", why: "the check looked at nothing" });
+  });
+
+  it("asks nothing more of a Lightroom that may hang, not even to take the photos out", async () => {
+    leftover();
+    const later: string[] = [];
+    const out = await run((kit) => {
+      kit.finding("seen", 1);
+      later.push(...plugin.received.map((r) => r.name));
+      return Promise.reject(new RestartNeeded("it hangs"));
+    });
+    expect(out).toMatchObject({ status: "FAILED", why: expect.stringMatching(/it hangs.*photos stay/), result: { put_back: false }, then_stop: "Restart Lightroom." });
+    expect(plugin.received.map((r) => r.name)).toEqual(later);
   });
 
   it("counts Jim's y or n as something looked at, not a question nobody answered (Greptile, PR #442)", async () => {

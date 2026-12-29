@@ -13,8 +13,13 @@ import { ToolError } from "../mcp/errors.js";
 import { PHOTO_EXTENSIONS } from "./files.js";
 import { MAX_PAGE } from "./search.js";
 
-/** File names per call [inference: the figure, as MAX_PHOTOS]. */
-export const MAX_FILE_NAMES = 100;
+/**
+ * File names per call (issue #369): what limits it is the answer, a name and a uuid each, about 60 characters
+ * [inference: the figure]; Lightroom's time is kept by NAMES_PER_SEARCH and the call budget.
+ */
+export const MAX_FILE_NAMES = 500;
+/** Names one findPhotos takes: 100 worked [handle: docs\reports\phase11\LIBRARY-309.md, run of 2026-12-24, LrC 16.1]. */
+export const NAMES_PER_SEARCH = 100;
 /** The most photos read to find the names; above it the search is refused [inference: the figure, 20 pages]. */
 export const MAX_NAME_MATCHES = 10_000;
 

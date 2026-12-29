@@ -162,6 +162,7 @@
     Delete "${LRCAVG_DATA}\setup-result.json"
     Delete "${LRCAVG_DATA}\setup-result.txt"
     Delete "${LRCAVG_DATA}\status.txt"
+    Delete "${LRCAVG_DATA}\system-info.txt"
     RMDir "${LRCAVG_DATA}" ; only when empty
     RMDir /r "$TEMP\LrC-AVG"
     RMDir /r "$PROFILE\.lrc-avg"

@@ -2,7 +2,7 @@
 local helper = require 'spec_helper'
 
 describe("Sources.active", function()
-    local catalog, Sources, held, whileWaiting
+    local catalog, Sources, held, whileWaiting, filterRead
 
     -- A collection-like object; `gone` makes a getter raise, as an invalid folder does.
     local function object(class, id, name, more)
@@ -19,7 +19,8 @@ describe("Sources.active", function()
         import("LrApplication").activeCatalog = function() return catalog end
         local Transfer = { setPathOf = function(c) return c:getParent() and c:getParent():getName() or nil end }
         local Catalog = { heldView = function() return held end, exclusive = function(_, fn) whileWaiting(); return fn(function() return true end) end }
-        Sources = helper.load('Sources', { Catalog = Catalog, Transfer = Transfer })
+        filterRead = { minRating = 4 }
+        Sources = helper.load('Sources', { Catalog = Catalog, Transfer = Transfer, ViewFilter = { read = function() return filterRead, not filterRead and "closed" or nil end } })
     end)
 
     local function kinds(sources)
@@ -32,7 +33,9 @@ describe("Sources.active", function()
     it("gives a collection's id, name and set with no photo selected", function()
         local set = object("LrCollectionSet", 5, "2026")
         catalog.getActiveSources = function() return { object("LrCollection", 7, "Trip", { getParent = function() return set end }) } end
-        assert.are.same({ selected_count = 0, sources = { { kind = "collection", id = 7, name = "Trip", set_path = "2026", smart = false } } }, Sources.active())
+        assert.are.same({ selected_count = 0, sources = { { kind = "collection", id = 7, name = "Trip", set_path = "2026", smart = false } }, filter = { minRating = 4 } }, Sources.active())
+        filterRead = nil
+        assert.are.equal("closed", Sources.active().filter_error)
         assert.are.same({}, catalog.insideGate)
     end)
 

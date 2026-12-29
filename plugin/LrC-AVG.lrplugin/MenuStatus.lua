@@ -3,7 +3,8 @@
 -- writes every 2 s, <temp>\LrC-AVG\bridge_status.json, rather than shared memory, Phase 0 P-15), the
 -- engine (last-start.json, which the engine writes at each start), the Claude Desktop entry the
 -- installer made (setup-result.json), whether the Deck is installed and the log folders. The same text
--- goes to %LOCALAPPDATA%\LrC-AVG\status.txt, to attach to a GitHub issue.
+-- goes to %LOCALAPPDATA%\LrC-AVG\status.txt, to attach to a GitHub issue. From Lightroom 16.1 on, Lightroom's own
+-- system report goes to a second file beside it (SystemReport.lua).
 -- The decisions (what the headline says, when to ask for a restart) are made here only because they are
 -- words for the dialog; the engine compares versions for its own notices (engine\src\bridge\version.ts).
 
@@ -17,6 +18,7 @@ local Bridge = require 'Bridge'
 local Json = require 'Json'
 local Log = require 'Log'
 local Prefs = require 'Prefs'
+local SystemReport = require 'SystemReport'
 
 local STALE_SECONDS = 10 -- the bridge rewrites the file every 2 s; older means its loop is not running
 local LOG_LINES = 10     -- lines of the plugin log in the dialog; the bridge keeps 20
@@ -187,5 +189,6 @@ LrTasks.startAsyncTask(function()
     else
         saved = "Could not save " .. statusPath .. ": " .. tostring(err)
     end
+    for _, line in ipairs(SystemReport.save(appDir)) do saved = saved .. "\n\n" .. line end
     LrDialogs.message(headline, body .. "\n\n" .. saved, kind)
 end)

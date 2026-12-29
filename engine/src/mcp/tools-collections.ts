@@ -18,7 +18,7 @@ export const TRANSFER_PLUGIN = "0.17.0";
 export const IMPORT_STACK_PLUGIN = "1.9.0";
 
 export type CreateCollectionArgs = { name: string; set?: string | undefined };
-export type AddToCollectionArgs = { collection_id: number; uuids: string[]; remove?: boolean | undefined };
+export type AddToCollectionArgs = { collection_id?: number | undefined; quick_collection?: true | undefined; uuids: string[]; remove?: boolean | undefined };
 
 /** "Set / Subset" as levels, each trimmed; [] for none. */
 export const setLevels = (set: string | undefined): string[] => (set === undefined ? [] : set.split(SET_SEPARATOR.trim()).map((s) => s.trim()));
@@ -67,6 +67,23 @@ export async function answered<T>(write: Promise<T>, look: string): Promise<T> {
   }
 }
 
+/** Issue #374 (QuickCollection.lua). Lightroom gives no list of its members, so nothing is claimed about what was there before. */
+async function quickCollection(ctx: ToolContext, uuids: string[], remove: boolean): Promise<ToolOutput> {
+  const r = await answered(
+    ctx.deps.client.request("quick_collection_photos", { uuids, remove }, { timeoutMs: WRITE_TIMEOUT_MS }),
+    "Lightroom may still change the Quick Collection: the user can look at it in the Catalog panel.",
+  );
+  if (r.write_error !== undefined) throw new ToolError("WRITE_FAILED", `Lightroom raised an error while changing the Quick Collection: ${r.write_error}.`, true, { sent: r.sent, not_found: r.not_found });
+  const json = {
+    collection: { kind: "quick_collection" },
+    [remove ? "removed" : "added"]: { sent: r.sent.length },
+    sent: r.sent,
+    not_found: r.not_found,
+    note: `Lightroom does not tell which of these were ${remove ? "not in" : "already in"} the Quick Collection, so ${remove ? "adding" : "removing"} them again may not put it back exactly. Its content shows with lr_show_photos source quick_collection, when the user wants to see it.`,
+  };
+  return { json, log: { sent: r.sent.length, not_found: r.not_found.length, returned: r.returned } };
+}
+
 /** `queued`: the caller holds the session queue already (tools-favorites.ts). */
 export async function addToCollection(ctx: ToolContext, args: AddToCollectionArgs, queued = false): Promise<ToolOutput> {
   return run(ctx, "lr_add_to_collection", args, async () => {
@@ -75,9 +92,11 @@ export async function addToCollection(ctx: ToolContext, args: AddToCollectionArg
     const sessions = sessionTools(ctx);
     await ctx.deps.ensureBridge();
     needPlugin(ctx, "lr_add_to_collection", TRANSFER_PLUGIN, "it changes collections");
+    const id = args.collection_id;
     const add = async (): Promise<ToolOutput> => {
+      if (id === undefined) return quickCollection(ctx, args.uuids, remove);
       const r = await answered(
-        ctx.deps.client.request("collection_photos", { collection_id: args.collection_id, uuids: args.uuids, remove }, { timeoutMs: WRITE_TIMEOUT_MS }),
+        ctx.deps.client.request("collection_photos", { collection_id: id, uuids: args.uuids, remove }, { timeoutMs: WRITE_TIMEOUT_MS }),
         "Lightroom may still change the collection: list it again (lr_search_photos with collection_id) to see.",
       );
       const o = outcome(args.uuids, r, remove);

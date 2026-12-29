@@ -1,8 +1,8 @@
 ---
 report: USER-MOVES-379
 phase: "11"
-status: template
-authored_by: "Claude (project thread \"Build parity color and editing\"): purpose, harness, pre-run findings, 2026-12-28."
+status: observed
+authored_by: "Claude (project thread \"Build parity color and editing\"): purpose, harness, pre-run findings; Observed as the PC's session reported it, 2026-12-28."
 date: 2026-12-28
 ---
 
@@ -50,8 +50,10 @@ Results: `%TEMP%\LrC-AVG\edit-check\user-moves-<time>\edit_check.json`.
 
 ## Observed
 
-Not run yet.
+### Runs 1 and 2 (2026-12-28, on this pull request's own branch, before batch 2 was joined): WORKED
+
+As the PC's session reported them. The run files' names were not passed on; the result is also in the description of #463 ("Each of the 12 worked on its own branch in Lightroom Classic 16.1"). On the joined batch 2 it WORKED again: run-2026-12-28T17-03-05-318Z on 0b75295 and run-2026-12-28T17-10-38-919Z on 07c49c4, the merged code. The slider was moved by the script, not by hand. Reported by the parity run's session on Jim's PC; `%TEMP%\LrC-AVG\parity\auto\<run>\results.json` was not opened here.
 
 ## Verdict
 
-Open.
+The Lightroom steps passed. Open: Jim's verdict.

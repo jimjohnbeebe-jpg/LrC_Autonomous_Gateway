@@ -12,7 +12,7 @@ import { DEV_ID } from "../setup/plugin-id.js";
 export type Check = { check: string; ok: boolean; detail: string };
 
 /** What the product keeps in its install folder after an uninstall (the data; SHARED NAMES of PR 1). */
-export const KEPT_DATA = ["logs", "intents", "last-start.json", "setup-result.json", "setup-result.txt", "status.txt"];
+export const KEPT_DATA = ["logs", "intents", "last-start.json", "setup-result.json", "setup-result.txt", "status.txt", "system-info.txt"];
 
 export const PLUGIN_STEP = 'in Lightroom choose File > Plug-in Manager, select "LrC-AVG (dev)", click Disable, quit Lightroom, then run "npm run cleanroom -- --status"';
 

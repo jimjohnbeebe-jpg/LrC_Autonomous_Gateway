@@ -14,6 +14,7 @@ import { deltaMetrics, summarize, type MetricsDelta } from "../metrics/index.js"
 import type { CanonicalSettings, CanonicalValue, FromSdkResult } from "../params/index.js";
 import { approveEachPass, awaitApproval } from "./approval.js";
 import { clipBreach, correct, regionDrift, undo, undoRefused } from "./guardrail.js";
+import { hdrSwitched } from "./hdr.js";
 import { brief, describe, failed, fresh, historyName, image, ms, read, recordPass, render, write } from "./io.js";
 import { keepSpots, measuredNow } from "./patches.js";
 import { notMixed, planMix, type MixedFrom } from "./mix.js";
@@ -46,7 +47,7 @@ export async function step(ctx: SessionContext, s: Session, args: StepArgs): Pro
   requireSettings(Object.keys(args.settings ?? {}), beforeView.settings, ctx.deps.client.hello()); // issue #348: nothing written
   const { plan, mixed } = planOf(ctx, s, t, n, args, beforeView.settings); // ParamError or ToolError: nothing written
   holdBack(plan, t, args.release);
-  let baseline: { last: Rendered; refreshed: boolean };
+  let baseline: { last: Rendered; refreshed: boolean; hdr_switched: boolean };
   try {
     baseline = await fresh(ctx, s, t, beforeView);
   } catch (err) {
@@ -89,7 +90,7 @@ export async function step(ctx: SessionContext, s: Session, args: StepArgs): Pro
     });
     const kept = mixed ? notMixed(s.log.passes, t.id) : null;
     const mix = mixed ? { mixed_from: mixed, ...(kept ? { not_mixed: kept } : {}) } : {};
-    const json: Record<string, unknown> = { ...stepJson(s, t, n, plan, done, delta, converged, baseline.refreshed, started), ...mix, ...(approval ? { approval } : {}) };
+    const json: Record<string, unknown> = { ...stepJson(s, t, n, plan, done, delta, converged, baseline.refreshed, started), ...mix, ...(baseline.hdr_switched ? { hdr_switched: hdrSwitched(t.hdr) } : {}), ...(approval ? { approval } : {}) };
     const round = awaitingPick(s) ? await pickRound(s, args.return_image ?? "after") : null;
     const img = round ? round.image : await image(s, args.return_image ?? "after", beforeRender, done.rendered, `pass ${n - 1}`, `pass ${n}`);
     return {

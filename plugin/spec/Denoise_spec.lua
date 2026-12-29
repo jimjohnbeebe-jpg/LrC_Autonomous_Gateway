@@ -118,6 +118,25 @@ describe("Denoise.apply", function()
         assert.are.same({}, calls)
     end)
 
+    it("waits for the photo's own panel when the one before had Super Resolution on (Greptile, PR #452)", function()
+        local own, reads = lr.panel, 0
+        LDC.getEnhancePanelState = function()
+            reads = reads + 1
+            if reads == 1 then return { denoiseEnabled = false, denoiseState = false, superResState = true } end
+            return lr.panel or own
+        end
+        assert.are.equal("applied", apply().status)
+    end)
+
+    it("changes nothing on a photo with Super Resolution, and says so (issue #422)", function()
+        lightroom({ enabled = false })
+        lr.panel.superResState = true
+        local res = apply()
+        assert.are.equal("skipped", res.status)
+        assert.truthy(res.reason:find("Super Resolution is on", 1, true))
+        assert.are.same({}, calls)
+    end)
+
     it("fails without applying when the snapshot fails or another photo became active", function()
         snapshotAnswer = nil
         local res = apply()

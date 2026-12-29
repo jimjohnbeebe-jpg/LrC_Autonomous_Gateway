@@ -23,7 +23,7 @@ The handle of every line in "Observed" is the probe's file in [`PARITY-PROBES\`]
 | Probe | Question | Answer | File |
 |---|---|---|---|
 | P1 | Can a script make a depth map for a depth range mask? (#361) | **No way found**, four routes tried | `p01-depth-mask.json` |
-| P2 | What does `ReshapeAmount` do? (#383) | It bends the whole picture and leaves empty corners | `p02-reshape.json` |
+| P2 | What does `ReshapeAmount` do? (#383) | It is the slider Projection (Transform panel); it bends the whole picture and leaves empty corners | `p02-reshape.json` |
 | P3 | What moves when HDR is turned on? (#360) | `HDREditMode` and four extended curves, nothing else | `p03-hdr-settings.json` |
 | P4 | JPEG XL and AVIF exports? (#282) | **Yes, both**, with their own quality keys | `p04-jxl-avif.json` |
 | P5 | What does Edit in Photoshop do? (#398) | Waits for Jim | |
@@ -51,7 +51,7 @@ P14, how often the slider observer is called (#379), was dropped: #379 is built 
 - At 100, the frame's edges bow outward and the corners are left white, more on the wide-angle JPEG than on the raw. 50 lies between.
 - No other setting moved, `CropLeft` and the other crop keys included. A crop set before it kept its values.
 - A radial mask kept its place in the frame within 2 % (overlap 0.98 at 0 and 100).
-- It looks like a correction for wide-angle stretching, the Projection slider issue #383 names as the candidate [inference]. `p02-reshape-slider` asks Jim which slider shows the value.
+- **The slider is Projection, in the Transform panel**, not in Lens Corrections [stated: Jim, 2026-12-29, test session on 1ba7527: "Projection"].
 
 ### P3, HDR
 
@@ -128,4 +128,4 @@ With one photo selected and the folder open, `getMultipleSelectedOrAllPhotos()` 
 
 ## Open, for Jim's session
 
-`npm run parity:session` asks these first: which slider `ReshapeAmount` is (P2), Edit in Photoshop (P5), a mask's Glow (P9), one spot (P11). P12 needs a photo with strangers in `D:\LrC-AVG-Checks-16\session-photos`, with "people" or "strangers" in its name.
+`npm run parity:session` asks these first: which slider `ReshapeAmount` is (P2, answered 2026-12-29), Edit in Photoshop (P5), a mask's Glow (P9), one spot (P11). P12 needs a photo with strangers in `D:\LrC-AVG-Checks-16\session-photos`, with "people" or "strangers" in its name.

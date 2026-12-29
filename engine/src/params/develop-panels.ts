@@ -140,7 +140,7 @@ export function bokehMoved(before: SdkSettings, after: SdkSettings): boolean {
 export const globalPointColorsOf = (sdk: SdkSettings): SwatchPatch[] => list(sdk[GLOBAL_POINT_COLORS_KEY]).map(fromController);
 
 /** One change as the plugin makes it, refused here when the stored list already rules it out; `count`: the swatches it must find. */
-export function globalSwatchRequest(op: PointColorsOp, stored: readonly SwatchPatch[]): { param: string; action: PointColorsOp["action"]; index?: number; swatch?: Table; max: number; count: number; tolerance: number } {
+export function globalSwatchRequest(op: PointColorsOp, stored: readonly SwatchPatch[], loose?: LooseSwatch): { param: string; action: PointColorsOp["action"]; index?: number; swatch?: Table; max: number; count: number; tolerance: number; loose?: Table } {
   precheckPointColors(op);
   const refuse = (why: string): never => {
     throw new MaskError("INVALID_ARGUMENTS", why);
@@ -148,22 +148,41 @@ export function globalSwatchRequest(op: PointColorsOp, stored: readonly SwatchPa
   if (op.action === "add" && op.index !== undefined) refuse("add takes no index.");
   if (op.action === "add" && stored.length >= MAX_SWATCHES) refuse(`The photo already has ${stored.length} Point Color swatches, the most it holds.`);
   if ((op.action === "update" || op.action === "delete") && (op.index as number) > stored.length) refuse(`The photo has ${stored.length} Point Color swatches; there is no swatch ${op.index}.`);
-  return { param: GLOBAL_POINT_COLORS_KEY, action: op.action, ...(op.index !== undefined ? { index: op.index } : {}), ...(op.swatch ? { swatch: toController(op.swatch) } : {}), max: MAX_SWATCHES, count: stored.length, tolerance: SWATCH_TOLERANCE };
+  return { param: GLOBAL_POINT_COLORS_KEY, action: op.action, ...(op.index !== undefined ? { index: op.index } : {}), ...(op.swatch ? { swatch: toController(op.swatch) } : {}), max: MAX_SWATCHES, count: stored.length, tolerance: SWATCH_TOLERANCE, ...(loose ? { loose: toController(loose) } : {}) };
 }
+
+/**
+ * `op` with the swatch's own color as Lightroom stores it, with two decimals: 3.801, 0.3432 and 0.8751 came back as 3.8,
+ * 0.34 and 0.88 [handle: docs\reports\phase11\COLOR-MATCH-427.md "Run 2"]. Sent finer, the stored value is up to 0.005 off,
+ * over SWATCH_TOLERANCE, and the change would be taken for not stored.
+ */
+export function roundedSource(op: PointColorsOp): PointColorsOp {
+  if (!op.swatch) return op;
+  const swatch = { ...op.swatch };
+  for (const k of ["src_hue", "src_sat", "src_lum"] as const) if (swatch[k] !== undefined) swatch[k] = Math.round(swatch[k] * 100) / 100;
+  return { ...op, swatch };
+}
+
+/** How far off a field may be stored, for the fields where Lightroom may round (issue #427); the others as SWATCH_TOLERANCE. */
+export type LooseSwatch = Pick<SwatchPatch, "src_hue" | "src_sat" | "src_lum">;
 
 /** Well under one step (0.01) of a shift or an amount, so that a one-step change is not taken for none. */
 const SWATCH_TOLERANCE = 0.001;
-const holds = (has: SwatchPatch | undefined, want: SwatchPatch): boolean => has !== undefined && Object.entries(want).every(([k, v]) => v === undefined || close(has[k as keyof SwatchPatch], v, SWATCH_TOLERANCE));
+const holds = (has: SwatchPatch | undefined, want: SwatchPatch, loose: LooseSwatch = {}): boolean => has !== undefined && Object.entries(want).every(([k, v]) => v === undefined || close(has[k as keyof SwatchPatch], v, loose[k as keyof LooseSwatch] ?? SWATCH_TOLERANCE));
+
+const same = (a: readonly SwatchPatch[], b: readonly SwatchPatch[]): boolean => a.length === b.length && b.every((w, i) => holds(a[i], w));
+const without = (l: readonly SwatchPatch[], i: number): SwatchPatch[] => l.filter((_, j) => j !== i);
+
+/** The 1-based place of the swatch `want` in `after`, every other one being as before; 0 when it is not there. */
+export const addedSwatch = (before: readonly SwatchPatch[], after: readonly SwatchPatch[], want: SwatchPatch, loose?: LooseSwatch): number => after.findIndex((w, i) => holds(w, want, loose) && same(without(after, i), before)) + 1;
 
 /** Whether the stored swatches are the ones before with exactly this change made. */
-export function pointColorsTook(before: readonly SwatchPatch[], after: readonly SwatchPatch[], op: PointColorsOp): boolean {
-  const same = (a: readonly SwatchPatch[], b: readonly SwatchPatch[]) => a.length === b.length && b.every((w, i) => holds(a[i], w));
-  const without = (l: readonly SwatchPatch[], i: number) => l.filter((_, j) => j !== i);
+export function pointColorsTook(before: readonly SwatchPatch[], after: readonly SwatchPatch[], op: PointColorsOp, loose?: LooseSwatch): boolean {
   const at = (op.index ?? 0) - 1;
   if (op.action === "clear") return after.length === 0;
   if (op.action === "delete") return same(after, without(before, at));
   if (op.action === "update") return same(after, before.map((w, i) => (i === at ? { ...w, ...op.swatch } : w)));
-  return after.some((w, i) => holds(w, op.swatch ?? {}) && same(without(after, i), before));
+  return addedSwatch(before, after, op.swatch ?? {}, loose) > 0;
 }
 
 // --- Spots

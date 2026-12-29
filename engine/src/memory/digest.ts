@@ -41,7 +41,11 @@ export const digestLineSchema = z.object({
   refused: counts,
   /** Guardrail actions by kind (corrected, unmet, reverted, advisory). */
   guardrail: counts,
-  /** What the last render of the kept photo measured; null when no pass rendered it. */
+  /**
+   * What the last render of the photo measured, as the session left it: after an accept the kept photo (the pick in
+   * Variants mode), after "abandoned" the master as it was left. Null after a revert or an Abort, which put the
+   * master back to a state no pass rendered, and when no pass rendered the photo.
+   */
   result: z
     .object({
       clip_high_pct: z.number(),
@@ -78,7 +82,9 @@ export function changedSettings(before: Settings, after: Settings): Record<strin
 }
 
 function result(log: SessionLogData): DigestLine["result"] {
-  const kept = log.picked ?? "master";
+  // A revert or an Abort keeps the master as it was before (session\end.ts), whatever was picked (Greptile, PR #483).
+  if (log.outcome !== "accept" && log.outcome !== "abandoned") return null;
+  const kept = log.outcome === "accept" ? (log.picked ?? "master") : "master";
   const m = log.passes.findLast((p) => p.target === kept)?.metrics_after;
   if (!m) return null;
   const p = m.perceptual;

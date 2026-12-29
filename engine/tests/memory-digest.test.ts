@@ -49,6 +49,18 @@ describe("digestOf", () => {
     expect(digestOf(log, "x")).toMatchObject({ user_moves: [{ name: "vibrance", before: 20, after: 12 }], clamped: { exposure: 2 } });
   });
 
+  it("measures the photo the outcome kept: the pick after an accept, nothing after a revert or an Abort", async () => {
+    await edit("accept");
+    const log = readLog();
+    const last = log.passes.at(-1)!;
+    log.passes.push({ ...last, target: "B", metrics_after: { ...last.metrics_after, clip_high_pct: 42 } });
+    log.picked = "B";
+    expect(digestOf(log, "x")?.result?.clip_high_pct).toBe(42);
+    expect(digestOf({ ...log, outcome: "revert" }, "x")?.result).toBeNull();
+    expect(digestOf({ ...log, outcome: "aborted" }, "x")?.result).toBeNull();
+    expect(digestOf({ ...log, outcome: "abandoned" }, "x")?.result?.clip_high_pct).toBe(last.metrics_after.clip_high_pct);
+  });
+
   it("lists only the settings that differ, with null where one side has none", () => {
     expect(changedSettings({ a: 1, b: 2, c: [0, 0] }, { a: 1, b: 3, c: [0, 0], d: true })).toEqual({ b: [2, 3], d: [null, true] });
   });
@@ -87,6 +99,9 @@ describe("MemoryStore.sweep", () => {
     store.sweep(logDir);
     appendFileSync(store.digestPath, '{"schema":"lrc-avg/memory-dig');
     expect(store.digest()).toHaveLength(1);
+    copyFileSync(logFile(), path.join(logDir, "20260101-aaaaaa.json"));
+    expect(store.sweep(logDir)).toEqual({ added: 1, skipped: 0 });
+    expect(store.digest().map((l) => l.file)).toContain("20260101-aaaaaa"); // not joined to the cut-off line
   });
 });
 

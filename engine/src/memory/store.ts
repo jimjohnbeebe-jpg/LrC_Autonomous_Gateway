@@ -61,7 +61,10 @@ export class MemoryStore {
       const lines = names.flatMap((name) => this.read(logDir, name) ?? []).sort((a, b) => a.ended.localeCompare(b.ended));
       if (lines.length > 0) {
         mkdirSync(this.dir, { recursive: true });
-        appendFileSync(this.digestPath, lines.map((l) => `${JSON.stringify(l)}\n`).join(""), "utf8");
+        // A crash may have left the last line cut off, with no line end: start on a new line, or the first new line
+        // would be joined to it and not read (Greptile, PR #483).
+        const tail = existsSync(this.digestPath) && !readFileSync(this.digestPath, "utf8").endsWith("\n") ? "\n" : "";
+        appendFileSync(this.digestPath, tail + lines.map((l) => `${JSON.stringify(l)}\n`).join(""), "utf8");
       }
       return { added: lines.length, skipped: names.length - lines.length };
     } catch {

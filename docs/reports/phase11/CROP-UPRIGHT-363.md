@@ -73,7 +73,21 @@ A new finder replaces it for the verticals (`engine\src\metrics\leaning-lines.ts
 - It looks for the one lean that most pieces share, as the verticals of a building do, and takes two far apart. It answers only when so much agreement is unlikely by chance.
 - When it finds none, it says how many pieces it saw, how many agreed, and why that was not enough. A photo whose walls are already straight says `straight`.
 
-On drawn pictures [handle: `engine\tests\leaning-lines.test.ts`]: ten kinds of towers, with windows, slats, haze, grain, roofs in the picture and leans up to 25 degrees, give guides within 0.6 degrees of the drawn walls, and so do towers behind trees. Of 800 pictures without a building (leaves, grass, trunks, branches, blobs, people, stripes, blocks) it took 9 for one, 5 of them trunks (`LINES_SEEDS=100`). On Jim's photo, and in Lightroom, it is [unverified].
+On drawn pictures [handle: `engine\tests\leaning-lines.test.ts`]: ten kinds of towers, with windows, slats, haze, grain, roofs in the picture and leans up to 25 degrees, give guides within 0.6 degrees of the drawn walls, and so do towers behind trees. Of 800 pictures without a building (leaves, grass, trunks, branches, blobs, people, stripes, blocks) it took 9 for one, 5 of them trunks (`LINES_SEEDS=100`).
+
+**On the photo, at 4fa2fec (measured on the PC, reported by the lead session): a near miss.** It had the right pair, a window column of the left tower and the right edge of the middle tower, and turned it down: chance alone could be expected to give 0.113 such agreements, over the limit of 0.05. Two other photos gave lines: window frames on one; a house wall and a nearly plumb utility pole on the other. Eight more photos gave none.
+
+What a looser limit costs, on the 800 pictures and on 400 random drawn towers (100 of each kind; temporary script), no guide of a tower over 1 degree off:
+
+| Limit | False, of 800 | Windows | Slats | Windows and trees | Slats and trees |
+|---|---|---|---|---|---|
+| 0.05 | 9 | 99 | 95 | 95 | 63 |
+| 0.1 | 12 | 100 | 95 | 96 | 73 |
+| 0.15 | 18 | 100 | 97 | 97 | 76 |
+| 0.2 | 23 | 100 | 97 | 97 | 76 |
+| 0.5 | 67 | 100 | 98 | 97 | 83 |
+
+More cuts by length (0.15 and others) added false finds and hardly any towers. So the limit for a sure answer stays at 0.05. Between 0.05 and 0.15 the lines are now given as `uncertain`: labelled so on the sheet, in `uncertain_items` and not in `items`, to be set only after the user's yes. The session question shows such lines to Jim before it sets them. On the photo with this change, and in Lightroom, it is [unverified].
 
 ## Verdict
 

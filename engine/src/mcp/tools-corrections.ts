@@ -45,7 +45,9 @@ function levelled(frame: CropFrame, size: Size | null, degrees: number): Record<
   });
 }
 
-export type Guides = { lines: Line[]; confidence: number; lr_set_upright_guides?: { guides: Line[] }; not_usable?: string };
+export type Guides = { lines: Line[]; confidence: number; uncertain?: string; lr_set_upright_guides?: { guides: Line[] }; not_usable?: string };
+
+const UNCERTAIN = "These lines may be chance: they can lie on trees, poles or a pattern. Set them only after the user has seen them on the photo and said that both lie on walls.";
 
 /** The verticals as lr_set_upright_guides takes them, or why it would not. Also its own `suggest` (tools-upright-suggest.ts). */
 export function uprightGuides(frame: CropFrame, sdk: SdkSettings, found: NonNullable<Corrections["verticals"]>): Guides {
@@ -55,7 +57,7 @@ export function uprightGuides(frame: CropFrame, sdk: SdkSettings, found: NonNull
     on.length > 0
       ? { not_usable: `Transform is on (${on.join(", ")}), so this preview is already warped and guides read from it would be wrong: turn it off first, then call again.` }
       : handOn("lr_set_upright_guides", () => (uprightWrite(frame, guides), { guides }));
-  return { lines: guides, confidence: found.confidence, ...usable };
+  return { lines: guides, confidence: found.confidence, ...(found.uncertain ? { uncertain: UNCERTAIN } : {}), ...usable };
 }
 
 /** Why no two verticals were found, with what was seen, for the answer. */

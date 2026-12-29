@@ -47,6 +47,7 @@ describe("leaning verticals", () => {
   ] as Array<[string, Scene, Tower[], object]>)("%s", async (_name, s, all, options) => {
     const { verticals, no_verticals } = await look(towers(s, all, options), s);
     expect(no_verticals).toBeNull();
+    expect(verticals!.uncertain).toBe(false);
     const [a, b] = verticals!.lines;
     expect((b.x1 + b.x2 - a.x1 - a.x2) / 2).toBeGreaterThan(0.18);
     for (const l of [a, b]) expect(off(l, s)).toBeLessThan(0.6);
@@ -65,13 +66,22 @@ describe("leaning verticals", () => {
     expect(no_verticals!.pieces).toBeGreaterThan(8);
   });
 
+  it("gives lines that chance could have made too as uncertain", async () => {
+    // Trunks that happen to agree: measured at 0.11 expected by chance, over the 0.05 of a sure answer.
+    const size = { width: 768, height: 512 };
+    expect((await look(clutter("trunks", 40, size), size)).verticals).toMatchObject({ uncertain: true });
+  });
+
   // LINES_SEEDS=100 for the figures in docs\reports\phase11\CROP-UPRIGHT-363.md "The test session".
   it("finds no building in drawn leaves, trunks, people and patterns, but for a few", async () => {
     const seeds = Number(process.env["LINES_SEEDS"] ?? 4);
     const size = { width: 768, height: 512 };
-    const found: string[] = [];
-    for (const kind of CLUTTER) for (let seed = 1; seed <= seeds; seed++) if ((await look(clutter(kind, seed, size), size)).verticals) found.push(`${kind} ${seed}`);
-    if (seeds > 4) console.info(`${found.length} of ${CLUTTER.length * seeds}: ${found.join(", ")}`);
+    const [found, unsure]: [string[], string[]] = [[], []];
+    for (const kind of CLUTTER) for (let seed = 1; seed <= seeds; seed++) {
+      const { verticals } = await look(clutter(kind, seed, size), size);
+      if (verticals) (verticals.uncertain ? unsure : found).push(`${kind} ${seed}`);
+    }
+    if (seeds > 4) console.info(`${found.length} of ${CLUTTER.length * seeds}: ${found.join(", ")}; uncertain ${unsure.length}: ${unsure.join(", ")}`);
     expect(found.length).toBeLessThanOrEqual(0.05 * CLUTTER.length * seeds);
   }, 600_000);
 

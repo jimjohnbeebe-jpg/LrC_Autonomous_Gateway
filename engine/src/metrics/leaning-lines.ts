@@ -18,7 +18,8 @@ type Lean = { lean: number; converge: number };
 type Edge = { c: number; slope: number; top: number; bottom: number; covered: number; pieces: Piece[] };
 
 type Found = { verticals: Verticals | null; missed: NoVerticals | null };
-export type Verticals = { lines: [Line, Line]; confidence: number };
+/** `uncertain`: chance alone could give as much agreement, so a person must see the lines on walls before they are used. */
+export type Verticals = { lines: [Line, Line]; confidence: number; uncertain: boolean };
 /** Why there are none: `pieces` straight pieces near the vertical, `agree` of them on one lean, joined to `edges`, the longest over `longest` of the height. */
 export type NoVerticals = { why: "no_lines" | "no_shared_lean" | "one_side" | "straight"; pieces: number; agree: number; edges: number; longest: number };
 
@@ -46,6 +47,12 @@ const MIN_GUIDE = 0.15;
 const PLACE = 0.03;
 /** How many shared leans as good as the one found pure chance may be expected to give. */
 const BY_CHANCE = 0.05;
+/**
+ * Up to here the two lines are given as uncertain. On drawn pictures it finds up to 13 more towers in a hundred, all of them
+ * right, but doubles the pictures without a building that give lines, so it is no limit for a sure answer [handle: docs\
+ * reports\phase11\CROP-UPRIGHT-363.md "The test session"].
+ */
+const PERHAPS = 0.15;
 /** Judged on all pieces, then on the long ones alone (shares of the height): leaves and twigs in front of a tower are many, but short. */
 const LONGER_THAN = [0, 0.1, 0.2, 0.3] as const;
 /** Two or three walls prove nothing by their number: they must then be nearly all there is, and long. */
@@ -238,19 +245,26 @@ function joined(agree: readonly Piece[], lean: Lean, { width, height }: Frame): 
 /** Two edges far apart that show the lean the picture's verticals share, the longest and widest apart first; or why there are none. */
 export function leaningVerticals(frame: Frame): Found {
   let miss: Found | null = null;
+  let perhaps: (Found & { chance: number }) | null = null;
   for (const rows of AVERAGED) {
     const found = search(frame, rows);
-    if (found.verticals || found.missed?.why === "straight") return found;
+    if (found.missed?.why === "straight" || found.verticals?.uncertain === false) return { verticals: found.verticals, missed: found.missed };
+    if (found.verticals) {
+      if (!perhaps || found.chance < perhaps.chance) perhaps = found;
+      continue;
+    }
     if (!miss || found.missed!.agree > miss.missed!.agree) miss = found;
   }
-  return miss as Found;
+  return perhaps ? { verticals: perhaps.verticals, missed: null } : (miss as Found);
 }
 
-function search(frame: Frame, averagedRows: number): Found {
+/** One try; `chance`: byChance of the lines it gives. */
+function search(frame: Frame, averagedRows: number): Found & { chance: number } {
   const { width, height } = frame;
   const pieces = straightPieces(frame, averagedRows);
   const none = (why: NoVerticals["why"], agree = 0, edges: readonly Edge[] = []) => ({
     verticals: null,
+    chance: Infinity,
     missed: { why, pieces: pieces.length, agree, edges: edges.length, longest: Math.round(100 * Math.max(0, ...edges.map((e) => e.covered))) / 100 },
   });
   if (pieces.length === 0) return none("no_lines");
@@ -270,12 +284,14 @@ function search(frame: Frame, averagedRows: number): Found {
   if (!best) return none(guides.length > 0 ? "one_side" : "no_lines", agree.length, edges);
   const { a, b } = best as { a: Edge; b: Edge };
   const clean = share >= CLEAN.share && Math.min(a.covered, b.covered) >= CLEAN.covered;
-  if (!clean && LONGER_THAN.every((l) => byChance(pieces.filter((p) => p.length >= l * height), new Set(agree), lean, frame) > BY_CHANCE)) return none("no_shared_lean", agree.length, edges);
-  if (Math.max(Math.abs(a.slope), Math.abs(b.slope)) < PLUMB) return none("straight", agree.length, edges);
+  const chance = clean ? 0 : Math.min(...LONGER_THAN.map((l) => byChance(pieces.filter((p) => p.length >= l * height), new Set(agree), lean, frame)));
+  const [plumb, uncertain] = [Math.max(Math.abs(a.slope), Math.abs(b.slope)) < PLUMB, chance > BY_CHANCE];
+  if (chance > PERHAPS || (plumb && uncertain)) return none("no_shared_lean", agree.length, edges);
+  if (plumb) return none("straight", agree.length, edges);
   const line = (e: Edge): Line => {
     const x = (row: number): number => Math.min(1, Math.max(0, (width / 2 + e.c + e.slope * (row - height / 2) + 0.5) / width));
     return { x1: x(e.top), y1: (e.top + 0.5) / height, x2: x(e.bottom), y2: (e.bottom + 0.5) / height };
   };
   const confidence = Math.round(100 * Math.min(1, share)) / 100;
-  return { verticals: { lines: [line(a), line(b)], confidence }, missed: null };
+  return { verticals: { lines: [line(a), line(b)], confidence, uncertain }, missed: null, chance };
 }

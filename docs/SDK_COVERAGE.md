@@ -135,7 +135,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | AI-05 | Remove tool spots | `LrDevelopController.getAllSpots`, `LrDevelopController.deleteSelectedSpot`, `LrDevelopController.setSelectedSpotParams` | `lr_spots` | have | - | - | unreleased | 2026-12-24 |
 | AI-06 | Move spots, change type, new results, and all generated results in one picture to pick from | `LrDevelopController.moveSelectedSpot`, `LrDevelopController.setSelectedSpotType`, `LrDevelopController.gotoNextVariation`, `LrDevelopController.refreshSelectedSpot` | `lr_spots`, `lr_spot_variations` | have | - | - | unreleased | 2026-12-28 |
 | AI-07 | Reflection removal | `LrDevelopController.toggleReflectionRemoval`, `LrDevelopController.changeReflectionRemovalAmount`, `LrDevelopController.changeReflectionRemovalQuality`, `LrDevelopController.getReflectionRemovalPanelState` | `lr_set_reflection_removal` | have | - | - | unreleased | 2026-12-27 |
-| AI-08 | Distracting people found and removed, with a picture of exactly what was altered | `LrDevelopController.detectDistractingPeople`, `LrDevelopController.applyRemovalOnDetectedDistractingPeople` | `lr_remove_people` | have | - | - | unreleased | 2026-12-28 |
+| AI-08 | Distracting people found and removed, with a picture of exactly what was altered (faint specks of Lightroom's rendering left out and counted) | `LrDevelopController.detectDistractingPeople`, `LrDevelopController.applyRemovalOnDetectedDistractingPeople` | `lr_remove_people` | have | - | - | unreleased | 2026-12-28 |
 
 ### Masking
 
@@ -155,7 +155,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | MASK-12 | Clear empty masks | `catalog:deleteAllEmptyMasks` | `lr_delete_empty_masks` | have | - | - | 1.10.0 | 2026-10-27 |
 | MASK-13 | One mask on many photos | `LrDevelopController.createNewMask` | `lr_create_mask_batch` | have | - | - | unreleased | 2026-12-24 |
 | MASK-14 | A mask's Amount and Glow; one mask at several Amounts on one sheet | `photo:applyDevelopSettings` | `lr_create_mask`, `lr_edit_mask`, `lr_balance_mask` | have | - | - | unreleased | 2026-12-28 |
-| MASK-15 | A mask's real shape as a picture, and whether its edge sits on the photo's (halo, spill); measured on a temporary copy | `catalog:createVirtualCopies`, `photo:applyDevelopSettings` | `lr_inspect_mask` | partial | [#400](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/400) | P2 | unreleased | 2026-12-28 |
+| MASK-15 | A mask's real shape as a picture, and whether its edge sits on the photo's (halo, spill, named only when one can see them); measured on a temporary copy | `catalog:createVirtualCopies`, `photo:applyDevelopSettings` | `lr_inspect_mask` | partial | [#400](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/400) | P2 | unreleased | 2026-12-28 |
 
 ### Presets, snapshots and history
 
@@ -229,8 +229,8 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | VIEW-03 | Contact sheet (not interactive) | - | `lr_get_contact_sheet` | partial | [#365](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/365) | P3 | 1.10.0 | 2026-10-29 |
 | VIEW-04 | Duplicates, bursts and brackets | - | `lr_find_duplicates` | have | - | - | unreleased | 2026-12-25 |
 | VIEW-07 | Client favorites: a pasted list or CSV matched through the export records, then by file name, shown, and made a collection after a yes | - | `lr_client_favorites` | have | [#367](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/367) | P3 | unreleased | 2026-12-28 |
-| VIEW-11 | Scenes: a shoot split by its light, a key photo each; each scene synced from its edited photo, a sunset blended between two | - | `lr_segment_scenes`, `lr_sync_scenes` | partial | [#401](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/401) | P2 | unreleased | 2026-12-28 |
-| VIEW-13 | Check of a shoot's exported files against their scene, with a proposed correction for each odd one | - | `lr_audit_exports` | have | [#401](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/401) | P2 | unreleased | 2026-12-28 |
+| VIEW-11 | Scenes: a shoot split by its light, a key photo each; each scene synced from its edited photo, a sunset blended between two, over the photos the user picked | - | `lr_segment_scenes`, `lr_sync_scenes` | partial | [#401](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/401) | P2 | unreleased | 2026-12-28 |
+| VIEW-13 | Check of a shoot's exported files against similar photos of their scene and their neighbors' Exposure, with a proposed correction for each odd one | - | `lr_audit_exports` | have | [#401](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/401) | P2 | unreleased | 2026-12-28 |
 | VIEW-09 | Look through a card or folder before import, bursts grouped, and import only the chosen photos; raws shown through the camera's own JPEG; works with Lightroom closed | - | `lr_browse_files`, `lr_import_photos` | have | [#405](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/405) | P2 | unreleased | 2026-12-28 |
 | VIEW-08 | Local visual search and tagging | - | none | not planned | - | - | - | - |
 | DEV-03 | Review before a batch write (text only) | - | `lr_set_develop_settings` | partial | [#365](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/365) | P3 | unreleased | 2026-12-25 |

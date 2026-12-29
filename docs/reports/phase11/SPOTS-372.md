@@ -36,6 +36,10 @@ The session script shows them one at a time.
 
 **Run 2**, 2026-12-28, Lightroom 16.1, 980bd7d (batch 3, PR #464) [reported by the parity lead thread from `run-2026-12-28T18-04-09-247Z`]: WORKED, all steps. A spot moved alone from 0.1364, 0.1068 to 0.3497, 0.2995 and its source stayed at 0.141, 0.0984; moved together, the source goes the same distance.
 
+**Run 3**, Jim's session, 2026-12-29, Lightroom 16.1, 1ba7527, probe `p11-spot-unit` (`run-2026-12-29T03-24-33-672Z`) [reported by the parity lead thread]: one unit of `moveSelectedSpot` is 1/2088 of the photo's width and about 1/1393 of its height, and the source stays when the spot moves. The tool measures the unit on each photo, so nothing about it had to change.
+
+`spot-variations` has not run: the `people` check before it ended the run. It is in the second test plan.
+
 ## Numbers
 
 Run 2 above.

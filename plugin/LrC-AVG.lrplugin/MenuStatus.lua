@@ -190,5 +190,8 @@ LrTasks.startAsyncTask(function()
         saved = "Could not save " .. statusPath .. ": " .. tostring(err)
     end
     for _, line in ipairs(SystemReport.save(appDir)) do saved = saved .. "\n\n" .. line end
+    -- After Jim's session of 2026-12-28 the plugin did not answer for 65 s, probably because this window was still open
+    -- [inference; handle: docs\reports\phase11\UPKEEP-406-382.md "Observed"].
+    saved = saved .. "\n\nClose this window before you go on: Lightroom may not answer the AI while it is open."
     LrDialogs.message(headline, body .. "\n\n" .. saved, kind)
 end)

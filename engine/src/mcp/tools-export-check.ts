@@ -1,5 +1,5 @@
 // lr_audit_exports (GitHub issue #401, last part): the exported files of a shoot, each held against the others of its scene,
-// with the odd ones on a sheet beside a typical one and the settings that would bring each back. The scenes are those of
+// with the odd ones on a sheet beside one like it and the settings that would bring each back. The scenes are those of
 // lr_segment_scenes; which file belongs to which photo comes from the export records (issue #346). export-odd.ts decides; here
 // the files are read, a few at a time, until the call budget is used up (audit_id goes on). Nothing is written: the settings
 // go through lr_set_develop_settings' dry run, where the user agrees to them.
@@ -14,14 +14,15 @@ import { UNANSWERED } from "../sync/target.js";
 import { callCancelled } from "./call-context.js";
 import { ToolError, toToolError } from "./errors.js";
 import { defaultRecordDir } from "./export-record.js";
-import { BADGES, MIN_IN_SCENE, correction, oddFiles, type Badge, type Measured, type OddFile } from "./export-odd.js";
+import { BADGES, MIN_IN_SCENE, correction, oddFiles, type Badge, type OddFile } from "./export-odd.js";
+import type { Measured, Sliders } from "./export-peers.js";
 import { IMAGE_MAX_EDGE } from "./image-cap.js";
 import type { Frame, Scene } from "./scenes.js";
 import type { Budget } from "./tools-files.js";
 import { KEEP_MS, keptScenes } from "./tools-scenes.js";
 import { PREVIEW_QUALITY, ms, run, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
-/** Odd files on one sheet, each with its scene's typical file beside it: 5 rows of two pairs. */
+/** Odd files on one sheet, each with a similar file of its scene beside it: 5 rows of two pairs. */
 export const PER_PAGE = 10;
 const COLS = 4;
 const THUMB_EDGE = 500;
@@ -31,8 +32,8 @@ const AT_ONCE = 4;
 const NAMED = 10;
 
 export type ExportCheckArgs = { scene_id?: string | undefined; folder?: string | undefined; audit_id?: string | undefined; page?: number | undefined };
-type Read = ExportedFile & { frame: Frame; m: Delivered | null; why?: "missing" | "unreadable"; changed: boolean };
-type Kept = { id: string; until: number; catalog: string | undefined; scenes: Scene[]; found: FoundExports; files: Read[]; read: number; read_ms: number; odd: OddFile[] | null };
+type Read = ExportedFile & { frame: Frame; m: Delivered | null; set: Sliders | null; why?: "missing" | "unreadable"; changed: boolean };
+type Kept = { id: string; until: number; catalog: string | undefined; scenes: Scene[]; found: FoundExports; files: Read[]; read: number; read_ms: number; odd: OddFile[] | null; few_alike: number; unknown: number };
 
 const kept = new WeakMap<ToolContext, Kept>();
 const gone = (why: string): ToolError => new ToolError("AUDIT_EXPIRED", `${why} Start again: call lr_audit_exports with the scene_id.`, true);
@@ -51,26 +52,44 @@ async function keptFor(ctx: ToolContext, args: ExportCheckArgs, now: number): Pr
   const found = await newestExports(ctx.deps.exportRecordDir ?? defaultRecordDir(), new Set(frames.map((f) => f.uuid)), open, args.folder);
   const files = frames.flatMap((frame): Read[] => {
     const file = found.files.get(frame.uuid);
-    return file ? [{ ...file, frame, m: null, changed: false }] : [];
+    return file ? [{ ...file, frame, m: null, set: null, changed: false }] : [];
   });
   if (files.length === 0) {
     const where = args.folder === undefined ? "" : ` in ${args.folder}`;
     throw new ToolError("NO_EXPORTS", `No export record names a file of these ${frames.length} photos${where} that can be checked (${found.records} records read). Only exports made with lr_export_photos and record: true can be checked, as JPEG, TIFF, PNG or AVIF.`, false);
   }
-  const k: Kept = { id: randomUUID(), until: now + KEEP_MS, catalog: open, scenes, found, files, read: 0, read_ms: 0, odd: null };
+  const k: Kept = { id: randomUUID(), until: now + KEEP_MS, catalog: open, scenes, found, files, read: 0, read_ms: 0, odd: null, few_alike: 0, unknown: 0 };
   kept.set(ctx, k);
   return k;
 }
 
-async function measure(f: Read): Promise<void> {
+/** The sliders a file was exported with; null when it cannot be told: the photo was edited since, or has settings no tool here reads. */
+async function slidersOf(ctx: ToolContext, f: Read): Promise<Sliders | null> {
+  if (f.settings_hash === undefined || f.changed) return null;
+  try {
+    const raw = (await ctx.deps.client.request("get_settings", { photo_uuid: f.frame.uuid })).settings;
+    if (settingsHash(raw) !== f.settings_hash) return null;
+    const { settings, pipeline } = ctx.deps.map.fromSdk(raw);
+    const number = (name: string): number | null => (typeof settings[name] === "number" ? settings[name] : null);
+    const kelvin = pipeline === "raw" ? number("temperature") : null;
+    return { exposure: number("exposure"), mired: kelvin ? 1e6 / kelvin : null, tint: pipeline === "raw" ? number("tint") : null };
+  } catch (err) {
+    const e = toToolError(err);
+    if (UNANSWERED.has(e.code)) throw e;
+    return null;
+  }
+}
+
+async function measure(ctx: ToolContext, f: Read): Promise<void> {
   const size = await fs.stat(f.path).then((s) => s.size, () => null);
   if (size === null) return void (f.why = "missing");
   f.changed = f.bytes !== null && size !== f.bytes;
   try {
     f.m = await measureDelivered(f.path);
   } catch {
-    f.why = "unreadable";
+    return void (f.why = "unreadable");
   }
+  f.set = await slidersOf(ctx, f);
 }
 
 const round = (n: number): number => Math.round(n * 10) / 10;
@@ -106,7 +125,7 @@ async function sheetOf(odd: readonly OddFile[], from: number, paths: ReadonlyMap
     const image = file ? await deliveredThumb(file.path, THUMB_EDGE, 85).catch(() => null) : null; // moved since it was measured
     return image ? { image, label } : null;
   };
-  const cells = await Promise.all(odd.flatMap((o, i) => [cell(o, `${from + i + 1} ${o.badges.join(" ")}`), cell(o.like, `SCENE ${o.scene}`)]));
+  const cells = await Promise.all(odd.flatMap((o, i) => [cell(o, `${from + i + 1} ${o.badges.join(" ")}`), cell(o.like, `LIKE IT, SCENE ${o.scene}`)]));
   return cells.some((c) => c) ? contactSheet(cells, { longEdge: IMAGE_MAX_EDGE, quality: PREVIEW_QUALITY, cols: COLS }) : null;
 }
 
@@ -120,7 +139,7 @@ export function auditExports(ctx: ToolContext, args: ExportCheckArgs, budget: Bu
       // At least one round a call, however slow, so that calling again always gets further.
       while (k.read < k.files.length && !callCancelled()) {
         const some = k.files.slice(k.read, k.read + AT_ONCE);
-        await Promise.all(some.map(measure));
+        await Promise.all(some.map((f) => measure(ctx, f)));
         k.read += some.length;
         if (budget.now() - start > budget.ms) break;
       }
@@ -146,6 +165,7 @@ function leftOut(k: Kept, small: number): Record<string, unknown> {
     missing: k.files.filter((f) => f.why === "missing").length,
     unreadable: k.files.filter((f) => f.why === "unreadable").length,
     scene_too_small: small,
+    nothing_to_compare: k.unknown,
   };
   const some = Object.fromEntries(Object.entries(count).filter(([, n]) => n > 0));
   const bad = k.files.filter((f) => f.why);
@@ -159,16 +179,22 @@ function leftOut(k: Kept, small: number): Record<string, unknown> {
 async function finished(ctx: ToolContext, k: Kept, page: number): Promise<ToolOutput> {
   const by = new Map(k.files.map((f) => [f.frame.uuid, f]));
   const measured = k.scenes.map((s) => s.frames.flatMap((frame): Measured[] => {
-    const m = by.get(frame.uuid)?.m;
-    return m ? [{ frame, m }] : [];
+    const f = by.get(frame.uuid);
+    return f?.m ? [{ frame, m: f.m, set: f.set }] : [];
   }));
   const small = measured.filter((s) => s.length < MIN_IN_SCENE).reduce((sum, s) => sum + s.length, 0);
-  const odd = (k.odd ??= k.scenes.flatMap((s, i) => oddFiles(s, i + 1, measured[i] as Measured[])).sort((x, y) => y.by - x.by));
+  if (!k.odd) {
+    const seen = measured.map((files, i) => oddFiles(i + 1, files));
+    k.odd = seen.flatMap((s) => s.odd).sort((x, y) => y.by - x.by);
+    k.unknown = seen.reduce((sum, s) => sum + s.unknown, 0);
+    k.few_alike = seen.reduce((sum, s) => sum + s.few_alike, 0);
+  }
+  const { odd } = k;
   const pages = Math.max(1, Math.ceil(odd.length / PER_PAGE));
   if (page > pages) throw new ToolError("INVALID_ARGUMENTS", `There is no page ${page}: there are ${pages}.`, false);
-  const checked = measured.reduce((sum, s) => sum + s.length, 0) - small;
+  const checked = measured.reduce((sum, s) => sum + s.length, 0) - small - k.unknown;
   const badges = Object.fromEntries(BADGES.map((b: Badge) => [b, odd.filter((o) => o.badges.includes(b)).length]).filter(([, n]) => (n as number) > 0));
-  const head = { ok: true, audit_id: k.id, complete: true, files: k.files.length, checked, odd: odd.length, ...(odd.length > 0 ? { badges } : {}), ...leftOut(k, small) };
+  const head = { ok: true, audit_id: k.id, complete: true, files: k.files.length, checked, ...(k.few_alike > 0 ? { only_exposure_checked: k.few_alike } : {}), odd: odd.length, ...(odd.length > 0 ? { badges } : {}), ...leftOut(k, small) };
   const log = { complete: true, files: k.files.length, checked, odd: odd.length, badges, read_ms: k.read_ms };
   if (odd.length === 0) return { json: { ...head, timing: { read_ms: Math.round(k.read_ms) } }, log };
 
@@ -179,7 +205,7 @@ async function finished(ctx: ToolContext, k: Kept, page: number): Promise<ToolOu
     const file = by.get(o.frame.uuid) as Read;
     list.push({
       n: from + i + 1, uuid: o.frame.uuid, filename: o.frame.filename, ...(o.frame.copy_name ? { copy_name: o.frame.copy_name } : {}), file: file.path, scene: o.scene, badges: o.badges,
-      measured: shownMeasure(o.m), scene_has: shownMeasure(o.middle), ...(await fixOf(ctx, o, file)),
+      measured: shownMeasure(o.m), ...(o.middle ? { similar_have: shownMeasure(o.middle) } : {}), ...(o.exposure_off ? { exposure_set: { this: o.exposure_off.exposure, neighbors: o.exposure_off.neighbours } } : {}), ...(await fixOf(ctx, o, file)),
     });
   }
   const sheet = await sheetOf(some, from, by);

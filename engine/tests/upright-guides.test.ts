@@ -62,6 +62,7 @@ describe("params: uprightWrite", () => {
     expect(uprightNotTaken(w, { ...taken, UprightFourSegments_1: undefined })).toEqual(["UprightFourSegments_1"]);
     expect(uprightNotTaken(w, {})).toEqual(["PerspectiveUpright", "UprightFourSegmentsCount", "UprightFourSegments_0", "UprightFourSegments_1", "UprightTransform_5"]);
     expect(transformOn({ PerspectiveUpright: 1, PerspectiveScale: 100, PerspectiveRotate: -1.1 })).toEqual(["PerspectiveUpright", "PerspectiveRotate"]);
+    expect([transformOn({ ReshapeAmount: 0 }), transformOn({ ReshapeAmount: 40 })]).toEqual([[], ["ReshapeAmount"]]); // issue #383
   });
 
   it("refuses a frame it cannot map in words about guides, not masks", () => {

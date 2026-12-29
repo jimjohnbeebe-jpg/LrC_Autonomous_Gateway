@@ -36,7 +36,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | Raw Details and Super Resolution | 15.3 | lr_set_enhance |
 | Color grading in a mask | 16.0 | lr_create_mask grading; lr_edit_mask grading |
 | Glow in a mask | 16.0 | local.glow of lr_create_mask, lr_edit_mask and lr_create_mask_batch |
-| Glow and Reshape | 16.0 | settings of lr_step, lr_set_develop_settings, lr_compare_edits, looks, checkpoints and lr_sync_series |
+| Glow and Projection | 16.0 | settings of lr_step, lr_set_develop_settings, lr_compare_edits, looks, checkpoints and lr_sync_series |
 | Copying AI masks to other photos | 16.0 | lr_sync_series masks |
 | Zooming to fit or fill | 16.0 | lr_show_photos zoom fit and fill |
 | The list of AI edits | 16.0 | lr_update_ai_settings ai_edits |
@@ -120,7 +120,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | DEV-17 | Match one color across photos: Point Color adjusted, rendered and measured until close | `LrDevelopController.addPointColorSwatch`, `LrDevelopController.updateSelectedPointColorSwatch` | `lr_match_color` | have | [#427](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/427) | P2 | unreleased | 2026-12-28 |
 | DEV-11 | Lens Blur | `LrDevelopController.setLensBlurBokeh` | `lr_set_lens_blur` | have | - | - | unreleased | 2026-12-24 |
 | DEV-12 | Glow: seven named parameters, refused on a photo without them; not in the preset files we write | `LrDevelopController.setValue`, `Glow`, `GlowStyle`, `GlowRange`, `GlowSpread`, `GlowWarmth`, `GlowDirection`, `GlowDirectionalSoftness` | `lr_step`, `lr_set_develop_settings`, `lr_sync_series` | have | [#348](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/348) | P1 | unreleased | 2026-12-27 |
-| DEV-13 | Reshape | `LrDevelopController.setValue`, `ReshapeAmount` | none | planned #383 | [#383](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/383) | P3 | - | - |
+| DEV-13 | Reshape, the slider Projection in the Transform panel: 0 to 100, bends the picture and leaves empty corners; not in looks or syncs | `photo:applyDevelopSettings`, `ReshapeAmount` | `lr_set_develop_settings` | have | [#383](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/383) | P3 | unreleased | 2026-12-28 |
 | DEV-14 | HDR editing: the switch, the limit and the seven SDR sliders with their ranges, the SDR version tuned to the edit without HDR; point curves in HDR (1.10.0) | `photo:applyDevelopSettings` | `lr_set_hdr`, `lr_set_develop_settings`, `lr_step` | have | [#360](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/360) | P2 | unreleased | 2026-12-28 |
 | DEV-15 | Copy settings to other photos, with masks when asked (masks added 2026-12-27, unreleased; brushes, color and depth ranges and one person's masks stay behind; `copySettings`, `pasteSettings` and the settings groups are not used) | `photo:applyDevelopSettings`, `photo:copySettings`, `catalog:pasteSettings`, `LrDevelopSettingsGroups` | `lr_sync_series` | partial | [#274](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/274) | P1 | 1.1.0 | 2026-09-27 |
 

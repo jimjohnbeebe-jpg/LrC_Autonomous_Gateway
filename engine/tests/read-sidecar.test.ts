@@ -49,6 +49,11 @@ describe("the strict XMP reader", () => {
     expect(developInFile(map, sidecarProps(own))).not.toHaveProperty("shadows");
   });
 
+  it("takes a default namespace for elements, not for attributes", () => {
+    const own = '<RDF xmlns="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><Description xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/" about="" crs:Contrast2012="7"><crs:ToneCurvePV2012><Seq><li>0, 0</li><li>255, 200</li></Seq></crs:ToneCurvePV2012></Description></RDF>';
+    expect(developInFile(map, sidecarProps(own))).toMatchObject({ contrast: 7, "tone_curve.master": [0, 0, 255, 200] });
+  });
+
   it("joins several descriptions", () => {
     const second = '<rdf:Description rdf:about="" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/" crs:Contrast2012="5"/>';
     expect(developInFile(map, sidecarProps(xmp('crs:Exposure2012="1.00"', "", second)))).toMatchObject({ exposure: 1, contrast: 5 });
@@ -98,6 +103,26 @@ describe("the comparison of Develop settings", () => {
     expect(r.verdict).toBe("same_where_both_have_it");
     expect(r.only_in_catalog).toContainEqual({ setting: "contrast", label: "Contrast", in_catalog: 20 });
     expect(r.only_in_catalog.map((o) => o.setting)).not.toContain("highlights");
+  });
+
+  it("names a setting only the file has, a known one with its value and others by name", () => {
+    const { Glow: _g, ...older } = catalog();
+    const text = fileOf(older, 'crs:Glow="40" crs:SomethingNew="12" crs:AlsoNew="0" crs:HasSettings="True"');
+    const r = compared(text, older);
+    expect(r.verdict).toBe("same_where_both_have_it");
+    expect(r.only_in_file).toEqual([{ setting: "glow.amount", label: expect.any(String) as string, in_file: 40 }]);
+    expect(r.not_compared).toEqual([{ setting: "other", reason: expect.stringMatching(/: SomethingNew$/) as string }]);
+  });
+
+  it("takes Lightroom's 'no value' as absent", () => {
+    const r = compared(fileOf(catalog({ WhiteBalance: "Custom", Temperature: 5150, Tint: 4 })), catalog({ Temperature: -999999, Tint: -999999 }));
+    expect(r.differences.map((d) => d.setting)).toEqual(["WhiteBalance"]);
+    expect(r.only_in_file.map((d) => d.setting).sort()).toEqual(["temperature", "tint"]);
+  });
+
+  it("sees one profile at two amounts, and says when it has only a name to go by", () => {
+    expect(compared(fileOf(catalog()), catalog({ Look: { ...LOOK, Amount: 0.5 } })).differences).toEqual([{ setting: "profile_amount", label: "Profile Amount", in_file: 1, in_catalog: 0.5 }]);
+    expect(compared(fileOf(catalog()), catalog({ Look: { Name: LOOK.Name, Amount: 1 } }))).toMatchObject({ verdict: "same", not_compared: [{ setting: "profile_look" }] });
   });
 
   it("tells a file with no Develop settings from one that differs", () => {

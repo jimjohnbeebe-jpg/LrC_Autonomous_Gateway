@@ -48,6 +48,7 @@ export const check: ParityCheck = {
     await kit.step("beside the photo it was exported from", async () => {
       const j = await compare(kit, photo);
       kit.finding("only in the catalog", at(row(j), "develop", "only_in_catalog"));
+      kit.finding("only in the file", at(row(j), "develop", "only_in_file"));
       kit.finding("not compared", at(row(j), "develop", "not_compared"));
       return { checks: { "no Develop setting differs": settingsOf(row(j)).length === 0 && /^same/.test(String(at(row(j), "develop", "verdict"))) }, detail: j };
     });

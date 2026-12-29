@@ -6,6 +6,7 @@
 import {
   AS_SHOT_WHITE_BALANCE,
   CAMERA_PROFILE_KEY,
+  LOAD_WATCH,
   LOOK_KEY,
   MASK_TABLE_KEY,
   NO_CROP,
@@ -22,10 +23,12 @@ import { altText, child, type XmlNode } from "./xmp-parse.js";
 export type SidecarProps = ReadonlyMap<string, string | XmlNode>;
 export type Difference = { setting: string; label?: string; in_file: unknown; in_catalog: unknown };
 export type DevelopComparison = {
-  /** "same_where_both_have_it": no difference, but the catalog has settings the file does not hold (only_in_catalog). */
+  /** "same_where_both_have_it": no difference, but one side has settings the other does not (only_in_catalog, only_in_file). */
   verdict: "same" | "same_where_both_have_it" | "different" | "no_develop_settings_in_file";
   differences: Difference[];
   only_in_catalog: Array<{ setting: string; label?: string; in_catalog: unknown }>;
+  /** Settings LrC-AVG knows that the file changes and Lightroom does not report, such as one newer than this Lightroom. */
+  only_in_file: Array<{ setting: string; label?: string; in_file: unknown }>;
   not_compared: Array<{ setting: string; reason: string }>;
 };
 export type FileMetadata = { rating: number | null; label: string | null; title: string | null; caption: string | null; headline: string | null; keywords: string[] };
@@ -107,18 +110,22 @@ function compared(value: unknown, prop: string | XmlNode): Verdict {
   return { same: prop === value, in_file: prop };
 }
 
-const lookName = (look: unknown): { uuid: string | null; name: string | null } => {
-  const of = (k: string): string | null => (isEmpty(look) ? null : (((look as Record<string, unknown>)[k] as string | undefined) ?? null));
-  return { uuid: of("UUID"), name: of("Name") };
+type LookId = { uuid: string | null; name: string | null; amount: number };
+/** A Look's id, name and strength; the strength is 1 where it is not written [inference: the pinned fresh NEF's Look has none]. */
+const lookOf = (get: (k: "UUID" | "Name" | "Amount") => unknown): LookId => {
+  const [uuid, name, amount] = [get("UUID"), get("Name"), get("Amount")];
+  return { uuid: typeof uuid === "string" ? uuid : null, name: typeof name === "string" ? name : null, amount: typeof amount === "number" ? amount : (numberOf(typeof amount === "string" ? amount : null) ?? 1) };
 };
 
-/** The Adobe or creative profile (Look) and the masks, which are groups of their own. */
+/** The Adobe or creative profile (Look), by its id and strength, and the masks, which are groups of their own. */
 function groups(props: SidecarProps, sdk: SdkSettings, hasAcr: boolean, out: DevelopComparison): void {
   const node = nodeOf(props.get(CRS + LOOK_KEY));
-  const file = { uuid: field(node, "crs:UUID"), name: field(node, "crs:Name") };
-  const catalog = lookName(sdk[LOOK_KEY]);
+  const file = lookOf((k) => field(node, CRS + k));
+  const catalog = lookOf((k) => (isEmpty(sdk[LOOK_KEY]) ? null : (sdk[LOOK_KEY] as Record<string, unknown>)[k]));
   const sameLook = file.uuid !== null && catalog.uuid !== null ? file.uuid === catalog.uuid : (file.name ?? file.uuid) === (catalog.name ?? catalog.uuid);
   if (!sameLook) out.differences.push({ setting: "profile_look", label: lightroomLabel("camera_profile"), in_file: file.name ?? file.uuid, in_catalog: catalog.name ?? catalog.uuid });
+  else if (Math.abs(file.amount - catalog.amount) > 0.005) out.differences.push({ setting: "profile_amount", label: "Profile Amount", in_file: file.amount, in_catalog: catalog.amount });
+  else if ((file.name !== null || file.uuid !== null) && (file.uuid === null || catalog.uuid === null)) out.not_compared.push({ setting: "profile_look", reason: "one side gives no id for the profile, so only its name and amount were compared" });
 
   const table = sdk[MASK_TABLE_KEY];
   const [inFile, inCatalog] = [count(props.get(CRS + MASK_TABLE_KEY)), isEmpty(table) ? 0 : Object.keys(table as object).length];
@@ -128,16 +135,35 @@ function groups(props: SidecarProps, sdk: SdkSettings, hasAcr: boolean, out: Dev
   else if (inFile > 0) out.not_compared.push({ setting: "masks", reason: `${counts}; what each mask does is not compared` });
 }
 
+/** What Lightroom's own files carry beside the settings: versions, digests and tables [handle: engine\tests\fixtures\presets\reference-2.lrc15.xmp]. */
+const BOOKKEEPING = /^(Version|CompatibleVersion|HasSettings|AllowFilters|CameraProfileDigest|Table_[0-9A-F]+)$/;
+
+/** What the file changes and the catalog's table does not have: never passed over, as it may be an edit (Greptile, PR #476). */
+function fileOnly(props: SidecarProps, inCatalog: (key: string) => boolean, names: ReadonlyMap<string, string>, out: DevelopComparison): void {
+  const others: string[] = [];
+  for (const [name, prop] of props) {
+    const key = name.slice(CRS.length);
+    if (!name.startsWith(CRS) || BOOKKEEPING.test(key) || inCatalog(key)) continue;
+    const value = typeof prop === "string" ? (numberOf(prop) ?? prop) : (points(prop) ?? (count(prop) === 0 && items(prop) !== null ? "" : "a list or group"));
+    if (isNeutral(key, value) || value === "False") continue;
+    if (names.has(key)) out.only_in_file.push({ ...named(names, key), in_file: value });
+    else others.push(key);
+  }
+  if (others.length > 0) out.not_compared.push({ setting: "other", reason: `only the file has these, and what they do is not known here: ${others.sort().slice(0, 40).join(", ")}${others.length > 40 ? ", ..." : ""}` });
+}
+
 /** The file's Develop settings against `sdk`, the catalog's own table. */
 export function compareDevelop(map: ParamMap, props: SidecarProps, sdk: SdkSettings, hasAcr: boolean): DevelopComparison {
-  const out: DevelopComparison = { verdict: "same", differences: [], only_in_catalog: [], not_compared: [] };
+  const out: DevelopComparison = { verdict: "same", differences: [], only_in_catalog: [], only_in_file: [], not_compared: [] };
   const names = namesByKey(map);
   if (![...names.keys()].some((k) => props.has(CRS + k))) return { ...out, verdict: "no_develop_settings_in_file" };
   // As shot on both sides: the numbers are the camera's, and Lightroom gives none for a photo just imported (params\fingerprint.ts).
   const asShot = sdk[WHITE_BALANCE_KEY] === AS_SHOT_WHITE_BALANCE && props.get(CRS + WHITE_BALANCE_KEY) === AS_SHOT_WHITE_BALANCE;
   const skipped = new Set([LOOK_KEY, MASK_TABLE_KEY, ...(asShot ? ["temperature", "tint"].map((n) => map.sdkKey(n)) : [])]);
+  // Lightroom's "no value" counts as absent (params\map.ts LR_UNSET).
+  const has = (key: string): boolean => skipped.has(key) || (key in sdk && sdk[key] !== LOAD_WATCH.unset);
   for (const [key, value] of Object.entries(sdk).sort(([a], [b]) => (a < b ? -1 : 1))) {
-    if (skipped.has(key)) continue;
+    if (skipped.has(key) || !has(key)) continue;
     const prop = props.get(CRS + key);
     if (prop === undefined) {
       if (names.has(key) && !isNeutral(key, value)) out.only_in_catalog.push({ ...named(names, key), in_catalog: value });
@@ -147,8 +173,9 @@ export function compareDevelop(map: ParamMap, props: SidecarProps, sdk: SdkSetti
     if ("why" in r) out.not_compared.push({ setting: named(names, key).setting, reason: r.why });
     else if (!r.same) out.differences.push({ ...named(names, key), in_file: r.in_file, in_catalog: typeof value === "object" && !isNumbers(value) ? (isEmpty(value) ? "none" : "present") : value });
   }
+  fileOnly(props, has, names, out);
   groups(props, sdk, hasAcr, out);
-  return { ...out, verdict: out.differences.length > 0 ? "different" : out.only_in_catalog.length > 0 ? "same_where_both_have_it" : "same" };
+  return { ...out, verdict: out.differences.length > 0 ? "different" : out.only_in_catalog.length + out.only_in_file.length > 0 ? "same_where_both_have_it" : "same" };
 }
 
 /** The Develop settings a file holds, by canonical name, the neutral ones left out; null when it holds none. */

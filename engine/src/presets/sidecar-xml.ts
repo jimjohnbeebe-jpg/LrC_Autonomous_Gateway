@@ -28,10 +28,11 @@ const codePoint = (n: number): string => (n > 0 && n <= 0x10ffff ? String.fromCo
 const text = (s: string): string =>
   s.replace(/&(?:#x([\da-f]+)|#(\d+)|(?:lt|gt|quot|apos|amp));/gi, (whole, hex?: string, dec?: string) => (hex !== undefined ? codePoint(parseInt(hex, 16)) : dec !== undefined ? codePoint(Number(dec)) : unescapeXml(whole)));
 
-/** `raw` with the prefix this file's reader uses for its namespace; an unknown namespace keeps the file's own prefix, marked so it cannot pass for a known one. */
-function resolved(raw: string, scope: Scope): string {
+/** An element's or attribute's name `raw` with the prefix this file's reader uses for its namespace; an unknown namespace keeps the file's own prefix, marked so it cannot pass for a known one. */
+function resolved(raw: string, scope: Scope, isElement: boolean): string {
   const colon = raw.indexOf(":");
-  if (colon < 0) return raw;
+  // The default namespace (a bare xmlns) is an element's, never an attribute's.
+  if (colon < 0) return isElement && PREFIXES[scope.get("") ?? ""] !== undefined ? `${PREFIXES[scope.get("") as string]}:${raw}` : raw;
   const prefix = raw.slice(0, colon);
   if (prefix === "xml" || prefix === "xmlns") return raw;
   const known = PREFIXES[scope.get(prefix) ?? ""];
@@ -40,10 +41,10 @@ function resolved(raw: string, scope: Scope): string {
 
 function element(raw: string, attrSource: string, outer: Scope): Open {
   const pairs = [...attrSource.matchAll(ATTR)].map((m) => [m[1] as string, text(m[2] ?? m[3] ?? "")] as const);
-  const declared = pairs.filter(([k]) => k.startsWith("xmlns:"));
+  const declared = pairs.filter(([k]) => k === "xmlns" || k.startsWith("xmlns:"));
   const scope = declared.length === 0 ? outer : new Map([...outer, ...declared.map(([k, v]) => [k.slice(6), v] as const)]);
-  const attrs = new Map(pairs.filter(([k]) => !k.startsWith("xmlns")).map(([k, v]) => [resolved(k, scope), v]));
-  return { node: { name: resolved(raw, scope), attrs, children: [], text: "" }, raw, scope };
+  const attrs = new Map(pairs.filter(([k]) => !k.startsWith("xmlns")).map(([k, v]) => [resolved(k, scope, false), v]));
+  return { node: { name: resolved(raw, scope, true), attrs, children: [], text: "" }, raw, scope };
 }
 
 /** Where the comment or processing instruction at `at` ends. Throws on any other "<!". */

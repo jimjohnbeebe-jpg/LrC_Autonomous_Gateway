@@ -5,11 +5,12 @@
 import { historyNotices, lightroomNotices, updateNotices } from "../bridge/index.js";
 import { startOffZero, type Checked } from "./begin.js";
 import { VARIANT_IDS, type SessionContext, type SessionOutput } from "./types.js";
+import { learnedFor, learnedJson } from "./learned.js";
 import { planPass0 } from "./pass0.js";
 
 export function dryRun(ctx: SessionContext, c: Checked, advisory: string | null): SessionOutput {
   const { loaded, view, settings, photo } = c;
-  const s = { intent: loaded, profile: c.args.profile ?? null };
+  const s = { intent: loaded, profile: c.args.profile ?? null, learned: learnedFor(ctx.deps.map, c.args, loaded, view) };
   // tone_mode "auto": the plan is the write after Lightroom's Auto Tone, whose values only Lightroom knows.
   const plan = (variant: Parameters<typeof planPass0>[4]) => planPass0(ctx.deps.map, s, view.pipeline, view.settings, variant, c.toneMode === "auto", view.grey);
   const variants = loaded.intent.variants;
@@ -29,6 +30,7 @@ export function dryRun(ctx: SessionContext, c: Checked, advisory: string | null)
       max_passes: settings.maxPasses,
       tone_mode: c.toneMode,
       ...(copies ? { variants: copies } : { pass0: plan(null) }),
+      ...learnedJson({ ...s, learned: s.learned.filter((l) => !(copies ? copies[0]?.pass0 : plan(null))?.learned_unused.includes(l.name)) }),
       start_off_zero: startOffZero(view.settings),
       notices: hello ? [...historyNotices(photo.record_history), ...lightroomNotices(hello.lrc_version), ...updateNotices(hello.plugin_version, ctx.deps.engineVersion)] : [],
       ...(advisory ? { advisory } : {}),

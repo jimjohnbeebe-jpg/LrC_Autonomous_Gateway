@@ -37,6 +37,7 @@ export function newLog(ctx: SessionContext, s: Session, variantCount: number | n
           },
         }
       : {}),
+    ...(s.learned.length > 0 ? { learned: s.learned.map(({ id, name, value }) => ({ id, name, value })) } : {}),
     started: s.startedAt.toISOString(),
     ended: null,
     outcome: null,

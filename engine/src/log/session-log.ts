@@ -217,6 +217,8 @@ export const sessionLogSchema = z
     model: z.string().optional(),
     /** Issue #379: the sliders the user moved in Lightroom during the edit (session\user-moves.ts). */
     user_moves: z.array(z.strictObject({ at: z.string(), target: targetIdSchema, name: z.string(), label: z.string(), before: canonicalValueSchema, after: canonicalValueSchema })).optional(),
+    /** Issue #482, step M2: the user's learned preferences the edit started from (memory\learned.ts), each with its slider and offset. */
+    learned: z.array(z.strictObject({ id: z.string(), name: z.string(), value: z.number() })).optional(),
     started: z.string(),
     ended: z.string().nullable(),
     /**

@@ -1,8 +1,8 @@
 // The memory digest (GitHub issue #482, step M0 [stated: Jim, 2026-12-29, "Yes, those are good recommendations, approved"]):
 // one compact line per ended edit session, taken from its session log (log\session-log.ts) and nothing else. It is the
 // evidence the later steps of #482 will count: what the edit changed, which sliders the user moved in Lightroom during it
-// (issue #379), what the engine clamped or refused, how it ended and what the result measured. This step only records:
-// nothing reads the lines to change an edit. Pure: store.ts reads and writes the files.
+// (issue #379), what the engine clamped or refused, how it ended and what the result measured. The digest itself changes
+// no edit: tendencies.ts counts its lines (step M2). Pure: store.ts reads and writes the files.
 
 import { z } from "zod";
 import { canonicalSettingsSchema, type SessionLogData } from "../log/index.js";
@@ -35,7 +35,10 @@ export const digestLineSchema = z.object({
   /** Each setting whose value at the end differs from the one before the session: [before, at the end]. Null: one of the two is not in the log. */
   changed: z.record(z.string(), z.tuple([value.nullable(), value.nullable()])).nullable(),
   /** The sliders the user moved in Lightroom during the edit, in order. */
-  user_moves: z.array(z.object({ name: z.string(), before: value, after: value })),
+  /** `target` (step M2): the photo it was moved on, "master" or a copy's letter; absent in the lines of step M0. */
+  user_moves: z.array(z.object({ name: z.string(), before: value, after: value, target: z.string().optional() })),
+  /** Variants mode (step M2): the copy the user kept, null when none was picked; absent in the lines of step M0. */
+  picked: z.string().nullable().optional(),
   /** How often each setting was clamped to its range, and refused, over all passes. */
   clamped: counts,
   refused: counts,
@@ -56,8 +59,10 @@ export const digestLineSchema = z.object({
       rms: z.number().nullable(),
     })
     .nullable(),
-  /** The learned preferences in force during the edit, so later counts can leave their own effect out. None before step M2. */
+  /** The ids of the learned preferences in force during the edit, so later counts can leave their own effect out. None before step M2. */
   overlays: z.array(z.string()),
+  /** Step M2: those learned preferences, each with its slider and the offset the edit started from (learned.ts). */
+  learned: z.array(z.object({ id: z.string(), name: z.string(), value: z.number() })).optional(),
 });
 export type DigestLine = z.infer<typeof digestLineSchema>;
 
@@ -123,11 +128,13 @@ export function digestOf(log: SessionLogData, file: string): DigestLine | null {
     photo: { uuid: log.target.uuid, pipeline: log.target.pipeline ?? null, camera_profile: log.target.camera_profile, process_version: log.target.process_version },
     passes: tally(log.passes.map((p) => p.kind)),
     changed: before && log.final_settings ? changedSettings(before, log.final_settings) : null,
-    user_moves: (log.user_moves ?? []).map(({ name, before: b, after }) => ({ name, before: b, after })),
+    user_moves: (log.user_moves ?? []).map(({ name, before: b, after, target }) => ({ name, before: b, after, target })),
+    picked: log.picked,
     clamped: tally(log.passes.flatMap((p) => p.clamped.map((c) => c.name))),
     refused: tally(log.passes.flatMap((p) => p.refused.map((r) => r.name))),
     guardrail: tally(log.passes.flatMap((p) => p.guardrail_actions.map((g) => g.kind))),
     result: result(log),
-    overlays: [],
+    overlays: (log.learned ?? []).map((l) => l.id),
+    ...(log.learned ? { learned: log.learned } : {}),
   };
 }

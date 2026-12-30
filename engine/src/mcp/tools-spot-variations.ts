@@ -3,7 +3,7 @@
 // picks one by its id. Nothing assumes how many there are or what comes after the last: the calls go on until a result
 // comes back that was seen before, or nothing changes. After the sheet the photo is put back from the snapshot taken
 // first. That a variation changes the spot's stored fields is [inference] from the two "pm_patch_variations" a generated
-// spot holds (params\spot-moves.ts); in Lightroom it is [unverified].
+// spot holds (params\spot-moves.ts); WORKED in Lightroom 16.1 [handle: docs/reports/phase11/SPOTS-372.md].
 
 import { boxToView, isGenerated, othersKept, spotAt, spotPrint, spotReach, spotsOf, storedSpots, unstamped, type SdkSettings } from "../params/index.js";
 import { contactSheet, cropRegion } from "../preview/index.js";

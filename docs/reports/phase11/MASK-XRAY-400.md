@@ -1,7 +1,7 @@
 ---
 report: MASK-XRAY-400
 phase: "11"
-status: template
+status: observed
 authored_by: "Claude (project thread \"Build parity masks and AI tools\"), 2026-12-28: purpose, harness, pre-run findings"
 date: 2026-12-28
 ---

@@ -1,4 +1,4 @@
-// The MCP definitions of the memory tools (tools-memory.ts; GitHub issue #482, step M1).
+// The MCP definitions of the memory tools (tools-memory.ts; GitHub issue #482, steps M1, M2 and M4).
 
 import { z } from "zod";
 import { MAX_TEXT, STAGES } from "../memory/index.js";
@@ -22,8 +22,8 @@ const rememberArgs = z.object({
   confirmed: z.boolean().describe("true only after the user asked for this to be remembered, or approved these exact words, in the chat"),
 });
 const reviewArgs = z.object({
-  forget: z.string().min(1).optional().describe("the id of a stated or a learned preference to forget; without forget, accept or decline the tool only lists"),
-  accept: z.string().min(1).optional().describe("the id of a proposal the user said yes to: edits of its kind start from it from now on"),
+  forget: z.string().min(1).optional().describe("the id of a stated or a learned preference or of a habit to forget; without forget, accept or decline the tool only lists"),
+  accept: z.string().min(1).optional().describe("the id of a proposal the user said yes to: edits of its kind start from it from now on, or it is the user's usual way of that work"),
   decline: z.string().min(1).optional().describe("the id of a proposal the user said no to: nothing is learned"),
   confirmed: z.boolean().optional().describe("with forget, accept or decline: true only after the user gave that answer in the chat"),
 });
@@ -58,9 +58,10 @@ export const MEMORY_DEFS: ToolDef[] = [
     description:
       "Show the user everything LrC-AVG remembers for them. `preferences`: what they told you to remember, each with its id, its kind of work and what it is limited to. " +
       "`learned`: what the engine learned from the sliders they moved by hand after your edits and they approved, one slider's starting offset for one kind of edit, " +
-      "with the evidence in words and how the edits since went (`since_then`). `proposals`: what it has found and not yet asked about: tell the user each with its numbers " +
+      "with the evidence in words and how the edits since went (`since_then`). `habits`: how they usually have an import, an export, a look through a card or marking done, counted from those calls and approved by them. " +
+      "`proposals`: what it has found and not yet asked about, a slider's start or a habit: tell the user each with its numbers " +
       "and ask. `accept` or `decline` with a proposal's id and `confirmed: true`, after the user answered in this chat, settles it; an accepted one is in force from the " +
-      "next edit of its kind (lr_begin_session `learned`), as a start the user can still move. `forget` with `confirmed: true` takes a stated or a learned preference out; " +
+      "next edit of its kind (lr_begin_session `learned`), as a start the user can still move; an accepted habit is what \"as usual\" means (lr_get_memory `habits`). `forget` with `confirmed: true` takes a stated or a learned preference or a habit out; " +
       "the memory folder's history.jsonl keeps it. The engine counts, no model does, and nothing is learned without the user's yes. `folder` is where the files are. Does not touch Lightroom.",
     schema: reviewArgs,
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
@@ -74,6 +75,7 @@ export const MEMORY_DEFS: ToolDef[] = [
       "Read the user's stated preferences, newest first, optionally for one kind of work or one look. The preferences that apply arrive by themselves in the " +
       "`memory` field of lr_begin_session and of the other tools' results, so you seldom need this. Call it first when the user leaves something to habit (\"import from my usual card\", \"export as always\"), " +
       "before you ask them; when that field has `more`; or when the user asks what you remember about something. A result with `more` goes on with `offset` set to its `next_offset`. " +
+      "`habits`: how the user usually has that kind of work done, counted by the engine and approved by them, each with the `tool` and the `arguments` to pass on as they are; `habit_proposals`: counted and not yet approved, so ask before you use one. " +
       "Changes nothing; does not need Lightroom.",
     schema: getArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },

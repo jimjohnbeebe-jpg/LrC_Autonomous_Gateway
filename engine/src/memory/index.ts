@@ -12,3 +12,7 @@ export { LEARNED_SCHEMA_ID, LearnedMemory, MAX_LEARNED, byText, evidenceText, ki
 export type { Decided, Overlay } from "./learned.js";
 export { MIN_EDITS, MIN_SHARE, MOVES_SINCE, OFFSET_SHARE, WINDOW, proposals, recordsMoves, sinceKey, useOf } from "./tendencies.js";
 export type { Proposal } from "./tendencies.js";
+export { HABIT_MIN_CALLS, HABIT_MIN_SHARE, HABIT_WINDOW, WORKS, argumentsOf, callOf, habitProposals, usual, valuesText, workOf } from "./habits.js";
+export type { Call, Habit, HabitProposal, HabitValue, Usual } from "./habits.js";
+export { HABITS_SCHEMA_ID, HabitMemory, MAX_CALLS_READ } from "./habit-store.js";
+export type { HabitDecided } from "./habit-store.js";

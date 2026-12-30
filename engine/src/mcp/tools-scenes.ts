@@ -47,7 +47,7 @@ export type ScenesArgs = SourceArgs & {
   limit?: number | undefined;
   offset?: number | undefined;
 };
-type Seen = Frame & { thumb: Buffer | null };
+type Seen = Frame & { thumb: Buffer | null; /** Renders for the sheet that failed. */ failed?: number };
 type Kept = {
   id: string;
   until: number;
@@ -173,10 +173,12 @@ const MAX_RENDERED = 6;
 async function fillIn(ctx: ToolContext, scenes: readonly Scene[], over: () => boolean): Promise<void> {
   const keys = scenes.flatMap((s) => keysOf(s).map((k) => k.frame as Seen));
   const wanted = new Set([...keys, ...scenes.flatMap((s) => rowOf(s, keysOf(s).map((k) => k.frame), COLS) as Seen[])].filter((f) => !f.thumb));
-  for (const f of [...wanted].slice(0, MAX_RENDERED)) {
+  // Those that failed before come last, so that photos without their original do not take every turn.
+  for (const f of [...wanted].sort((a, b) => (a.failed ?? 0) - (b.failed ?? 0)).slice(0, MAX_RENDERED)) {
     if (over() || callCancelled()) return;
     // Only the picture: `look` stays empty, so that the cut does not change by it.
     f.thumb = await ctx.deps.previews.render({ longEdge: MIN_LONG_EDGE, quality: PREVIEW_QUALITY, photoUuid: f.uuid }).then((p) => deliveredThumb(p.jpeg, THUMB_EDGE, PREVIEW_QUALITY)).catch(() => null);
+    if (!f.thumb) f.failed = (f.failed ?? 0) + 1;
   }
 }
 

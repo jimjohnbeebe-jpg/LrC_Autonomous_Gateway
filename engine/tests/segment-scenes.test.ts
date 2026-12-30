@@ -100,6 +100,16 @@ describe("lr_segment_scenes", () => {
     expect(sent("export_preview")).toHaveLength(1);
   });
 
+  it("turns to the other blank photos after those whose render failed", async () => {
+    noPreview = new Set([1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 20].map((n) => `P${n}`));
+    plugin.handlers.set("export_preview", () => ({ ok: false as const, error: { code: "export_failed", message: "no original", recoverable: false } }));
+    const { json } = await call({ collection_id: 7 });
+    const asked = (): string[] => sent("export_preview").map((p) => String(p["photo_uuid"]));
+    expect(asked()).toHaveLength(6);
+    await call({ scene_id: json["scene_id"] as string });
+    expect(new Set(asked()).size).toBeGreaterThan(6);
+  });
+
   it("finds the previews that come after a stretch without any", async () => {
     photos = Array.from({ length: 60 }, (_, i) => listed(i + 1));
     noPreview = new Set(Array.from({ length: 30 }, (_, i) => `P${i + 1}`));

@@ -48,7 +48,7 @@ local Stall = require 'Stall'
 local Bridge = {}
 
 Bridge.PROTOCOL = 1
-Bridge.PLUGIN_VERSION = "1.10.0"
+Bridge.PLUGIN_VERSION = "1.11.0"
 Bridge.SDK_DECLARED = 16.1 -- Info.lua LrSdkVersion (a test keeps the two equal)
 Bridge.STATUS_FILE = "bridge_status.json"
 

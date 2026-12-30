@@ -66,5 +66,5 @@ return {
         { title = "LrC-AVG - Accept Edit", file = "MenuAccept.lua" },
         { title = "LrC-AVG - Abort Edit", file = "MenuAbort.lua" },
     },
-    VERSION = { major = 1, minor = 10, revision = 0, build = 0 },
+    VERSION = { major = 1, minor = 11, revision = 0, build = 0 },
 }

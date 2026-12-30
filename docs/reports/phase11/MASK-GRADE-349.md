@@ -66,6 +66,8 @@ Lightroom Classic 16.1, throwaway catalog, 2026-12-27; started and read by Claud
 
 ## Verdict
 
+**Go** [stated: Jim, 2026-12-29, "A" to "go for all" of the reports whose runs worked; [`SESSION-2026-12-29.md`](SESSION-2026-12-29.md), decision 10.3].
+
 Jim's. By the go rule: **go** (proposed). On run 4's photo, Lightroom's panel shows mask `AVG grade B` with global hue 40, saturation 10 and luminance 20 [stated: Jim, 2026-12-27, "All passed"].
 
 ## Consequences / open questions

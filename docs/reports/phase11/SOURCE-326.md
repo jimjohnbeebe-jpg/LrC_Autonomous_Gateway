@@ -128,6 +128,8 @@ Run of 2026-12-26, 11:34 local time, LrC 16.1, build `f46b787` [handle: `SOURCE-
 
 ## Verdict
 
+**Go** [stated: Jim, 2026-12-29, "A" to "go for all" of the reports whose runs worked; [`SESSION-2026-12-29.md`](SESSION-2026-12-29.md), decision 10.3].
+
 Jim's. By the proposed go rule: **go**, all nine YES (seven in the first run, two in the second).
 
 ## Consequences / open questions

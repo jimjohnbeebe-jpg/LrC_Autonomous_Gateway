@@ -1,7 +1,7 @@
 ---
 report: UNDO-MARKS-418
 phase: "11"
-status: "observed; verdict open"
+status: "observed; Jim: go"
 authored_by: "Claude Code (Opus 5.6), 2026-12-28: purpose, harness, pre-run findings. Observed and Verdict wait for the run and for Jim."
 date: 2026-12-28
 ---
@@ -49,4 +49,4 @@ None beyond the run: the check asks nothing.
 
 ## Verdict
 
-Jim's.
+**Go** [stated: Jim, 2026-12-29, "A" to "go for all" of the reports whose runs worked; [`SESSION-2026-12-29.md`](SESSION-2026-12-29.md), decision 10.3].

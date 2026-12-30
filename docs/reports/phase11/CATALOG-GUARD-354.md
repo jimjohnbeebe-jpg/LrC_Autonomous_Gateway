@@ -2,7 +2,7 @@
 report: CATALOG-GUARD-354
 phase: "11"
 status: observed
-authored_by: "Claude Code (Opus 5.6), 2026-12-28: purpose, harness, pre-run findings. Observed: run 1, by the Claude session with access to Jim's PC. Verdict waits for Jim."
+authored_by: "Claude Code (Opus 5.6), 2026-12-28: purpose, harness, pre-run findings. Observed: run 1, by the Claude session with access to Jim's PC. Jim's look: 2026-12-29."
 date: 2026-12-28
 ---
 
@@ -36,7 +36,7 @@ Result: `%TEMP%\LrC-AVG\catalog-guard-check\<time>\result.json`.
 
 - `catalog:getPath` gives "the absolute path of the .lrcat file" [handle: as quoted in `plugin\LrC-AVG.lrplugin\Bridge.lua` `catalogPath`].
 - The harness runs to its end against a stand-in, and fails when the plugin lets the command through [handle: `engine\tests\catalog-guard-check.test.ts`]. That shows the harness works, not what Lightroom does.
-- That a button's new text shows in the field at once is [unverified].
+- That a button's new text shows in the field at once was open before the session of 2026-12-29 ("Observed").
 
 ## Steps for Jim
 
@@ -57,6 +57,8 @@ Question: did the field fill, and then empty? (y/n)
 
 Run 1, 2026-12-28, Lightroom 16.1, on the build that combines the pull requests of merge batch 1: **WORKED**. Run by the Claude session that has access to Jim's PC, not by Jim [handle: `%TEMP%\LrC-AVG\catalog-guard-check\2026-12-28T14-59-35-705Z\result.json` on Jim's PC, as that session reported it; the file itself was not opened here].
 
+The page, test session of 2026-12-29: the field showed the path of the open catalog after **Add the open catalog**, and was empty after **Clear the list** [stated: Jim, 2026-12-29, steps 1.7 and 1.8, y and y; [`SESSION-2026-12-29.md`](SESSION-2026-12-29.md)].
+
 ## Verdict
 
-Jim's.
+Jim's. By the proposed go rule: **go**, as every step was as expected and question 4 has a yes.

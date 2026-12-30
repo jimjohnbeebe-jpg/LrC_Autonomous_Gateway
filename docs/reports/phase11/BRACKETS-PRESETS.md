@@ -71,6 +71,8 @@ Run of 2026-12-26, build 13d3bbf, Lightroom 16.1, catalog `LrC-AVG-Checks-16`: *
 
 ## Verdict
 
+**Go** [stated: Jim, 2026-12-29, "A" to "go for all" of the reports whose runs worked; [`SESSION-2026-12-29.md`](SESSION-2026-12-29.md), decision 10.3].
+
 Go, by the rule proposed in "Purpose" (WORKED, put back YES); the merge is Jim's.
 
 ## Consequences / open questions

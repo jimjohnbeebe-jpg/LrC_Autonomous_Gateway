@@ -1,7 +1,7 @@
 ---
 report: DEVELOP-309
 phase: "11"
-status: observed  # run 4 WORKED, spots passed in run 3; the verdict is Jim's
+status: observed  # run 4 WORKED, spots passed in run 3; Jim: go
 authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, 2026-12-24. Jim ran runs 1 and 2; Claude Code ran the probe and runs 3 and 4 on Jim's go."
 date: 2026-12-24
 ---
@@ -164,6 +164,8 @@ Run by Claude Code the same way, with `--skip spots`: the spots steps passed in 
 | A hidden part, brightness of the hole | 84.3 with the part, 5.4 hidden, 84.3 shown again (runs 3 and 4) | step "hides one part" |
 
 ## Verdict
+
+**Go** [stated: Jim, 2026-12-29, "A" to "go for all" of the reports whose runs worked; [`SESSION-2026-12-29.md`](SESSION-2026-12-29.md), decision 10.3].
 
 Suggested by Claude Code: **go**. By the go rule, every step is YES and put back is YES, over runs 3 and 4 together. The verdict is Jim's.
 

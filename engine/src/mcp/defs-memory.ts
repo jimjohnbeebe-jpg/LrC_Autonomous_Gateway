@@ -22,8 +22,10 @@ const rememberArgs = z.object({
   confirmed: z.boolean().describe("true only after the user asked for this to be remembered, or approved these exact words, in the chat"),
 });
 const reviewArgs = z.object({
-  forget: z.string().min(1).optional().describe("the id of a preference to forget; without it the tool only lists"),
-  confirmed: z.boolean().optional().describe("with forget: true only after the user approved forgetting it in the chat"),
+  forget: z.string().min(1).optional().describe("the id of a stated or a learned preference to forget; without forget, accept or decline the tool only lists"),
+  accept: z.string().min(1).optional().describe("the id of a proposal the user said yes to: edits of its kind start from it from now on"),
+  decline: z.string().min(1).optional().describe("the id of a proposal the user said no to: nothing is learned"),
+  confirmed: z.boolean().optional().describe("with forget, accept or decline: true only after the user gave that answer in the chat"),
 });
 const getArgs = z.object({
   offset: z.number().int().min(0).optional().describe("how many of the newest to pass over: the `next_offset` of the call before, when it had `more`"),
@@ -54,9 +56,12 @@ export const MEMORY_DEFS: ToolDef[] = [
     groups: ["core"],
     title: "Review what is remembered",
     description:
-      "Show the user everything LrC-AVG remembers for them: each stated preference with its id, its kind of work and what it is limited to, and how many ended edit sessions " +
-      "are on record (`recorded`: kept only, nothing is learned from them yet). With `forget` and `confirmed: true`, after the user approved it in this chat, take one preference out; " +
-      "the memory folder's history.jsonl keeps it. `folder` is where the files are. Does not touch Lightroom.",
+      "Show the user everything LrC-AVG remembers for them. `preferences`: what they told you to remember, each with its id, its kind of work and what it is limited to. " +
+      "`learned`: what the engine learned from the sliders they moved by hand after your edits and they approved, one slider's starting offset for one kind of edit, " +
+      "with the evidence in words and how the edits since went (`since_then`). `proposals`: what it has found and not yet asked about: tell the user each with its numbers " +
+      "and ask. `accept` or `decline` with a proposal's id and `confirmed: true`, after the user answered in this chat, settles it; an accepted one is in force from the " +
+      "next edit of its kind (lr_begin_session `learned`), as a start the user can still move. `forget` with `confirmed: true` takes a stated or a learned preference out; " +
+      "the memory folder's history.jsonl keeps it. The engine counts, no model does, and nothing is learned without the user's yes. `folder` is where the files are. Does not touch Lightroom.",
     schema: reviewArgs,
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     run: (tools, args) => tools.reviewMemory(args as z.infer<typeof reviewArgs>),

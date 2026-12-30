@@ -15,7 +15,8 @@ import { correct } from "./guardrail.js";
 import { historyName, render, write } from "./io.js";
 import type { Change } from "./plan.js";
 import { roundForSlider } from "./rules.js";
-import type { Rendered, Session, SessionContext, Target } from "./types.js";
+import { learnedPriors } from "./learned.js";
+import type { LearnedPrior, Rendered, Session, SessionContext, Target } from "./types.js";
 
 type Priors = Readonly<Record<string, unknown>>;
 
@@ -87,7 +88,7 @@ export type Pass0Plan = { requested: Record<string, unknown>; changes: Record<st
  * `grey`: a one-channel photo takes the look's tones; its profile, white balance, colour sliders and (while it is not black
  * and white) B&W mixer are left out and named in `dropped_for_monochrome`.
  */
-export function planPass0(map: ParamMap, s: Pick<Session, "intent" | "profile">, pipeline: Pipeline, settings: CanonicalSettings, variant: PriorSet | null, autoTones = false, grey = false): Pass0Plan {
+export function planPass0(map: ParamMap, s: Pick<Session, "intent" | "profile"> & { learned?: readonly LearnedPrior[] | undefined }, pipeline: Pipeline, settings: CanonicalSettings, variant: PriorSet | null, autoTones = false, grey = false): Pass0Plan {
   const intent = s.intent.intent;
   const wanted = s.profile ?? intent.profile?.[pipeline];
   const profile = grey ? undefined : wanted;
@@ -95,7 +96,8 @@ export function planPass0(map: ParamMap, s: Pick<Session, "intent" | "profile">,
   // replaces a colour one (Greptile, PR #120; the loader checks only an intent's own profile).
   const mono = grey || (profile !== undefined && map.cameraProfiles().monochrome(profile));
   const notOnGrey = (name: string): boolean => grey && (CUSTOM_WHITE_BALANCE_PARAMS.includes(name) || (name.startsWith("bw.") && !(name in settings)));
-  const combined = combinedPriors(priorsFor(intent, pipeline), variant ? priorsFor(variant, pipeline) : {}, map);
+  // The user's learned offsets (learned.ts) go on top of the look's priors, a variant's on top of both: numbers add up.
+  const combined = combinedPriors(combinedPriors(priorsFor(intent, pipeline), learnedPriors(s), map), variant ? priorsFor(variant, pipeline) : {}, map);
   const allSet = setFor(intent, pipeline);
   const dropMono = (values: Priors): Record<string, unknown> => Object.fromEntries(Object.entries(values).filter(([name]) => !(mono && isColourParam(name)) && !notOnGrey(name)));
   const priors = dropMono(combined);

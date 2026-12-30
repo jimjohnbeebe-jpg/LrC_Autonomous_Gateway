@@ -9,10 +9,11 @@
 // stated: Jim, 2026-12-29, "Yes, this sounds good"]
 
 import { randomUUID } from "node:crypto";
-import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { writeJson } from "../log/index.js";
+import { MemoryError, appendHistory, withLock } from "./lock.js";
 
 export const STATED_SCHEMA_ID = "lrc-avg/memory-stated/1";
 /** The kinds of work, as the tool groups name them (mcp\defs-shared.ts TOOL_GROUPS; masks count as develop); "any": all of them. */
@@ -42,16 +43,6 @@ const preferenceSchema = z.strictObject({
 export type Preference = z.infer<typeof preferenceSchema>;
 const fileSchema = z.strictObject({ schema: z.literal(STATED_SCHEMA_ID), preferences: z.array(preferenceSchema) });
 
-export type MemoryErrorCode = "memory_not_found" | "memory_full" | "memory_unreadable" | "memory_busy";
-export class MemoryError extends Error {
-  readonly code: MemoryErrorCode;
-  constructor(code: MemoryErrorCode, message: string) {
-    super(message);
-    this.name = "MemoryError";
-    this.code = code;
-  }
-}
-
 /** What a call is about: the stages its tool works in and, at a session's start, the look and the file. */
 export type About = { stages: readonly Stage[]; intent_id?: string | undefined; category?: string | undefined; pipeline?: string | undefined; catalog?: string | undefined; /** false: leave out what holds for one look, category or kind of file only. */ scoped: boolean };
 
@@ -66,11 +57,6 @@ export function holdsFor(p: Preference, about: About): boolean {
   if (!about.scoped) return !narrow;
   return (s.intent_id === undefined || s.intent_id === about.intent_id) && (s.category === undefined || s.category === about.category) && (s.pipeline === undefined || s.pipeline === about.pipeline);
 }
-
-/** How long a change waits for another engine's, and after how long a lock file counts as left behind by an engine that ended [inference: the figures; a change takes milliseconds]. */
-const LOCK_WAIT_MS = 2000;
-const LOCK_STALE_MS = 10_000;
-const pause = (ms: number): void => void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
 /** What a change gives back: the preference, and whether history.jsonl took its line (the change stands either way). */
 export type Changed = { preference: Preference; history_saved: boolean };
@@ -113,50 +99,19 @@ export class StatedMemory {
     return this.cache;
   }
 
-  /**
-   * One change at a time across engines (Greptile, PR #484): the memory tools do not wait for the Lightroom lock, so two
-   * engines could each read the file and the later write would drop the other's change. stated.lock is made with the
-   * "wx" flag, which fails when the file is there, and removed after the change; one older than LOCK_STALE_MS is taken over.
-   */
+  /** One change at a time across engines (lock.ts); the cache is dropped for what another engine wrote meanwhile, even within one timestamp. */
   private locked<T>(change: () => T): T {
-    mkdirSync(this.dir, { recursive: true });
-    const lock = path.join(this.dir, "stated.lock");
-    const until = Date.now() + LOCK_WAIT_MS;
-    for (;;) {
-      try {
-        closeSync(openSync(lock, "wx"));
-        break;
-      } catch (err) {
-        if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
-        let age = 0;
-        try {
-          age = Date.now() - statSync(lock).mtimeMs;
-        } catch {
-          continue; // gone meanwhile
-        }
-        if (age > LOCK_STALE_MS) rmSync(lock, { force: true });
-        else if (Date.now() > until) throw new MemoryError("memory_busy", "Another LrC-AVG engine is changing the memory right now. Nothing was changed: call again.");
-        else pause(25);
-      }
-    }
-    try {
-      this.cache = null; // what another engine wrote meanwhile, even within one timestamp
+    return withLock(this.dir, () => {
+      this.cache = null;
       return change();
-    } finally {
-      rmSync(lock, { force: true });
-    }
+    });
   }
 
   /** The preferences first; then the history line, whose failure does not undo the change and is reported (Greptile, PR #484). */
   private write(preferences: Preference[], action: string, changed: Preference, at: Date): Changed {
     writeJson(this.file, { schema: STATED_SCHEMA_ID, preferences });
     this.cache = null;
-    try {
-      appendFileSync(path.join(this.dir, "history.jsonl"), `${JSON.stringify({ at: at.toISOString(), action, preference: changed })}\n`, "utf8");
-      return { preference: changed, history_saved: true };
-    } catch {
-      return { preference: changed, history_saved: false };
-    }
+    return { preference: changed, history_saved: appendHistory(this.dir, { at: at.toISOString(), action, preference: changed }) };
   }
 
   private writable(): Preference[] {

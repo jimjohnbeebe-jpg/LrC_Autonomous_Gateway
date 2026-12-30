@@ -30,6 +30,9 @@ export type VariantId = (typeof VARIANT_IDS)[number];
 /** The photos a session edits: the master (Converge mode), or a copy (Variants mode). */
 export type TargetId = "master" | VariantId;
 
+/** A learned preference an edit starts from (memory\learned.ts Overlay): the slider, its offset, and the evidence in words. */
+export type LearnedPrior = { id: string; name: string; value: number; why: string };
+
 export type BeginArgs = {
   /** Optional: without one, pass 0 writes no profile and no priors (issue #108). */
   intent_id?: string | undefined;
@@ -57,6 +60,8 @@ export type BeginArgs = {
   references?: ReferenceSpec | undefined;
   /** Phase 10 R3: replaces the intent's tone_mode. */
   tone_mode?: ToneMode | undefined;
+  /** Issue #482, step M2: the user's learned preferences for a look and a photo (learned.ts); set by the mcp layer, never by the tool schema. */
+  learned?: ((about: { intent_id: string; category: string | undefined; pipeline: Pipeline }) => LearnedPrior[]) | undefined;
   /** The MCP client (mcp\client-info.ts); set by the mcp layer, never by the tool schema. */
   client?: ClientIdentity | null | undefined;
 };
@@ -248,6 +253,8 @@ export type Session = {
   intent: LoadedIntent;
   /** BeginArgs.profile: pass 0 writes it in place of the intent's. */
   profile: string | null;
+  /** The user's learned preferences this edit starts from (learned.ts); none when the memory has none for it. */
+  learned: LearnedPrior[];
   /** BeginArgs.clip_baseline ?? the intent's ?? false (issue #130): off, the guardrail corrects only an end the pass pushed over (guardrail.ts correct). */
   clipBaseline: boolean;
   /** BeginArgs.tone_mode ?? the intent's ?? "set" (Phase 10 R3; pass0.ts, look-brief.ts). */

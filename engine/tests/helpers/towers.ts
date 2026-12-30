@@ -9,6 +9,18 @@ export type Tower = { from: number; to: number; top: number; foot?: number; wall
 /** Slats all over the wall in place of windows: `period` in pixels down, `fall` in pixels down per pixel to the right, `depth` in levels. */
 export type Louvres = { period: number; fall: number; depth: number };
 
+/** Towers that lean each their own way, as on Jim's photo: `leans[i]`, the slope of tower i in pixels, sideways per down. */
+export function ownLeans(size: { width: number; height: number }, all: readonly Tower[], leans: readonly number[], options: { columns?: number; floors?: number; grain?: number } = {}): Shade {
+  const lean = (i: number): number => (leans[i]! * size.height) / size.width;
+  const each = all.map((t, i) => towers({ ...size, lean: lean(i), converge: 0 }, [t], options));
+  const sky = towers({ ...size, lean: 0, converge: 0 }, [], options);
+  return (x, y) => {
+    const [u, v] = [(x + 0.5) / size.width - 0.5, (y + 0.5) / size.height - 0.5];
+    const i = all.findIndex((t, n) => u - lean(n) * v >= t.from && u - lean(n) * v < t.to && v + 0.5 >= t.top);
+    return (each[i] ?? sky)(x, y);
+  };
+}
+
 /** Windows in `columns` and floors, over a sky that gets lighter downward, with grain. */
 export function towers({ width, height, lean, converge }: Scene, all: readonly Tower[], options: { columns?: number; floors?: number; grain?: number } = {}): Shade {
   const { columns = 9, floors = 34, grain = 14 } = options;

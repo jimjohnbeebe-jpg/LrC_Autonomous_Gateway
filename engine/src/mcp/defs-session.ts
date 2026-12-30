@@ -295,7 +295,7 @@ export const SESSION_DEFS: ToolDef[] = [
     title: "Crop and straighten",
     description:
       "Crop and straighten. Outside a session, uuids or items crop up to 20 photos in one call: each is snapshotted first, read back, put back if Lightroom did not take the crop, and answered with its crop before and after; give items a subject so that no head is cut off. " +
-      "choices shows one photo in several shapes and writes nothing; a shape that cuts the subject is framed in red (`subject_cut`): never recommend it, offer its `instead`, shown beside it. keep then makes the picked shapes virtual copies. The rest is about a session. " +
+      "choices shows one photo in several shapes and writes nothing; a shape that cuts the subject is framed in red (`subject_cut`): never recommend it, offer its `instead`, shown beside it. The subject's box is drawn in white: check that it holds all of it, hair and chin too. keep then makes the picked shapes virtual copies. The rest is about a session. " +
       `In a session, crop its photo: \`box\` in ${UPRIGHT}, an \`aspect\`, an \`angle\`, or \`reset\`. Each call sets the whole crop (left out: the whole photo, angle 0); ` +
       "`crop.before` in the result is the crop the photo had, in the same frame, to keep parts of it. ONE pass (it counts against max_passes, approve_each_pass gates it): " +
       "one History step \"AVG <id> pass n/N crop\", read back (not taken: written back, WRITE_NOT_TAKEN, no pass used), rendered and measured; no clipping guard. " +

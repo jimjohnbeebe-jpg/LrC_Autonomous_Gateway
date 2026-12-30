@@ -9,24 +9,26 @@
 // 3. A building is a run of lines side by side that share a lean, those between them that do not counting against it.
 //    Verticals of one building meet in a point once the camera is tilted, so slope = lean + converge * c, c being where a
 //    line crosses the middle row: a straight line in (c, slope), found by trying pairs of lines.
-// 4. How likely chance alone would give as good a run decides whether it is one; then the next building is sought.
+// 4. Two lines are given as the answer only where one lean fits the whole picture and chance is ruled out. Everywhere else
+//    the clearest single lines are offered, for whoever sees the picture to pick two of one building: which edges belong
+//    together is what the numbers cannot say.
 // Positions are from the picture's middle, in heights. Pure functions; the limits are [inference], from drawn pictures.
 
 import { readings, type Frame, type Reading } from "./straight-pieces.js";
 
 export type { Frame } from "./straight-pieces.js";
 export type Line = { x1: number; y1: number; x2: number; y2: number };
-export type Building = { lines: [Line, Line]; confidence: number };
+export type Verticals = { lines: [Line, Line]; confidence: number };
 /**
- * Why a person must look before the lines are used. `chance`: so few lines agree that it can be chance; `buildings`: others
- * lean another way; `mixed`: many lines do not agree; `steep`: seen from so far below that a crooked building looks the same.
+ * Why the lines are offered to pick from. `chance`: so few agree that it can be chance; `buildings`: some lean one way, some
+ * another; `mixed`: many, or a long one, do not agree; `steep`: seen from so far below that a crooked building looks the same.
  */
 export type Doubt = "chance" | "buildings" | "mixed" | "steep";
-/** The clearest building, and the `others` that lean another way. */
-export type Verticals = Building & { uncertain: Doubt | null; others: Building[] };
+/** Single clear lines from left to right. */
+export type PickTwo = { why: Doubt; lines: Line[] };
 /** Why there are none: `pieces` lines near the vertical, `agree` of them in the best run, the longest over `longest` of the height. */
-export type NoVerticals = { why: "no_lines" | "no_shared_lean" | "one_side" | "straight"; pieces: number; agree: number; longest: number };
-type Found = { verticals: Verticals | null; missed: NoVerticals | null };
+export type NoVerticals = { why: "no_lines" | "one_side" | "straight"; pieces: number; agree: number; longest: number };
+export type Found = { verticals: Verticals | null; pick_two: PickTwo | null; no_verticals: NoVerticals | null };
 
 /** `tol`: how far the slope may be off; `cover`: the share of the height it was seen on. */
 type Seen = { u: number; v: number; slope: number; tol: number; top: number; bottom: number; cover: number };
@@ -40,8 +42,9 @@ const END_PIXELS = 1.2;
 /** Two readings show one line when they are this close, in heights. */
 const SAME_LINE = 0.007;
 const IN_READINGS = 2;
-/** Pieces on one line are joined over a gap up to this. */
+/** Pieces on one line are joined over a gap up to this; a line that is shown, so that it stays on one edge, over a short one. */
 const GAP = 0.2;
+const SHORT_GAP = 0.03;
 /** Lines closer than this share of the width, such as both sides of a trunk, are one place. */
 const PLACE = 0.03;
 /** The two guides: this share of the width apart, seen over this much of the height, and one of them out of plumb by this slope (0.3 degrees). */
@@ -51,16 +54,19 @@ const PLUMB = 0.005;
 /** How many runs as good as the one found chance alone may be expected to give: for a sure answer, and for an uncertain one. */
 const SURE = 0.05;
 const PERHAPS = 0.5;
-/** Beside a building that was found, two lines this long are another one. */
+/** Beside a building that was found, two lines this long are another one, and one that leans another way casts doubt. */
 const LONG = 0.3;
 /** Two or three lines prove nothing by their number: they must then be nearly all there is, and long. */
 const CLEAN = { share: 0.8, cover: 0.4 } as const;
 /** A sure building has this share of all lines, by length; and leans less than this seen from below: about 40 degrees up with a 24 mm lens. */
-const MOST = 0.75;
+const MOST = 0.5;
 const STEEP = 0.8;
 /** Slopes that differ by less than this are one lean. */
 const OTHER_LEAN = 0.03;
-const MAX_BUILDINGS = 4;
+/** Lines to pick from: at most this many, each seen over this much of the height, this share of the width from the next. */
+const MOST_LINES = 8;
+const CLEAR = 0.1;
+const APART = 0.012;
 
 const total = (lines: readonly Seen[]): number => lines.reduce((n, l) => n + l.cover, 0);
 const slopeAt = (l: Lean, c: number): number => l.lean + l.converge * c;
@@ -94,9 +100,9 @@ function lasting(all: readonly Reading[]): Seen[] {
 }
 
 /** `a` and `b` as one line, or null when they do not follow one another on one. */
-function follow(a: Seen, b: Seen): Seen | null {
+function follow(a: Seen, b: Seen, most: number): Seen | null {
   const gap = Math.max(a.top - b.bottom, b.top - a.bottom);
-  if (gap < -0.01 || gap > GAP || Math.abs(a.slope - b.slope) > a.tol + b.tol) return null;
+  if (gap < -0.01 || gap > most || Math.abs(a.slope - b.slope) > a.tol + b.tol) return null;
   const down = b.v - a.v;
   const link = (b.u - a.u) / down;
   if (Math.abs(link - a.slope) > Math.min(a.tol, 0.7 * a.tol) + 0.004 / Math.abs(down)) return null;
@@ -109,13 +115,13 @@ function follow(a: Seen, b: Seen): Seen | null {
 }
 
 /** Pieces that follow one another joined, the longest first: a wall between its floors, or a column of windows. */
-function joined(lines: readonly Seen[]): Seen[] {
+function joined(lines: readonly Seen[], gap: number): Seen[] {
   const left = [...lines].sort((a, b) => b.cover - a.cover);
   const out: Seen[] = [];
   while (left.length > 0) {
     let line = left.shift()!;
     for (let i = 0; i < left.length; i++) {
-      const longer = follow(line, left[i]!);
+      const longer = follow(line, left[i]!, gap);
       if (!longer) continue;
       line = longer;
       left.splice(i, 1);
@@ -127,7 +133,7 @@ function joined(lines: readonly Seen[]): Seen[] {
 }
 
 /** The run of lines side by side that share a lean best, those inside it that do not counting against it. */
-function bestRun(lines: readonly Seen[], width: number): { lean: Lean; inside: Seen[] } | null {
+function bestRun(lines: readonly Seen[], width: number): { lean: Lean; inside: Seen[]; before: Seen[]; after: Seen[] } | null {
   const at = (s: Seen): number => s.u - s.slope * s.v;
   const row = [...lines].sort((a, b) => at(a) - at(b));
   let best = { score: 0, lean: { lean: 0, converge: 0 }, from: 0, to: -1 };
@@ -151,7 +157,7 @@ function bestRun(lines: readonly Seen[], width: number): { lean: Lean; inside: S
     }
   });
   const inside = row.slice(best.from, best.to + 1);
-  return inside.length > 0 ? { lean: refined(best.lean, inside, width), inside } : null;
+  return inside.length > 0 ? { lean: refined(best.lean, inside, width), inside, before: row.slice(0, best.from), after: row.slice(best.to + 1) } : null;
 }
 
 /** The lean fitted to all lines that agree with it, the longer ones counting more. */
@@ -216,46 +222,64 @@ function guidesOf(lean: Lean, agree: readonly Seen[], width: number): Run["guide
   return best;
 }
 
-/** The buildings, one after the other, each sought among the lines the ones before left. */
-function runs(lines: readonly Seen[], width: number): Run[] {
-  const out: Run[] = [];
-  let left = [...lines];
-  while (out.length < MAX_BUILDINGS && left.length > 1) {
-    const run = bestRun(left, width);
-    if (!run) break;
-    const agree = run.inside.filter((s) => agrees(run.lean, s));
-    out.push({ ...run, agree, cover: total(agree), chance: byChance(run.lean, run.inside, lines, width), guides: guidesOf(run.lean, agree, width) });
-    const inside = new Set(run.inside);
-    left = left.filter((s) => !inside.has(s));
-  }
-  return out;
+/** The buildings: the best run, then those to its left and those to its right, so that no run reaches across another one. */
+function runs(all: readonly Seen[], width: number, among: readonly Seen[] = all): Run[] {
+  const run = among.length > 1 ? bestRun(among, width) : null;
+  if (!run) return [];
+  const { lean, inside, before, after } = run;
+  const agree = inside.filter((s) => agrees(lean, s));
+  const own = { lean, inside, agree, cover: total(agree), chance: byChance(lean, inside, all, width), guides: guidesOf(lean, agree, width) };
+  return [own, ...runs(all, width, before), ...runs(all, width, after)];
 }
 
-/** The leaning verticals in one picture, given at one or more sizes; or why there are none. */
+/** The leaning verticals in one picture, given at one or more sizes; or single lines to pick from; or why there are none. */
 export const leaningVerticals = (frames: readonly Frame[]): Found => verticalsIn(frames.flatMap(readings));
+
+/** Up to MOST_LINES clear lines, spread over the width: the runs' own guides first, then the longest of each part of it. */
+function clearLines(all: readonly Seen[], found: readonly Run[], width: number): Seen[] {
+  const long = joined(all, SHORT_GAP).filter((s) => s.cover >= CLEAR).sort((a, b) => b.cover - a.cover);
+  const at = (s: Seen): number => s.u / width + 0.5;
+  const out: Seen[] = [];
+  const add = (s: Seen | undefined): void => {
+    const near = (o: Seen): boolean => Math.abs(o.u + o.slope * ((s!.v + o.v) / 2 - o.v) - s!.u - s!.slope * ((s!.v + o.v) / 2 - s!.v)) < APART * width;
+    if (s && out.length < MOST_LINES && !out.some(near)) out.push(s);
+  };
+  for (const r of found) {
+    for (const e of r.guides ? [r.guides.a, r.guides.b] : []) add(long.find((s) => Math.abs(crossing(r.lean, s) - e.c) <= 0.01 && agrees(r.lean, s)));
+  }
+  for (const round of [0, 1]) for (let part = 0; part < MOST_LINES; part++) add(long.filter((s) => Math.floor(at(s) * MOST_LINES) === part)[round]);
+  return out.sort((a, b) => a.u - b.u);
+}
 
 export function verticalsIn(all: readonly Reading[]): Found {
   const width = all[0]!.width / all[0]!.height;
-  const lines = joined(lasting(all));
+  const seen = lasting(all);
+  const lines = joined(seen, GAP);
   const found = runs(lines, width);
   const share = (r: Run): number => r.cover / total(lines);
-  const none = (why: NoVerticals["why"]): Found => ({ verticals: null, missed: { why, pieces: lines.length, agree: found[0]?.agree.length ?? 0, longest: Math.round(100 * Math.max(0, ...lines.map((s) => s.cover))) / 100 } });
-  if (found.length === 0) return none("no_lines");
+  const at = (v: number): number => Math.min(1, Math.max(0, v / width + 0.5));
   const usable = found.flatMap((r) => (r.guides ? [{ ...r, guides: r.guides, shortest: Math.min(r.guides.a.cover, r.guides.b.cover) }] : []));
-  if (usable.length === 0) return none("one_side");
   for (const r of usable) if (share(r) >= CLEAN.share && r.shortest >= CLEAN.cover) r.chance = 0;
-  const [main] = usable.filter((r) => r.chance <= PERHAPS).sort((a, b) => b.cover - a.cover);
-  if (!main) return none("no_shared_lean");
-  const ends = (r: (typeof usable)[number]): number[] => [r.guides.a.c, r.guides.b.c];
-  const others = usable.filter((r) => r !== main && (r.chance <= PERHAPS || r.shortest >= LONG) && ends(r).some((c) => Math.abs(slopeAt(r.lean, c) - slopeAt(main.lean, c)) >= OTHER_LEAN));
-  const uncertain = others.length > 0 ? "buildings" : main.chance > SURE ? "chance" : Math.abs(main.lean.converge) > STEEP ? "steep" : share(main) < MOST ? "mixed" : null;
-  if (others.length === 0 && ends(main).every((c) => Math.abs(slopeAt(main.lean, c)) < PLUMB)) return none(main.chance > SURE ? "no_shared_lean" : "straight");
-  const building = (r: (typeof usable)[number]): Building => {
-    const line = ({ c, top, bottom }: Edge): Line => {
-      const x = (v: number): number => Math.min(1, Math.max(0, (c + slopeAt(r.lean, c) * v) / width + 0.5));
-      return { x1: x(top), y1: top + 0.5, x2: x(bottom), y2: bottom + 0.5 };
-    };
-    return { lines: [line(r.guides.a), line(r.guides.b)], confidence: Math.round(100 * (r.cover / total(r.inside))) / 100 };
-  };
-  return { verticals: { ...building(main), uncertain, others: others.map(building) }, missed: null };
+  const likely = usable.filter((r) => r.chance <= PERHAPS || r.shortest >= LONG).sort((a, b) => b.cover - a.cover);
+  const main = likely.find((r) => r.chance <= PERHAPS);
+  const other = (slope: number, c: number): boolean => Math.abs(slope - slopeAt(main!.lean, c)) >= OTHER_LEAN;
+  const doubt = ((): Doubt | null => {
+    if (!main) return "chance";
+    if (likely.some((r) => r !== main && [r.guides.a.c, r.guides.b.c].some((c) => other(slopeAt(r.lean, c), c)))) return "buildings";
+    if (main.chance > SURE) return "chance";
+    if (Math.abs(main.lean.converge) > STEEP) return "steep";
+    return share(main) < MOST || lines.some((s) => s.cover >= LONG && other(s.slope, crossing(main.lean, s))) ? "mixed" : null;
+  })();
+  const none = (why: NoVerticals["why"]): Found => ({ verticals: null, pick_two: null, no_verticals: { why, pieces: lines.length, agree: found[0]?.agree.length ?? 0, longest: Math.round(100 * Math.max(0, ...lines.map((s) => s.cover))) / 100 } });
+  if (main && !doubt) {
+    const { a, b } = main.guides;
+    if ([a, b].every(({ c }) => Math.abs(slopeAt(main.lean, c)) < PLUMB)) return none("straight");
+    const line = ({ c, top, bottom }: Edge): Line => ({ x1: at(c + slopeAt(main.lean, c) * top), y1: top + 0.5, x2: at(c + slopeAt(main.lean, c) * bottom), y2: bottom + 0.5 });
+    return { verticals: { lines: [line(a), line(b)], confidence: Math.round(100 * share(main)) / 100 }, pick_two: null, no_verticals: null };
+  }
+  const clear = clearLines(seen, usable.sort((a, b) => a.chance - b.chance), width);
+  if (clear.length === 0) return none("no_lines");
+  if (clear.at(-1)!.u - clear[0]!.u < MIN_APART * width) return none("one_side");
+  const line = ({ u, v, slope, top, bottom }: Seen): Line => ({ x1: at(u + slope * (top - v)), y1: Math.max(0, top + 0.5), x2: at(u + slope * (bottom - v)), y2: Math.min(1, bottom + 0.5) });
+  return { verticals: null, pick_two: { why: doubt ?? "chance", lines: clear.map(line) }, no_verticals: null };
 }

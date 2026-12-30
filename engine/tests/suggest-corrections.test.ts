@@ -17,7 +17,7 @@ import { setUprightGuides } from "../src/mcp/tools-upright.js";
 import { cropFrame, cropSettings, uprightWrite, type CropRequest, type UprightGuide } from "../src/params/index.js";
 import { PreviewService } from "../src/preview/index.js";
 import { SIZE, installScene } from "./helpers/scene-sim.js";
-import { clutter } from "./helpers/clutter.js";
+import { ownLeans } from "./helpers/towers.js";
 import { client, intent, logDir, lr, map, plugin, tmp, useSessionHarness, userDir } from "./helpers/session-harness.js";
 
 useSessionHarness();
@@ -115,19 +115,29 @@ describe("lr_suggest_corrections", () => {
     expect(out.image).toBeDefined();
     expect(plugin.received.filter((r) => /^(set_|apply_|create_)/.test(r.name))).toEqual([]);
     stored = () => 128;
-    expect((await tools.call(setUprightGuides, { uuids: [lr.uuid], suggest: true })).json["photos"]).toEqual([expect.objectContaining({ status: "nothing_found", reason: expect.stringContaining("No straight edges"), seen: { pieces: 0, agree: 0, edges: 0, longest: 0 } })]);
+    expect((await tools.call(setUprightGuides, { uuids: [lr.uuid], suggest: true })).json["photos"]).toEqual([expect.objectContaining({ status: "nothing_found", reason: expect.stringContaining("No straight edges"), seen: { pieces: 0, agree: 0, longest: 0 } })]);
     stored = (x) => (x > 1.8 && x < 4.4 ? 60 : 210);
     expect((await tools.call(setUprightGuides, { uuids: [lr.uuid], suggest: true })).json["photos"]).toEqual([expect.objectContaining({ status: "straight" })]);
   });
 
-  it("keeps lines that may be chance apart from the items, for the user to confirm (issue #364)", async () => {
-    const drawn = clutter("trunks", 40, { width: 768, height: 512 });
-    const grey = Array.from({ length: 768 * 512 }, (_, i) => drawn(i % 768, Math.floor(i / 768)));
-    const at = (v: number, thousands: number, size: number): number => Math.max(0, Math.min(size - 1, Math.floor((v / thousands) * size)));
-    stored = (x, y) => grey[at(y, SIZE.height / 1000, 512) * 768 + at(x, SIZE.width / 1000, 768)]!;
+  it("offers lines with letters when the buildings lean differently, and nothing to set as it is (issue #364)", async () => {
+    const size = { width: 1200, height: 800 };
+    const wall = (from: number, to: number, top: number) => ({ from, to, top, wall: 120, window: 60 });
+    const drawn = ownLeans(size, [wall(-0.45, -0.1, 0.1), wall(0.05, 0.4, 0.2)], [-0.03, 0.12]);
+    const grey = Array.from({ length: size.width * size.height }, (_, i) => drawn(i % size.width, Math.floor(i / size.width)));
+    const at = (v: number, long: number, n: number): number => Math.max(0, Math.min(n - 1, Math.floor((v / long) * n)));
+    stored = (x, y) => grey[at(y, SIZE.height / 1000, size.height) * size.width + at(x, SIZE.width / 1000, size.width)]!;
     const { json } = await tools.call(setUprightGuides, { uuids: [lr.uuid], suggest: true });
-    expect(json).toMatchObject({ photos: [{ status: "uncertain", reason: expect.stringContaining("may be chance") }], items: [], uncertain_items: [{ uuid: lr.uuid }], next: expect.stringContaining("only after a yes") });
-    expect((await look()).found.verticals).toMatchObject({ uncertain: expect.stringContaining("may be chance") });
+    const row = (json["photos"] as Array<{ status: string; reason: string; lines: Array<UprightGuide & { line: string }> }>)[0]!;
+    expect(row).toMatchObject({ status: "pick_two", reason: expect.stringContaining("ask the user which one") });
+    expect(json).toMatchObject({ items: [], next: expect.stringContaining("which two letters you took") });
+    expect(row.lines.map((l) => l.line).join("")).toBe("ABCDEFGH".slice(0, row.lines.length));
+    const guides = row.lines.slice(0, 2).map(({ line: _, ...guide }) => guide);
+    expect(accepts(DEVELOP_DEFS, "lr_set_upright_guides", { items: [{ uuid: lr.uuid, guides }] })).toBe(true);
+    const { json: one } = await tools.call(suggestCorrections, { uuid: lr.uuid });
+    expect(one).toMatchObject({ verticals: null, pick_two: { lines: row.lines } });
+    lr.settings["PerspectiveRotate"] = 2;
+    expect((await tools.call(setUprightGuides, { uuids: [lr.uuid], suggest: true })).json["photos"]).toEqual([expect.objectContaining({ status: "not_usable", reason: expect.stringContaining("PerspectiveRotate") })]);
   });
 
   it("gives no guides read off a preview Transform already warps, and says why", async () => {

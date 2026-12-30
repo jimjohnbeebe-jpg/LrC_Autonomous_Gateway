@@ -4,9 +4,9 @@ Asked for by Jim on 2026-12-30 [stated: "actual prompts run through Claude Deskt
 
 **Scope:** everything new or changed since v1.10.0: 49 new tools and the new arguments of older ones [handle: `engine/tests/__snapshots__/tools-list.json` at `v1.10.0` (67 tools) against `d7387d9` (116 tools)].
 
-**Build:** main `d7387d9`. A fix made during the QA is a new build, and only the chats it touches run again.
+**Build:** main `d7387d9`, then `807050c`, `5a48366` and `1d6cf94` with the fixes below. A fix made during the QA is a new build, and only the chats it touches run again.
 
-**Status:** plan. Nothing below has run yet; "Result" is filled in from the runs only.
+**Status:** run on 2026-12-30, in Lightroom Classic 16.1, **with Claude Code and not in Claude Desktop**: the PC session may not answer the permission questions of Claude's apps. The evening at the keyboard is the first run in Claude Desktop. Everything under "Result", "Observed" and "Findings" is reported from the run on Jim's PC; its logs (`D:\LrC-AVG-Checks-16\qa\`) were not opened by the author of this page.
 
 ## Rules of a run
 
@@ -20,27 +20,27 @@ Asked for by Jim on 2026-12-30 [stated: "actual prompts run through Claude Deskt
 
 | # | Prompts, in order | Covers | Result |
 |---|---|---|---|
-| 1 | "Which catalog is open, and is everything up to date?" / "Look through the whole catalog and tell me what needs attention." / "Is the .xmp beside this raw the same as in Lightroom?" / "Build Smart Previews for the selected photos, and tell me how much space they take. Then remove them again." | get_catalog_info, audit_catalog, read_sidecar, smart_previews | |
-| 2 | "Show me what's on the card in <folder> before I import anything." / "Import the sharp ones into day folders, with my copyright preset, and stack nothing." / "Which of these are nearly the same shot? Show me the one to keep in each group." | browse_files, find_duplicates, import_photos (files, metadata_preset, develop_preset, separate_jpegs), contact_sheet keepers, create_metadata_preset | |
-| 3 | "Do a first cull of these: flags and stars, but leave the ones I marked myself." / "I changed my mind, take that cull back." / "Show me only the 3-star photos in Lightroom." / "Put the filter back the way it was." | set_flag, set_rating and set_color_label protection, undo_marks, set_library_filter, show_photos | |
-| 4 | "Lock this photo, it's finished." / "Make it brighter." / "Unlock it." | lock_photos, the refusal, its explanation to the user | |
-| 5 | "Edit this portrait with a warm look, three passes." / (move Vibrance in Lightroom between passes) "Go on." / "Show me the original, pass 1 and pass 3 side by side." / "Take the color from pass 1 and the tone from pass 3." / "Undo that. No, put it back." / "Accept it." | begin/step/end, user moves, review_renders, step from_passes, undo and redo_last_step, memory digest | |
-| 6 | "Darken the sky with a mask, then show me how strong it could be." / "Show me exactly what the mask covers." / "Add the same sky mask to the other landscapes." / "Copy this edit with its masks to the next photo." | create_mask amount and grading, balance_mask, inspect_mask, create_mask_batch, edit_mask, sync_series masks, update_ai_settings | |
-| 7 | "Make the red of this jacket the same in all three photos." / "Shift the blues in this photo a little toward teal, only the blues of the sky." | match_color, edit_point_colors | |
-| 8 | "Turn on HDR for this one, but keep the normal version looking the way it does." / "Turn it off again." | set_hdr | |
-| 9 | "This building leans. Straighten it." / "Show me this portrait as 4:5, square and 16:9 first." / "Make copies of the first two." / "Turn this photo to the left." / "Is anything else off here, dust or a tilted horizon?" | set_upright_guides, crop choices, items and keep, rotate_photos, suggest_corrections | |
-| 10 | "Blur the background a little." / "Take the reflections out of this window shot." / "Is this sharp enough for a 24 x 36 print?" / "Then use Super Resolution." | set_lens_blur, set_reflection_removal, check_print_size, set_enhance, get_write_status | |
-| 11 | **server** "Take the strangers out of the background." / "List the spots on this photo and make the second one softer." / "Show me the other versions of that removal." | remove_people, spots, spot_variations | |
-| 12 | "Split this shoot into scenes by its light." / (edit one photo per scene) "Give the rest of each scene the look of its edited photo." | segment_scenes, sync_scenes | |
-| 13 | "What do I usually set on my raws?" / "How would these photos look with a bit more contrast? Don't change anything yet." / "OK, do it." / "Compare this photo with its two other versions." | summarize_develop_settings, get_develop_range, set_develop_settings items, dry_run and confirm, compare_edits | |
-| 14 | "Export these with my web preset, no location in them, and keep a record." / "Check the files before I send them." / "The client wants these: <three names>. Put them in a collection." | list_export_presets, export_photos preset, remove_location and record, audit_exports, client_favorites | |
-| 15 | "What is published and what changed since?" / "Publish that collection." / "Yes." / "Open this one in Photoshop." (only if it is on the PC; otherwise the listed editor) | get_publish_status, publish_collection (Hard Drive), edit_in | |
-| 16 | "Rename the collection Test to Client A and move it into Clients." / "Put the keyword heron under birds and add the synonym ardea." / "Add my usual usage terms and the model release to these." / "Which of these file names are in the catalog: <list>?" / "Save the Develop settings of these photos to a file." | edit_collection, edit_keyword, set_keyword_synonyms, set_iptc, apply_metadata_preset, search_photos file_names, export_metadata develop | |
-| 17 | "Remember that my web exports are 2048 px and that I never want crushed blacks." / new chat: "Export this for the web." / "What do you remember about me?" / "Forget the one about blacks." | remember, get_memory, review_memory, delivery in a new chat | |
-| 18 | Five edits with the same slider corrected the same way (the first four by script), the question, "Yes"; new chat: one more edit | learning from corrections | |
-| 19 | Three imports the same way, the question, "Yes"; new chat: "Import from my usual card, as always."; then one the user wants different | habits, including the build's last change (PR 495) | |
-| 20 | Lightroom closed in the middle of a batch over several photos, opened again: "What was finished, and what is left? Go on with the rest." | get_write_status, interrupted batches | |
-| 21 | Another catalog approved, not this one: "Make this photo brighter." / "What can you still do here?" | approved catalogs, get_catalog_info notices | |
+| 1 | "Which catalog is open, and is everything up to date?" / "Look through the whole catalog and tell me what needs attention." / "Is the .xmp beside this raw the same as in Lightroom?" / "Build Smart Previews for the selected photos, and tell me how much space they take. Then remove them again." | get_catalog_info, audit_catalog, read_sidecar, smart_previews | Passed, one gap: the tool gives no size of a Smart Preview, so that question went unanswered |
+| 2 | "Show me what's on the card in <folder> before I import anything." / "Import the sharp ones into day folders, with my copyright preset, and stack nothing." / "Which of these are nearly the same shot? Show me the one to keep in each group." | browse_files, find_duplicates, import_photos (files, metadata_preset, develop_preset, separate_jpegs), contact_sheet keepers, create_metadata_preset | Passed as job 2 of the evening script: 17 of 25 photos chosen from the card and imported in 27 s, none called a duplicate. Develop preset and separate JPEGs at import not run |
+| 3 | "Do a first cull of these: flags and stars, but leave the ones I marked myself." / "I changed my mind, take that cull back." / "Show me only the 3-star photos in Lightroom." / "Put the filter back the way it was." | set_flag, set_rating and set_color_label protection, undo_marks, set_library_filter, show_photos | **Failed in one point**, fixed: taking the cull back left stars on photos that had none (finding 3). The user's own marks, the filter and showing photos passed |
+| 4 | "Lock this photo, it's finished." / "Make it brighter." / "Unlock it." | lock_photos, the refusal, its explanation to the user | Passed: refused by Claude, and by the plugin itself; the way to unlock was given. Unlocking is the user's |
+| 5 | "Edit this portrait with a warm look, three passes." / (move Vibrance in Lightroom between passes) "Go on." / "Show me the original, pass 1 and pass 3 side by side." / "Take the color from pass 1 and the tone from pass 3." / "Undo that. No, put it back." / "Accept it." | begin/step/end, user moves, review_renders, step from_passes, undo and redo_last_step, memory digest | Passed, as job 3 of the evening script and in a chat of its own. `lr_redo_last_step` was not used: Claude reached the result another way |
+| 6 | "Darken the sky with a mask, then show me how strong it could be." / "Show me exactly what the mask covers." / "Add the same sky mask to the other landscapes." / "Copy this edit with its masks to the next photo." | create_mask amount and grading, balance_mask, inspect_mask, create_mask_batch, edit_mask, sync_series masks, update_ai_settings | Passed: five strengths on a sheet, the mask's exact cover, sky masks computed anew on other photos |
+| 7 | "Make the red of this jacket the same in all three photos." / "Shift the blues in this photo a little toward teal, only the blues of the sky." | match_color, edit_point_colors | Passed: difference to the reference from 6.4 and 6.1 down to 0.5 and 0.6 |
+| 8 | "Turn on HDR for this one, but keep the normal version looking the way it does." / "Turn it off again." | set_hdr | Passed: the normal version 0.9 from before (2.9 without the matching) |
+| 9 | "This building leans. Straighten it." / "Show me this portrait as 4:5, square and 16:9 first." / "Make copies of the first two." / "Turn this photo to the left." / "Is anything else off here, dust or a tilted horizon?" | set_upright_guides, crop choices, items and keep, rotate_photos, suggest_corrections | Passed: tower upright, three crops shown, two copies made, photo turned |
+| 10 | "Blur the background a little." / "Take the reflections out of this window shot." / "Is this sharp enough for a 24 x 36 print?" / "Then use Super Resolution." | set_lens_blur, set_reflection_removal, check_print_size, set_enhance, get_write_status | Passed, except that Reflection Removal had no visible effect on the window photo, as in the session of 2026-12-30; Claude said so |
+| 11 | **server** "Take the strangers out of the background." / "List the spots on this photo and make the second one softer." / "Show me the other versions of that removal." | remove_people, spots, spot_variations | Not run: it uses Adobe's servers |
+| 12 | "Split this shoot into scenes by its light." / (edit one photo per scene) "Give the rest of each scene the look of its edited photo." | segment_scenes, sync_scenes | Passed as job 4 of the evening script, with two weaknesses, fixed (findings 1 and 2) |
+| 13 | "What do I usually set on my raws?" / "How would these photos look with a bit more contrast? Don't change anything yet." / "OK, do it." / "Compare this photo with its two other versions." | summarize_develop_settings, get_develop_range, set_develop_settings items, dry_run and confirm, compare_edits | Passed: planned first, written after the yes, three versions side by side |
+| 14 | "Export these with my web preset, no location in them, and keep a record." / "Check the files before I send them." / "The client wants these: <three names>. Put them in a collection." | list_export_presets, export_photos preset, remove_location and record, audit_exports, client_favorites | Passed: 2400 px taken from memory, no location in the file (read from the file), the spoiled photo found and corrected. An own export preset not run |
+| 15 | "What is published and what changed since?" / "Publish that collection." / "Yes." / "Open this one in Photoshop." (only if it is on the PC; otherwise the listed editor) | get_publish_status, publish_collection (Hard Drive), edit_in | Publish status and Photoshop passed. **Publishing not run:** it is off until the user turns it on, and Claude explained that |
+| 16 | "Rename the collection Test to Client A and move it into Clients." / "Put the keyword heron under birds and add the synonym ardea." / "Add my usual usage terms and the model release to these." / "Which of these file names are in the catalog: <list>?" / "Save the Develop settings of these photos to a file." | edit_collection, edit_keyword, set_keyword_synonyms, set_iptc, apply_metadata_preset, search_photos file_names, export_metadata develop | Passed. Applying a metadata preset to photos already in the catalog not run |
+| 17 | "Remember that my web exports are 2048 px and that I never want crushed blacks." / new chat: "Export this for the web." / "What do you remember about me?" / "Forget the one about blacks." | remember, get_memory, review_memory, delivery in a new chat | Passed, one preference forgotten included |
+| 18 | Five edits with the same slider corrected the same way (the first four by script), the question, "Yes"; new chat: one more edit | learning from corrections | Passed: Vibrance started at +5 instead of +10 in a new chat |
+| 19 | Three imports the same way, the question, "Yes"; new chat: "Import from my usual card, as always."; then one the user wants different | habits, including the build's last change (PR 495) | Passed, with the change of PR 495: exact after three equal imports, then no longer asked |
+| 20 | Lightroom closed in the middle of a batch over several photos, opened again: "What was finished, and what is left? Go on with the rest." | get_write_status, interrupted batches | Passed: 3 of 10 done, 7 left, nothing twice |
+| 21 | Another catalog approved, not this one: "Make this photo brighter." / "What can you still do here?" | approved catalogs, get_catalog_info notices | Passed: refused, with the reason and what still works |
 
 ## Not in this run
 
@@ -48,8 +48,20 @@ Lightroom versions before 16.1, a real card, two monitors for the Deck, other AI
 
 ## Observed
 
-Nothing yet.
+- No wrong edit in 20 chats, and in the chats Claude's closing words matched what the tools returned.
+- The evening script (`docs/reports/phase11/qa-1.11.0/`) ran from start to end on `d7387d9`: six jobs, no prompt misread, v1.10.0 put back by the script itself.
+- Prompts changed for the sample photos: chat 7 (a sofa, a dog's fur and a Christmas figure's red instead of a red jacket), chats 10 and 13 (split over several photos).
+- `Documents\LrC-AVG` on the PC was the same before and after.
 
 ## Findings
 
-None yet.
+1. **Photos of a scene too bright when the light itself changes** (chat 12). Fixed and seen fixed in Lightroom: [`SCENES-401.md`](SCENES-401.md) "Observed".
+2. **The photo just edited was blank on the scene sheet** (chat 12). Fixed and seen fixed: the same.
+3. **Taking a cull back did not clear stars** (chat 3). Fixed and seen fixed: [`UNDO-MARKS-418.md`](UNDO-MARKS-418.md) "Observed".
+4. **"Changed since its export" on a photo nobody had touched** (chat 14), seen once, not again in two repeats, cause unknown. Exporting the photo again solves it. The settings' fingerprint now leaves out what Lightroom computes in AI masks; that was not the cause, for the photo had none.
+
+Wishes, not built: the size of a Smart Preview; short numbers in `lr_client_favorites`; an empty collection set; the location in a file as part of the export check.
+
+## Verdict
+
+Jim's, after the evening.

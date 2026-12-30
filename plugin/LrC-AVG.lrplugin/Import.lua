@@ -13,6 +13,9 @@
 --   as saved, and the import does not compute its AI masks: update_ai_settings does, afterwards [handle:
 --   docs\reports\phase11\IMPORT-FILES-411-353.md "Observed", LrC 16.1].
 --
+--   stack_position "above" (issue #398) puts the file above that photo instead: addPhoto takes "above" or "below" [handle: API
+--   Reference 16.1, modules\LrCatalog.html:544]; that it then is the stack's top is [unverified].
+--
 -- SDK facts: addPhoto(path, ...) needs write access, findPhotoByPath(path, caseSensitivity) a task [handle:
 -- https://lrc.mcor.dev/modules/LrCatalog.html, read 2026-10-04].
 
@@ -54,13 +57,14 @@ local function unknownPreset(meta, develop)
 end
 
 function Import.photo(payload)
-    local path, stackWith = payload.path, payload.stack_with
+    local path, stackWith, position = payload.path, payload.stack_with, payload.stack_position or "below"
     local meta, develop = payload.metadata_preset, payload.develop_preset
     -- Before the path: the engine asks with empty ones whether this plugin knows them (engine\src\mcp\import-presets.ts).
     if meta ~= nil and not nonEmpty(meta) then return fail("bad_request", "metadata_preset must be a preset's id") end
     if develop ~= nil and not nonEmpty(develop) then return fail("bad_request", "develop_preset must be a preset's uuid") end
     if not nonEmpty(path) then return fail("bad_request", "path must be a non-empty string") end
     if stackWith ~= nil and not nonEmpty(stackWith) then return fail("bad_request", "stack_with must be a photo's uuid") end
+    if position ~= "below" and position ~= "above" then return fail("bad_request", "stack_position must be above or below") end
     if LrFileUtils.exists(path) ~= "file" then return fail("not_found", "no file at " .. path) end
     local catalog = LrApplication.activeCatalog()
     local okFind, existing = LrTasks.pcall(function() return catalog:findPhotoByPath(path) end)
@@ -80,8 +84,8 @@ function Import.photo(payload)
     end
     local photo
     local function add()
-        if meta or develop then photo = catalog:addPhoto(path, top, top and "below" or nil, meta, develop)
-        elseif top then photo = catalog:addPhoto(path, top, "below")
+        if meta or develop then photo = catalog:addPhoto(path, top, top and position or nil, meta, develop)
+        elseif top then photo = catalog:addPhoto(path, top, position)
         else photo = catalog:addPhoto(path) end
     end
     local okAdd, status, err = LrTasks.pcall(Gate.write, catalog, "AVG import photo", add)

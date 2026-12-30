@@ -5,7 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { changedPixels, iccName, writePreset } from "../src/devtools/export-preset-check.js";
+import { changedPixels, writePreset } from "../src/devtools/export-preset-check.js";
+import { iccName } from "../src/library/index.js";
 import { parseTemplate } from "../src/library/lrtemplate.js";
 
 describe("export-preset:check", () => {

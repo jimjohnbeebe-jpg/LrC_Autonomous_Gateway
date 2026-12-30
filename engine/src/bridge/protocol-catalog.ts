@@ -87,6 +87,10 @@ export type CatalogPayloads = {
   publish_info: { service_id: number; collection_id: number; location?: boolean };
   /** Issue #377: starts the publish and answers at once; publishing_off unless the user turned it on. */
   publish_now: { service_id: number; collection_id: number };
+  /** Issue #398 (EditIn.lua): the user's approved programs, and the photo's file. */
+  edit_in_info: { photo_uuid: string };
+  /** Issue #398: Lightroom's Edit in Photoshop on the raw open in Develop; answers before Photoshop has it. */
+  edit_in_photoshop: { photo_uuid: string };
   /** Issue #309 group 4 (Audit.lua): limit 1-1000, seconds 1-20; `watch` (params\mask-ops.ts aiWatch) with ai_masks. */
   audit_photos: { offset: number; limit: number; seconds: number; reads: AuditRead[]; watch?: Record<string, unknown> };
   /** Issue #309 group 4 (Writes.lua): what became of these commands, sent with `keep` (client.ts); at most 200 ids. */
@@ -304,6 +308,12 @@ export const CATALOG_RESULTS = {
     location_unread: z.number().optional(),
   }),
   publish_now: z.object({ status: z.literal("started") }),
+  edit_in_info: z.object({
+    editors: z.array(z.object({ name: z.string(), path: z.string(), exists: z.boolean() })),
+    invalid: z.array(z.object({ entry: z.string(), reason: z.string() })),
+    photo: z.object({ path: z.string().min(1), file_format: z.string().optional(), filename: z.string(), copy_name: z.string().optional() }),
+  }),
+  edit_in_photoshop: z.object({ status: z.literal("sent") }),
   /** Only the commands the plugin still remembers: it forgets them when Lightroom restarts. */
   write_status: z.object({ commands: z.array(z.object({ id: z.string(), name: z.string(), state: z.enum(["running", "answered", "failed"]), code: z.string().optional(), write_error: z.string().optional(), refused: z.string().optional(), status: z.string().optional() })) }),
   audit_photos: z.object({ catalog_path: z.string(), count: z.number(), photos: z.array(auditPhoto) }),

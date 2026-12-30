@@ -6,6 +6,7 @@
 import { mkdirSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
+import { iccName } from "../library/index.js";
 import type { Tools } from "../mcp/index.js";
 import { hasPosition } from "./fix-steps.js";
 import { call, step, type Json, type StepLog } from "./library-check.js";
@@ -21,20 +22,6 @@ export function writePreset(dir: string, name: string, value: Value): void {
   const rows = Object.entries(value).map(([k, v]) => `${k} = ${JSON.stringify(v)},`);
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, `${name}.lrtemplate`), `s = { title = ${JSON.stringify(name)}, type = "Export", value = { ${rows.join(" ")} } }`);
-}
-
-/** The description of an ICC profile (its "desc" tag, either form), or "". */
-export function iccName(icc: Buffer | undefined): string {
-  if (!icc || icc.length < 132) return "";
-  for (let i = 0; i < icc.readUInt32BE(128); i++) {
-    const entry = 132 + i * 12;
-    if (icc.toString("latin1", entry, entry + 4) !== "desc") continue;
-    const at = icc.readUInt32BE(entry + 4);
-    if (icc.toString("latin1", at, at + 4) === "desc") return icc.toString("latin1", at + 12, at + 12 + icc.readUInt32BE(at + 8)).replace(/\0.*$/s, "");
-    const [length, offset] = [icc.readUInt32BE(at + 20), icc.readUInt32BE(at + 24)];
-    return Buffer.from(icc.subarray(at + offset, at + offset + length)).swap16().toString("utf16le");
-  }
-  return "";
 }
 
 /** What a file holds, as far as a preset can change it. */

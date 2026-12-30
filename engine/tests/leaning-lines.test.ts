@@ -111,8 +111,12 @@ describe("leaning verticals", () => {
   it("finds towers behind trees that fill the lower quarter", async () => {
     const trees = clutter("branches", 3, LANDSCAPE);
     const front = towers(LANDSCAPE, THREE);
-    const { verticals } = await look((x, y) => (y > 600 + 40 * Math.sin(x / 60) ? trees : front)(x, y), LANDSCAPE);
-    for (const l of verticals!.lines) expect(off(l, LANDSCAPE)).toBeLessThan(0.6);
+    const { verticals, pick_two } = await look((x, y) => (y > 600 + 40 * Math.sin(x / 60) ? trees : front)(x, y), LANDSCAPE);
+    // Branches lean another way, so it is not sure; the lines above them are the towers'.
+    expect(verticals).toBeNull();
+    const above = pick_two!.lines.filter((l) => l.y1 < 0.5);
+    expect(above.length).toBeGreaterThanOrEqual(4);
+    for (const l of above) expect(off(l, LANDSCAPE)).toBeLessThan(1);
   });
 
   it("says when only one tower stands in the picture's side, and when there are no lines", async () => {

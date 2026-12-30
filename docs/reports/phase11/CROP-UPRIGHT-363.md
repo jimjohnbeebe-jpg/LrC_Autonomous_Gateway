@@ -108,7 +108,7 @@ Changed since (`engine\src\metrics\leaning-lines.ts`, `straight-pieces.ts`):
 - Pieces are joined only to a line that each of them leans with.
 - A building is a run of lines side by side that share a lean; those to its left and right are searched for others.
 - It answers by itself only where one lean fits the whole picture. Everywhere else the status is `pick_two`: up to 8 single lines, each with a letter on the sheet, for the AI or the user to pick two of one building.
-- The check tries every building, measures along the two lines it set whether they stand upright afterwards, and asks Jim once. At 0b2691d it could not measure and passed all the same; now that fails.
+- The check tries every building, measures along the two lines it set whether they stand upright afterwards, and asks Jim once. At 0b2691d it could not measure and passed all the same; now that fails. At 947c7f7 it took the slanted white border Upright leaves at the picture's side for the wall, and failed a building that stood upright; it leaves such borders out since [handle: `engine\tests\session-checks.test.ts` "not the slanted white borders"]. The finder has no such rule: it offers no lines from a photo that Transform has warped.
 
 | Drawn pictures | Before (4fa2fec) | Now |
 |---|---|---|
@@ -129,7 +129,7 @@ On the PC at 0b2691d, 15 trials a photo, as the lead session reported it:
 | Building with nearly upright walls | `pick_two` 15 | **sure 5, with the pole of a stop sign**, `pick_two` 10 |
 | Window | sure 15, right | sure 15, right; 1 of them no longer at the limit below |
 
-The five with the pole had a chance value of .020 to .050, the ordinary building's at most .0008. So a sure answer now needs .01 in place of .05; the drawn towers lose 1 of 360 by it, 9 of 360 behind trees. The other limits are unchanged. That the pole is no longer sure on the photo is [unverified].
+The five with the pole had a chance value of .020 to .050, the ordinary building's at most .0008. So a sure answer now needs .01 in place of .05; the drawn towers lose 1 of 360 by it, 9 of 360 behind trees. The other limits are unchanged. At 947c7f7 the pole is no longer sure in any trial, nothing wrong is sure on any photo, and the ordinary building was suggested in Lightroom again with the same two lines.
 
 In Lightroom at 0b2691d the letters are readable and on their lines. The slopes, read by eye on the renders:
 

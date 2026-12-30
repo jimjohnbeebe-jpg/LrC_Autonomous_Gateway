@@ -4,6 +4,7 @@
 
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
+import sharp from "sharp";
 import { setUprightGuides } from "../../../mcp/tools-upright.js";
 import { findCorrections } from "../../../metrics/index.js";
 import type { UprightGuide } from "../../../params/index.js";
@@ -20,6 +21,30 @@ type Row = { status: string; reason?: string; guides?: UprightGuide[] };
 type Look = { why: string | null; sheet?: Buffer };
 
 /**
+ * Whether a line is the edge of the white border Upright leaves at the picture's sides: nothing but white between it and the
+ * nearer side. Only for a photo Upright is on: a wall in front of a blown-out sky looks the same. The finder itself has no
+ * such rule and needs none, since no lines are offered from a photo Transform has warped (tools-corrections.ts `warped`).
+ */
+async function borders(jpeg: Buffer): Promise<(l: UprightGuide) => boolean> {
+  const { data, info } = await sharp(jpeg).greyscale().raw().toBuffer({ resolveWithObject: true });
+  const { width, height, channels } = info;
+  return (l) => {
+    const left = l.x1 + l.x2 < 1;
+    let [white, all] = [0, 0];
+    for (let y = Math.ceil(l.y1 * height); y < l.y2 * height; y++) {
+      const x = (l.x1 + ((l.x2 - l.x1) * (y / height - l.y1)) / (l.y2 - l.y1)) * width;
+      // Six pixels off, where the edge no longer blurs it.
+      const [from, to] = left ? [0, Math.floor(x) - 6] : [Math.ceil(x) + 6, width];
+      for (let i = from; i < to; i++) {
+        all++;
+        if (data[(y * width + i) * channels]! >= 250) white++;
+      }
+    }
+    return all > 0 && white >= 0.98 * all;
+  };
+}
+
+/**
  * How far from upright the two lines that were set are in the render after, as the greater slope of the two; null when they
  * are not found there. Upright moves a line a little, so each is the line nearest to where it was.
  */
@@ -27,8 +52,10 @@ export async function leanAfter(jpeg: Buffer, { width, height }: { width: number
   const { verticals, pick_two, no_verticals } = await findCorrections(jpeg);
   if (no_verticals?.why === "straight") return 0;
   const middle = (l: UprightGuide): number => (l.x1 + l.x2) / 2;
+  const border = await borders(jpeg);
+  const lines = [...(verticals?.lines ?? pick_two?.lines ?? [])].filter((l) => !border(l));
   const slopes = set.map((guide) => {
-    const [near] = [...(verticals?.lines ?? pick_two?.lines ?? [])].sort((p, q) => Math.abs(middle(p) - middle(guide)) - Math.abs(middle(q) - middle(guide)));
+    const [near] = [...lines].sort((p, q) => Math.abs(middle(p) - middle(guide)) - Math.abs(middle(q) - middle(guide)));
     return near && Math.abs(middle(near) - middle(guide)) <= NEAR ? Math.abs(((near.x2 - near.x1) * width) / ((near.y2 - near.y1) * height)) : null;
   });
   return slopes.some((n) => n === null) ? null : Math.max(...(slopes as number[]));

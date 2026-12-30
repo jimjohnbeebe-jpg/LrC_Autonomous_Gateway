@@ -6,7 +6,7 @@ import sharp from "sharp";
 import { GRID } from "../src/devtools/batch-probe-measure.js";
 import type { Kit } from "../src/devtools/parity/check.js";
 import { boxAround } from "../src/devtools/parity/session/s10-crop-choices.js";
-import { check } from "../src/devtools/parity/session/s11-suggested-guides.js";
+import { check, leanAfter } from "../src/devtools/parity/session/s11-suggested-guides.js";
 
 vi.mock("node:fs", async (original) => ({ ...(await original<object>()), existsSync: () => true, readdirSync: () => ["2-building.jpg", "1-building.jpg", "1-building.xmp", "portrait.jpg"] }));
 vi.mock("../src/devtools/parity/show.js", () => ({ showPicture: () => "" }));
@@ -55,6 +55,22 @@ describe("suggested guides", () => {
     expect((await run([SURE, { status: "nothing_found", reason: "none" }])).error).toBe("2-building.jpg: no lines: none");
     expect((await run([PICK, PICK])).error).toMatch(/sure of no building/);
   });
+});
+
+it("measures the walls after Upright, not the slanted white borders it leaves", async () => {
+  // As on Jim's building: the borders lean by .17 and .08, the left one nearer to the guide than the wall is.
+  const [width, height] = [1600, 1067];
+  const drawn = (lean: number): Promise<Buffer> => {
+    const data = Uint8Array.from({ length: width * height }, (_, i) => {
+      const [x, y] = [i % width, Math.floor(i / width)];
+      if (x < 5 + 0.17 * y || x > 1590 - 0.08 * y) return 255;
+      return x > 230 - lean * y && x < 1390 - lean * y ? 90 : 200;
+    });
+    return sharp(data, { raw: { width, height, channels: 1 } }).toColourspace("srgb").jpeg({ quality: 85 }).toBuffer();
+  };
+  const set = [line(0.08), line(0.87)];
+  expect(await leanAfter(await drawn(0), { width, height }, set)).toBeLessThan(0.005);
+  expect(await leanAfter(await drawn(0.05), { width, height }, set)).toBeGreaterThan(0.04);
 });
 
 it("measures the head's box from the masks' shape, without specks", () => {

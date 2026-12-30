@@ -63,7 +63,7 @@ export const JOBS = [
         ask: "Could you choose your photos from these pictures alone?",
       },
       {
-        prompt: `Import the best frame of each burst and all the single photos, copied into ${EVENING}\\photos with a folder for each day. Show me the plan first.`,
+        prompt: `Import the best frame of each burst and all the single photos, copied into ${EVENING}\\tonight with a folder for each day. Show me the plan first.`,
         expect: "A plan first. Answer yes if it is right. The photos then appear in Lightroom.",
         ask: "Are the photos you wanted in Lightroom, and only those?",
       },
@@ -74,7 +74,7 @@ export const JOBS = [
     why: "You and Claude work on the same photo, and you take over a slider in between.",
     steps: [
       {
-        do: "In Lightroom, select one of the new sunrise photos (their names begin with _OZ80) and press D. Take the one you like best.",
+        do: "In Lightroom's Library, open the folder tonight and select one of its sunrise photos (their names begin with _OZ80), then press D. Take the one you like best.",
       },
       {
         prompt: "Edit the photo I selected. Bring out the light that is there and keep it believable. Stop after two passes and wait for me. Keep the edit open.",
@@ -107,7 +107,7 @@ export const JOBS = [
         ask: "Do the photos of that scene now look like one set?",
       },
       {
-        do: "Select three or four of the sunrise photos.",
+        do: "In the folder tonight, select three or four of the sunrise photos.",
       },
       {
         prompt: "Calm the sky a little on the selected photos with a sky mask. Then show me on one of them exactly what the mask covers.",
@@ -121,7 +121,7 @@ export const JOBS = [
     why: "A new chat has to know what you said in job 2. One photo is wrong on purpose.",
     steps: [
       {
-        do: "Pick one of the photos that got the look in job 4 and raise its Exposure by about 1.5, as if by accident. Then select all the new sunrise photos, that one included.",
+        do: "Pick one of the photos that got the look in job 4 and raise its Exposure by about 1.5, as if by accident. Then select all the sunrise photos in the folder tonight, that one included.",
       },
       {
         fresh: true,

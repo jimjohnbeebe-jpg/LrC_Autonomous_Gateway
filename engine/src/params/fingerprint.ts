@@ -11,8 +11,7 @@ const ownInMasks = new Set([...RECOMPUTED, ...SETTLING]);
  * temperature and tint are left out: Lightroom reports none for a photo just imported and adds them later, with no edit of
  * the user's [handle: docs\reports\phase11\DEVELOP-309.md "Run 1", REGION-COLOR-420.md run 1].
  * In the masks, what Lightroom computes and settles by itself once an AI mask is written is left out too (mask-table.ts), so
- * that a sky mask does not read as an edit made after an export. That this was why a photo nobody had touched read as changed
- * once in the QA of 1.11.0 is [inference].
+ * that a sky mask does not read as an edit made after an export.
  */
 export function settingsHash(settings: SdkSettings): string {
   const asShot = settings[WHITE_BALANCE_KEY] === AS_SHOT_WHITE_BALANCE;

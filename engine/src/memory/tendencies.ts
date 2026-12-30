@@ -118,7 +118,8 @@ export function proposals(lines: readonly DigestLine[], state: Counted, category
         const since = state.since[name] ?? "";
         const cohort = ofScope.filter((e) => {
           const started = e.line.learned?.find((l) => l.name === name);
-          return base ? started?.id === base.id : started === undefined && e.line.ended > since;
+          // `since` for both: a declined adjustment must not come back from the same edits (Greptile, PR #493).
+          return e.line.ended > since && (base ? started?.id === base.id : started === undefined);
         });
         const found = tendency(cohort, name);
         if (!found) continue;
@@ -128,7 +129,9 @@ export function proposals(lines: readonly DigestLine[], state: Counted, category
       }
     }
   }
-  const narrower = (p: Proposal): boolean => !p.adjusts && out.some((q) => q !== p && !q.adjusts && q.name === p.name && q.pipeline === p.pipeline && Math.sign(q.value) === Math.sign(p.value) && width(q.scope) < width(p.scope));
+  // The wider one must cover the narrower: a category covers a look of that category only (Greptile, PR #493).
+  const covers = (q: Scope, p: Scope): boolean => width(q) < width(p) && (q.category === undefined || q.category === (p.category ?? (p.intent_id !== undefined ? categoryOf(p.intent_id) : undefined)));
+  const narrower = (p: Proposal): boolean => !p.adjusts && out.some((q) => q !== p && !q.adjusts && q.name === p.name && q.pipeline === p.pipeline && Math.sign(q.value) === Math.sign(p.value) && covers(q.scope, p.scope));
   return out.filter((p) => !narrower(p)).sort((a, b) => width(a.scope) - width(b.scope) || a.name.localeCompare(b.name));
 }
 

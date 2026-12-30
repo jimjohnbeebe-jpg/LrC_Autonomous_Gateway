@@ -15,7 +15,7 @@ import { correct } from "./guardrail.js";
 import { historyName, render, write } from "./io.js";
 import type { Change } from "./plan.js";
 import { roundForSlider } from "./rules.js";
-import { learnedPriors } from "./learned.js";
+import { dropUnused, learnedPriors } from "./learned.js";
 import type { LearnedPrior, Rendered, Session, SessionContext, Target } from "./types.js";
 
 type Priors = Readonly<Record<string, unknown>>;
@@ -53,7 +53,8 @@ export async function pass0(ctx: SessionContext, s: Session, t: Target, view: Fr
   s.renders.keep(t.id, "original", before); // issue #407
   const tuned = s.toneMode === "auto" ? await autoTone(ctx, s, t, view) : null;
   const start = tuned && Object.keys(tuned.auto.changed).length > 0 ? tuned.view : view; // unchanged: no new render
-  const { changes, requested, dropped_for_monochrome: dropped } = planPass0(ctx.deps.map, s, t.pipeline, start.settings, variant, tuned !== null && autoOwnsTones(tuned.auto), t.grey);
+  const { changes, requested, dropped_for_monochrome: dropped, learned_unused: unused } = planPass0(ctx.deps.map, s, t.pipeline, start.settings, variant, tuned !== null && autoOwnsTones(tuned.auto), t.grey);
+  dropUnused(s, unused); // before the begin result and the log name them (Greptile, PR #493)
   const historyNames: string[] = [];
   let current = start;
   if (Object.keys(changes).length > 0) {
@@ -81,7 +82,7 @@ function leftOut(names: readonly string[], grey: boolean): string | null {
  * What pass 0 writes on a photo of `pipeline` with these settings (pass0; session\dry-run.ts shows it, issue #161).
  * `skipped_for_auto`: the look's values Lightroom's Auto Tone took over (tone_mode "auto").
  */
-export type Pass0Plan = { requested: Record<string, unknown>; changes: Record<string, CanonicalValue>; dropped_for_monochrome: string[]; skipped_for_auto?: string[] };
+export type Pass0Plan = { requested: Record<string, unknown>; changes: Record<string, CanonicalValue>; dropped_for_monochrome: string[]; skipped_for_auto?: string[]; /** The learned preferences (learned.ts) this photo does not start from: their slider is Auto Tone's here, or dropped with the colour sliders. */ learned_unused: string[] };
 
 /**
  * `autoTones`: Auto Tone set the tones, so the look's set values and priors for AUTO_TONE_PARAMS are left out.
@@ -112,7 +113,8 @@ export function planPass0(map: ParamMap, s: Pick<Session, "intent" | "profile"> 
   const changes = { ...fromSet, ...pass0Changes(profile, priors, { ...settings, ...fromSet }, map, pipeline) };
   const dropped = [...(grey && wanted !== undefined ? ["camera_profile"] : []), ...Object.keys(combined), ...Object.keys(allSet)].filter((name) => !(name in priors) && !(name in set) && !skipped.includes(name));
   const requested = { ...(profile ? { camera_profile: profile } : {}), ...set, ...priors };
-  return { requested, changes, dropped_for_monochrome: dropped, ...(autoTones ? { skipped_for_auto: skipped } : {}) };
+  const learned_unused = Object.keys(learnedPriors(s)).filter((name) => !(name in priors));
+  return { requested, changes, dropped_for_monochrome: dropped, ...(autoTones ? { skipped_for_auto: skipped } : {}), learned_unused };
 }
 
 /** Pass 0's log entry for photo `t`. */

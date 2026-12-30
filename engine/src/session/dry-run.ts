@@ -30,7 +30,7 @@ export function dryRun(ctx: SessionContext, c: Checked, advisory: string | null)
       max_passes: settings.maxPasses,
       tone_mode: c.toneMode,
       ...(copies ? { variants: copies } : { pass0: plan(null) }),
-      ...learnedJson(s),
+      ...learnedJson({ ...s, learned: s.learned.filter((l) => !(copies ? copies[0]?.pass0 : plan(null))?.learned_unused.includes(l.name)) }),
       start_off_zero: startOffZero(view.settings),
       notices: hello ? [...historyNotices(photo.record_history), ...lightroomNotices(hello.lrc_version), ...updateNotices(hello.plugin_version, ctx.deps.engineVersion)] : [],
       ...(advisory ? { advisory } : {}),

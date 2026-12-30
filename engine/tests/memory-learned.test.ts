@@ -10,7 +10,8 @@ import { DIGEST_SCHEMA_ID, MIN_EDITS, MemoryStore, proposals, useOf, type Digest
 import { toToolError } from "../src/mcp/errors.js";
 import { Tools } from "../src/mcp/index.js";
 import { PreviewService } from "../src/preview/index.js";
-import { client, clean, intent, logDir, lr, map, tmp, useSessionHarness, userDir } from "./helpers/session-harness.js";
+import { installDevelop } from "./helpers/develop-sim.js";
+import { client, clean, intent, logDir, lr, map, plugin, tmp, useSessionHarness, userDir } from "./helpers/session-harness.js";
 
 useSessionHarness();
 
@@ -52,6 +53,14 @@ describe("proposals", () => {
     expect(proposals(portraits.map((l) => ({ ...l, photo: { ...l.photo, pipeline: "rendered" } })), none, categoryOf).map((p) => p.pipeline)).toEqual(["rendered"]);
   });
 
+  it("keeps a look's proposal beside a wider one that does not cover it", () => {
+    const portraits = [1, 2, 3, 4, 5].map(() => line(lower(8)));
+    const land = [1, 2, 3, 4, 5].map(() => line(lower(6), { intent: { id: "land", source: "user" } }));
+    const otherLand = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(() => line([], { intent: { id: "land_b", source: "user" } }));
+    const cat = (id: string): string | undefined => (id === "land_b" ? "landscape" : categoryOf(id));
+    expect(proposals([...portraits, ...land, ...otherLand], none, cat).map((p) => p.scope)).toEqual([{ category: "portrait" }, { intent_id: "land" }]);
+  });
+
   it("counts a Variants edit by the copy the user kept, and a line of step M0 only in Converge mode", () => {
     const onB = (target: string): DigestLine => ({ ...line([]), mode: "variants", picked: "B", user_moves: [{ name: "vibrance", before: 20, after: 12, target }] });
     expect(proposals([1, 2, 3, 4, 5].map(() => onB("B")), none, categoryOf)).toHaveLength(1);
@@ -67,11 +76,14 @@ describe("proposals", () => {
     expect(proposals(before, { active: [], since: { vibrance: decided } }, categoryOf)).toEqual([]);
     const active: Overlay = { id: "l1", name: "vibrance", value: -4, pipeline: "raw", scope: {}, accepted: decided, evidence: { edits: 5, agreeing: 5, median_move: -8, from: "", to: "" } };
     const started = { overlays: ["l1"], learned: [{ id: "l1", name: "vibrance", value: -4 }] };
-    const still = [1, 2, 3, 4, 5].map(() => line([["vibrance", 16, 12]], started));
+    const after = (l: DigestLine, i: number): DigestLine => ({ ...l, ended: new Date(Date.UTC(2026, 10, 3, 0, i)).toISOString() });
+    const still = [1, 2, 3, 4, 5].map((i) => after(line([["vibrance", 16, 12]], started), i));
     const [p] = proposals([...before, ...still], { active: [active], since: { vibrance: decided } }, categoryOf);
     expect(p).toMatchObject({ value: -6, adjusts: { id: "l1", value: -4 }, evidence: { edits: 5, median_move: -4 } });
     expect(useOf([...before, ...still], active)).toEqual({ edits: 5, moved_up: 0, moved_down: 5 });
-    const settled = [1, 2, 3, 4, 5].map(() => line([], started));
+    const later = new Date(Date.UTC(2026, 11, 1)).toISOString(); // the adjustment was declined: the same edits do not bring it back
+    expect(proposals([...before, ...still], { active: [active], since: { vibrance: later } }, categoryOf)).toEqual([]);
+    const settled = [1, 2, 3, 4, 5].map((i) => after(line([], started), i));
     expect(proposals([...before, ...settled], { active: [active], since: { vibrance: decided } }, categoryOf)).toEqual([]);
   });
 });
@@ -86,6 +98,10 @@ describe("learning in an edit", () => {
     tools = new Tools({ client, map, previews: new PreviewService(client, { previewDir: path.join(tmp, "previews") }), intents: new IntentLibrary({ map, userDir }), sessionLogDir: logDir, memory: store, sweepMemory: () => void store.sweep(logDir), now: () => clock, engineVersion: "test", ensureBridge: () => client.waitConnected(2000).then(() => undefined) });
     intent("portrait_a", { category: "portrait", priors: { vibrance: 10 } });
   });
+  const writeLearned = (o: Overlay): void => {
+    mkdirSync(store.dir, { recursive: true });
+    writeFileSync(store.learned.file, JSON.stringify({ schema: "lrc-avg/memory-learned/1", overlays: [o], since: {} }));
+  };
   const codeOf = (p: Promise<unknown>) => p.then(() => "no error", (err: unknown) => toToolError(err).code);
   const END = { name: "lr_end_session", groups: ["develop"] };
 
@@ -142,6 +158,23 @@ describe("learning in an edit", () => {
     expect(last?.learned).toMatchObject([{ name: "vibrance", value: -4 }]);
     const since = ((await review())["learned"] as Array<{ since_then: unknown }>)[0]?.since_then;
     expect(since).toEqual({ edits: 1, moved_up: 0, moved_down: 0 });
+  });
+
+  it("is not in force where Auto Tone sets the slider, and the edit does not record it", async () => {
+    intent("portrait_a", { category: "portrait", priors: { exposure: 0.1 } });
+    writeLearned({ id: "l1", name: "exposure", value: 0.2, pipeline: "raw", scope: {}, accepted: "", evidence: { edits: 5, agreeing: 5, median_move: 0.4, from: "", to: "" } });
+    const set = (await tools.beginSession({ intent_id: "portrait_a", dry_run: true })).json;
+    expect(set["learned"]).toHaveLength(1);
+    const auto = (await tools.beginSession({ intent_id: "portrait_a", tone_mode: "auto", dry_run: true })).json;
+    expect(auto["learned"]).toBeUndefined();
+    installDevelop(plugin, lr);
+    clean();
+    const begun = (await tools.beginSession({ intent_id: "portrait_a", tone_mode: "auto", return_image: "none" })).json;
+    expect(begun["learned"]).toBeUndefined();
+    await tools.endSession({ session_id: begun["session_id"] as string, outcome: "accept" });
+    store.sweep(logDir);
+    expect(store.digest().at(-1)).toMatchObject({ overlays: [] });
+    expect(store.digest().at(-1)?.learned).toBeUndefined();
   });
 
   it("with no look writes nothing at pass 0 and tells the AI to aim for it", async () => {

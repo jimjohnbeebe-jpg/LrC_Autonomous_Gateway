@@ -29,7 +29,7 @@ On a real raw and a JPEG turned a quarter: does `lr_crop` outside a session show
 
 Results: `%TEMP%\LrC-AVG\edit-check\crop-upright-<time>\edit_check.json`.
 
-**For the test session**: question 10, one photo as it is and in 4:5, 1:1 and 16:9: "Is what stands there whole in every shape without a red frame?" (reworded after the test session below); question 11, a building with the lines that were found and after: "Are the walls straight?". Question 11 needs a photo in `session-photos` with "building", "wall", "house" or "tower" in its name, and is skipped without one.
+**For the test session**: question 10, one photo as it is and in 4:5, 1:1 and 16:9: "Is what stands there whole in every shape without a red frame?" (reworded after the test session below); question 11, a building with the lines that were found and after: "Does the building look upright?" (both reworded after the second session). Question 11 needs a photo in `session-photos` with "building", "wall", "house" or "tower" in its name, and is skipped without one.
 
 **Not covered**: a mirrored photo, which no tool can make; it is refused in the unit test. Whether Claude reads a subject's box well off a preview.
 
@@ -87,8 +87,40 @@ What a looser limit costs, on the 800 pictures and on 400 random drawn towers (1
 | 0.2 | 23 | 100 | 97 | 97 | 76 |
 | 0.5 | 67 | 100 | 98 | 97 | 83 |
 
-More cuts by length (0.15 and others) added false finds and hardly any towers. So the limit for a sure answer stays at 0.05. Between 0.05 and 0.15 the lines are now given as `uncertain`: labelled so on the sheet, in `uncertain_items` and not in `items`, to be set only after the user's yes. The session question shows such lines to Jim before it sets them. On the photo with this change, at 70f7ee3 (measured on the PC, reported by the lead session, 2026-12-29): the right pair, `uncertain` true, confidence 0.58; the other ten files answered as before, none with an uncertain line. In Lightroom, `npm run edit:check -- crop-upright` WORKED in all eight steps at that commit. Whether the towers stand straight to the eye is [unverified] until Jim's second session.
+More cuts by length (0.15 and others) added false finds and hardly any towers. So the limit for a sure answer stays at 0.05. Between 0.05 and 0.15 the lines are now given as `uncertain`: labelled so on the sheet, in `uncertain_items` and not in `items`, to be set only after the user's yes. The session question shows such lines to Jim before it sets them. On the photo with this change, at 70f7ee3 (measured on the PC, reported by the lead session, 2026-12-29): the right pair, `uncertain` true, confidence 0.58; the other ten files answered as before, none with an uncertain line. In Lightroom, `npm run edit:check -- crop-upright` WORKED in all eight steps at that commit.
+
+### The second session (2026-12-30, at 14d6a6cf, questions 10 and 11): not passed
+
+As the lead session reported it from Jim's PC; the photos are private and not in the repo.
+
+**Question 10: Jim answered no.** "The last frame, "Keeps it Whole" cuts off at the bottom of the nose." The check had assumed where the head is, and that box ended above the chin, so a shape that held the box cut the face. Changed since:
+
+- The box is drawn in white on the first picture, the labels say `CUTS THE BOX` and `HOLDS THE BOX`, and `next` says to look whether the box holds the whole subject [handle: `engine\tests\crop-photos.test.ts`].
+- The check measures the head with Lightroom's Face Skin and Hair masks. At 1762fdf, in Lightroom: the box is x .305 to .750, y .234 to .746 and holds the face to the chin; 3:2 no longer counts as holding it, 16:9 is marked and offers 4:3, and 4:5, 1:1 and 4:3 show the whole head. A strip of hair and an ear were outside by about .01, so .02 is added around it since; with that it is [unverified].
+
+**Question 11: skipped twice.** "Failed multiple times with different buildings. Both sets of buildings had clearly bent walls with significant perspective bending. Something is defective in the bent wall detector." On the towers the finder answered in 1 of 15 trials (5 sizes, 3 JPEG qualities): the photo sat on the limit and the JPEG's noise decided. The check had tried only the first file by name.
+
+The cause was the question it asked. The edges, read by eye, show that the towers do not share one lean: the left one is nearly plumb, the middle one's walls have slopes of -.107 to -.05, the dark one is plumb. One correction cannot make them all upright, and the pair of the day before had joined two buildings. A second building is bent by design, and the finder was sure of it.
+
+Changed since (`engine\src\metrics\leaning-lines.ts`, `straight-pieces.ts`):
+
+- The picture is read at two sizes and three averagings, and a line counts when two readings show it.
+- Pieces are joined only to a line that each of them leans with.
+- A building is a run of lines side by side that share a lean; those to its left and right are searched for others.
+- It answers by itself only where one lean fits the whole picture. Everywhere else the status is `pick_two`: up to 8 single lines, each with a letter on the sheet, for the AI or the user to pick two of one building.
+- The check tries every building, measures whether it stands upright afterwards, and asks Jim once.
+
+| Drawn pictures | Before (4fa2fec) | Now |
+|---|---|---|
+| 800 without a building | 9 sure | 0 sure [handle: `LINES_SEEDS=100`, "is never sure of a building"] |
+| 180 crooked ones, each block with its own lean | not measured | 2 sure |
+| 360 towers with windows or slats | not measured on these | 286 sure, 70 offered as `steep`, 4 other |
+| 360 of the same behind trees | not measured on these | 191 sure, the rest offered |
+
+No sure line is more than 1 degree off. The last three rows are from a temporary script, at mixed sizes and qualities.
+
+On the PC at 1762fdf, before the rule for joining, 15 trials a photo: nothing wrong was sure. A photo of a window was sure and right in 15. The towers offered both walls of the left and of the middle tower in 15 (one of them in 4 as another line of the same window column), beside some wrong lines. An ordinary building seen from below, which the older finder was sure of and right, was offered as `mixed` in 15, with a good pair among the letters. With the rule for joining, and in Lightroom, it is [unverified].
 
 ## Verdict
 
-The Lightroom steps passed in runs 2 and 3. Both session questions are to be asked again with these changes.
+The Lightroom steps passed in runs 2 and 3. Both session questions failed twice and are to be asked once more with the changes after the second session.

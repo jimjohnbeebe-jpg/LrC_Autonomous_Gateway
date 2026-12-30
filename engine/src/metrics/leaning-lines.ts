@@ -44,6 +44,8 @@ const SAME_LINE = 0.007;
 const IN_READINGS = 2;
 /** Pieces on one line are joined over a gap up to this; a line that is shown, so that it stays on one edge, over a short one. */
 const GAP = 0.2;
+/** How far, in heights, the middle of a piece may be beside the line it is joined to. */
+const ON_LINE = 0.004;
 const SHORT_GAP = 0.03;
 /** Lines closer than this share of the width, such as both sides of a trunk, are one place. */
 const PLACE = 0.03;
@@ -63,6 +65,8 @@ const MOST = 0.5;
 const STEEP = 0.8;
 /** Slopes that differ by less than this are one lean. */
 const OTHER_LEAN = 0.03;
+/** A line that differs by more from the verticals beside it is no vertical, such as the edge of a roof: it does not count in a building's share. */
+const NO_VERTICAL = 0.2;
 /** Lines to pick from: at most this many, each seen over this much of the height, this share of the width from the next. */
 const MOST_LINES = 8;
 const CLEAR = 0.1;
@@ -72,7 +76,9 @@ const total = (lines: readonly Seen[]): number => lines.reduce((n, l) => n + l.c
 const slopeAt = (l: Lean, c: number): number => l.lean + l.converge * c;
 /** Where a line of this lean through (u, v) crosses the middle row. */
 const crossing = (l: Lean, { u, v }: Seen): number => (u - l.lean * v) / (1 + l.converge * v);
-const agrees = (l: Lean, s: Seen): boolean => Math.abs(s.slope - slopeAt(l, crossing(l, s))) <= s.tol;
+/** How far a line's slope is from that of a vertical of this lean at its place. */
+const off = (l: Lean, s: Seen): number => Math.abs(s.slope - slopeAt(l, crossing(l, s)));
+const agrees = (l: Lean, s: Seen): boolean => off(l, s) <= s.tol;
 /** Steeper than this and two walls would cross inside the picture. */
 const possible = (l: Lean): boolean => Math.abs(l.converge) <= 1.6 && Math.abs(l.lean) <= 0.45;
 
@@ -99,31 +105,34 @@ function lasting(all: readonly Reading[]): Seen[] {
   });
 }
 
-/** `a` and `b` as one line, or null when they do not follow one another on one. */
-function follow(a: Seen, b: Seen, most: number): Seen | null {
-  const gap = Math.max(a.top - b.bottom, b.top - a.bottom);
-  if (gap < -0.01 || gap > most || Math.abs(a.slope - b.slope) > a.tol + b.tol) return null;
-  const down = b.v - a.v;
-  const link = (b.u - a.u) / down;
-  if (Math.abs(link - a.slope) > Math.min(a.tol, 0.7 * a.tol) + 0.004 / Math.abs(down)) return null;
-  const cover = a.cover + b.cover;
-  const far = Math.abs(down) * cover;
-  const slope = (a.cover ** 2 * a.slope + b.cover ** 2 * b.slope + far * link) / (a.cover ** 2 + b.cover ** 2 + far);
-  const v = (a.v * a.cover + b.v * b.cover) / cover;
-  const u = (a.cover * (a.u + slope * (v - a.v)) + b.cover * (b.u + slope * (v - b.v))) / cover;
-  return { u, v, slope, cover, top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom), tol: Math.max(SURE_SLOPE, 0.8 * Math.min(a.tol, b.tol)) };
+/** The line through all the pieces, or null when one of them does not lie on it, or leans another way than its own length leaves open. */
+function through(pieces: readonly Seen[]): Seen | null {
+  const cover = total(pieces);
+  const mean = (of: (s: Seen) => number): number => pieces.reduce((n, s) => n + s.cover * of(s), 0) / cover;
+  const [u, v] = [mean((s) => s.u), mean((s) => s.v)];
+  // Least squares, each piece being all the points along it.
+  const down = mean((s) => (s.v - v) ** 2 + s.cover ** 2 / 12);
+  const slope = mean((s) => (s.v - v) * (s.u - u) + (s.slope * s.cover ** 2) / 12) / down;
+  if (pieces.some((s) => Math.abs(s.slope - slope) > s.tol || Math.abs(u + slope * (s.v - v) - s.u) > ON_LINE)) return null;
+  const tol = Math.max(SURE_SLOPE, 0.8 * Math.min(...pieces.map((s) => s.tol)));
+  return { u, v, slope, cover, tol, top: Math.min(...pieces.map((s) => s.top)), bottom: Math.max(...pieces.map((s) => s.bottom)) };
 }
 
-/** Pieces that follow one another joined, the longest first: a wall between its floors, or a column of windows. */
+/** Pieces that follow one another on one line joined, the longest first: a wall between its floors, or a column of windows. */
 function joined(lines: readonly Seen[], gap: number): Seen[] {
   const left = [...lines].sort((a, b) => b.cover - a.cover);
   const out: Seen[] = [];
   while (left.length > 0) {
-    let line = left.shift()!;
+    const pieces = [left.shift()!];
+    let line = pieces[0]!;
     for (let i = 0; i < left.length; i++) {
-      const longer = follow(line, left[i]!, gap);
+      const next = left[i]!;
+      const between = Math.min(...pieces.map((p) => Math.max(p.top - next.bottom, next.top - p.bottom)));
+      if (between > gap || pieces.some((p) => p.top < next.bottom - 0.01 && next.top < p.bottom - 0.01)) continue;
+      const longer = through([...pieces, next]);
       if (!longer) continue;
       line = longer;
+      pieces.push(next);
       left.splice(i, 1);
       i = -1;
     }
@@ -256,19 +265,18 @@ export function verticalsIn(all: readonly Reading[]): Found {
   const seen = lasting(all);
   const lines = joined(seen, GAP);
   const found = runs(lines, width);
-  const share = (r: Run): number => r.cover / total(lines);
+  const share = (r: Run): number => r.cover / total(lines.filter((s) => off(r.lean, s) < NO_VERTICAL));
   const at = (v: number): number => Math.min(1, Math.max(0, v / width + 0.5));
   const usable = found.flatMap((r) => (r.guides ? [{ ...r, guides: r.guides, shortest: Math.min(r.guides.a.cover, r.guides.b.cover) }] : []));
   for (const r of usable) if (share(r) >= CLEAN.share && r.shortest >= CLEAN.cover) r.chance = 0;
   const likely = usable.filter((r) => r.chance <= PERHAPS || r.shortest >= LONG).sort((a, b) => b.cover - a.cover);
   const main = likely.find((r) => r.chance <= PERHAPS);
-  const other = (slope: number, c: number): boolean => Math.abs(slope - slopeAt(main!.lean, c)) >= OTHER_LEAN;
   const doubt = ((): Doubt | null => {
     if (!main) return "chance";
-    if (likely.some((r) => r !== main && [r.guides.a.c, r.guides.b.c].some((c) => other(slopeAt(r.lean, c), c)))) return "buildings";
+    if (likely.some((r) => r !== main && [r.guides.a.c, r.guides.b.c].some((c) => Math.abs(slopeAt(r.lean, c) - slopeAt(main.lean, c)) >= OTHER_LEAN))) return "buildings";
     if (main.chance > SURE) return "chance";
     if (Math.abs(main.lean.converge) > STEEP) return "steep";
-    return share(main) < MOST || lines.some((s) => s.cover >= LONG && other(s.slope, crossing(main.lean, s))) ? "mixed" : null;
+    return share(main) < MOST || lines.some((s) => s.cover >= LONG && off(main.lean, s) >= OTHER_LEAN) ? "mixed" : null;
   })();
   const none = (why: NoVerticals["why"]): Found => ({ verticals: null, pick_two: null, no_verticals: { why, pieces: lines.length, agree: found[0]?.agree.length ?? 0, longest: Math.round(100 * Math.max(0, ...lines.map((s) => s.cover))) / 100 } });
   if (main && !doubt) {

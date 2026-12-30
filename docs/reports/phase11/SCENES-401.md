@@ -77,6 +77,11 @@ Claude Code runs the other two commands.
 
 2026-12-29, the automatic check on the code of e4d9cd7: FAILED in one point [reported from the run on Jim's PC by the parity lead thread, run-2026-12-29T05-05-19-897Z, local merge 65102d05; the run file was not read here]. "The metadata of 150 photos goes into one file" expects a call to stop and the next to go on. All 150 were written in one call of 1.03 s, under the check's own limit of 2 s. The check was wrong, not the tool: that step now has a limit of 0.2 s. Each call writes at least one photo, so it cannot stand still [handle: `engine\src\mcp\tools-metadata.ts` `readMetadata`, the deadline counts from the second photo on]. The corrected check is not run yet.
 
+2026-12-30 (d7387d9), QA of release 1.11.0 on Jim's PC, ten sunrise photos in one folder, with the prompts of the evening script in Claude Code: three scenes, sensibly split [reported from the run on the PC; the logs were not read here]. Two weaknesses:
+
+1. **Too bright.** The shift from shutter, aperture and ISO gave three of four photos +1.06 EV, though the light itself had changed: mean luma 126, 127 and 167 against 75 in the edited photo. Claude warned before writing, measured, and corrected them on a yes: 75, 79, 83, 85, 92. Now a photo taken a minute or more from the edited one is rendered once with its shift, and what the shift overdid is taken back (`engine/src/sync/hold-back.ts`; `shift_held_back`). Tested against the simulated Lightroom [handle: `engine/tests/sync-scenes.test.ts` "takes the shift back"]; in Lightroom [unverified].
+2. **A blank cell.** The photo just edited was missing on the sheet, because Lightroom keeps no cached preview right after an edit. Up to six such photos of a sheet are now rendered, the key photos first [handle: `engine/tests/segment-scenes.test.ts` "renders the photo without a preview"]; in Lightroom [unverified].
+
 ## Verdict
 
 Jim's.

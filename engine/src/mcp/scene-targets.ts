@@ -69,5 +69,8 @@ function holds(run: SyncRun, raw: SdkSettings): boolean {
   const { writable } = splitTransferable(run.deps.map, run.copied, run.sourcePipeline, view);
   const same: CanonicalSettings = {};
   for (const name of Object.keys(writable)) if (view.settings[name] !== undefined) same[name] = view.settings[name];
+  // Part of the shift was taken back (sync\hold-back.ts): still this plan's write.
+  const [plain, full, is] = [run.shifted?.plain, writable["exposure"], same["exposure"]];
+  if (plain !== undefined && typeof full === "number" && typeof is === "number" && is >= Math.min(plain, full) && is <= Math.max(plain, full)) same["exposure"] = full;
   return Object.keys(writable).length > 0 && differingFromStored(writable, same).length === 0;
 }

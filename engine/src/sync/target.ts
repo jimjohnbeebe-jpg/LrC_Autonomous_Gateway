@@ -12,6 +12,7 @@ import { differingSettings, tableSettings, verifyTable, writeContext, type Canon
 import type { RenderedPreview } from "../preview/index.js";
 import { roundForSlider } from "../session/rules.js";
 import { solveExposure } from "./exposure.js";
+import { heldBack } from "./hold-back.js";
 import { AI_WRITE_TIMEOUT_MS, requireNoMasks, settleMasks } from "./masks.js";
 import { splitTransferable } from "./transfer.js";
 import type { SyncRun, TargetMasks, TargetResult } from "./types.js";
@@ -123,6 +124,19 @@ async function adapt(run: SyncRun, uuid: string, view: FromSdkResult, names: str
   };
 }
 
+/** Take back what the shift for the camera's exposure overdid (hold-back.ts). A failed render leaves the shift. */
+async function holdBack(run: SyncRun, uuid: string, view: FromSdkResult, names: string[]): Promise<{ view: FromSdkResult; exposure: NonNullable<TargetResult["exposure"]> } | null> {
+  const start = view.settings["exposure"];
+  if (!run.shifted || typeof start !== "number") return null;
+  const seen = await render(run, uuid).catch((err: unknown) => {
+    if (UNANSWERED.has(toToolError(err).code)) throw err;
+    return null;
+  });
+  const final = seen ? heldBack(run.shifted.plain, start, seen.metrics.luma_mean, run.shifted.luma) : start;
+  if (final === start) return null;
+  return { view: (await write(run, uuid, { exposure: final }, `AVG sync ${run.short} exposure`, view, names)).view, exposure: { start, final, offset: null } };
+}
+
 /**
  * A failure once the target's snapshot was asked for: the error says what puts the photo back, and
  * its details the snapshot (or, with no answer, the name it may have), the History steps written and
@@ -180,9 +194,10 @@ export async function syncTarget(run: SyncRun, uuid: string): Promise<TargetResu
       if (run.masks) masks = await settleMasks(run, uuid, written.raw, (table) => send(run, uuid, table, `AVG sync ${run.short} masks`, names));
     }
     const adapted = run.goal ? await adapt(run, uuid, now, names) : null;
-    if (adapted) now = adapted.view;
+    const held = await holdBack(run, uuid, now, names);
+    now = held?.view ?? adapted?.view ?? now;
     const changed = differingSettings(before.settings, now.settings);
-    return { ...photo, pipeline: before.pipeline, snapshot, history_names: names, changed, not_transferable, ...(masks ? { masks } : {}), exposure: adapted?.exposure ?? null, luma: adapted?.luma ?? null, render: adapted?.render ?? null };
+    return { ...photo, pipeline: before.pipeline, snapshot, history_names: names, changed, not_transferable, ...(masks ? { masks } : {}), exposure: adapted?.exposure ?? held?.exposure ?? null, luma: adapted?.luma ?? null, render: adapted?.render ?? null };
   } catch (err) {
     throw failedAfterSnapshot(err, photo, snapshotName, snapshot, names, not_transferable);
   }

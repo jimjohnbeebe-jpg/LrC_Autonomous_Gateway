@@ -10,7 +10,7 @@ import { ToolError } from "./errors.js";
 
 const value = z.union([z.number(), z.boolean(), z.string(), z.array(z.number())]);
 const source = z.object({ uuid: z.string(), filename: z.string().nullable(), pipeline: z.enum(["raw", "rendered"]), /** All its canonical settings, to see whether it changed since. */ settings: z.record(z.string(), value) });
-const planned = z.object({ uuid: z.string(), filename: z.string().nullable(), w: z.number(), ev: z.number(), far: z.literal(true).optional() });
+const planned = z.object({ uuid: z.string(), filename: z.string().nullable(), w: z.number(), ev: z.number(), far: z.literal(true).optional(), /** Taken a while from the edited photo: its shift is checked on a render (sync\hold-back.ts). */ check: z.literal(true).optional() });
 const planSchema = z.object({
   version: z.literal(1),
   id: z.uuid(),

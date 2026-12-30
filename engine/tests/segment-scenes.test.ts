@@ -84,6 +84,21 @@ describe("lr_segment_scenes", () => {
     expect(sent("thumbnail_preview").map((p) => p["photo_uuid"])).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 18, 20].map((n) => `P${n}`));
   });
 
+  it("renders the photo without a preview that belongs on the sheet, such as one just edited", async () => {
+    noPreview = new Set(["P1"]);
+    let file = 0;
+    plugin.handlers.set("export_preview", (p) => {
+      const at = path.join(tmp, "previews", `exact-${file++}.jpg`);
+      writeFileSync(at, day[0] as Buffer);
+      return { ok: true as const, payload: { path: at, uuid: String(p["photo_uuid"]), export_ms: 1 } };
+    });
+    const { json } = await call({ collection_id: 7 });
+    expect(json).toMatchObject({ complete: true, no_preview: 1 });
+    expect(sent("export_preview").map((p) => p["photo_uuid"])).toEqual(["P1"]);
+    await call({ scene_id: json["scene_id"] as string });
+    expect(sent("export_preview")).toHaveLength(1);
+  });
+
   it("finds the previews that come after a stretch without any", async () => {
     photos = Array.from({ length: 60 }, (_, i) => listed(i + 1));
     noPreview = new Set(Array.from({ length: 30 }, (_, i) => `P${i + 1}`));

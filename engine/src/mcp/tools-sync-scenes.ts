@@ -17,7 +17,7 @@ import { even, ramp } from "./scene-ramp.js";
 import { changedSince, fingerprint, nowThat, readRaw, verdict } from "./scene-targets.js";
 import type { Frame, Scene } from "./scenes.js";
 import { keptScenes } from "./tools-scenes.js";
-import { DEFAULT_LONG_EDGE, PREVIEW_QUALITY, renderRequest, run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
+import { MIN_LONG_EDGE, PREVIEW_QUALITY, renderRequest, run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
 export type SceneChoice = { scene: number; source?: string | undefined; ramp_to?: string | undefined };
 export type SyncScenesArgs = {
@@ -104,10 +104,12 @@ async function planScenes(ctx: ToolContext, args: SyncScenesArgs, logDir: string
     const photos = planned.filter((p) => !rejected.includes(p) && !already.includes(p)).map((p) => (match ? p : { uuid: p.uuid, filename: p.filename, w: p.w, ev: 0 }));
     const jumps = b ? jumpsOf(...looks({ from: a, to: b }, mask)) : [];
     const evs = photos.map((p) => p.ev);
+    const checked = photos.filter((p) => "check" in p && p.check).length;
     const far = photos.filter((p) => "far" in p && p.far);
     listed.push({
       scene: choice.scene, look: b ? "ramp" : "copy", source: brief(a), ...(b ? { ramp_to: brief(b) } : {}), photos: photos.length,
       ...(match && evs.length > 0 ? { exposure_shift: { least: Math.min(...evs), most: Math.max(...evs) } } : {}),
+      ...(checked > 0 ? { shift_checked_on_render: checked } : {}),
       ...(already.length > 0 ? { already_edited: already.length } : {}),
       ...(rejected.length > 0 ? { rejected: rejected.length } : {}),
       ...(far.length > 0 ? { exposure_far_off: { count: far.length, photos: far.slice(0, LISTED).map(brief) } } : {}),
@@ -135,7 +137,8 @@ async function checkSources(ctx: ToolContext, s: PlannedScene): Promise<void> {
   }
 }
 
-function runsOf(ctx: ToolContext, plan: ScenePlan, s: PlannedScene): (uuid: string) => SyncRun {
+/** `luma`: the edited photo's mean luma, null when no shift is checked against it. */
+function runsOf(ctx: ToolContext, plan: ScenePlan, s: PlannedScene, luma: number | null): (uuid: string) => SyncRun {
   const { client, map } = ctx.deps;
   const photos = new Map(s.photos.map((p) => [p.uuid, p]));
   const [a, b] = looks(s, plan.parameter_mask);
@@ -146,7 +149,8 @@ function runsOf(ctx: ToolContext, plan: ScenePlan, s: PlannedScene): (uuid: stri
     const copied = blend(a, b, p.w);
     const exposure = copied["exposure"];
     if (typeof exposure === "number") copied["exposure"] = roundForSlider("exposure", Math.min(limits.max, Math.max(limits.min, exposure + p.ev)));
-    return { deps: { client, map, render: (r) => renderRequest(ctx, r), logDir: "" }, short: plan.id.slice(0, 4), copied, sourcePipeline: s.from.pipeline, goal: null, masks: null, longEdge: DEFAULT_LONG_EDGE, quality: PREVIEW_QUALITY };
+    const shifted = p.check && luma !== null && typeof exposure === "number" ? { shifted: { plain: exposure, luma } } : {};
+    return { deps: { client, map, render: (r) => renderRequest(ctx, r), logDir: "" }, short: plan.id.slice(0, 4), copied, sourcePipeline: s.from.pipeline, goal: null, masks: null, longEdge: MIN_LONG_EDGE, quality: PREVIEW_QUALITY, ...shifted };
   };
 }
 
@@ -159,6 +163,7 @@ async function writeScenes(ctx: ToolContext, args: SyncScenesArgs, logDir: strin
   const before = file.tried();
   const isLeft = (tried: ReadonlyMap<string, string | undefined>, uuid: string, retry: boolean): boolean => !tried.has(uuid) || (retry && tried.get(uuid) !== undefined);
   let written = 0;
+  let held = 0;
   const skipped: Skip[] = [];
   const attempts = file.attempts();
   const over = (): boolean => budget.now() - start > budget.ms;
@@ -173,7 +178,9 @@ async function writeScenes(ctx: ToolContext, args: SyncScenesArgs, logDir: strin
     if (callCancelled() || (begun && over())) break;
     begun = true;
     await checkSources(ctx, s);
-    const runOf = runsOf(ctx, plan, s);
+    const checked = s.photos.some((p) => p.check && uuids.includes(p.uuid));
+    const luma = checked ? (await renderRequest(ctx, { longEdge: MIN_LONG_EDGE, quality: PREVIEW_QUALITY, photoUuid: s.from.uuid }).catch(stopped)).metrics.luma_mean : null;
+    const runOf = runsOf(ctx, plan, s, luma);
     const changed = await changedSince(ctx, plan, s, attempts);
     // One at a time, so that each is in the progress file before the next one starts.
     for (const [i, uuid] of uuids.entries()) {
@@ -190,7 +197,9 @@ async function writeScenes(ctx: ToolContext, args: SyncScenesArgs, logDir: strin
         if (callCancelled()) break;
         file.begin(uuid, raw === null ? undefined : fingerprint(raw));
         const failures = skipped.length;
-        written += (await syncAll(run, [uuid], skipped, budget, start).catch(stopped)).results.length;
+        const { results } = await syncAll(run, [uuid], skipped, budget, start).catch(stopped);
+        written += results.length;
+        held += results.filter((r) => r.exposure !== null).length;
         const failure = skipped[failures];
         const left = failure ? await readRaw(ctx, uuid).catch(() => null) : null;
         file.add(uuid, failure?.code, left === null ? undefined : fingerprint(left));
@@ -204,11 +213,12 @@ async function writeScenes(ctx: ToolContext, args: SyncScenesArgs, logDir: strin
   const codes = new Map(skipped.map((s) => [s.uuid, s]));
   const json = {
     ok: true, plan_id: plan.id, complete: left === 0, written, photos: every.length, done: every.length - left - failed.length, left,
+    ...(held > 0 ? { shift_held_back: held } : {}),
     ...(failed.length > 0 ? { failed: { count: failed.length, photos: failed.slice(0, LISTED).map((uuid) => ({ uuid, filename: codes.get(uuid)?.filename ?? null, code: tried.get(uuid), ...(codes.has(uuid) ? { reason: codes.get(uuid)?.reason } : {}) })) } } : {}),
     undo: `Each photo has the snapshot "AVG pre-sync ${plan.id.slice(0, 4)}" from before: lr_apply_snapshot, or Lightroom's Snapshots panel, puts it back.`,
     next: left > 0 ? `${every.length - left} of ${every.length} photos are through. Call again with the same plan_id to go on, and tell the user how far it is.` : `Done. Show the user the result with lr_get_contact_sheet${failed.length > 0 ? "; retry_failed true tries the failed ones again" : ""}.`,
   };
-  return { json, log: { plan_id: plan.id, written, left, failed: failed.length, skipped } };
+  return { json, log: { plan_id: plan.id, written, held, left, failed: failed.length, skipped } };
 }
 
 const clock = (): Budget => ({ now: () => performance.now(), ms: CALL_BUDGET_MS });

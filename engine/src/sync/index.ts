@@ -3,6 +3,7 @@
 export { blend, jumpsOf } from "./blend.js";
 export { LUMA_TOLERANCE, MAX_RENDERS, solveExposure } from "./exposure.js";
 export type { Point, Solved } from "./exposure.js";
+export { MIN_SHIFT, SAME_LIGHT_SECONDS, heldBack } from "./hold-back.js";
 export { MASK_GROUPS, applyMask, groupOf } from "./mask.js";
 export type { MaskGroup } from "./mask.js";
 export { resolveSource } from "./source.js";

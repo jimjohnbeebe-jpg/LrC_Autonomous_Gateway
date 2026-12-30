@@ -82,7 +82,7 @@ export const JOBS = [
         ask: "Is it going in a direction you like, with a calm sky?",
       },
       {
-        do: "Now disagree with it: move one slider in Lightroom clearly, to where YOU want it.",
+        do: "Now disagree with it: move one light slider in Lightroom clearly, such as Shadows, to where YOU want it.",
       },
       {
         prompt: "I changed something myself. Leave that as it is, make one more pass around it, then show me the original and every pass side by side.",
@@ -102,7 +102,8 @@ export const JOBS = [
     steps: [
       {
         prompt: "Look at the photos in the folder of the one we just edited and split them into scenes by their light. Then give the other photos of that photo's scene its look. Show me the plan before you write anything.",
-        expect: "A sheet with a row for each scene, then a plan. Answer yes if it is right.",
+        // The second and third sentence go when both faults of 2026-12-30 are fixed in BUILD.
+        expect: "A sheet with a row for each scene, then a plan. Answer yes if it is right. It may say that some photos came out too bright and offer a correction: answer yes. The photo you just edited may be missing on the sheet.",
         ask: "Do the photos of that scene now look like one set?",
       },
       {

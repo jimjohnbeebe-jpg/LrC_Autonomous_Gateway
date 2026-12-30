@@ -15,8 +15,8 @@ import { showPicture } from "../show.js";
 const FOLDER = "D:\\LrC-AVG-Checks-16\\session-photos";
 /** Sideways per down that still counts as upright: 1.1 degrees [inference]; a wall that leaned by .163 was at .011 after [handle: docs\reports\phase11\CROP-UPRIGHT-363.md "The second session"]. */
 const UPRIGHT = 0.02;
-/** How far, in widths, a line may have moved. */
-const NEAR = 0.08;
+/** Fewer lines than this say nothing about the whole building. */
+const FEW = 3;
 type Row = { status: string; reason?: string; guides?: UprightGuide[] };
 type Look = { why: string | null; sheet?: Buffer };
 
@@ -45,20 +45,23 @@ async function borders(jpeg: Buffer): Promise<(l: UprightGuide) => boolean> {
 }
 
 /**
- * How far from upright the two lines that were set are in the render after, as the greater slope of the two; null when they
- * are not found there. Upright moves a line a little, so each is the line nearest to where it was.
+ * How far from upright the building is in the render after; null when too few lines are found. Guides are only set where one
+ * lean fits the whole picture, so all lines between the borders count: the median of their slopes, each without its sign,
+ * as the two sides lean opposite ways. The lines set need not be among those found again [handle:
+ * docs\reports\phase11\CROP-UPRIGHT-363.md "The second session"].
  */
-export async function leanAfter(jpeg: Buffer, { width, height }: { width: number; height: number }, set: readonly UprightGuide[]): Promise<number | null> {
+export async function leanAfter(jpeg: Buffer, { width, height }: { width: number; height: number }): Promise<number | null> {
   const { verticals, pick_two, no_verticals } = await findCorrections(jpeg);
   if (no_verticals?.why === "straight") return 0;
-  const middle = (l: UprightGuide): number => (l.x1 + l.x2) / 2;
   const border = await borders(jpeg);
-  const lines = [...(verticals?.lines ?? pick_two?.lines ?? [])].filter((l) => !border(l));
-  const slopes = set.map((guide) => {
-    const [near] = [...lines].sort((p, q) => Math.abs(middle(p) - middle(guide)) - Math.abs(middle(q) - middle(guide)));
-    return near && Math.abs(middle(near) - middle(guide)) <= NEAR ? Math.abs(((near.x2 - near.x1) * width) / ((near.y2 - near.y1) * height)) : null;
-  });
-  return slopes.some((n) => n === null) ? null : Math.max(...(slopes as number[]));
+  const slopes = (verticals?.lines ?? pick_two?.lines ?? [])
+    .filter((l) => !border(l))
+    .map((l) => Math.abs(((l.x2 - l.x1) * width) / ((l.y2 - l.y1) * height)))
+    .sort((p, q) => p - q);
+  // Two sure lines are already fitted to the whole picture.
+  if (slopes.length < (verticals ? 2 : FEW)) return null;
+  const half = slopes.length / 2;
+  return (slopes[Math.ceil(half) - 1]! + slopes[Math.floor(half)]!) / 2;
 }
 
 /** One photo: what is wrong with the answer, or null, and the sheet before and after when guides were set. */
@@ -71,10 +74,10 @@ async function look(kit: Kit, file: string, uuid: string): Promise<Look> {
   if (row.status !== "suggested" || !row.guides) return { why: ["pick_two", "straight"].includes(row.status) ? null : `no lines: ${row.reason ?? row.status}` };
   const set = await kit.tools.call(setUprightGuides, { items: [{ uuid, guides: row.guides }] });
   const after = await kit.previews.render({ longEdge: 1600, quality: 85, photoUuid: uuid });
-  const lean = await leanAfter(after.jpeg, after, row.guides);
+  const lean = await leanAfter(after.jpeg, after);
   kit.finding(`${file}, after`, { lean: lean ?? "not measured", photos: set.json["photos"] });
   const sheet = await contactSheet([{ image: found.image, label: "LINES FOUND" }, { image: after.jpeg, label: "AFTER" }], { longEdge: 1600, quality: 85 });
-  return { why: (set.json["photos"] as Row[])[0]?.status !== "set" ? "the guides were not set" : lean === null ? "not measured whether it stands upright: its two lines were not found in the picture after" : lean > UPRIGHT ? `it still leans, by ${lean.toFixed(3)}` : null, sheet: sheet.jpeg };
+  return { why: (set.json["photos"] as Row[])[0]?.status !== "set" ? "the guides were not set" : lean === null ? "not measured whether it stands upright: too few lines were found in the picture after" : lean > UPRIGHT ? `it still leans, by ${lean.toFixed(3)}` : null, sheet: sheet.jpeg };
 }
 
 export const check: ParityCheck = {

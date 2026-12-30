@@ -3,7 +3,7 @@
 // and removes them in one command (People.lua says why not in two). The photo is compared before and after
 // (metrics\change-map.ts): the picture shows exactly what was altered, and a warning says when that reaches a subject the
 // caller boxed. It is rendered only once the plugin has closed the Remove tool and Lightroom answers promptly. On a photo
-// with strangers it worked three times of three on Lightroom 16.1; no protected box was tried there (docs\reports\phase11\PEOPLE-373.md "Run 5").
+// with strangers it worked each time on Lightroom 16.1, once with three people protected (docs\reports\phase11\PEOPLE-373.md "Run 5" to "Run 7").
 
 import { changeMap, changedInside, type ChangeMap, type RegionBox } from "../metrics/index.js";
 import { changePanels, type RenderedPreview } from "../preview/index.js";

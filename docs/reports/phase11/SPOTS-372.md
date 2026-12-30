@@ -17,7 +17,8 @@ Does `lr_spots` in Lightroom bring a spot to a place asked for, with its source 
 ## Harness
 
 - `npm run parity:auto`, check `spots` (`engine\src\devtools\parity\auto\spots.ts`): writes a recorded Heal spot into a photo of its own, moves it twice and changes its type three times. Skipped when Lightroom does not take a spot as a setting.
-- `npm run parity:session`, check `spot-variations` (`parity\session\spot-variations.ts`): Jim paints one spot with generative AI; the sheet, a pick, then the same moves and types. It needs the internet and generative AI allowed in Lightroom's Preferences.
+- `npm run parity:auto`, check `spots-generative-372`: Lightroom makes a spot with generative AI, up to six times, and each of move, clone, heal, a move with the source and remove is tried on a new one and recorded; then move, clone and heal after "remove". **It uses Adobe's server.** The picture is drawn by the check, a gradient with a dark dot, so no photo is sent. Skipped without the internet or with generative AI off.
+- `npm run parity:session`, check `spot-variations` (`parity\session\spot-variations.ts`): Jim paints one spot with generative AI; the sheet, a pick, then the moves and types on that spot. It needs the internet and generative AI allowed in Lightroom's Preferences.
 
 ## Pre-run findings (Claude)
 
@@ -38,11 +39,33 @@ The session script shows them one at a time.
 
 **Run 3**, Jim's session, 2026-12-29, Lightroom 16.1, 1ba7527, probe `p11-spot-unit` (`run-2026-12-29T03-24-33-672Z`) [reported by the parity lead thread]: one unit of `moveSelectedSpot` is 1/2088 of the photo's width and about 1/1393 of its height, and the source stays when the spot moves. The tool measures the unit on each photo, so nothing about it had to change.
 
-`spot-variations` has not run: the `people` check before it ended the run. It is in the second test plan.
+**Run 4**, Jim's second session, 2026-12-30, Lightroom 16.1, build 14d6a6cf [answers stated: Jim; figures reported by the parity lead thread], check `spot-variations`:
+
+- **The variations WORKED.** One picture showed the results A to D of a rock painted out with generative AI, B was picked, 17.7 s. Jim answered y three times: the rock was gone, the results differed, and the photo then showed B.
+- **On this spot Lightroom took only "remove".** Moving it, clone and heal were not taken, and the photo was put back each time. Moving it with its source was refused, as such a spot stores none. "remove" was applied, and the generated content was gone after it.
+- Not tried then: move, clone and heal after "remove".
+
+Whether that holds for every such spot: run 6 says no.
+
+**Run 5**, 2026-12-30, Lightroom 16.1, main df4497e with 71ffae8 [reported by the parity lead thread], check `session-2-372-373`: 4 of 9 steps FAILED, because of the check. It wrote a generative spot that Lightroom had stored on another photo. Lightroom took it and listed it as "firefly", but then treated it as an ordinary spot: clone, heal and a move with its source were applied, and the generative fill was gone after the clone. That a spot without its generated picture counts as an ordinary one is an [inference]. The plain move was skipped, as the spot was listed at 0.1723, 0.3711 and a moment later at 0.173, 0.355. What came after "remove" says nothing about a generative spot, since it was none by then.
+
+**Run 6**, 2026-12-30, Lightroom 16.1, 7c7d35d8 [reported by the parity lead thread], check `spots-generative-372`, in which Lightroom makes a new spot with generative AI before each try, on a drawn picture; 549 s. 3 of 8 steps FAILED, as Lightroom took what the check expected it to refuse. The dot was gone: 34/33/29 before, 169/181/193 after, the sky beside it 172/182/192.
+
+| On the generative spot | Lightroom |
+|---|---|
+| move | applied, from 0.1723, 0.3711 to 0.3498, 0.3004, still "firefly" |
+| clone, heal | both applied, the generated content gone |
+| move with its source | refused by the tool, as such a spot stores no source; nothing changed |
+| remove | applied, the generated content gone |
+| after remove: move, clone, heal | all applied; after the move the type is still `heal_patchmatch` |
+
+So there is no rule that Lightroom refuses these on a generative spot. In run 4 the spot was painted by hand on a real photo and one of four results had been picked; which of these made the difference is not known. Not checked: what the moved spot looks like at its new place, and whether undo or the snapshot brings lost generated content back.
+
+What follows from it [handle: `engine\tests\spots.test.ts` "says that generative AI may be why", "says that the generated content is gone"]: a change that was not taken says that generative AI may be why, and states no rule. After clone, heal or an ordinary remove the answer says that the generated content is gone (`content_lost`). The check records what Lightroom does, and fails only when the answer and the spot disagree. These changes have not run in Lightroom [unverified].
 
 ## Numbers
 
-Run 2 above.
+Runs 2 to 6 above.
 
 ## Verdict
 
@@ -50,4 +73,5 @@ Jim's.
 
 ## Consequences / open questions
 
+- Why Lightroom took a move, clone and heal on one generative spot and not on another.
 - No SDK call adds a spot, so a new one is still painted by hand.

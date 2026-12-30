@@ -79,11 +79,13 @@ Results: `%TEMP%\LrC-AVG\maskxray-check\<time>\` (`result.json`, `ramp.jpg`, `ha
 | Next advice | 64 % | 71 % |
 
 - **The advice was wrong.** It promised that the share would hide the spill, and took it from the middle strength. The places left at 12.6 were at about 19.7 before (12.6 / 0.64), so they needed a lower share. It is now worked out from the strongest stretches: the strength above which too little of the edge is left to count [handle: `engine\tests\mask-matte.test.ts` "works the strength to hide a spill at out from its strongest stretches"]. The text says "weaker, and may be enough: check again", and what is left when it still shows. The new share, 46 %, WORKED in Lightroom 16.1 on 2026-12-29: visible 4.6, "clean to the eye" [reported by the parity lead thread, PR #473].
-- **A clash with run 5, open:** Jim saw no rim on this sky, and the check now names a stretch of it at 14. Either such a stretch is too short to notice or 10 is still too low. Jim looks at it again in the second session.
+- **A clash with run 5, open:** Jim saw no rim on this sky, and the check now names a stretch of it at 14. Either such a stretch is too short to notice or 10 is still too low. Settled by run 7.
+
+**Run 7**, Jim's second session, 2026-12-30, Lightroom 16.1, build 14d6a6cf [answers stated: Jim; figures reported by the parity lead thread]: **WORKED, y to all three questions.** The shape is the same as Lightroom's red. Before the fix the check named a spill on 20.2 % of the edge, 9 px wide, and Jim saw the rim. At the advised 46 % it said "clean to the eye", and Jim saw none. So from 10 on a rim is visible here, and what the check calls clean looks clean; the threshold of 10 stays.
 
 ## Numbers
 
-Runs 4 to 6 above.
+Runs 4 to 7 above.
 
 ## Verdict
 

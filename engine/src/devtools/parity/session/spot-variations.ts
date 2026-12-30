@@ -1,12 +1,13 @@
 // Issue #372, Jim's look: a spot removed with generative AI, all its results in one picture, one of them picked; and the
-// moves and types of parity\auto\spots.ts on a spot Jim painted.
+// moves and types on that spot, painted by hand and with a picked result, as Lightroom did not take them before (SPOTS-372.md "Run 4"). Nothing
+// is generated anew here: once a clone is applied the spot is no longer generative, and the rest is recorded as not tried.
 
 import { spawn } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { call, type Json } from "../../library-check.js";
 import type { Kit, ParityCheck } from "../check.js";
-import { spotSteps } from "../spot-steps.js";
+import { generativeSteps } from "../spot-steps.js";
 import { spotVariations } from "../../../mcp/tools-spot-variations.js";
 
 const first = (j: Json): Json => (j["photos"] as Json[] | undefined)?.[0] ?? j;
@@ -48,6 +49,6 @@ export const check: ParityCheck = {
       });
       await kit.ask("Does the photo in Lightroom now show result B?");
     }
-    await spotSteps(kit, uuid);
+    await generativeSteps(kit, uuid);
   },
 };

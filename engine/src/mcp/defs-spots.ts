@@ -35,7 +35,7 @@ export const SPOT_DEFS: ToolDef[] = [
     title: "List, move, change or delete Remove spots",
     description:
       'The Remove tool\'s spots on one photo. "list" gives each spot\'s index, id, type (heal_patchmatch is Remove, heal, clone), opacity 0-1 and, where Lightroom stores them, fill ("firefly" is generative AI) and `at` (x, y of its first brush dab, 0-1). ' +
-      '"set_opacity" sets one spot\'s opacity, on type heal only. "move" brings a spot to a place on the preview and answers where it and its source are then (it takes a few steps, some 20 s). "set_type" makes it Remove, Heal or Clone. ' +
+      '"set_opacity" sets one spot\'s opacity, on type heal only. "move" brings a spot to a place on the preview and answers where it and its source are then (it takes a few steps, some 20 s). "set_type" makes it Remove, Heal or Clone. On a spot made with generative AI (fill "firefly"), set_type "clone", "heal" or "remove" without generative_ai throws the generated content away (`content_lost`): ask the user before that. Such a spot stores no source, so move_source is refused, and Lightroom does not always take a move or another type on one: not_taken says so. ' +
       '"refresh" asks for new results of a generative AI spot; lr_spot_variations compares the ones it has. "delete" removes one spot and needs confirm: true: ask the user first. ' +
       "Every action but list needs the spot's index and id as listed; a spot at that index with another id is refused, since deleting a spot renumbers the ones after it. An applied change gives `spots`, the new list; otherwise list again. No spot can be added. " +
       `Every action opens the photo in Develop. ${STATUS} ${PER_PHOTO} Needs Lightroom Classic 14.1 or later. Refresh is [unverified] in Lightroom. Show the user the result. ${TIMED}`,
@@ -51,7 +51,7 @@ export const SPOT_DEFS: ToolDef[] = [
       "A spot removed with generative AI has several results, and Lightroom shows one at a time. This renders each and gives one picture with all of them side by side, cut around the spot: A is the one the photo has. The photo is put back afterwards (`put_back`). " +
       "Show the user the picture and let them choose, then call again with pick = that `variation_id`: the photo then keeps it. " +
       '`status`: compared, no_variations (Lightroom has no other; lr_spots action "refresh" asks for new ones), applied (the pick), unchanged, not_taken, skipped or failed, with `reason`. A spot made without generative AI is refused. ' +
-      `${PER_PHOTO} Some 5 s for each result. Needs Lightroom Classic 14.1 or later. [unverified] in Lightroom. ${TIMED}`,
+      `${PER_PHOTO} Some 5 s for each result. Needs Lightroom Classic 14.1 or later. ${TIMED}`,
     schema: variationsArgs,
     annotations: DESTRUCTIVE,
     run: (tools, args) => tools.call(spotVariations, args as SpotVariationsArgs),

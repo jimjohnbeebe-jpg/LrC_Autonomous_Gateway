@@ -10,7 +10,7 @@ import { isDeepStrictEqual } from "node:util";
 import { BridgeError } from "../bridge/index.js";
 import { CALL_BUDGET_MS } from "../library/index.js";
 import { updateAiOnPhoto } from "../session/index.js";
-import { ParamError, RESET_UNNAMED_KEYS, aiCorrectionIds, differingSettings, greyNotTakenHint, resetKept, sdkPassthrough, tableInfo, withProfileFor, writeContext, type ParamMap, type SdkSettings } from "../params/index.js";
+import { AS_SHOT_WHITE_BALANCE, CUSTOM_WHITE_BALANCE_PARAMS, ParamError, RESET_UNNAMED_KEYS, aiCorrectionIds, differingSettings, greyNotTakenHint, resetKept, sdkPassthrough, tableInfo, WHITE_BALANCE_KEY, withProfileFor, writeContext, type ParamMap, type SdkSettings } from "../params/index.js";
 import { WRITE_TIMEOUT_MS } from "../sync/target.js";
 import { aiStatusOf, judgeByStatus, pairEdits } from "./ai-status.js";
 import { ToolError, requireSettings, splitLocked, type LightroomVersions } from "./errors.js";
@@ -42,9 +42,12 @@ export type Changes = { names: "canonical" | "sdk"; changed: Record<string, { be
 export function settingChanges(map: ParamMap, before: SdkSettings, after: SdkSettings, sdkKeys: readonly string[] = []): Changes {
   try {
     const [b, a] = [map.fromSdk(before), map.fromSdk(after)];
+    // Numbers Lightroom writes out for a white balance that was "As Shot" and still is are no change of the photo (issue #373).
+    const asShot = [before, after].every((s) => s[WHITE_BALANCE_KEY] === AS_SHOT_WHITE_BALANCE);
     const pick = (s: SdkSettings): SdkSettings => Object.fromEntries(sdkKeys.map((k) => [k, s[k]]));
     const diff = (x: SdkSettings, y: SdkSettings) => differingSettings(x, y).map((k) => [k, { before: x[k] ?? null, after: y[k] ?? null }]);
     const changed = Object.fromEntries([...diff(b.settings, a.settings), ...diff(pick(before), pick(after))]);
+    if (asShot) for (const k of CUSTOM_WHITE_BALANCE_PARAMS) if (!(k in b.settings)) delete changed[k];
     const masks = b.masks.fingerprint === a.masks.fingerprint ? {} : { masks: { before: b.masks.count, after: a.masks.count } };
     return { names: "canonical", changed, ...masks };
   } catch (err) {

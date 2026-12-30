@@ -639,13 +639,13 @@ MIT — see [`LICENSE`](LICENSE). Copyright (c) 2026 Jim Beebe.
 
 ## NOTICE — third-party code
 
-This project vendors and builds on **Automaat/lightroom-mcp** (npm `@mskalski/lightroom-mcp`):
+This project builds on **Automaat/lightroom-mcp** (npm `@mskalski/lightroom-mcp`):
 
 - Upstream: https://github.com/Automaat/lightroom-mcp
-- Vendored commit: `a160e7aa250b3264694d88e51418f7f512f417de` (2026-09-22)
-- License: **MIT**, Copyright (c) 2026 Marcin Skalski. The full license text ships unmodified at [`vendor/automaat/LICENSE`](vendor/automaat/LICENSE) (identical copy at `vendor/automaat/server/LICENSE`).
-- Vendored as a snapshot, not a GitHub fork: the upstream `.git` was removed and the files are otherwise unmodified; the two upstream Python files under `vendor/automaat/skills/` are excluded from this repository's git (project rule: no Python).
-- Code ported from Automaat into `engine/` or `plugin/` will keep Automaat's copyright and permission notice (a `THIRD_PARTY_NOTICES.md` ships with each packaged half), as the MIT license requires.
+- Commit it started from: `a160e7aa250b3264694d88e51418f7f512f417de` (2026-09-22)
+- License: **MIT**, Copyright (c) 2026 Marcin Skalski. The full license text is in [`engine/THIRD_PARTY_NOTICES.md`](engine/THIRD_PARTY_NOTICES.md) and [`plugin/LrC-AVG.lrplugin/THIRD_PARTY_NOTICES.md`](plugin/LrC-AVG.lrplugin/THIRD_PARTY_NOTICES.md).
+- An unmodified snapshot of it stood in `vendor/automaat/` until 2026-12-30. It stays in this repository's git history.
+- Code ported from Automaat into `engine/` or `plugin/` keeps Automaat's copyright and permission notice (a `THIRD_PARTY_NOTICES.md` ships with each packaged half), as the MIT license requires.
 
 Details and file-level provenance: [`docs/AUTOMAAT_SURVEY.md`](docs/AUTOMAAT_SURVEY.md) §1–2.
 

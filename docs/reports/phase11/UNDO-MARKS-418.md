@@ -47,6 +47,8 @@ None beyond the run: the check asks nothing.
 
 2026-12-28, Lightroom 16.1, joined batch 2 at 0b75295, one commit before the merged code: **WORKED**, #418 and #419, run-2026-12-28T17-07-42-282Z. Reported by the parity run's session on Jim's PC; `%TEMP%\LrC-AVG\parity\auto\<run>\results.json` was not opened here.
 
+2026-12-30, Lightroom 16.1, QA of 1.11.0 (5a48366), a real cull in a chat: **FAILED in one point** [reported from the run on Jim's PC; the logs were not opened here]. A photo that had no stars before did not go back: Lightroom answered "Invalid rating: 0", and a flag written in the same gate stayed too. No stars is `nil` there, as `Library.lua` setRating writes it. The run of 2026-12-28 had only gone back to stars. Fixed in `Marks.lua` `put` [handle: `plugin\spec\MarksUndo_spec.lua`, whose stand-in now refuses 0 as well]; in Lightroom [unverified].
+
 ## Verdict
 
 **Go** [stated: Jim, 2026-12-29, "A" to "go for all" of the reports whose runs worked; [`SESSION-2026-12-29.md`](SESSION-2026-12-29.md), decision 10.3].

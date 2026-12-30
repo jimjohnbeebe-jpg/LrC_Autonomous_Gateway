@@ -94,6 +94,11 @@ describe("params: sdkPassthrough (D1)", () => {
     expect(paramCode(() => sdkPassthrough(map, { EnableGrayscaleMix: 1 }, raw))).toMatch(/^wrong_type: EnableGrayscaleMix takes a true or false/);
   });
 
+  it("checks Reshape's range itself, so that the photo is not opened for it (issue #383)", () => {
+    expect(sdkPassthrough(map, { ReshapeAmount: 100 }, raw)).toEqual({ sdk: { ReshapeAmount: 100 }, unranged: [], raw: ["ReshapeAmount"] });
+    for (const v of [-1, 101]) expect(paramCode(() => sdkPassthrough(map, { ReshapeAmount: v }, raw))).toMatch(/^out_of_range: ReshapeAmount takes 0 to 100/);
+  });
+
   it("refuses unknown keys, keys of the other pipeline, text and table keys, and old process versions", () => {
     expect(paramCode(() => sdkPassthrough(map, { exposure2012: 0.5 }, raw))).toMatch(/^unknown_parameter: "exposure2012" is not a Lightroom key of raw photos/);
     expect(paramCode(() => sdkPassthrough(map, { IncrementalTemperature: 5 }, raw))).toMatch(/^unknown_parameter/);

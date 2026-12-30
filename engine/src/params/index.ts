@@ -22,7 +22,7 @@ export { aiPartsComputed, hideMasks, maskNames, onlyMask, wholePhoto } from "./m
 export { boundsOf, instanceOf, pickInstance, withInstance } from "./mask-person.js";
 export { CROP, IDENTITY, MIRRORED, NO_CROP, boxToView, cropDiffers, cropFrame, cropInView, cropKeys, cropSettings, cropShare, cropView, isIdentity, needsSize, ratioOf, toPhoto, toView, withMirrorMapping } from "./crop-frame.js";
 export type { CropFrame, CropRequest, CropView, UprightBox } from "./crop-frame.js";
-export { placeCrop, type PlacedCrop } from "./crop-place.js";
+export { placeCrop, wholeShape, type PlacedCrop } from "./crop-place.js";
 export { OUTSIDE_WARN, outsideShare, outsideWarnings } from "./crop-share.js";
 export type { Box } from "./mask-person.js";
 export { REFUSED_KINDS, checkKind } from "./mask-build.js";
@@ -40,7 +40,7 @@ export { MODE_NAMES, VERIFIED_FORMS, formOf, uncaptured } from "./mask-combine.j
 export type { Combine } from "./mask-combine.js";
 export { CameraProfiles, UnknownCameraProfileError, isEmptyLook } from "./camera-profiles.js";
 export type { CameraProfileEntry, ProfileIdentity } from "./camera-profiles.js";
-export { CUSTOM_WHITE_BALANCE_PARAMS, ParamError, ParamMap, READBACK_TOLERANCE, canonicalValuesEqual, differingSettings } from "./map.js";
+export { CUSTOM_WHITE_BALANCE_PARAMS, GREY_PHOTO_REASON, ParamError, ParamMap, READBACK_TOLERANCE, canonicalValuesEqual, differingSettings, writeContext } from "./map.js";
 export type { CanonicalSettings, CanonicalValue, FromSdkResult, ReadbackMismatch, SdkSettings, WriteContext } from "./map.js";
 export { companionsBack, type CompanionsBack } from "./put-back.js";
 export { SdkKeyMap, UnknownSdkKeyError } from "./sdk-keys.js";
@@ -54,7 +54,7 @@ export type { PointColorsOp } from "./mask-point-colors.js";
 export { HDR_MODE_KEY, SDR_NAMES, SDR_SLIDERS, hdrOf, hdrWrites } from "./hdr.js";
 export type { HdrRequest, HdrState, SdrSlider, SdrValues } from "./hdr.js";
 export { rangeParams, type RangeParam } from "./develop-range.js";
-export { isBlackAndWhite, withProfileFor } from "./black-and-white.js";
+export { greyNotTakenHint, isBlackAndWhite, withProfileFor } from "./black-and-white.js";
 export { absentFeature, differingFromStored } from "./absent.js";
 export { sdkPassthrough, type Passthrough } from "./sdk-passthrough.js";
 export { UPRIGHT_KEYS, UPRIGHT_LIMITS, transformOn, uprightIsNone, uprightNotTaken, uprightWrite, type UprightGuide, type UprightWrite } from "./upright.js";

@@ -22,10 +22,10 @@ export const PEOPLE_DEFS: ToolDef[] = [
     description:
       "Lightroom's Distracting People: strangers in the background found and removed with generative AI, in one go. " +
       "Lightroom does not tell a plug-in whom it found or how many, so they cannot be shown before: tell the user that and ask; confirm: true is their yes. Look at lr_get_preview first and box the subjects that must stay in `protect`. " +
-      "It takes a snapshot, removes everybody Lightroom takes for distracting (single ones cannot be chosen) and returns a picture: in red exactly what was altered, beside the photo now. " +
+      "It takes a snapshot, removes everybody Lightroom takes for distracting (single ones cannot be chosen) and returns a picture: in red exactly what was altered, beside the photo now; tiny faint specks, which come from Lightroom's own rendering, are left out and counted (`specks_left_out`). " +
       "`protected.touched` and `warning` say when that reaches a protected box: show the user and ask whether to keep it. " +
       "`status`: applied, nothing_removed (nobody was found, or generative AI is off in Lightroom's Preferences, or there is no internet), skipped or failed, with `reason`. `restart_lightroom`: Lightroom did not recover; stop and ask the user to restart it. " +
-      `It can take two minutes. Runs between sessions only. Needs Lightroom Classic 14.5 or later and generative AI allowed in its Preferences. [unverified] in Lightroom on a photo with people. ${TIMED}`,
+      `It takes about 40 s, at most two minutes. Runs between sessions only. Needs Lightroom Classic 14.5 or later and generative AI allowed in its Preferences. That protect warns on real people is [unverified]. ${TIMED}`,
     schema: peopleArgs,
     annotations: DESTRUCTIVE,
     run: (tools, args) => tools.call(removePeople, args as RemovePeopleArgs),

@@ -23,6 +23,7 @@ export type SceneChoice = { scene: number; source?: string | undefined; ramp_to?
 export type SyncScenesArgs = {
   scene_id?: string | undefined;
   scenes?: SceneChoice[] | undefined;
+  one_scene?: boolean | undefined;
   parameter_mask?: MaskGroup[] | undefined;
   match_exposure?: boolean | undefined;
   edited_photos?: "skip" | "replace" | undefined;
@@ -73,7 +74,7 @@ function looks(s: Pick<PlannedScene, "from" | "to">, mask: readonly MaskGroup[])
 const nothingWritten = (code: string, message: string): ToolError => new ToolError(code, `${message} Nothing was written.`, false);
 
 async function planScenes(ctx: ToolContext, args: SyncScenesArgs, logDir: string): Promise<ToolOutput> {
-  const all = keptScenes(ctx, args.scene_id as string);
+  const all = keptScenes(ctx, args.scene_id as string, args.one_scene);
   const choices = args.scenes ?? all.map((_, i): SceneChoice => ({ scene: i + 1 }));
   const wrong = choices.find((c) => !all[c.scene - 1]);
   if (wrong) throw nothingWritten("INVALID_ARGUMENTS", `There is no scene ${wrong.scene}: there are ${all.length}.`);

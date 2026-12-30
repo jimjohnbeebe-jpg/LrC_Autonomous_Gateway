@@ -47,6 +47,28 @@ describe("changeMap", () => {
     for (const [x, y] of marks) expect(map?.distance[y * W + x]).toBe(0);
   });
 
+  it("leaves faint specks out of a proof and counts them, but keeps a small strong change (issue #373)", async () => {
+    const W2 = 800;
+    const draw = async (after: boolean): Promise<Buffer> => {
+      const px = Buffer.alloc(W2 * H * 3, 120);
+      const add = (x: number, y: number, size: number, by: number): void => {
+        for (let j = y; j < y + size; j++) for (let i = x; i < x + size; i++) for (let c = 0; c < 3; c++) px[(j * W2 + i) * 3 + c] = 120 + by;
+      };
+      if (after) {
+        add(500, 200, 100, 80); // the removal
+        for (const [x, y] of [[41, 41], [201, 330], [401, 57], [700, 370]] as const) add(x, y, 5, 8); // specks
+        add(120, 200, 5, 80); // as small, and strong
+      }
+      return sharp(px, { raw: { width: W2, height: H, channels: 3 } }).jpeg({ quality: 95 }).toBuffer();
+    };
+    const map = (await changeMap(await draw(false), await draw(true), { proof: true }))!;
+    expect(map.left_out.marks).toBe(4);
+    expect(map.distance[43 * W2 + 43]).toBe(0);
+    expect(map.distance[202 * W2 + 122]).toBeGreaterThan(5);
+    expect(map.box!.x).toBeGreaterThan(0.1); // the strong small one, not the speck at 0.05
+    expect(map.box!.x + map.box!.w).toBeLessThan(0.8);
+  });
+
   it("finds nothing between two equal renders, and cannot compare two sizes", async () => {
     const same = await picture(1);
     expect(await changeMap(same, same)).toMatchObject({ changed_pct: 0, box: null, strength: 0 });

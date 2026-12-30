@@ -125,6 +125,17 @@ describe("lr_segment_scenes", () => {
     expect(await codeOf(call({}))).toBe("PLUGIN_TOO_OLD");
   });
 
+  it("shows the photos as one scene when asked, and cuts them again when asked for a cut", async () => {
+    const first = (await call({ collection_id: 7 })).json;
+    const scene_id = first["scene_id"] as string;
+    expect(Number(first["scenes"])).toBeGreaterThan(1);
+    expect((await call({ scene_id, one_scene: true })).json).toMatchObject({ scenes: 1, options: { one_scene: true } });
+    expect((await call({ scene_id })).json).toMatchObject({ scenes: 1 });
+    expect((await call({ scene_id, sensitivity: "normal" })).json).toMatchObject({ scenes: first["scenes"], options: { one_scene: false } });
+    expect((await call({ collection_id: 7, one_scene: true })).json).toMatchObject({ scenes: 1 });
+    expect(SCENE_DEFS[0]!.schema.safeParse({ one_scene: true, sensitivity: "few" }).success).toBe(false);
+  });
+
   it("takes only arguments that belong together", () => {
     const { schema } = SCENE_DEFS[0]!;
     const ok = (args: unknown): boolean => schema.safeParse(args).success;

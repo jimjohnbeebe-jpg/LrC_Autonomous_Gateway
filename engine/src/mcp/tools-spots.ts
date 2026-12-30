@@ -2,7 +2,7 @@
 // generated results; the plugin's Spots.lua. Upstream's names for the first three: list_spots, update_spot, delete_spot
 // [upstream claim: Automaat/lightroom-mcp c1cda03, server\src\tool-contracts.ts]. The variations of a generated spot are
 // tools-spot-variations.ts. A change is judged from the stored settings, and a photo that does not hold it is put back
-// (tools-develop-panels.ts). What the calls of issue #372 do in Lightroom is [unverified] until `parity:session`
+// (tools-develop-panels.ts). Moving and the types work on Lightroom 16.1; refresh is [unverified]
 // (docs\reports\phase11\SPOTS-372.md).
 
 import type { SpotAct } from "../bridge/index.js";

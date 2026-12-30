@@ -72,4 +72,6 @@ A mask has a Glow slider of its own in Effects, -100 to 100, default 0, and none
 
 ## Verdict
 
+**Go** [stated: Jim, 2026-12-29, "A" to "go for all" of the reports whose runs worked; [`SESSION-2026-12-29.md`](SESSION-2026-12-29.md), decision 10.3].
+
 Jim's. By the go rule: **go** (proposed). Jim's panel checks passed [stated: Jim, 2026-12-27]; how it looks was not judged.

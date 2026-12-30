@@ -11,3 +11,4 @@ export { selectPresetSettings, type LeftOut, type PresetEntry, type PresetSelect
 export { formatNumber, renderPreset, type PresetText } from "./xmp-write.js";
 export { altText, child, parseXml, presetDescription, presetIdentity, seqItems, type XmlNode } from "./xmp-parse.js";
 export { requireAmount } from "./amount.js";
+export { compareDevelop, compareMetadata, developInFile, metadataInFile, sidecarProps, writtenBy, type DevelopComparison, type SidecarProps } from "./sidecar.js";

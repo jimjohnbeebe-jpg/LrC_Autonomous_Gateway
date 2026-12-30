@@ -35,11 +35,12 @@ import { RetryingBridgeClient, readStatusLrcVersion } from "../bridge/index.js";
 import { IntentLibrary } from "../intents/index.js";
 import { purgeExports } from "../library/files.js";
 import { ToolLog, WriteJournal, buildOnDisk, defaultLogDir, engineChanged, tidyLogs } from "../log/index.js";
+import { MemoryStore } from "../memory/index.js";
 import { writeLastStart } from "../log/last-start.js";
 import { loadDefaultParamMap } from "../params/index.js";
 import { defaultPresetDir } from "../presets/index.js";
 import { PreviewService } from "../preview/index.js";
-import { KnownLogFolders, PageSettings } from "../settings/index.js";
+import { KnownLogFolders, PageSettings, searchOrder } from "../settings/index.js";
 import { BridgeGate, SESSION_SILENCE_MS } from "./bridge-gate.js";
 import { clientIdentity } from "./client-info.js";
 import { devOverrides } from "./dev-overrides.js";
@@ -86,6 +87,14 @@ const previews = new PreviewService(client);
 const toolLog = new ToolLog(defaultLogDir());
 const journal = new WriteJournal();
 const settings = new PageSettings(client);
+// Issue #482, step M0: a line in the memory digest for each ended session that has none yet (memory\store.ts). Records only;
+// read-only mode writes no file. Every folder session logs were written to is looked at, the current one first, so a
+// session that ended before the settings page named another folder is not left out (Greptile, PR #483).
+const memory = new MemoryStore();
+const logFolders = new KnownLogFolders();
+const sweepMemory = (): void => {
+  if (!readOnly) for (const dir of searchOrder(settings.folders.logDir(), logFolders.list())) memory.sweep(dir);
+};
 const gate = new BridgeGate(client, () => acquireInstanceLock(dev.lockPort), {
   onAcquire: () => {
     say("took the Lightroom bridge lock");
@@ -93,6 +102,7 @@ const gate = new BridgeGate(client, () => acquireInstanceLock(dev.lockPort), {
     purgeExports();
     tidyLogs();
     journal.tidy();
+    sweepMemory();
     tools
       .deck()
       ?.open()
@@ -102,6 +112,7 @@ const gate = new BridgeGate(client, () => acquireInstanceLock(dev.lockPort), {
   onIdleRelease: () => {
     say(`no tool call for ${IDLE_RELEASE_MS / 1000} s; gave the Lightroom bridge back`);
     tools.deck()?.close();
+    sweepMemory(); // no session is open here (keepWhile), so the ones this engine ended are taken in
   },
   keepWhile: () => sessionOpen(),
 });
@@ -115,7 +126,8 @@ const tools = new Tools({
   intents: new IntentLibrary({ map, userDir: () => (readOnly ? settings.folders.intentsDir() : settings.folders.intentsDirMigrating()) }),
   sessionLogDir: () => settings.folders.logDir(),
   settings,
-  logFolders: new KnownLogFolders(),
+  logFolders,
+  memory,
   presetDir: defaultPresetDir() ?? undefined,
   engineVersion: ENGINE_VERSION,
   ensureBridge: (waitMs) => gate.ready(waitMs),

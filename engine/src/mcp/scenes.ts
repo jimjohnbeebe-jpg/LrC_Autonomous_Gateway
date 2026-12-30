@@ -7,14 +7,17 @@
 //   1. A long pause always starts a scene, a short one only when the light after it is another one.
 //   2. Within a run, the median of up to 5 frames before a place is held against that of 5 after it. A single odd frame or
 //      a slow sunset therefore splits nothing; a step does, at the place where both sides are most even.
+//   Colour and lightness count only from frames exposed as metered and neither nearly black nor nearly white, and only when at
+//      least half of a side has them: the greys of a -3 EV bracket frame tell nothing of the light. A bracket is one moment.
 //   3. A run of one or two frames left by a pause joins a neighbour in about the same light.
 // Every figure here is [inference]: chosen on made-up shoots (tests\scenes.test.ts), to be judged on a real one
 // (docs\reports\phase11\SCENES-401.md).
 
 import type { Light } from "../metrics/index.js";
-import { lightOf, type Exposure } from "./brackets.js";
+import { BRACKET_GAP_SECONDS, lightOf, type Exposure } from "./brackets.js";
 
-export type Look = Light & { sharpness: number; clipped: number };
+/** `sharpness`: of the sharpest parts of the picture (metrics\sharp-parts.ts). */
+export type Look = Light & { sharpness: number; clipped: number; /** metrics\delivered.ts layoutOf. */ layout?: number[] | undefined };
 export type Frame = {
   uuid: string;
   filename: string | null;
@@ -30,9 +33,10 @@ export type Frame = {
   look: Look | null;
 };
 export type Sensitivity = "few" | "normal" | "many";
-export type SplitOptions = { gap_minutes: number; sensitivity: Sensitivity };
+/** `one_scene`: the user picked these photos as one scene, so nothing is cut. */
+export type SplitOptions = { gap_minutes: number; sensitivity: Sensitivity; one_scene?: boolean | undefined };
 export type Why = "start" | "pause" | "light" | "color";
-/** One press of the shutter: the photo and its virtual copies. */
+/** One moment: the photo and its virtual copies, and the other frames of its bracket. `look`: null when it tells nothing of the light. */
 type Shot = { frames: Frame[]; at: number; ev: number | null; look: Look | null };
 export type Scene = { frames: Frame[]; starts: Why };
 
@@ -58,15 +62,17 @@ export function median(values: readonly number[]): number | null {
   const mid = s.length >> 1;
   return s.length % 2 === 1 ? (s[mid] as number) : ((s[mid - 1] as number) + (s[mid] as number)) / 2;
 }
+/** A frame further than this from the metered exposure, or outside these L*, is no witness of the light's colour [inference: the figures]. */
+const MAX_BIAS = 1.5;
+const TELLING = [15, 85] as const;
+const telling = (f: Frame): boolean => f.look !== null && Math.abs(f.exposure?.bias ?? 0) < MAX_BIAS && f.look.L >= TELLING[0] && f.look.L <= TELLING[1];
 const known = (values: ReadonlyArray<number | null | undefined>): number[] => values.filter((v): v is number => v !== null && v !== undefined);
 
 type Middle = { ev: number | null; L: number | null; a: number | null; b: number | null };
-const middle = (shots: readonly Shot[]): Middle => ({
-  ev: median(known(shots.map((s) => s.ev))),
-  L: median(known(shots.map((s) => s.look?.L))),
-  a: median(known(shots.map((s) => s.look?.tint?.a))),
-  b: median(known(shots.map((s) => s.look?.tint?.b))),
-});
+function middle(shots: readonly Shot[]): Middle {
+  const most = (values: number[]): number | null => (values.length * 2 >= shots.length ? median(values) : null);
+  return { ev: median(known(shots.map((s) => s.ev))), L: most(known(shots.map((s) => s.look?.L))), a: most(known(shots.map((s) => s.look?.tint?.a))), b: most(known(shots.map((s) => s.look?.tint?.b))) };
+}
 const apart = (x: number | null, y: number | null): number | null => (x === null || y === null ? null : Math.abs(x - y));
 
 /** How far the light of two runs is apart, 1 = a full step; null when nothing can be compared. */
@@ -108,9 +114,18 @@ function toShots(frames: readonly Frame[]): Shot[] {
   const byFile = new Map<string, Frame[]>();
   const sorted = [...frames].sort((a, b) => a.seconds - b.seconds || ((a.filename ?? "") < (b.filename ?? "") ? -1 : (a.filename ?? "") > (b.filename ?? "") ? 1 : 0));
   for (const f of sorted) byFile.set(f.file, [...(byFile.get(f.file) ?? []), f]);
-  return [...byFile.values()].map((of) => {
-    const first = of[0] as Frame;
-    return { frames: of, at: first.seconds, ev: sceneLight(first.exposure), look: of.find((f) => f.look)?.look ?? null };
+  const moments: Frame[][] = [];
+  for (const of of byFile.values()) {
+    const [last, first] = [moments.at(-1), of[0] as Frame];
+    // A bracket: the camera noted another bias for each of its frames, one right after the other.
+    const bias = first.exposure?.bias;
+    const bracket = last !== undefined && bias !== undefined && first.seconds - (last.at(-1) as Frame).seconds <= BRACKET_GAP_SECONDS && last.every((f) => f.exposure?.bias !== undefined && Math.abs(f.exposure.bias - bias) >= 1);
+    if (bracket) last.push(...of);
+    else moments.push([...of]);
+  }
+  return moments.map((frames) => {
+    const metered = frames.reduce((best, f) => (Math.abs(f.exposure?.bias ?? 0) < Math.abs(best.exposure?.bias ?? 0) ? f : best));
+    return { frames, at: (frames[0] as Frame).seconds, ev: sceneLight(metered.exposure), look: frames.find((f) => f.file === metered.file && telling(f))?.look ?? null };
   });
 }
 
@@ -138,8 +153,9 @@ function joinSmall(runs: Run[], long: number, limit: number): Run[] {
   return out;
 }
 
-export function splitScenes(frames: readonly Frame[], { gap_minutes, sensitivity }: SplitOptions): Scene[] {
+export function splitScenes(frames: readonly Frame[], { gap_minutes, sensitivity, one_scene }: SplitOptions): Scene[] {
   const shots = toShots(frames);
+  if (one_scene) return [{ frames: shots.flatMap((s) => s.frames), starts: "start" }];
   const limit = FACTOR[sensitivity];
   const long = LONG_PAUSE_MINUTES * 60;
   const gap = Math.min(gap_minutes, LONG_PAUSE_MINUTES) * 60;

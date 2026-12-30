@@ -36,7 +36,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | Raw Details and Super Resolution | 15.3 | lr_set_enhance |
 | Color grading in a mask | 16.0 | lr_create_mask grading; lr_edit_mask grading |
 | Glow in a mask | 16.0 | local.glow of lr_create_mask, lr_edit_mask and lr_create_mask_batch |
-| Glow and Reshape | 16.0 | settings of lr_step, lr_set_develop_settings, lr_compare_edits, looks, checkpoints and lr_sync_series |
+| Glow and Projection | 16.0 | settings of lr_step, lr_set_develop_settings, lr_compare_edits, looks, checkpoints and lr_sync_series |
 | Copying AI masks to other photos | 16.0 | lr_sync_series masks |
 | Zooming to fit or fill | 16.0 | lr_show_photos zoom fit and fill |
 | The list of AI edits | 16.0 | lr_update_ai_settings ai_edits |
@@ -108,19 +108,19 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 
 | ID | Feature | SDK calls | Tool | Status | Issue | Priority | Version | Added |
 |---|---|---|---|---|---|---|---|---|
-| DEV-01 | Write Develop settings; the photo is opened in Develop only for a key whose range is not known (#394) | `photo:applyDevelopSettings`, `photo:getDevelopSettings`, `LrPhoto` | `lr_set_develop_settings`, `lr_step` | have | - | - | 1.1.0 | 2026-09-26 |
+| DEV-01 | Write Develop settings; the photo is opened in Develop only for a key whose range is not known (#394); a JPEG with one grey channel too, without white balance and profile (#424, unreleased) | `photo:applyDevelopSettings`, `photo:getDevelopSettings`, `LrPhoto` | `lr_set_develop_settings`, `lr_step` | have | - | - | 1.1.0 | 2026-09-26 |
 | DEV-02 | Batch write with AI recalculation (used one photo at a time, for AI masks in a sync) | `catalog:applyDevelopSettings` | `lr_sync_series` | have | [#347](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/347) | P1 | unreleased | 2026-12-27 |
 | DEV-04 | Slider ranges | `LrDevelopController.getRange` | `lr_get_develop_range` | have | - | - | unreleased | 2026-12-24 |
 | DEV-05 | Auto Tone and white balance | `LrDevelopController.setAutoTone`, `LrDevelopController.setAutoWhiteBalance` | `lr_apply_auto` | have | - | - | 1.10.0 | 2026-10-27 |
 | DEV-06 | Reset | `LrDevelopController.resetAllDevelopAdjustments` | `lr_reset` | have | - | - | 1.10.0 | 2026-10-27 |
 | DEV-07 | Process version (no second route for Windows 16.0) | `LrDevelopController.setProcessVersion`, `LrDevelopController.getProcessVersion` | `lr_set_process_version` | have | [#371](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/371) | P3 | 1.10.0 | 2026-10-27 |
-| DEV-08 | Crop and straighten, in a session or on many photos in one call; a shape placed around each photo's subject; one photo in several shapes, kept as virtual copies | `photo:applyDevelopSettings` | `lr_crop` | have | [#363](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/363) | P3 | 1.10.0 | 2026-10-29 |
-| DEV-09 | Guided Upright on many photos in one call, each with its own guides; guides suggested for many photos | `photo:applyDevelopSettings` | `lr_set_upright_guides` | have | [#364](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/364) | P3 | unreleased | 2026-12-24 |
+| DEV-08 | Crop and straighten, in a session or on many photos in one call; a shape placed around each photo's subject; one photo in several shapes, the ones that cut the subject marked, kept as virtual copies | `photo:applyDevelopSettings` | `lr_crop` | have | [#363](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/363) | P3 | 1.10.0 | 2026-10-29 |
+| DEV-09 | Guided Upright on many photos in one call, each with its own guides; guides suggested for many photos, those that may be chance marked uncertain | `photo:applyDevelopSettings` | `lr_set_upright_guides` | have | [#364](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/364) | P3 | unreleased | 2026-12-24 |
 | DEV-10 | Point Color, whole photo | `LrDevelopController.addPointColorSwatch`, `LrDevelopController.updateSelectedPointColorSwatch`, `LrDevelopController.deletePointColorSwatch` | `lr_edit_point_colors` | have | - | - | unreleased | 2026-12-24 |
 | DEV-17 | Match one color across photos: Point Color adjusted, rendered and measured until close | `LrDevelopController.addPointColorSwatch`, `LrDevelopController.updateSelectedPointColorSwatch` | `lr_match_color` | have | [#427](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/427) | P2 | unreleased | 2026-12-28 |
 | DEV-11 | Lens Blur | `LrDevelopController.setLensBlurBokeh` | `lr_set_lens_blur` | have | - | - | unreleased | 2026-12-24 |
 | DEV-12 | Glow: seven named parameters, refused on a photo without them; not in the preset files we write | `LrDevelopController.setValue`, `Glow`, `GlowStyle`, `GlowRange`, `GlowSpread`, `GlowWarmth`, `GlowDirection`, `GlowDirectionalSoftness` | `lr_step`, `lr_set_develop_settings`, `lr_sync_series` | have | [#348](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/348) | P1 | unreleased | 2026-12-27 |
-| DEV-13 | Reshape | `LrDevelopController.setValue`, `ReshapeAmount` | none | planned #383 | [#383](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/383) | P3 | - | - |
+| DEV-13 | Reshape, the slider Projection in the Transform panel: 0 to 100, bends the picture and leaves empty corners; not in looks or syncs | `photo:applyDevelopSettings`, `ReshapeAmount` | `lr_set_develop_settings` | have | [#383](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/383) | P3 | unreleased | 2026-12-28 |
 | DEV-14 | HDR editing: the switch, the limit and the seven SDR sliders with their ranges, the SDR version tuned to the edit without HDR; point curves in HDR (1.10.0) | `photo:applyDevelopSettings` | `lr_set_hdr`, `lr_set_develop_settings`, `lr_step` | have | [#360](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/360) | P2 | unreleased | 2026-12-28 |
 | DEV-15 | Copy settings to other photos, with masks when asked (masks added 2026-12-27, unreleased; brushes, color and depth ranges and one person's masks stay behind; `copySettings`, `pasteSettings` and the settings groups are not used) | `photo:applyDevelopSettings`, `photo:copySettings`, `catalog:pasteSettings`, `LrDevelopSettingsGroups` | `lr_sync_series` | partial | [#274](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/274) | P1 | 1.1.0 | 2026-09-27 |
 
@@ -134,8 +134,8 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | AI-04 | AI edit status and photo lock: a locked photo refuses a Develop write, the edits named on 16; not for snapshot deletion, copies, removal or metadata writes | `photo:needsUpdateAISettings`, `photo:isAvailableForEditing`, `catalog:getPhotosAvailableForEditing` | `lr_update_ai_settings` | partial | [#350](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/350) | P1 | unreleased | 2026-12-27 |
 | AI-05 | Remove tool spots | `LrDevelopController.getAllSpots`, `LrDevelopController.deleteSelectedSpot`, `LrDevelopController.setSelectedSpotParams` | `lr_spots` | have | - | - | unreleased | 2026-12-24 |
 | AI-06 | Move spots, change type, new results, and all generated results in one picture to pick from | `LrDevelopController.moveSelectedSpot`, `LrDevelopController.setSelectedSpotType`, `LrDevelopController.gotoNextVariation`, `LrDevelopController.refreshSelectedSpot` | `lr_spots`, `lr_spot_variations` | have | - | - | unreleased | 2026-12-28 |
-| AI-07 | Reflection removal | `LrDevelopController.toggleReflectionRemoval`, `LrDevelopController.changeReflectionRemovalAmount`, `LrDevelopController.changeReflectionRemovalQuality`, `LrDevelopController.getReflectionRemovalPanelState` | `lr_set_reflection_removal` | have | - | - | unreleased | 2026-12-27 |
-| AI-08 | Distracting people found and removed, with a picture of exactly what was altered | `LrDevelopController.detectDistractingPeople`, `LrDevelopController.applyRemovalOnDetectedDistractingPeople` | `lr_remove_people` | have | - | - | unreleased | 2026-12-28 |
+| AI-07 | Reflection removal | `LrDevelopController.toggleReflectionRemoval`, `LrDevelopController.changeReflectionRemovalAmount`, `LrDevelopController.changeReflectionRemovalQuality`, `LrDevelopController.getReflectionRemovalPanelState` | `lr_set_reflection_removal` | have | [#424](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/424) | - | unreleased | 2026-12-27 |
+| AI-08 | Distracting people found and removed, with a picture of exactly what was altered (faint specks of Lightroom's rendering left out and counted) | `LrDevelopController.detectDistractingPeople`, `LrDevelopController.applyRemovalOnDetectedDistractingPeople` | `lr_remove_people` | have | - | - | unreleased | 2026-12-28 |
 
 ### Masking
 
@@ -155,7 +155,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | MASK-12 | Clear empty masks | `catalog:deleteAllEmptyMasks` | `lr_delete_empty_masks` | have | - | - | 1.10.0 | 2026-10-27 |
 | MASK-13 | One mask on many photos | `LrDevelopController.createNewMask` | `lr_create_mask_batch` | have | - | - | unreleased | 2026-12-24 |
 | MASK-14 | A mask's Amount and Glow; one mask at several Amounts on one sheet | `photo:applyDevelopSettings` | `lr_create_mask`, `lr_edit_mask`, `lr_balance_mask` | have | - | - | unreleased | 2026-12-28 |
-| MASK-15 | A mask's real shape as a picture, and whether its edge sits on the photo's (halo, spill); measured on a temporary copy | `catalog:createVirtualCopies`, `photo:applyDevelopSettings` | `lr_inspect_mask` | partial | [#400](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/400) | P2 | unreleased | 2026-12-28 |
+| MASK-15 | A mask's real shape as a picture, and whether its edge sits on the photo's (halo, spill, named only when one can see them); measured on a temporary copy | `catalog:createVirtualCopies`, `photo:applyDevelopSettings` | `lr_inspect_mask` | partial | [#400](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/400) | P2 | unreleased | 2026-12-28 |
 
 ### Presets, snapshots and history
 
@@ -224,14 +224,16 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | EDIT-04 | Approval of each pass | - | `lr_approve_pass` | have | - | - | 1.1.0 | 2026-09-30 |
 | EDIT-05 | Looks | - | `lr_list_intents`, `lr_get_intent`, `lr_save_intent`, `lr_delete_intent` | have | - | - | 1.1.0 | 2026-09-26 |
 | EDIT-09 | Look back through an edit; combine parts of passes | - | `lr_review_renders`, `lr_step` | have | - | - | unreleased | 2026-12-28 |
+| MEM-01 | Memory: what the user asks to be remembered, kept in their words and returned in the results of the tools already in use; a record of each ended edit session (kept only) | - | `lr_remember`, `lr_review_memory`, `lr_get_memory` | have | [#482](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/482) | P3 | unreleased | 2026-12-29 |
 | EDIT-06 | Edit log | - | `lr_get_session_log` | have | - | - | 1.1.0 | 2026-09-26 |
 | VIEW-02 | Image measurements | - | `lr_get_metrics`, `lr_get_photo_stats` | have | - | - | 1.1.0 | 2026-09-26 |
 | VIEW-03 | Contact sheet (not interactive) | - | `lr_get_contact_sheet` | partial | [#365](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/365) | P3 | 1.10.0 | 2026-10-29 |
 | VIEW-04 | Duplicates, bursts and brackets | - | `lr_find_duplicates` | have | - | - | unreleased | 2026-12-25 |
 | VIEW-07 | Client favorites: a pasted list or CSV matched through the export records, then by file name, shown, and made a collection after a yes | - | `lr_client_favorites` | have | [#367](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/367) | P3 | unreleased | 2026-12-28 |
-| VIEW-11 | Scenes: a shoot split by its light, a key photo each; each scene synced from its edited photo, a sunset blended between two | - | `lr_segment_scenes`, `lr_sync_scenes` | partial | [#401](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/401) | P2 | unreleased | 2026-12-28 |
-| VIEW-13 | Check of a shoot's exported files against their scene, with a proposed correction for each odd one | - | `lr_audit_exports` | have | [#401](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/401) | P2 | unreleased | 2026-12-28 |
+| VIEW-11 | Scenes: a shoot split by its light, a key photo each; each scene synced from its edited photo, a sunset blended between two, over the photos the user picked | - | `lr_segment_scenes`, `lr_sync_scenes` | partial | [#401](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/401) | P2 | unreleased | 2026-12-28 |
+| VIEW-13 | Check of a shoot's exported files against similar photos of their scene and their neighbors' Exposure, with a proposed correction for each odd one | - | `lr_audit_exports` | have | [#401](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/401) | P2 | unreleased | 2026-12-28 |
 | VIEW-09 | Look through a card or folder before import, bursts grouped, and import only the chosen photos; raws shown through the camera's own JPEG; works with Lightroom closed | - | `lr_browse_files`, `lr_import_photos` | have | [#405](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/405) | P2 | unreleased | 2026-12-28 |
+| VIEW-14 | Read the `.xmp` beside a raw and compare it with the catalog: Develop settings, rating, label, texts, keywords; masks by number only; `.acr` listed, not read; nothing written | - | `lr_read_sidecar` | have | [#399](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/399) | P3 | unreleased | 2026-12-29 |
 | VIEW-08 | Local visual search and tagging | - | none | not planned | - | - | - | - |
 | DEV-03 | Review before a batch write (text only) | - | `lr_set_develop_settings` | partial | [#365](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/365) | P3 | unreleased | 2026-12-25 |
 | DEV-16 | Match a reference photo, in two calls (route added to `lr_help` 2026-12-27) | - | `lr_get_metadata`, `lr_sync_series` | have | [#368](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/368) | P3 | unreleased | 2026-12-27 |

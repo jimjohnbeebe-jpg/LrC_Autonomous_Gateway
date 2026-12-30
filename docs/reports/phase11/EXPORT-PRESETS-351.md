@@ -1,7 +1,7 @@
 ---
 report: EXPORT-PRESETS-351
 phase: "11"
-status: run twice, run 2 WORKED; one export compared with Lightroom's own, identical; verdict waits for Jim
+status: run twice, run 2 WORKED; one export compared with Lightroom's own, identical; Jim: go
 authored_by: "Claude Code (Sonnet 5.6): purpose, harness, pre-run findings, 2026-12-26. Claude Code (Opus 5.6): runs, Observed, Numbers, 2026-12-27."
 date: 2026-12-26
 ---
@@ -81,5 +81,7 @@ From run 2.
 | Watermark | 2866 places differ (more than 50 asked) |
 
 ## Verdict
+
+**Go** [stated: Jim, 2026-12-29, "A" to "go for all" of the reports whose runs worked; [`SESSION-2026-12-29.md`](SESSION-2026-12-29.md), decision 10.3].
 
 Jim's. Proposed [inference]: **go** if the two files show no difference Jim did not expect.

@@ -1,7 +1,7 @@
 // The parity runner (parity-cli.ts): which checks a stage has, in which order, what a run remembers, and its summary.
 // One file per check in probes\, auto\ or session\: the file's name is the check's id and the names give the order, so
-// two pull requests that each add a check never touch the same file. A check that fails does not stop the others, unless Lightroom has to be restarted after it. The
-// results are written after every check, so a run that was cut off goes on where it stopped.
+// two pull requests that each add a check never touch the same file. A check that fails does not stop the others,
+// unless Lightroom no longer answers after it. The results are written after every check, so a run that was cut off goes on where it stopped.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -75,11 +75,13 @@ export type RunDeps = {
   state: RunState;
   checks: readonly Registered[];
   attempt: (r: Registered) => Promise<Outcome>;
+  /** Asked after a check that wants Lightroom restarted: null when it still works, else what is wrong. */
+  answers: () => Promise<string | null>;
   say: (l: string) => void;
 };
 
 /** Runs what the run still owes, in order. Returns why it stopped, or null when every planned check has a result. */
-export async function runAll({ dir, state, checks, attempt, say }: RunDeps): Promise<string | null> {
+export async function runAll({ dir, state, checks, attempt, answers, say }: RunDeps): Promise<string | null> {
   const due = checks.filter((c) => state.planned.includes(c.id) && (state.checks[c.id]?.status ?? "running") === "running");
   for (const [i, r] of due.entries()) {
     const { title, issues } = r.check;
@@ -98,8 +100,10 @@ export async function runAll({ dir, state, checks, attempt, say }: RunDeps): Pro
     Object.assign(row, done, { ms: Math.round(performance.now() - t0) });
     save(dir, state);
     say(`    ${row.status}${row.why ? `: ${row.why}` : ""} (${((row.ms ?? 0) / 1000).toFixed(1)} s)`);
-    if (then_stop !== undefined && i < due.length - 1) return then_stop; // the rest stays to be done
-    if (then_stop !== undefined) say(then_stop);
+    if (then_stop === undefined) continue;
+    const wrong = i < due.length - 1 ? await answers().catch(String) : null;
+    if (wrong !== null) return `${then_stop} (${wrong})`; // the rest stays to be done
+    say(i < due.length - 1 ? "    Lightroom still answers, so the run goes on." : then_stop);
   }
   state.finished = new Date().toISOString();
   save(dir, state);

@@ -21,10 +21,8 @@
 //   develop  (tools-develop.ts, tools-snapshots.ts): lr_apply_auto, lr_reset, lr_set_process_version, the snapshot
 //            tools and lr_create_virtual_copies (GitHub issue #214).
 //   write    (tools-write.ts): setSettings, Phase 2's lr_set_settings, for the Phase 2 check only.
-// What they share is in tools-shared.ts. The MCP definitions are the defs-*.ts modules, by the same
-// groups.
-// This class does not depend on the MCP SDK: server.ts wraps it, and the checks call it directly, so
-// both go through the same code. Every call is written to the tool log.
+// What they share is in tools-shared.ts. The MCP definitions are the defs-*.ts modules, by the same groups.
+// This class does not depend on the MCP SDK: server.ts wraps it, and the checks call it directly, so both go through the same code. Every call is written to the tool log.
 
 import type { Deck, HudPublisher } from "../hud/index.js";
 import type { IntentSummary } from "../intents/index.js";
@@ -67,6 +65,7 @@ import {
 import { exportPhotos, type ExportPhotosArgs } from "./tools-export.js";
 import { importPhotos, type Budget, type ImportPhotosArgs } from "./tools-files.js";
 import { deleteIntent, getIntent, listIntents, saveIntent, type DeleteIntentArgs, type SaveIntentArgs } from "./tools-intents.js";
+import { addMemory, getMemory, remember, reviewMemory, type GetMemoryArgs, type RememberArgs, type ReviewMemoryArgs } from "./tools-memory.js";
 import { setGps, type SetGpsArgs } from "./tools-gps.js";
 import { getMetadata, setFlag, setIptc, type GetMetadataArgs, type SetFlagArgs, type SetIptcArgs } from "./tools-metadata.js";
 import * as presets from "./tools-presets.js";
@@ -228,6 +227,11 @@ export class Tools {
   crop(args: OpenArgs<CropArgs>): Promise<ToolOutput> {
     return crop(this.ctx, args);
   }
+
+  remember = (a: RememberArgs): Promise<ToolOutput> => remember(this.ctx, a); // Memory (tools-memory.ts; issue #482): the three tools, and the `memory` field of a result (memory-notes.ts).
+  reviewMemory = (a: ReviewMemoryArgs = {}): Promise<ToolOutput> => reviewMemory(this.ctx, a);
+  getMemory = (a: GetMemoryArgs = {}): Promise<ToolOutput> => getMemory(this.ctx, a);
+  addMemory = (def: { name: string; groups: readonly string[] }, out: ToolOutput): ToolOutput => addMemory(this.ctx, def, out);
 
   // --- Intents.
 

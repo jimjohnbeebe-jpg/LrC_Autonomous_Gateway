@@ -37,7 +37,9 @@ local PANEL_SECONDS, HOLD_SECONDS, TOOL_SECONDS, CHANGE_SECONDS, STORED_SECONDS 
 local REMOVE_TOOL, FEATURE = "dust", "reflectionRemoval"
 local QUALITIES = { preview = true, standard = true, best = true }
 
--- Whether the stored settings hold Reflection Removal, and its amount when that can be read.
+-- Whether the stored settings hold Reflection Removal, and how large its amount is when that can be read. Without its sign:
+-- -50 is stored as 0.5 as well, with the filter's two images the other way round [handle: GitHub issue #424, results of
+-- 2026-12-29, Lightroom 16.1]. The panel has the sign.
 local function stored(settings)
     local list = type(settings) == "table" and settings.FilterList
     for _, f in ipairs(type(list) == "table" and type(list.Filters) == "table" and list.Filters or {}) do
@@ -45,7 +47,7 @@ local function stored(settings)
             local image = type(f.Images) == "table" and f.Images[1]
             local blend = type(image) == "table" and type(image.BlendParams) == "table" and image.BlendParams[1]
             local n, d = tostring(blend):match("^(%-?%d+)/(%d+)$")
-            return true, n and tonumber(d) > 0 and math.floor(100 * tonumber(n) / tonumber(d) + 0.5) or nil
+            return true, n and tonumber(d) > 0 and math.floor(100 * math.abs(tonumber(n)) / tonumber(d) + 0.5) or nil
         end
     end
     return false
@@ -61,12 +63,12 @@ local function state(read)
     return { on = p.checkboxState == true, amount = p.amount, quality = quality, enabled = p.enabled, supported = p.isSupported, stored = has, stored_amount = amount }
 end
 
--- Whether the panel and the stored settings are both as asked; an amount or quality left out counts as met. How a
--- negative amount is stored is not known, so the panel alone answers for one.
+-- Whether the panel and the stored settings are both as asked; an amount or quality left out counts as met. The sign of an
+-- amount is the panel's word (stored).
 local function met(now, ask)
     if not now or now.on ~= ask.active or now.stored ~= ask.active then return false end
     if not ask.active then return true end
-    if ask.amount and (now.amount ~= ask.amount or (ask.amount >= 0 and now.stored_amount ~= ask.amount)) then return false end
+    if ask.amount and (now.amount ~= ask.amount or now.stored_amount ~= math.abs(ask.amount)) then return false end
     return ask.quality == nil or now.quality == ask.quality
 end
 
@@ -82,6 +84,13 @@ local function settled(guard, read)
         return last ~= nil and last.supported == true and last.on == last.stored and LrDate.currentTime() - since >= HOLD_SECONDS
     end, PANEL_SECONDS)
     return last, why
+end
+
+-- What the answer says of a state: on a photo without it the panel shows the amount and quality of the photo treated last
+-- [handle: GitHub issue #424, results of 2026-12-29], so they are left out.
+local function told(now)
+    if not now or now.on then return now end
+    return { on = now.on, stored = now.stored, enabled = now.enabled, supported = now.supported }
 end
 
 local function waitTool(tool)
@@ -166,7 +175,7 @@ function Reflection.set(payload)
             after = state(read) -- what it shows once the change is stored
         end)
     end)
-    if result then result.before, result.after = before, after end
+    if result then result.before, result.after = told(before), told(after) end
     return result, err
 end
 

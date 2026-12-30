@@ -6,8 +6,8 @@
 // 0.214512 0", CorrectionReferenceX/Y 0.821179/0.214512]. Exactly one entry: two crash Lightroom and the
 // catalog on reopen [upstream claim: Automaat PR #324]. A depth range is Type -1 with a DepthRange trapezoid
 // like LumRange, 0 the nearest; before 16.0 (depthMapMissing) Lightroom fills LuminanceDepthSampleInfo only on a photo with a depth map
-// [upstream claim: Automaat PR #334]. No capture here shows a depth range: [unverified] [stated: Jim,
-// 2026-10-24, "Ship depth unverified"].
+// [upstream claim: Automaat PR #334]. Near, middle and far were right on an iPhone HEIC on 16.1
+// [handle: docs\reports\phase11\DEPTH-MASK-361.md "Observed"].
 // What the first three numbers of PointModels are (issue #210): not sRGB but Lightroom's own per-photo ranking of
 // the sampled colour, l (lightness), a (green to red), b (blue to yellow), 0-1; the same colour stores different
 // triples in different photos, develop edits leave it unchanged, and selection follows the triple, not the pin

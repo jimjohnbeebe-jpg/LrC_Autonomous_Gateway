@@ -39,7 +39,7 @@ describe("many photos", () => {
     const got = await rows({ aspect: "1:1", items: [{ uuid: lr.uuid, subject: { x: 0.8, y: 0.2, w: 0.15, h: 0.5 } }, { uuid: other, subject: { x: 0, y: 0, w: 1, h: 1 } }] });
     expect(got[0]!.crop.after.box.x + got[0]!.crop.after.box.w).toBeCloseTo(0.97, 4);
     expect(got[0]).not.toHaveProperty("warnings");
-    expect(got[1]!["warnings"]).toEqual([expect.stringMatching(/cannot hold the whole subject/)]);
+    expect(got[1]!["warnings"]).toEqual([expect.stringMatching(/cuts the subject.*3:2/)]);
   });
 
   it("refuses a mirrored photo and crops the others", async () => {
@@ -85,6 +85,36 @@ describe("choices", () => {
     expect(image).toBeDefined();
     expect(written()).toEqual([]);
     expect(lr.settings).toEqual(before);
+  });
+
+  /** As on Jim's photo (2026-12-29), the subject fits 4:5 and 1:1, and is too tall for 16:9. */
+  const tall = (h = 0.88): Partial<CropPhotosArgs> => ({ items: [{ uuid: lr.uuid, subject: { x: 0.35, y: 0.05, w: 0.3, h } }] });
+  it("marks a shape that cuts the subject, and shows the widest one that keeps it whole beside it", async () => {
+    const { json, image } = await on(tall(0.7));
+    const got = json["choices"] as Array<Record<string, unknown> & { aspect: string }>;
+    expect(got.map((c) => [c.aspect, c["subject_cut"], c["instead"]])).toEqual([["4:5", false, undefined], ["1:1", false, undefined], ["16:9", false, undefined]]);
+    const wide = await on(tall());
+    const rows = wide.json["choices"] as Array<Record<string, unknown> & { aspect: string }>;
+    expect(rows.map((c) => [c.aspect, c["subject_cut"]])).toEqual([["4:5", false], ["1:1", false], ["16:9", true], ["16:10", false]]);
+    expect(rows[2]).toMatchObject({ instead: "16:10", warning: expect.stringMatching(/cuts the subject.*16:10/) });
+    expect(rows[3]!["added"]).toMatch(/in place of 16:9/);
+    expect(wide.json["next"]).toMatch(/never recommend it/);
+    expect(json["next"]).not.toMatch(/recommend/);
+    const red = async (jpeg: Buffer): Promise<number> => {
+      const { data, info } = await sharp(jpeg).raw().toBuffer({ resolveWithObject: true });
+      let n = 0;
+      for (let i = 0; i < data.length; i += info.channels) if (data[i]! > 180 && data[i + 1]! < 60 && data[i + 2]! < 60) n++;
+      return n;
+    };
+    expect(await red(wide.image!)).toBeGreaterThan(2000);
+    expect(await red(image!)).toBe(0);
+    expect(written()).toEqual([]);
+  });
+
+  it("makes copies of the shapes asked for only, and warns of one that cuts", async () => {
+    const kept = (await on({ ...tall(), choices: ["16:9"], keep: true })).json["choices"] as Array<Record<string, unknown>>;
+    expect(kept).toHaveLength(1);
+    expect(kept[0]).toMatchObject({ aspect: "16:9", copy: { status: "kept" }, warning: expect.stringContaining("cuts the subject") });
   });
 
   it("keeps each shape as a named copy, cropped as shown, and leaves the photo alone", async () => {

@@ -1,7 +1,7 @@
 ---
 report: PHOTOSHOP-398
 phase: "11"
-status: "probe P5 done on 2026-12-28; files-398 WORKED on 2026-12-29; Jim's part (edit-in-398) open"
+status: "probe P5 done on 2026-12-28; files-398 WORKED on 2026-12-29, Jim's part (edit-in-398) on 2026-12-30"
 authored_by: "Claude Code (Opus 5.6), cloud session, 2026-12-29: purpose, harness, analysis. Observed: probe P5 as the parity lead thread reported Jim's run."
 date: 2026-12-29
 ---
@@ -26,16 +26,16 @@ date: 2026-12-29
 
 **`files-398`**, 2026-12-29, Lightroom Classic 16.1, PR #475 at 7e37695: **WORKED**, 17.3 s [reported from the run on Jim's PC by the parity lead thread; `run-2026-12-29T05-28-12-365Z` was not opened here]. Each color space was in the file; a program not on the list was refused and nothing was made; the TIFF lay above its photo in the stack and kept the position. No program was started.
 
-`edit-in-398`: not run yet.
+**`edit-in-398`**, Jim's session of 2026-12-30 (UTC) on 14d6a6cf, Lightroom Classic 16.1: **WORKED** in all steps, five times y [reported from the run on Jim's PC by the parity lead thread; the result file was not opened here]. The raw sent with Lightroom's own command came back as a PSD. The approved program got a 16-bit ProPhoto RGB TIFF, first of two in the stack with its photo.
 
 ## Analysis
 
 - **Two ways.** Lightroom's own command takes no argument and gives no answer [handle: https://lrc.mcor.dev/modules/LrDevelopController.html, `editInPhotoshop`], so for it the tool says "sent" and how to find the copy. For an approved program the engine makes the file itself, so it knows its name, profile and place in the catalog before the program starts.
 - **Raws only for Lightroom's command.** For a JPEG, TIFF or PSD Lightroom is expected to ask which file to edit [unverified], and an open window can stop the bridge. Such a photo goes to an approved program as a new TIFF.
-- **The TIFF is in the catalog before the user edits it**, so nothing watches the file. That Lightroom shows the saved version by itself is [unverified] until the session part.
+- **The TIFF is in the catalog before the user edits it**, so nothing watches the file. That Lightroom shows the saved version by itself is what Jim's part asked; it WORKED ("Observed").
 - **Not built, as the review of the issue advised:** RAW with a separate `.xmp`, watching files, hashing. Photoshop is not looked up in the Windows registry: the user picks the program once on the page.
 - A program is started by the engine without a shell, the file as one argument [handle: `engine/tests/edit-in.test.ts`, "startProgram"]. Whether a program started so from Claude Desktop runs as one started by hand is [unverified].
 
 ## Verdict
 
-Jim's.
+**Go** on the rule Jim set before the run, to merge PR #475 if this part works [stated: Jim, 2026-12-30, decision 1.3 a, through the parity lead thread].

@@ -29,7 +29,8 @@ const NO_VALUE = "<nil>";
 /**
  * The conditions whose values no probe has seen (flag, edits, copies, stacks): a new filter sends each as Lightroom answers it when
  * it is not set, so that one the user made does not go on hiding photos (Greptile, PR #464). A filter set back with these words read
- * the same [handle: p13-filmstrip.json "filter put back"]; that they also take a set condition out is [unverified], so one
+ * the same [handle: p13-filmstrip.json "filter put back"], and they take out a flag condition the user set [handle:
+ * docs\reports\phase11\FILTER-375-370.md "Observed", Jim's session]. For the other conditions that is [unverified], so one
  * that stays is named in the answer.
  */
 const UNSET = ["pick", "edit", "whichCopies", "stack", "export", "likes", "comments"] as const;

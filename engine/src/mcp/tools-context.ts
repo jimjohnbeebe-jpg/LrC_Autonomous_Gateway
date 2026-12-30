@@ -5,7 +5,7 @@ import { z } from "zod";
 import { lightroomNotices, pluginVersionAtLeast, updateNotices } from "../bridge/index.js";
 import { WHERE_NOTICE, WHERE_PLUGIN } from "../library/index.js";
 import { boxProblem, summarize, type Metrics, type Region, type RegionBox, type RegionStats } from "../metrics/index.js";
-import { ParamError, WHITE_BALANCE_UNITS, processVersionLabel, type FromSdkResult } from "../params/index.js";
+import { GREY_PHOTO_REASON, ParamError, WHITE_BALANCE_UNITS, processVersionLabel, type FromSdkResult } from "../params/index.js";
 import { cropRegion, type RenderedPreview } from "../preview/index.js";
 import { LEFT_OPEN_NOTE, hdrNote, leftOpenJson, type SessionManager, type SessionView, type TargetId } from "../session/index.js";
 import { movedPhoto, sourceFields } from "./active-source.js";
@@ -110,7 +110,8 @@ export async function getActivePhotoContext(ctx: ToolContext): Promise<ToolOutpu
       process_version_label: typeof sdk["ProcessVersion"] === "string" ? processVersionLabel(sdk["ProcessVersion"]) : null,
       // Phase 8: from the photo's settings, never its file format (params\pipeline.ts); null when they match neither (settings_error says why).
       pipeline: view?.pipeline ?? null,
-      white_balance_unit: view ? WHITE_BALANCE_UNITS[view.pipeline] : null,
+      white_balance_unit: view && !view.grey ? WHITE_BALANCE_UNITS[view.pipeline] : null,
+      ...(view?.grey ? { grey_note: `${GREY_PHOTO_REASON}. The tone sliders, curves, color grading and masks work as on any photo.` } : {}), // issue #424
       // Lightroom's HDR mode (lr_set_hdr, issue #360).
       hdr: view?.hdr ?? null,
       camera_profile: view ? (view.camera_profile.name ?? view.camera_profile.camera_profile) : null,

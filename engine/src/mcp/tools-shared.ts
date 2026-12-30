@@ -14,6 +14,7 @@ import type { PresetRoot } from "../library/index.js";
 import type { ParamMap, PresetFormat, SdkSettings } from "../params/index.js";
 import type { PreviewRequest, PreviewService, RenderedPreview } from "../preview/index.js";
 import { SessionManager, endedError } from "../session/index.js";
+import type { MemoryStore } from "../memory/index.js";
 import type { KnownLogFolders, PageSettings } from "../settings/index.js";
 import { callLogFields } from "./call-context.js";
 import { guardedBridge } from "./catalog-guard.js";
@@ -70,6 +71,8 @@ export type ToolsDeps = {
    * folders never change.
    */
   settings?: PageSettings;
+  /** The memory folder (memory\store.ts; issue #482): the memory tools refuse without it, and no result carries a `memory` field. */
+  memory?: MemoryStore;
   /** The log folders sessions were written to (settings\log-folders.ts); only the current folder is searched without it. */
   logFolders?: KnownLogFolders;
   /** The plugin's export folder (library\files.ts defaultExportDir when absent); lr_export_photos moves files only from inside it. */
@@ -153,7 +156,7 @@ export type LastWrite = { uuid: string; before: SdkSettings; after: SdkSettings;
  * call drops it, so the undo never names a photo a later write changed or removed (Greptile, PR #251); a read not
  * listed only makes the next undo the plain one.
  */
-const KEEPS_LAST_WRITE = new Set(["lr_undo_last_step", "lr_redo_last_step", "lr_get_preview", "lr_get_metadata", "lr_get_metrics", "lr_get_selected_photos", "lr_get_active_photo_context", "lr_list_snapshots", "lr_get_photo_stats", "lr_get_contact_sheet", "lr_browse_files", "lr_find_duplicates", "lr_suggest_corrections", "lr_audit_catalog", "lr_segment_scenes", "lr_audit_exports", "lr_get_write_status", "lr_summarize_develop_settings", "lr_help"]);
+const KEEPS_LAST_WRITE = new Set(["lr_remember", "lr_review_memory", "lr_get_memory", "lr_undo_last_step", "lr_redo_last_step", "lr_get_preview", "lr_get_metadata", "lr_get_metrics", "lr_get_selected_photos", "lr_get_active_photo_context", "lr_list_snapshots", "lr_get_photo_stats", "lr_get_contact_sheet", "lr_browse_files", "lr_read_sidecar", "lr_find_duplicates", "lr_suggest_corrections", "lr_audit_catalog", "lr_segment_scenes", "lr_audit_exports", "lr_get_write_status", "lr_summarize_develop_settings", "lr_help"]);
 
 export const ms = (since: number): number => Math.round((performance.now() - since) * 10) / 10;
 

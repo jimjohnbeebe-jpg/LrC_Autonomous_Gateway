@@ -27,8 +27,16 @@ export type CanonicalValue = number | boolean | string | number[];
 export type CanonicalSettings = Record<string, CanonicalValue>;
 export type SdkSettings = Record<string, unknown>;
 
-/** What a write is for: the photo's process version, pipeline and HDR edit mode (all from its fromSdk read; no `hdr`: off). */
-export type WriteContext = { processVersion: string; pipeline: Pipeline; hdr?: boolean };
+/** What a write is for: the photo's process version, pipeline, HDR edit mode and whether it is grey (all from its fromSdk read, writeContext; left out: off). */
+export type WriteContext = { processVersion: string; pipeline: Pipeline; hdr?: boolean; grey?: boolean };
+
+/** The write context of a photo as fromSdk read it. */
+export function writeContext(photo: Pick<FromSdkResult, "process_version" | "pipeline"> & Partial<Pick<FromSdkResult, "hdr" | "grey">>): WriteContext {
+  return { processVersion: photo.process_version, pipeline: photo.pipeline, hdr: photo.hdr === true, grey: photo.grey === true };
+}
+
+/** What a one-channel grey photo does not have: said when a white balance or a profile is asked for (pipeline.ts). */
+export const GREY_PHOTO_REASON = "Lightroom gives this photo no white balance and no camera profile: its file holds one grey channel, no colour";
 
 /**
  * Lightroom's HDR edit mode: 1 on the HDR DNG of issue #187, whose point curves are the ExtendedToneCurvePV2012
@@ -51,6 +59,8 @@ export type FromSdkResult = {
   pipeline: Pipeline;
   /** HDREditMode is 1: the point curves are read from, and written to, the extended keys (WriteContext.hdr). */
   hdr: boolean;
+  /** A one-channel grey photo, without white balance and profile (pipeline.ts): neither can be written. */
+  grey: boolean;
   /** Canonical settings for every mapped key present; camera_profile only when the pair is pinned. */
   settings: CanonicalSettings;
   camera_profile: ProfileIdentity;
@@ -202,6 +212,9 @@ export class ParamMap {
     checkProcessVersion(context.processVersion);
     const out: SdkSettings = {};
     for (const [name, value] of Object.entries(settings)) {
+      if (context.grey === true && (name === CAMERA_PROFILE_PARAM || CUSTOM_WHITE_BALANCE_PARAMS.includes(name))) {
+        throw new ParamError("grey_photo", `${name} cannot be set: ${GREY_PHOTO_REASON}`, name);
+      }
       if (name === CAMERA_PROFILE_PARAM) {
         if (typeof value !== "string") throw new ParamError("wrong_type", `${name} must be a profile name`, name);
         const sdk = this.profiles.toSdk(value); // throws UnknownCameraProfileError
@@ -233,7 +246,7 @@ export class ParamMap {
       throw new ParamError("unsupported_process_version", "The settings carry no ProcessVersion string");
     }
     checkProcessVersion(pv);
-    const { pipeline, signals } = pipelineOf(sdk);
+    const { pipeline, grey, signals } = pipelineOf(sdk);
     if (pipeline === "unknown") {
       throw new ParamError("pipeline_unknown", `This photo's settings match neither the raw nor the rendered pipeline (${describeSignals(signals)}), so the engine does not edit it.`);
     }
@@ -270,6 +283,7 @@ export class ParamMap {
       process_version: pv,
       pipeline,
       hdr,
+      grey,
       settings,
       camera_profile: cameraProfile,
       companions: Object.fromEntries(COMPANION_KEYS.filter((k) => k in sdk).map((k) => [k, sdk[k]])),

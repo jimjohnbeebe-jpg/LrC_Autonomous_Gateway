@@ -35,7 +35,7 @@ describe("set_reflection_removal", function()
         -- The stored settings follow the panel unless a spec gives another `filter`.
         lr.settings = function()
             local p = lr.filter or lr.panel or {}
-            local list = p.checkboxState and { Filters = { { Name = "Enhance" }, { Name = "Reflections", Images = { { BlendParams = { math.floor(p.amount * 327.68 + 0.5) .. "/32768" } } } } } } or {}
+            local list = p.checkboxState and { Filters = { { Name = "Enhance" }, { Name = "Reflections", Images = { { BlendParams = { math.floor(math.abs(p.amount) * 327.68 + 0.5) .. "/32768" } } } } } } or {}
             return { n = lr.stored, FilterList = list }
         end
         local catalog = { getTargetPhoto = function() return lr.active end }
@@ -64,6 +64,9 @@ describe("set_reflection_removal", function()
         assert.are.same({ "toggle 100 preview" }, lr.calls)
         assert.is_false(r.before.on)
         assert.is_true(r.after.on)
+        assert.is_nil(r.before.amount) -- the panel's numbers there are of the photo treated last (issue #424)
+        assert.is_nil(r.before.quality)
+        assert.are.equal(100, r.after.amount)
         assert.are.equal("S1", r.snapshot.id)
         assert.are.same({ "nil reflectionRemoval", "nil reflectionRemoval" }, lr.opened)
         assert.are.equal("loupe", lr.tool)
@@ -78,6 +81,16 @@ describe("set_reflection_removal", function()
         assert.are.equal("applied", set({ active = true, amount = 60 }).status)
         assert.are.equal("applied", set({ active = true, amount = 60, quality = "standard" }).status)
         assert.are.same({ "amount 60", "quality standard" }, lr.calls)
+    end)
+
+    it("tells -50 from 50, which are stored as the same number", function()
+        lr.panel = { checkboxState = true, amount = 50, quality = "standard", isSupported = true }
+        local r = set({ active = true, amount = -50 })
+        assert.are.equal("applied", r.status)
+        assert.are.equal(-50, r.after.amount)
+        assert.are.equal("unchanged", set({ active = true, amount = -50 }).status)
+        lr.filter = { checkboxState = true, amount = 30 }
+        assert.are.equal("failed", set({ active = true, amount = -60 }).status)
     end)
 
     it("turns it off with one toggle, and leaves one that is off alone", function()

@@ -13,7 +13,7 @@ import { mkdirSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { attempt, guarded, runOf } from "./parity/kit.js";
+import { attempt, guarded, runOf, stillAnswers } from "./parity/kit.js";
 import type { Outcome } from "./parity/check.js";
 import { buildName } from "./parity/build.js";
 import { register, runAll, STAGES, summary, unfinished, type Registered, type RunState, type Stage } from "./parity/run.js";
@@ -68,7 +68,7 @@ async function main(): Promise<number> {
       "stop" in out || out.status === "FAILED" || !("command" in r.check) ? out : command(r.check.command, (r.check.args ?? []).map((a) => filled[a] ?? a)));
   };
   mkdirSync(ROOT, { recursive: true });
-  const stopped = await runAll({ dir, state, checks, attempt: one, say });
+  const stopped = await runAll({ dir, state, checks, attempt: one, answers: () => stillAnswers(guarded), say });
   const { headline, lines } = summary(state);
   say("");
   for (const l of lines) say(l);

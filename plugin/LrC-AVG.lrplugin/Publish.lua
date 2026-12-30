@@ -4,7 +4,12 @@
 --   no id: { count, services = { { service_id, name } } }
 --   service_id: { count, collections = { { collection_id, path } } }, those inside sets too, path "Set / Name"
 --   collection_id too: { count, photos = { { uuid, filename, status, publish_count } } }, status never_published, edited
---     (since it was last published), unchanged, or unavailable when a value could not be read
+--     (since it was last published), unchanged, removed (published, and since taken out of the collection), or unavailable
+--     when a value could not be read
+--     The photos come from getPhotos ("all of the photos in this collection"). getPublishedPhotos gives "the publication data
+--     for photos in this collection" [handle: https://lrc.mcor.dev/modules/LrPublishedCollection.html], and for two photos
+--     never published it gave none [handle: docs\reports\phase11\PUBLISH-377.md "Observed"]. Whether it still lists a photo
+--     taken out of the collection is [unverified].
 -- A row Lightroom could not read, or a set whose members it could not, has unavailable = true.
 --
 -- An error raised by these calls is never passed on or logged: it can hold a provider's details [upstream claim:
@@ -97,23 +102,69 @@ local function statusOf(count, edited)
     return edited and "edited" or "unchanged"
 end
 
-local function photoRows(catalog, members)
-    local rows, photos, at = {}, {}, {}
+-- Every photo of the collection, then those published and since taken out: { photo, member, removed, unknown }. `member` is
+-- its publication data, nil when it has none; `unknown` when some data could not be matched to its photo, so that a photo
+-- without data may be the one; when there are fewer such photos than such data, the rest are entries of their own, without a
+-- photo, so that the collection never reads as whole (Greptile, PR #470). nil when Lightroom could not give either list.
+function Publish.entries(collection)
+    local photos = read("table", function() return collection:getPhotos() end)
+    local members = photos and read("table", function() return collection:getPublishedPhotos() end)
+    if not members then return nil end
+    local memberOf, order, unmatched = {}, {}, 0
     for i, member in ipairs(members) do
-        if i > 1 then LrTasks.yield() end -- PRD NFR-1
-        local count = read("number", function() return member:getPublishCount() end)
-        if count and not wholeNumber(count, 0) then count = nil end
-        rows[i] = { status = statusOf(count, read("boolean", function() return member:getEditedFlag() end)), publish_count = count }
+        if i % 50 == 0 then LrTasks.yield() end -- PRD NFR-1
         local ok, photo = LrTasks.pcall(function() return member:getPhoto() end)
-        if ok and photo ~= nil then
-            photos[#photos + 1] = photo
-            at[#photos] = i
+        local id = ok and photo ~= nil and idOf(photo)
+        if id then
+            memberOf[id] = member
+            order[#order + 1] = { id = id, photo = photo }
+        else
+            unmatched = unmatched + 1
+        end
+    end
+    local entries, inside, doubtful = {}, {}, 0
+    for i, photo in ipairs(photos) do
+        if i % 50 == 0 then LrTasks.yield() end
+        local id = idOf(photo)
+        local member = id and memberOf[id] or nil
+        local unknown = member == nil and (unmatched > 0 or not id)
+        if unknown then doubtful = doubtful + 1 end
+        if id then inside[id] = true end
+        entries[i] = { photo = photo, member = member, unknown = unknown }
+    end
+    for _, o in ipairs(order) do
+        if not inside[o.id] then entries[#entries + 1] = { photo = o.photo, member = memberOf[o.id], removed = true } end
+    end
+    for _ = doubtful + 1, unmatched do entries[#entries + 1] = { unknown = true } end
+    return entries
+end
+
+-- The status of one of them and its publish count, nil when not known.
+local function entryStatus(entry)
+    if entry.unknown then return "unavailable", nil end
+    local member = entry.member
+    if not member then return "never_published", 0 end
+    local count = read("number", function() return member:getPublishCount() end)
+    if count and not wholeNumber(count, 0) then count = nil end
+    if entry.removed then return "removed", count end
+    return statusOf(count, read("boolean", function() return member:getEditedFlag() end)), count
+end
+
+local function photoRows(catalog, entries)
+    local rows, photos, rowOf = {}, {}, {}
+    for i, entry in ipairs(entries) do
+        if i > 1 then LrTasks.yield() end -- PRD NFR-1
+        local status, count = entryStatus(entry)
+        rows[i] = { status = status, publish_count = count }
+        if entry.photo then
+            photos[#photos + 1] = entry.photo
+            rowOf[#photos] = rows[i]
         end
     end
     local described = read("table", function() return Photos.describePage(catalog, photos) end) or {}
-    for n, i in ipairs(at) do
-        local d = described[n] or {}
-        rows[i].uuid, rows[i].filename = d.uuid, d.filename
+    for i, row in ipairs(rowOf) do
+        local d = described[i] or {}
+        row.uuid, row.filename = d.uuid, d.filename
     end
     -- A status with no photo to hold it to says nothing.
     for _, row in ipairs(rows) do
@@ -135,21 +186,21 @@ function Publish.find(catalog, serviceId, collectionId)
     return collection, service
 end
 
--- For PublishNow.lua: a value read without passing a provider's error on, and whether a photo waits to be published.
+-- For PublishNow.lua: a value read without passing a provider's error on, and whether one of the entries waits to be published.
 Publish.read = read
-function Publish.waits(member)
-    local status = statusOf(read("number", function() return member:getPublishCount() end), read("boolean", function() return member:getEditedFlag() end))
+function Publish.waits(entry)
+    local status = entryStatus(entry)
     return status == "never_published" or status == "edited"
 end
 
 local function photosOf(catalog, serviceId, collectionId, offset, limit)
     local collection, err = Publish.find(catalog, serviceId, collectionId)
     if not collection then return nil, err end
-    local members = read("table", function() return collection:getPublishedPhotos() end)
-    if not members then
+    local entries = Publish.entries(collection)
+    if not entries then
         return fail("read_failed", "Lightroom could not read the photos of published collection " .. collectionId .. " (a collection set has none of its own)", true)
     end
-    return { count = #members, photos = photoRows(catalog, pageOf(members, offset, limit)) }
+    return { count = #entries, photos = photoRows(catalog, pageOf(entries, offset, limit)) }
 end
 
 function Publish.status(payload)

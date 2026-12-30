@@ -6,7 +6,7 @@
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { BridgeClient } from "../../bridge/index.js";
+import { BridgeClient, BridgeError } from "../../bridge/index.js";
 import { IntentLibrary } from "../../intents/index.js";
 import { acquireInstanceLock, BridgeGate, devOverrides, ENGINE_VERSION, Tools } from "../../mcp/index.js";
 import { SESSION_SILENCE_MS } from "../../mcp/bridge-gate.js";
@@ -24,6 +24,11 @@ export const NAME = "AVGparity";
 // "-Edit", "-Edit-2": what Lightroom makes of ours for Photoshop.
 const OURS = /^AVGparity-\d{8}T\d{6}-\d+(-Edit(-\d+)?)?\.[a-z0-9]+$/i;
 const PHOTOS = "photos-";
+/** How often Jim is asked to select more photos; how many are read at a time. */
+const MOST_ASKS = 5;
+const PAGE = 500;
+/** How long Lightroom may take to connect and render after a check it may hang from; a render took 1.1 s after one on 2026-12-28 [reported by the parity lead thread]. */
+const ANSWER_MS = 60_000;
 const rows = (j: Json, key: string): Json[] => (Array.isArray(j[key]) ? (j[key] as Json[]) : []);
 const stampNow = (): string => new Date().toISOString().replace(/[-:]|\.\d+Z/g, "");
 
@@ -49,16 +54,30 @@ export async function removePhotos(tools: Tools, root: string): Promise<number> 
  * The photos in `dir` imported, over as many calls as it takes: a call stops after about 30 s, and each JPEG took about 1.25 s
  * on Jim's PC [unverified: reported by the test session of 2026-12-28, whose import of 50 stopped at 25].
  */
-export async function importAll(tools: Tools, dir: string): Promise<{ imported: Json[]; last: Json }> {
+export async function importAll(tools: Tools, dir: string, with_: Json = {}): Promise<{ imported: Json[]; last: Json }> {
   const imported: Json[] = [];
-  let last = await call(tools, "lr_import_photos", { source: dir });
+  let last = await call(tools, "lr_import_photos", { ...with_, source: dir });
   imported.push(...rows(last, "imported"));
   for (let from = last["resume_after"]; typeof from === "string"; from = last["resume_after"]) {
-    last = await call(tools, "lr_import_photos", { source: dir, resume_after: from });
+    last = await call(tools, "lr_import_photos", { ...with_, source: dir, resume_after: from });
     imported.push(...rows(last, "imported"));
     if (last["resume_after"] === from) break; // no further
   }
   return { imported, last };
+}
+
+/** Every photo selected in Lightroom; none is an empty list, not an error. */
+async function selection(client: BridgeClient): Promise<string[]> {
+  const uuids: string[] = [];
+  for (let offset = 0, count = 1; offset < count; offset += PAGE) {
+    const page = await client.request("get_selection", { max: PAGE, offset }).catch((err: unknown) => {
+      if (err instanceof BridgeError && err.code === "no_target_photo") return { count: 0, photos: [] };
+      throw err;
+    });
+    count = page.count;
+    uuids.push(...page.photos.flatMap((p) => p.uuid ?? []));
+  }
+  return uuids;
 }
 
 export type Lightroom = { gate: BridgeGate; client: BridgeClient; tools: Tools; map: ParamMap; previews: PreviewService };
@@ -85,14 +104,14 @@ export function makeKit(lr: Omit<Lightroom, "gate">, place: Place): { kit: Kit; 
     if (!existsSync(at)) throw new Skip(`${at} is not there`);
     return at;
   };
-  const photos = async (files: readonly string[]): Promise<Photo[]> => {
+  const photos = async (files: readonly string[], with_: Json = {}): Promise<Photo[]> => {
     const from = files.map(fixture);
     const stamp = stampNow();
     const dir = path.join(root, `${PHOTOS}${stamp}`);
     mkdirSync(dir, { recursive: true });
     const names = from.map((f, i) => `${NAME}-${stamp}-${i + 1}${path.extname(f)}`);
     from.forEach((f, i) => copyFileSync(f, path.join(dir, names[i] as string)));
-    const { imported, last } = await importAll(tools, dir);
+    const { imported, last } = await importAll(tools, dir, with_);
     return names.map((filename) => {
       const got = imported.find((p) => path.basename(String(p["path"])) === filename);
       if (typeof got?.["uuid"] !== "string") throw new Error(`the import did not bring ${filename} in: ${JSON.stringify(last).slice(0, 600)}`);
@@ -109,6 +128,17 @@ export function makeKit(lr: Omit<Lightroom, "gate">, place: Place): { kit: Kit; 
       say(`    ${name}: ${JSON.stringify(value).slice(0, 300)}`);
     },
     ask: async (question) => (answers[question] = await ask(question)),
+    selected: async (atLeast, what) => {
+      for (let i = 0; i < MOST_ASKS; i++) {
+        say(`    In Library, select at least ${atLeast} photos: ${what}.`);
+        if ((await ask("Are they selected?")) !== "y") throw new Skip(`no ${atLeast} photos were selected: ${what}`);
+        const uuids = await selection(client);
+        findings["photos selected"] = uuids.length;
+        if (uuids.length >= atLeast) return uuids;
+        say(`    Lightroom says ${uuids.length} ${uuids.length === 1 ? "photo is" : "photos are"} selected, and this needs at least ${atLeast}.`);
+      }
+      throw new Error(`fewer than ${atLeast} photos were selected, ${MOST_ASKS} times`);
+    },
     say: (l) => say(`    ${l}`),
   };
   return { kit, steps, findings, answers };
@@ -154,6 +184,28 @@ export async function attempt(run: (kit: Kit) => Promise<void>, place: Place, gu
     if (bad.length > 0) return { status: "FAILED", why: bad.join("; "), result, ...(restart ? { then_stop: "Restart Lightroom." } : {}) };
     return skipped === null ? { status: "WORKED", result } : { status: "SKIPPED", why: skipped, result };
   } finally {
+    await lr.gate.release();
+  }
+}
+
+/** After a RestartNeeded: null when Lightroom answers and renders one of the check's photos in time, else what is wrong. The photos stay for the next check to take out. */
+export async function stillAnswers(guard: Guard, open: () => Lightroom = connect, ms = ANSWER_MS): Promise<string | null> {
+  const lr = open();
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<string>((resolve) => { timer = setTimeout(() => resolve(`Lightroom did not answer and render within ${ms / 1000} s`), ms); });
+  const works = async (): Promise<string | null> => {
+    await lr.gate.ready(ms);
+    const why = guard(lr.client.hello());
+    if (why) return why;
+    const uuid = rows(await call(lr.tools, "lr_search_photos", { filename: NAME, limit: 1 }), "photos")[0]?.["uuid"];
+    if (typeof uuid !== "string") return "no photo of the check's was found to render";
+    const { jpeg } = await lr.previews.render({ longEdge: 512, quality: 75, photoUuid: uuid });
+    return jpeg.length > 0 ? null : "Lightroom rendered nothing";
+  };
+  try {
+    return await Promise.race([works().catch(describeError), late]);
+  } finally {
+    clearTimeout(timer);
     await lr.gate.release();
   }
 }

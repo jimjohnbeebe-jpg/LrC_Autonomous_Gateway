@@ -6,19 +6,21 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { buildName, pluginProblem, type PluginFiles } from "../src/devtools/parity/build.js";
+import { strengthAt } from "../src/devtools/parity/auto/import-presets-424.js";
 import { RestartNeeded, Skip, type Kit, type Outcome } from "../src/devtools/parity/check.js";
-import { attempt, importAll, type Lightroom } from "../src/devtools/parity/kit.js";
+import { attempt, importAll, stillAnswers, type Lightroom } from "../src/devtools/parity/kit.js";
 import { register, runAll, save, STAGES, summary, unfinished, type Registered, type RunState } from "../src/devtools/parity/run.js";
 import { IntentLibrary } from "../src/intents/index.js";
 import { Tools, type BridgeGate } from "../src/mcp/index.js";
 import { PreviewService } from "../src/preview/index.js";
 import { client, lr, map, plugin, tmp, userDir, useSessionHarness } from "./helpers/session-harness.js";
 
-const jim = vi.hoisted(() => ({ says: "y" }));
-vi.mock("../src/devtools/mask-carry-probe.js", async (original) => ({ ...(await original<object>()), ask: () => Promise.resolve(jim.says) }));
+const jim = vi.hoisted(() => ({ says: "y", asked: 0 }));
+vi.mock("../src/devtools/mask-carry-probe.js", async (original) => ({ ...(await original<object>()), ask: () => (jim.asked++, Promise.resolve(jim.says)) }));
 
 useSessionHarness();
 const quiet = (): void => undefined;
+const still = (): Promise<null> => Promise.resolve(null);
 const checks = (...ids: string[]): Registered[] => ids.map((id) => ({ id, check: { title: id, issues: [1], run: () => Promise.resolve() } }));
 const fresh = (...planned: string[]): RunState => ({ stage: "auto", build: "b1", started: "t", planned, checks: {} });
 
@@ -96,7 +98,7 @@ describe("a run", () => {
   it("goes on after a check that fails or throws, in order, and says FAILED", async () => {
     const state = fresh("a", "b", "c");
     const ran: string[] = [];
-    const stop = await runAll({ dir: tmp, state, checks: checks("a", "b", "c"), say: quiet, attempt: (r) => {
+    const stop = await runAll({ dir: tmp, state, checks: checks("a", "b", "c"), say: quiet, answers: still, attempt: (r) => {
       ran.push(r.id);
       return r.id === "a" ? Promise.reject(new Error("broke")) : Promise.resolve({ status: "WORKED" });
     } });
@@ -111,14 +113,14 @@ describe("a run", () => {
     const dir = path.join(stage, "run-1");
     const state = fresh("a", "b", "c");
     const out = (r: Registered): Promise<Outcome> => Promise.resolve(r.id === "b" ? { stop: "closed" } : { status: "WORKED" });
-    expect(await runAll({ dir, state, checks: checks("a", "b", "c"), say: quiet, attempt: out })).toBe("closed");
+    expect(await runAll({ dir, state, checks: checks("a", "b", "c"), say: quiet, answers: still, attempt: out })).toBe("closed");
     expect(summary(state).headline).toBe("NOT FINISHED");
     // The computer went off during b.
     save(dir, { ...state, checks: { ...state.checks, b: { title: "b", issues: [1], status: "running", started: "t" } } });
     expect(unfinished(stage, "another build")).toBeNull();
     const before = unfinished(stage, "b1");
     const ran: string[] = [];
-    await runAll({ dir: before!.dir, state: before!.state, checks: checks("a", "b", "c"), say: quiet, attempt: (r) => (ran.push(r.id), Promise.resolve({ status: "WORKED" })) });
+    await runAll({ dir: before!.dir, state: before!.state, checks: checks("a", "b", "c"), say: quiet, answers: still, attempt: (r) => (ran.push(r.id), Promise.resolve({ status: "WORKED" })) });
     expect(ran).toEqual(["b", "c"]);
     expect(before!.state.checks["b"]).toMatchObject({ status: "WORKED", interrupted_before: true });
     expect(summary(before!.state).headline).toBe("WORKED");
@@ -130,8 +132,8 @@ describe("a run", () => {
     const stage = path.join(tmp, "restart");
     const dir = path.join(stage, "run-1");
     const ran: string[] = [];
-    const go = (state: RunState): Promise<string | null> => runAll({ dir, state, checks: checks("a", "b"), say: quiet, attempt: (r) => (ran.push(r.id), Promise.resolve(r.id === "a" ? { status: "FAILED", why: "hangs", then_stop: "Restart Lightroom." } : { status: "WORKED" })) });
-    expect(await go(fresh("a", "b"))).toBe("Restart Lightroom.");
+    const go = (state: RunState): Promise<string | null> => runAll({ dir, state, checks: checks("a", "b"), say: quiet, answers: () => Promise.reject(new Error("no answer")), attempt: (r) => (ran.push(r.id), Promise.resolve(r.id === "a" ? { status: "FAILED", why: "hangs", then_stop: "Restart Lightroom." } : { status: "WORKED" })) });
+    expect(await go(fresh("a", "b"))).toBe("Restart Lightroom. (Error: no answer)");
     expect(ran).toEqual(["a"]);
     const left = unfinished(stage, "b1")!.state;
     expect(left.checks).toMatchObject({ a: { status: "FAILED", why: "hangs" } });
@@ -140,9 +142,17 @@ describe("a run", () => {
     expect(summary(left).headline).toBe("FAILED");
   });
 
+  it("goes on after such a check when Lightroom still answers (Jim's session of 2026-12-28)", async () => {
+    const state = fresh("a", "b");
+    const ran: string[] = [];
+    const stop = await runAll({ dir: path.join(tmp, "on"), state, checks: checks("a", "b"), say: quiet, answers: still, attempt: (r) => (ran.push(r.id), Promise.resolve(r.id === "a" ? { status: "FAILED", why: "memory", then_stop: "Restart Lightroom." } : { status: "WORKED" })) });
+    expect([stop, ran]).toEqual([null, ["a", "b"]]);
+    expect(summary(state).headline).toBe("FAILED");
+  });
+
   it("does not call a run of skipped checks WORKED", async () => {
     const state = fresh("a");
-    await runAll({ dir: tmp, state, checks: checks("a"), say: quiet, attempt: () => Promise.resolve({ status: "SKIPPED", why: "no photo" }) });
+    await runAll({ dir: tmp, state, checks: checks("a"), say: quiet, answers: still, attempt: () => Promise.resolve({ status: "SKIPPED", why: "no photo" }) });
     expect(summary(state).headline).toBe("FAILED");
   });
 });
@@ -217,11 +227,44 @@ describe("a check in the simulated Lightroom", () => {
     expect(plugin.received.map((r) => r.name)).toEqual(later);
   });
 
+  it("is asked for a render before a run goes on: it works, gives none in time, or has another catalog open", async () => {
+    leftover();
+    expect(await stillAnswers(() => null, open)).toBeNull();
+    expect(plugin.received.filter((r) => r.name === "remove_photos")).toEqual([]);
+    expect(await stillAnswers(() => "another catalog", open)).toBe("another catalog");
+    plugin.handlers.set("export_preview", () => "silent");
+    expect(await stillAnswers(() => null, open, 200)).toContain("within 0.2 s");
+  });
+
+  it("asks again while too few photos are selected, and never calls that WORKED", async () => {
+    leftover();
+    jim.says = "y";
+    const selected = (count: number) => ({ ok: true as const, payload: { count, photos: Array.from({ length: count }, (_, i) => ({ uuid: `P${i}`, local_id: i + 1, filename: "a.NEF", rating: 0, is_virtual_copy: false })) } });
+    const pick = (): Promise<Outcome> => run(async (kit) => kit.finding("got", await kit.selected(3, "of one sunset")));
+    let reads = 0;
+    plugin.handlers.set("get_selection", () => (++reads === 1 ? { ok: false, error: { code: "no_target_photo", message: "No photo is selected in Lightroom", recoverable: true } } : selected(reads === 2 ? 1 : 3)));
+    jim.asked = 0;
+    expect(await pick()).toMatchObject({ status: "WORKED", result: { findings: { got: ["P0", "P1", "P2"] } } });
+    expect(jim.asked).toBe(3);
+    plugin.handlers.set("get_selection", () => selected(1));
+    expect(await pick()).toMatchObject({ status: "FAILED", why: "fewer than 3 photos were selected, 5 times" });
+    jim.says = "n";
+    expect(await pick()).toMatchObject({ status: "SKIPPED", why: "no 3 photos were selected: of one sunset" });
+  });
+
   it("counts Jim's y or n as something looked at, not a question nobody answered (Greptile, PR #442)", async () => {
     leftover();
+    jim.says = "y";
     const asks = (): Promise<Outcome> => run(async (kit) => void (await kit.ask("Does a slider show 37?")));
     expect(await asks()).toMatchObject({ status: "WORKED", result: { answers: { "Does a slider show 37?": "y" } } });
     jim.says = "no answer";
     expect(await asks()).toMatchObject({ status: "FAILED", why: "the check looked at nothing" });
   });
+});
+
+it("tells a preset that came on as saved from one at the strength last used (issue #424)", () => {
+  const preset = { contrast: 40, shadows: -20, vibrance: 2, exposure: 1 };
+  const at = (photo: Record<string, unknown>) => strengthAt(preset, photo, 40).came_on;
+  expect([at({ contrast: 40, shadows: -20 }), at({ contrast: 16, shadows: -8 }), at({ contrast: 40, shadows: -8 }), at({})]).toEqual(["as saved", "as last used", "unclear", "unclear"]);
+  expect(strengthAt({ exposure: 1 }, {}, 40).came_on).toBe("unclear");
 });

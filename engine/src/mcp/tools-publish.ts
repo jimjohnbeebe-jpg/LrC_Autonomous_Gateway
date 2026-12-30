@@ -25,8 +25,8 @@ export type PublishArgs = { service_id?: number | undefined; collection_id?: num
 type Ids = { service_id: number; collection_id: number };
 type Row = NonNullable<CommandResult<"get_publish_status">["photos"]>[number];
 type Waiting = { uuid: string; filename?: string | undefined; status: "never_published" | "edited" };
-type Seen = { waiting: Waiting[]; unchanged: number; unavailable: number };
-type Proposal = Ids & { catalog: string | undefined; service: string | null; collection: string | null; waiting: string[]; expires: number };
+type Seen = { waiting: Waiting[]; removed: string[]; unchanged: number; unavailable: number };
+type Proposal = Ids & { catalog: string | undefined; service: string | null; collection: string | null; waiting: string[]; removed: string[]; expires: number };
 
 const proposals = new WeakMap<ToolContext, Map<string, Proposal>>();
 const kept = (ctx: ToolContext): Map<string, Proposal> => proposals.get(ctx) ?? proposals.set(ctx, new Map()).get(ctx)!;
@@ -49,7 +49,8 @@ async function readStatus(ctx: ToolContext, ids: Ids): Promise<Seen> {
   const waiting = rows.filter(isWaiting).map(({ uuid, filename, status }) => ({ uuid, ...(filename !== undefined ? { filename } : {}), status }));
   const unchanged = rows.filter((r) => r.status === "unchanged").length;
   // The rest could not be read: no status, or a photo that waits without saying which it is.
-  return { waiting, unchanged, unavailable: rows.length - waiting.length - unchanged };
+  const removed = rows.filter((r) => r.status === "removed").map((r) => r.uuid ?? "").sort();
+  return { waiting, removed, unchanged, unavailable: rows.length - waiting.length - unchanged - removed.length };
 }
 
 const info = (ctx: ToolContext, ids: Ids, location = false) => ctx.deps.client.request("publish_info", { ...ids, ...(location ? { location } : {}) }, { timeoutMs: CATALOG_READ_TIMEOUT_MS });
@@ -91,6 +92,9 @@ async function propose(ctx: ToolContext, ids: Ids): Promise<ToolOutput> {
     edited: by("edited"),
     unchanged: seen.unchanged,
     ...(seen.unavailable > 0 ? { unavailable: seen.unavailable } : {}),
+    ...(seen.removed.length > 0
+      ? { removed: seen.removed.length, removed_note: `${seen.removed.length} photos were published earlier and are no longer in the collection: publishing may take them off the service. Tell the user before they agree.` }
+      : {}),
     ...locationNote(about),
     ...listed(seen.waiting),
   };
@@ -104,7 +108,7 @@ async function propose(ctx: ToolContext, ids: Ids): Promise<ToolOutput> {
   // One proposal for a collection: a new one takes the place of the last.
   for (const [k, p] of all) if (p.collection_id === ids.collection_id || p.expires <= ctx.now().getTime()) all.delete(k);
   const id = randomUUID();
-  all.set(id, { ...ids, catalog: catalogOf(ctx), service: about.service ?? null, collection: about.collection ?? null, waiting: keys(seen.waiting), expires: ctx.now().getTime() + PUBLISH_PROPOSAL_MINUTES * 60_000 });
+  all.set(id, { ...ids, catalog: catalogOf(ctx), service: about.service ?? null, collection: about.collection ?? null, waiting: keys(seen.waiting), removed: seen.removed, expires: ctx.now().getTime() + PUBLISH_PROPOSAL_MINUTES * 60_000 });
   return {
     json: {
       ...json,
@@ -129,6 +133,7 @@ async function publish(ctx: ToolContext, id: string, timing: typeof PUBLISH_TIMI
     const now = keys(seen.waiting);
     if (catalogOf(ctx) !== p.catalog) throw new ToolError("WRONG_CATALOG", "Another catalog is open than when the photos were shown. Nothing was published.", false);
     if (seen.unavailable > 0) throw new ToolError("READ_FAILED", `Lightroom could no longer read the status of ${seen.unavailable} photos of this collection. Nothing was published. Call again with service_id and collection_id, and ask the user again.`, true);
+    if (seen.removed.join() !== p.removed.join()) throw new ToolError("COLLECTION_CHANGED", "Photos were taken out of this collection, or put back, since the user agreed. Nothing was published. Call again with service_id and collection_id, and ask the user again.", false);
     if (now.join() !== p.waiting.join()) throw new ToolError("COLLECTION_CHANGED", `The photos waiting in this collection are not those the user agreed to: ${p.waiting.length} then, ${now.length} now, or others. Nothing was published. Call again with service_id and collection_id, and ask the user again.`, false);
     await answered(ctx.deps.client.request("publish_now", ids, { timeoutMs: WRITE_TIMEOUT_MS }), "Lightroom may have started publishing all the same: look with lr_get_publish_status before you try again.");
   });

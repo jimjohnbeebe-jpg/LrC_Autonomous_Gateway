@@ -4,8 +4,8 @@
 // snapshotted first and put back when Lightroom did not take the crop. In a session lr_crop is session\crop.ts, unchanged.
 
 import { z } from "zod";
-import { cropDiffers, cropFrame, cropInView, cropKeys, cropSettings, cropView, placeCrop, ratioOf, type CropFrame, type CropRequest, type CropView, type SdkSettings, type UprightBox } from "../params/index.js";
-import { contactSheet, cropRegion } from "../preview/index.js";
+import { cropDiffers, cropFrame, cropInView, cropKeys, cropSettings, cropView, placeCrop, ratioOf, wholeShape, type CropFrame, type CropRequest, type CropView, type SdkSettings, type UprightBox } from "../params/index.js";
+import { contactSheet, cropRegion, markCut } from "../preview/index.js";
 import { UNANSWERED, WRITE_TIMEOUT_MS, mayHaveLanded } from "../sync/target.js";
 import { ToolError, toToolError } from "./errors.js";
 import { withHeldView } from "./held-view.js";
@@ -29,7 +29,7 @@ const CHOICE_LONG_EDGE = 1600;
 const SHEET_LONG_EDGE = 1600;
 const sizeSchema = z.object({ width: z.number().positive(), height: z.number().positive() });
 type Size = z.infer<typeof sizeSchema>;
-type Plan = { keys: SdkSettings; subject_cut?: boolean };
+type Plan = { keys: SdkSettings; subject_cut?: boolean; /** In place of a shape that cuts the subject: one that keeps it whole. */ instead?: string | null };
 
 const itemsOf = (args: CropPhotosArgs): Item[] => args.items ?? (args.uuids ?? []).map((uuid) => ({ uuid }));
 
@@ -42,12 +42,18 @@ async function frameNow(ctx: ToolContext, uuid: string, sdk: SdkSettings): Promi
 }
 
 /** The shape `aspect` in what the photo shows now, around the subject. "original" is the whole photo's shape. */
-function shaped(aspect: string, now: { frame: CropFrame; size: Size; view: CropView }, subject: UprightBox | undefined): Plan & { box: UprightBox; subject_cut: boolean } {
+type Now = { frame: CropFrame; size: Size; view: CropView };
+function shaped(aspect: string, now: Now, subject: UprightBox | undefined): Plan & { box: UprightBox; subject_cut: boolean } {
   const { frame, size, view } = now;
   const whole = view.aspect * (view.box.h / view.box.w); // the shown crop's shape over its share of the photo
-  const placed = placeCrop(ratioOf(aspect, whole), view.aspect, subject);
-  return { keys: cropInView(frame, placed.box), ...placed };
+  const ratio = ratioOf(aspect, whole);
+  const placed = placeCrop(ratio, view.aspect, subject);
+  return { keys: cropInView(frame, placed.box), ...placed, ...(placed.subject_cut && subject ? { instead: wholeShape(ratio, view.aspect, subject) } : {}) };
 }
+
+/** What is said of a shape that cuts the subject. */
+const cutWarning = (instead: string | null | undefined): string =>
+  `This shape cuts the subject: part of it is outside the crop. ${instead ? `${instead} is the nearest common shape that keeps it whole.` : "No common shape keeps it whole: leave the photo's shape as it is, or take another part of the subject."}`;
 
 export function cropPhotos(ctx: ToolContext, args: CropPhotosArgs, budget: Budget = realBudget()): Promise<ToolOutput> {
   if (args.choices) return cropChoices(ctx, args, itemsOf(args)[0] as Item);
@@ -60,7 +66,7 @@ export function cropPhotos(ctx: ToolContext, args: CropPhotosArgs, budget: Budge
     ctx.deps.map.fromSdk(before); // refuses a process version the map does not read, before anything is sent
     const now = await frameNow(ctx, uuid, before);
     const plan: Plan = item.subject ? shaped(aspect as string, now, item.subject) : { keys: cropSettings({ box: item.box ?? box, aspect, angle, reset }, now.frame, now.size) };
-    const cut = plan.subject_cut ? { warnings: ["This shape cannot hold the whole subject: part of it is cut off."] } : {};
+    const cut = plan.subject_cut ? { warnings: [cutWarning(plan.instead)] } : {};
     const shown = (sdk: SdkSettings) => ({ before: now.view, after: cropView(cropFrame({ ...before, ...cropKeys(sdk) }, now.size), now.size) });
     // The crop is in Lightroom by then: a render that fails is said beside it, never in its place (Greptile, PR #457).
     const see = async (): Promise<Record<string, unknown>> => {
@@ -99,24 +105,32 @@ function cropChoices(ctx: ToolContext, args: CropPhotosArgs, item: Item): Promis
       if (open) throw new ToolError("SESSION_LEFT_OPEN", `Nothing was changed: ${leftOpenReason(open.session_id)}.`, false, { session_id: open.session_id });
       const sdk = (await ctx.deps.client.request("get_settings", { photo_uuid: item.uuid })).settings;
       const now = await frameNow(ctx, item.uuid, sdk);
-      const plans = (args.choices as string[]).map((aspect) => ({ aspect, ...shaped(aspect, now, item.subject) }));
+      const asked = (args.choices as string[]).map((aspect) => ({ aspect, ...shaped(aspect, now, item.subject) }));
+      // Only shown: a copy is made of nothing but the shapes that were asked for.
+      const added = args.keep ? [] : [...new Set(asked.flatMap((p) => p.instead ?? []))].filter((aspect) => !asked.some((p) => p.aspect === aspect));
+      const plans = [...asked, ...added.map((aspect) => ({ aspect, ...shaped(aspect, now, item.subject) }))];
       const preview = await ctx.deps.previews.render({ longEdge: CHOICE_LONG_EDGE, quality: PREVIEW_QUALITY, photoUuid: item.uuid });
       const cells = [{ image: preview.jpeg, label: "NOW" }];
-      for (const { aspect, box } of plans) cells.push({ image: (await cropRegion(preview.jpeg, box, { longEdge: CHOICE_LONG_EDGE, quality: PREVIEW_QUALITY })).jpeg, label: aspect });
+      for (const { aspect, box, subject_cut } of plans) {
+        const cell = await cropRegion(preview.jpeg, box, { longEdge: CHOICE_LONG_EDGE, quality: PREVIEW_QUALITY });
+        if (subject_cut) cells.push({ image: await markCut(cell.jpeg, { width: cell.width, height: cell.height, quality: PREVIEW_QUALITY }), label: `${aspect} CUTS THE SUBJECT` });
+        else cells.push({ image: cell.jpeg, label: added.includes(aspect) ? `${aspect} KEEPS IT WHOLE` : aspect });
+      }
       const sheet = await contactSheet(cells, { longEdge: SHEET_LONG_EDGE, quality: PREVIEW_QUALITY });
       const choices: Array<Record<string, unknown>> = [];
       let stopped = false;
-      for (const { aspect, keys, subject_cut } of plans) {
+      for (const { aspect, keys, subject_cut, instead } of plans) {
         const after = cropView(cropFrame({ ...sdk, ...keys }, now.size), now.size);
         const kept = !args.keep ? null : stopped ? { copy: { status: "not_started" } } : await keepCopy(ctx, item.uuid, aspect, keys);
         if (kept && "unanswered" in kept && kept.unanswered) stopped = true;
-        choices.push({ aspect, crop: after, subject_cut, ...(kept ? { copy: kept.copy } : {}) });
+        const why = subject_cut ? { warning: cutWarning(instead), instead } : added.includes(aspect) ? { added: `keeps the subject whole, in place of ${asked.filter((p) => p.instead === aspect).map((p) => p.aspect).join(" and ")}` } : {};
+        choices.push({ aspect, crop: after, subject_cut, ...why, ...(kept ? { copy: kept.copy } : {}) });
       }
       const next = stopped
         ? "Lightroom stopped answering, so the shapes after that one were not started. A copy with status maybe_done may still appear or be cropped later: look for it by its copy_name (lr_search_photos) before asking for that shape again, or there may be two."
         : args.keep
         ? "The photo itself is as it was. lr_remove_photos with a copy's uuid removes that copy."
-        : "Nothing was written. Show the user; then call again with only the shapes they want in `choices`, and keep: true, to make each a virtual copy.";
+        : `Nothing was written. ${plans.some((p) => p.subject_cut) ? "A shape with subject_cut true, in a red frame on the sheet, cuts the subject: say so, never recommend it, and offer its `instead`. " : ""}Show the user; then call again with only the shapes they want in \`choices\`, and keep: true, to make each a virtual copy.`;
       return { json: { uuid: item.uuid, crop: now.view, choices, next }, image: sheet.jpeg, log: { uuid: item.uuid, choices: args.choices, kept: args.keep === true } };
     };
     return sessions.whenIdle("lr_crop", () => (args.keep ? withHeldView(ctx, look) : look()));

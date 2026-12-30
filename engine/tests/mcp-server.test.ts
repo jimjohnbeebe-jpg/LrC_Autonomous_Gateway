@@ -99,6 +99,9 @@ describe("mcp server", () => {
       "lr_export_preset",
       "lr_get_active_photo_context",
       "lr_get_intent",
+      "lr_get_memory",
+      "lr_remember",
+      "lr_review_memory",
       "lr_get_metadata",
       "lr_get_metrics",
       "lr_get_photo_stats",
@@ -178,6 +181,7 @@ describe("mcp server", () => {
       "lr_summarize_develop_settings",
       // Issue #309 group 3.
       "lr_browse_files",
+      "lr_read_sidecar",
       "lr_find_duplicates",
       "lr_suggest_corrections",
       "lr_segment_scenes",

@@ -102,7 +102,7 @@ const guidesArgs = z
     guides: guides.optional(),
     items: z.array(z.object({ uuid, guides })).min(1).max(MAX_SUGGEST).refine((all) => distinct(all.map((i) => i.uuid)), "uuids must differ").optional().describe("several photos, each with its own guides, in place of uuid and guides"),
     uuids: uuids(MAX_SUGGEST).optional(),
-    suggest: z.literal(true).optional().describe("with uuids: find each photo's leaning verticals and return them as `items`, drawn on the photos; writes nothing"),
+    suggest: z.literal(true).optional().describe("with uuids: find each photo's leaning verticals and return them as `items` (`uncertain_items`: ask the user first), drawn on the photos; writes nothing"),
   })
   .refine((a) => [a.uuid !== undefined && a.guides !== undefined, a.items !== undefined, a.uuids !== undefined && a.suggest === true].filter(Boolean).length === 1 && (a.uuid === undefined) === (a.guides === undefined) && (a.uuids === undefined) === (a.suggest === undefined), "give uuid and guides, or items, or uuids with suggest: true");
 const VIEW_BACK = "Lightroom's module, folder or collection and selection are put back after the last one, and `selection_restored` false means they were not: tell the user. ";
@@ -237,7 +237,7 @@ export const DEVELOP_DEFS: ToolDef[] = [
       "changed_since), and in another catalog nothing is written (WRONG_CATALOG). " +
       "Only keys Lightroom reports for the photo's kind (raw or rendered) are taken, case-sensitive. A key the canonical names cover is checked as lr_step " +
       "checks it (type and range; Temperature/Tint also set white balance Custom; a point curve on an HDR photo goes to its HDR key). Other number and " +
-      "true/false keys are written as given and listed in `unranged`: no range is known, so the photo is opened in Develop, where Lightroom decides (slow, often 10 s or more a photo); without such a key it is written without being opened (`direct`). ConvertToGrayscale true makes a photo black and white: a raw photo with a color profile " +
+      "true/false keys are written as given and listed in `unranged`: no range is known, so the photo is opened in Develop, where Lightroom decides (slow, often 10 s or more a photo); without such a key it is written without being opened (`direct`). ReshapeAmount (0-100, Lightroom Classic 16; the slider Projection in the Transform panel) bends the whole picture outward and leaves empty corners: look at a preview after it and crop them away (lr_crop in a session). ConvertToGrayscale true makes a photo black and white: a raw photo with a color profile " +
       "gets the profile Adobe Monochrome with it (in `changed`); false is refused under a monochrome profile, since the color profile it had is not known. Text and table keys (profile, " +
       "ProcessVersion, masks) are refused, named with the tool that sets them. Prefer lr_step in a session: this has no per-pass limits or clipping " +
       "guard. Each photo is written as one History step \"AVG set develop settings …\" and read back; `status` set, or not_taken when Lightroom did " +
@@ -254,7 +254,7 @@ export const DEVELOP_DEFS: ToolDef[] = [
     title: "Set Guided Upright guides",
     description:
       "Straighten converging or tilted lines with Lightroom's Guided Upright (Transform panel) from 2-4 guides read off each photo's " +
-      "preview (lr_get_preview): one photo with uuid and guides, or up to 20 with items. For many photos start with uuids and suggest: true: it finds leaning verticals, draws them on a sheet and returns items to check and pass on. two verticals fix leaning buildings, two horizontals a wall seen at an angle. Look at a new preview " +
+      "preview (lr_get_preview): one photo with uuid and guides, or up to 20 with items. For many photos start with uuids and suggest: true: it finds leaning verticals, draws them on a sheet and returns items to check and pass on, and `uncertain_items` that need the user's yes first. two verticals fix leaning buildings, two horizontals a wall seen at an angle. Look at a new preview " +
       "afterwards. Read the guides from a preview with Transform off: " +
       "with it on, that preview is already warped and the result carries `warnings`, as it does when Lightroom's correction comes out as none. The new guides replace any the photo has, and Lightroom may set the " +
       "Vertical, Horizontal and Rotate sliders to 0. `status`: set; unchanged (it already has these guides); not_taken when Lightroom did not take a setting " +

@@ -220,12 +220,13 @@ function spawnAndWait(l: Launch, stdout: string, stderr: string, onStart: (s: St
 
 /**
  * One run of client `c` with `prompt`: registered, started, waited for, its registration restored, the
- * bridge taken back and its logs read. `during` runs beside it (T7 ends the client from there).
+ * bridge taken back and its logs read. `during` runs beside it (T7 ends the client from there); `env` is added to
+ * the engine's environment (looks:eval gives each edit its memory folder).
  */
-export async function runClient(deps: ClientsDeps, run: Run, c: Installed, prompt: string, tag: string, during?: (s: Started, since: number) => Promise<void>): Promise<ClientRun> {
+export async function runClient(deps: ClientsDeps, run: Run, c: Installed, prompt: string, tag: string, during?: (s: Started, since: number) => Promise<void>, env: Record<string, string> = {}): Promise<ClientRun> {
   const runDir = runDirOf(deps.outDir);
   mkdirSync(runDir, { recursive: true });
-  const entry = clientEntry({ LRC_AVG_LOG_DIR: run.state.log_dir });
+  const entry = clientEntry({ ...env, LRC_AVG_LOG_DIR: run.state.log_dir });
   const base = path.join(deps.outDir, `${c.id}_${tag}_${deps.stamp}`);
   const since = Date.now();
   let outcome: { exit: number | null; timed_out: boolean; error: string | null } = { exit: null, timed_out: false, error: null };

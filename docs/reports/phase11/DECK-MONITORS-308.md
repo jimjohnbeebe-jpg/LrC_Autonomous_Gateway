@@ -1,8 +1,8 @@
 ---
 report: DECK-MONITORS-308
 phase: "11"
-status: "built, not run on two monitors yet"
-authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, 2026-12-29. Observed comes from Jim's run. The verdict is Jim's."
+status: "run 3 WORKED on two monitors at 150 %; runs 1 and 2 stopped at a drag"
+authored_by: "Claude Code (Opus 5.6): purpose, harness, pre-run findings, steps, 2026-12-29. Observed: Jim's three runs of 2026-12-30, relayed by the parity lead thread. The verdict is Jim's."
 date: 2026-12-29
 ---
 
@@ -33,13 +33,15 @@ With Lightroom on the second monitor, the Deck opened on the first [stated: Jim,
 | M4 | Lightroom on the second again: that one's spot and width |
 | M5 | The Deck dragged off Lightroom's monitor: back at its spot at the next edit |
 
+When the Deck has saved no spot after a drag, the check says so and asks again, three times at most; the results list each time under `asked_again`. This came after the three runs below, in which the first missing save ended the run.
+
 Results: `%TEMP%\LrC-AVG\deck-monitors\`. `window.json` is put back at the end.
 
 ## Pre-run findings (Claude Code)
 
 - **Placement and the file:** the tests in `place.rs` and `store.rs` passed, 12 of 12, on Linux, with the two files compiled into a crate of their own. They cover a spot on one monitor with Lightroom on the other, both ways round, at scales 1.5 and 1.0; the file from before; a Deck left over the taskbar.
-- **The window code** passed `cargo check --tests --target x86_64-pc-windows-gnu`. It was not run: `cargo test` in `hud\src-tauri` on Windows, and a release build, are still to do.
-- [unverified] until the run: that the drag is recognised while the bar is held, and what a change of scale does to the Deck's width.
+- **The window code** passed `cargo check --tests --target x86_64-pc-windows-gnu`. Before the merge it was built and its unit tests ran on Jim's PC [handle: `LrC_AVG_NIGHT_REPORT_2026-12-29.md`, the row of PR 471, written by the parity lead thread].
+- [unverified] what a change of scale does to the Deck's width: both monitors of the runs were at 150 %.
 - Not covered: Lightroom's secondary display window. The Deck stays with the main window.
 - When monitors are arranged anew in Windows, a spot belongs to the monitor that lies at its place now [inference]. The spots of the last eight places are kept.
 
@@ -59,16 +61,29 @@ Results: `%TEMP%\LrC-AVG\deck-monitors\`. `window.json` is put back at the end.
 
 ## Observed
 
-_Not run yet._
+Jim's second test session, 2026-12-30 (UTC), local build 14d6a6cf, Lightroom Classic 16.1, two monitors, both at 150 %. As the parity lead thread reported them from the results and the Deck's logs; this session did not see the files.
+
+| Run | Result | What the Deck's log shows |
+|---|---|---|
+| 1 | Stopped at the drag after M2: "the Deck did not save the spot it was dragged to" | No click on the Deck and no drag. The mouse never reached it; Lightroom's window was moved and made narrower instead [inference] |
+| 2 | Stopped at the drag of M5, with the same message | No click on the Deck and no drag. The mouse was over it for 10 s. That it was not dragged is likely, not proven |
+| 3 | WORKED, M1 to M5 | The drags were saved |
+
+Jim answered y to every question he was asked.
 
 ## Numbers
 
-_Not run yet._
+| | |
+|---|---|
+| Runs | 3: 1 WORKED, 2 stopped at a drag |
+| Scale | 150 % on both monitors |
 
 ## Verdict
 
-_Jim's._
+Merged as a078101 at Jim's word, after run 3 [handle: https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/pull/471].
 
 ## Consequences / open questions
 
-_After the run._
+- The check asks again when no drag was saved, and says that the Deck is to be dragged, not Lightroom's window. That version has not been run on two monitors yet.
+- Not tried: two monitors at different scales. The placement is unit tested for it; the live window is not.
+- Open: whether the Deck missed a drag in run 2. If `asked_again` in a later run has an entry although the Deck was dragged, that is a fault of the Deck.

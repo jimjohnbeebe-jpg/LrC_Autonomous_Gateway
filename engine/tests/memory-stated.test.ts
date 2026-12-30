@@ -8,7 +8,7 @@ import { IntentLibrary } from "../src/intents/index.js";
 import { MAX_PREFERENCES, MemoryStore, holdsFor, type Preference } from "../src/memory/index.js";
 import { toToolError } from "../src/mcp/errors.js";
 import { Tools } from "../src/mcp/index.js";
-import { MAX_SHOWN, stagesOf } from "../src/mcp/memory-notes.js";
+import { MAX_SHOWN, TELL_AGAIN_MS, stagesOf } from "../src/mcp/memory-notes.js";
 import { PreviewService } from "../src/preview/index.js";
 import { client, clean, logDir, map, tmp, useSessionHarness, userDir } from "./helpers/session-harness.js";
 
@@ -16,9 +16,13 @@ useSessionHarness();
 
 let store: MemoryStore;
 let tools: Tools;
+let clock: Date;
+let sweeps: number;
 beforeEach(() => {
+  clock = new Date("2026-12-30T12:00:00Z");
+  sweeps = 0;
   store = new MemoryStore(path.join(tmp, "memory"));
-  tools = new Tools({ client, map, previews: new PreviewService(client, { previewDir: path.join(tmp, "previews") }), intents: new IntentLibrary({ map, userDir }), sessionLogDir: logDir, memory: store, engineVersion: "test", ensureBridge: () => client.waitConnected(2000).then(() => undefined) });
+  tools = new Tools({ client, map, previews: new PreviewService(client, { previewDir: path.join(tmp, "previews") }), intents: new IntentLibrary({ map, userDir }), sessionLogDir: logDir, memory: store, sweepMemory: () => void sweeps++, now: () => clock, engineVersion: "test", ensureBridge: () => client.waitConnected(2000).then(() => undefined) });
 });
 
 const codeOf = (p: Promise<unknown>) => p.then(() => "no error", (err: unknown) => toToolError(err).code);
@@ -58,6 +62,7 @@ describe("lr_remember and lr_review_memory", () => {
     const listed = (await tools.reviewMemory({})).json;
     expect((listed["preferences"] as Preference[]).map((p) => [p.id, p.text, p.stage])).toEqual([[second, "Web exports at 2048 px.", "files"], [third, "Keep a little black in portraits.", "develop"]]);
     expect(listed["recorded"]).toMatchObject({ sessions: 0 });
+    expect(sweeps).toBe(1); // the sessions that just ended are taken in before they are counted
     expect(await codeOf(tools.reviewMemory({ forget: second }))).toBe("NOT_CONFIRMED");
     expect((await tools.reviewMemory({ forget: second, confirmed: true })).json["forgotten"]).toMatchObject({ id: second });
     expect(await codeOf(tools.reviewMemory({ forget: second, confirmed: true }))).toBe("MEMORY_NOT_FOUND");
@@ -107,7 +112,7 @@ describe("lr_remember and lr_review_memory", () => {
 });
 
 describe("the memory field of results", () => {
-  it("comes once per engine run on a tool of that kind of work, again after a change, and never on core or memory tools", async () => {
+  it("comes on a tool of that kind of work, not again within TELL_AGAIN_MS unless it changed, and never on core or memory tools", async () => {
     await say("No crushed blacks.");
     await say("Web exports at 2048 px.", { stage: "files" });
     expect(field({ name: "lr_help", groups: ["core"] })).toBeUndefined();
@@ -118,6 +123,17 @@ describe("the memory field of results", () => {
     await say("Warm skin.");
     expect(field(DEVELOP)?.preferences.map((p) => p.text)).toEqual(["Warm skin.", "No crushed blacks."]);
     expect(tools.addMemory(DEVELOP, { json: { ok: false } }).json["memory"]).toBeUndefined();
+  });
+
+  it("comes again after TELL_AGAIN_MS, for a new chat on the same engine", async () => {
+    await say("Keep flags I set.", { stage: "culling" });
+    const CULL = { name: "lr_find_duplicates", groups: ["culling"] };
+    expect(field(CULL)?.preferences).toHaveLength(1);
+    clock = new Date(clock.getTime() + TELL_AGAIN_MS - 1);
+    expect(field(CULL)).toBeUndefined();
+    clock = new Date(clock.getTime() + 1);
+    expect(field(CULL)?.preferences.map((p) => p.text)).toEqual(["Keep flags I set."]);
+    expect(field(CULL)).toBeUndefined();
   });
 
   it("comes on every lr_begin_session with what holds for that look and file, newest first, capped", async () => {

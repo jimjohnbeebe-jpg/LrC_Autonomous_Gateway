@@ -75,6 +75,8 @@ describe("MemoryStore.sweep", () => {
     expect(store.sweep(logDir)).toEqual({ added: 0, skipped: 0 });
     expect(store.digest().map((l) => [l.file, l.outcome])).toEqual([[path.basename(logFile(), ".json"), "accept"]]);
     expect(readFileSync(store.digestPath, "utf8").trim().split("\n")).toHaveLength(1);
+    appendFileSync(store.digestPath, readFileSync(store.digestPath, "utf8")); // two engines swept at the same moment
+    expect(store.digest()).toHaveLength(1);
   });
 
   it("takes in a log written before, passes over what it cannot read, and looks again the next time", async () => {

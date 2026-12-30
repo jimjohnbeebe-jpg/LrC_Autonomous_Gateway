@@ -73,6 +73,8 @@ export type ToolsDeps = {
   settings?: PageSettings;
   /** The memory folder (memory\store.ts; issue #482): the memory tools refuse without it, and no result carries a `memory` field. */
   memory?: MemoryStore;
+  /** Takes the sessions that ended since the last sweep into the memory's digest (main.ts). */
+  sweepMemory?: () => void;
   /** The log folders sessions were written to (settings\log-folders.ts); only the current folder is searched without it. */
   logFolders?: KnownLogFolders;
   /** The plugin's export folder (library\files.ts defaultExportDir when absent); lr_export_photos moves files only from inside it. */

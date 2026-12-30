@@ -47,6 +47,9 @@ export const MEASURED =
   "wheel, the Color Grading wheel hue whose tint has that hue (a measured fit, within about 20 degrees), null without pixels; bands = % of the chromatic " +
   "pixels in each HSL band; cf = colourfulness (Hasler and Suesstrunk); rms = RMS contrast (std of L* / 100).";
 
+/** For the tools that need a folder or a size in their very arguments: the `memory` field of a result would come too late (issue #482). */
+export const AS_USUAL = 'When the user leaves the place or the settings to habit ("my usual card", "as always"), read lr_get_memory (stage "files") before this call.';
+
 /** The tools that stop starting photos after library\files.ts CALL_BUDGET_MS (export, import, sync). */
 export const TIMED =
   "A call works for about 30 seconds, then stops starting new photos and returns `not_yet` and `next`, saying how to go on: keep calling " +

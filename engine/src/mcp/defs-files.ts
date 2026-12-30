@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { COLOR_SPACES, MAX_CHOSEN, MAX_COLLECTION_PHOTOS, MAX_EXPORT_PHOTOS, isAbsoluteFolder, templateProblem } from "../library/index.js";
 import { setLevels } from "./tools-collections.js";
-import { TIMED, type ToolDef } from "./defs-shared.js";
+import { AS_USUAL, TIMED, type ToolDef } from "./defs-shared.js";
 
 const distinct = (list: readonly unknown[]): boolean => new Set(list).size === list.length;
 const uuids = (max: number) =>
@@ -166,7 +166,7 @@ export const FILE_DEFS: ToolDef[] = [
     description:
       "Export photos named by uuid, with their Lightroom edits, to files in a folder: JPEG, PNG, TIFF, JPEG XL, AVIF (sRGB unless color_space says otherwise, no output sharpening) or the " +
       "original file (for a raw with its Develop settings in an .xmp beside it, so each virtual copy gives a raw with that copy's look; `copy_name` says which); full size, or resized by long_edge or to fit width x height. `preset` uses a saved Lightroom export preset: its naming, colour space, output sharpening, metadata options, sizing and watermark as far as the SDK has a setting for them (arguments given win, and the sRGB and no-sharpening above are what applies without one). The result lists `applied`, `overridden` (arguments that beat the preset) and `not_applied`: tell the user what was not applied. The GPS position is left out even if the preset keeps it, and a preset never overwrites a file. Passing a preset's settings on has not yet been tried in Lightroom, a watermark included. The files keep the photo's metadata, but its GPS position only with remove_location: false (or format original): say so when the user wants it kept. Each photo's `files` give the paths written, and whether a " +
-      `name already there was renamed, overwritten or skipped; \`old_sidecars\` names an older .acr or .xmp found beside a raw it overwrote, with \`renamed_to\` or why it was \`left\`: tell the user. Ask for \`record\` when the files go to a client; its path is in \`record\` (a run continued with done_before writes one file a call). lr_list_export_presets says what a preset carries: check its privacy_losses first. Writes only into that folder; the catalog and the photos are unchanged. ${TIMED} ${META_WRITE}`,
+      `name already there was renamed, overwritten or skipped; \`old_sidecars\` names an older .acr or .xmp found beside a raw it overwrote, with \`renamed_to\` or why it was \`left\`: tell the user. Ask for \`record\` when the files go to a client; its path is in \`record\` (a run continued with done_before writes one file a call). lr_list_export_presets says what a preset carries: check its privacy_losses first. Writes only into that folder; the catalog and the photos are unchanged. ${AS_USUAL} ${TIMED} ${META_WRITE}`,
     schema: exportArgs,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     run: (tools, args) => tools.exportPhotos(args as z.infer<typeof exportArgs>),
@@ -184,7 +184,7 @@ export const FILE_DEFS: ToolDef[] = [
       "alone with NO_CAPTURE_DATE. stack_gap_seconds stacks each group of frames shot close together (a file with no " +
       "date it can read joins none); a photo the catalog held already is not stacked (`not_stacked`): stacking photos already in the catalog, and " +
       "unstacking, have no plugin call (Photo > Stacking in Lightroom). dry_run: true shows where each file would go and changes nothing. metadata_preset and develop_preset are applied to the photos in `imported` only, never to those in `already_in_catalog`; the answer names them, a dry run's too, and an unknown or ambiguous one is refused before anything is copied. A Develop preset came on as saved in a check on Lightroom 16.1, also when the preset had last been used at 40 percent. The import does not compute a preset's AI masks: after it, call lr_update_ai_settings with the uuids in `imported` (6.9 s for one sky mask in that check), else a mask does not show until the first export and Lightroom asks for an AI update. LrC-AVG's own checkpoints cannot be used here. lr_remove_photos removes photos from " +
-      `the catalog again. ${TIMED} Here \`resume_after\` comes with \`not_yet\`: pass it back to go on ` +
+      `the catalog again. ${AS_USUAL} ${TIMED} Here \`resume_after\` comes with \`not_yet\`: pass it back to go on ` +
       `from the next file. ${META_WRITE}`,
     schema: importArgs,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },

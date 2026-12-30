@@ -92,7 +92,9 @@ export const PANEL_DEFS: ToolDef[] = [
     description:
       "Set Develop's Reflection Removal, for photos taken through glass, on photos named by uuid: on or off, amount and quality. It sets that state, so calling it again with the same values changes nothing. " +
       "Lightroom may still be computing the result when the call returns, so do a few photos at a time. A photo Lightroom does not support it for is skipped. " +
-      `Each photo gives \`reflection_removal\` before and after, as the Develop panel shows it; where it is off, without an amount or quality. ${STATUS} ${PER_PHOTO} Needs Lightroom Classic 14.5 or later. Show the user the result. ${TIMED}`,
+      `Each photo gives \`reflection_removal\` before and after, as the Develop panel shows it; where it is off, without an amount or quality. ${STATUS} ${PER_PHOTO} Needs Lightroom Classic 14.5 or later. ` +
+      "`applied` says that Lightroom stored the setting, not that a reflection is gone: on one window photo in Lightroom 16.1 the user saw no difference. So look at a preview from before this call and one from after it, at the reflection itself, and tell the user plainly when it looks the same. " +
+      `${TIMED}`,
     schema: reflectionArgs,
     annotations: WRITE,
     run: (tools, args) => tools.call(setReflectionRemoval, args as SetReflectionRemovalArgs),

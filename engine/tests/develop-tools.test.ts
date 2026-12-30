@@ -7,6 +7,7 @@ import type { HelloResult } from "../src/bridge/index.js";
 import { IntentLibrary } from "../src/intents/index.js";
 import { DEVELOP_DEFS } from "../src/mcp/defs-develop.js";
 import { Tools, toToolError, type ToolError } from "../src/mcp/index.js";
+import { settingChanges } from "../src/mcp/tools-develop.js";
 import type { ToolOutput } from "../src/mcp/tools-shared.js";
 import { ParamError } from "../src/params/index.js";
 import { checkProcessVersion } from "../src/params/pipeline.js";
@@ -48,6 +49,15 @@ const schema = (name: string) => DEVELOP_DEFS.find((d) => d.name === name)?.sche
 /** A stopped engine's session left open on `uuid` (session\left-open.ts). */
 const leftOpen = (uuid: string): LeftOpen[] =>
   [{ file: "x.json", log: { session_id: "20261027-aaaaaa", target: { uuid }, variants: [], snapshot: { name: "AVG pre-session 2026", id: "S-LEFT" } } }] as unknown as LeftOpen[];
+
+it("does not list a white balance that Lightroom only wrote out: As Shot before and after, no number before (issue #373)", () => {
+  const { Temperature: _t, Tint: _i, ...fresh } = structuredClone(lr.settings);
+  const [before, after] = [{ ...fresh, WhiteBalance: "As Shot" }, { ...fresh, WhiteBalance: "As Shot", Temperature: 5350, Tint: 14, Exposure2012: 0.7 }];
+  const names = (b: object, a: object) => Object.keys(settingChanges(map, b as never, a as never).changed);
+  expect(names(before, after)).toEqual(["exposure"]);
+  expect(names(before, { ...after, WhiteBalance: "Custom" })).toEqual(["exposure", "temperature", "tint"]);
+  expect(names({ ...before, Temperature: 5000, Tint: 14 }, after)).toEqual(["exposure", "temperature"]);
+});
 
 describe("lr_apply_auto", () => {
   it("sends one command per photo with one AVG snapshot name, and names what changed by setting", async () => {

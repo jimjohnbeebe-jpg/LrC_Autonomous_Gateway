@@ -6,6 +6,8 @@ import { readFileSync } from "node:fs";
 import sharp from "sharp";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { SpotAct } from "../src/bridge/index.js";
+import { makeKit } from "../src/devtools/parity/kit.js";
+import { generativeSteps } from "../src/devtools/parity/spot-steps.js";
 import { IntentLibrary } from "../src/intents/index.js";
 import { SPOT_DEFS } from "../src/mcp/defs-spots.js";
 import { Tools } from "../src/mcp/index.js";
@@ -33,6 +35,8 @@ let variations: string[] = [];
 const areas = () => lr.settings["RetouchAreas"] as Spot[];
 
 function acts(s: Spot, a: SpotAct): void {
+  // Lightroom 16.1 leaves a generated spot as it is, but for type remove [handle: docs\reports\phase11\SPOTS-372.md "Run 4"].
+  if (s["fill_method"] === "firefly" && (a.call === "move" || (a.call === "type" && a.type !== "heal_patchmatch"))) return;
   if (a.call === "move") {
     const [h, v] = [a.x * (a.side === "left" ? -1 : 1), a.y * (a.up_down === "up" ? -1 : 1)];
     const by = { x: h * unit.right.x + v * unit.down.x, y: h * unit.right.y + v * unit.down.y };
@@ -178,6 +182,26 @@ describe("lr_spots set_type and refresh", () => {
     expect(photo(await change(1, { action: "set_type", type: "remove", generative_ai: true }))).toMatchObject({ status: "applied", spots: [{ fill: "firefly" }, {}, {}] });
     expect(sent("act_on_spot").map((p) => (p["act"] as { gen_ai: boolean }).gen_ai)).toEqual([false, false, true]);
     expect(failure(await change(1, { action: "set_type", type: "heal", generative_ai: true }))).toMatch(/only with set_type and type remove/);
+  });
+
+  it("says why a generated spot takes no move, clone or heal, and takes remove (Jim's second session, issue #372)", async () => {
+    for (const a of [{ action: "move", to: { x: 0.6, y: 0.4 } }, { action: "set_type", type: "clone" }, { action: "set_type", type: "heal" }] as const) {
+      expect(photo(await change(3, a))).toMatchObject({ status: "not_taken", put_back: true, reason: expect.stringMatching(/made with generative AI.*throws away/) });
+    }
+    expect(failure(await change(3, { action: "move", to: { x: 0.6, y: 0.4 }, move_source: true }))).toMatch(/made with generative AI/);
+    expect(photo(await change(3, { action: "set_type", type: "remove" }))).toMatchObject({ status: "applied" });
+    expect(photo(await change(3, { action: "set_type", type: "clone" }))).toMatchObject({ status: "applied" });
+    unit = { right: { x: 0, y: 0 }, down: { x: 0, y: 0 } };
+    expect(photo(await change(1, { action: "move", to: { x: 0.6, y: 0.4 } }))["reason"]).not.toMatch(/generative/);
+  });
+
+  it("the check's steps on a generated spot hold on the simulated Lightroom", async () => {
+    lr.settings["RetouchAreas"] = [structuredClone(GENERATED)];
+    const previews = new PreviewService(client, { previewDir: path.join(tmp, "previews") });
+    const { kit, steps, findings } = makeKit({ client, map, previews, tools }, { root: tmp, out: tmp, fixtures: tmp, say: () => undefined });
+    await generativeSteps(kit, lr.uuid);
+    expect(steps.filter((s) => !s.ok)).toEqual([]);
+    expect(Object.keys(findings)).toEqual(["after remove, move", "after remove, clone", "after remove, heal"]);
   });
 
   it("puts the photo back when Lightroom generated without being asked", async () => {

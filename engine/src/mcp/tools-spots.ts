@@ -178,6 +178,7 @@ async function move(ctx: ToolContext, f: Found, name: string, to: Point, along: 
   const frame: CropFrame = await frameFor(f.before, () => ctx.deps.client.request("get_context", { photo_uuid: f.uuid }));
   const [start, from] = [spotAt(f.spot), spotSource(f.spot)];
   if (!start) throw refused(`Lightroom does not say where spot ${f.index} is, so it cannot be moved to a place.`);
+  if (along && !from && isGenerated(f.spot)) throw refused(`Spot ${f.index} stores no place it copies from: ${GENERATED_FIXED}.`);
   if (along && !from) throw refused(`Spot ${f.index} stores no place it copies from; move it without move_source.`);
   const goal = toPhoto(frame, to);
   if (!inPhoto(goal)) throw refused("That place lies outside the photo.");
@@ -219,6 +220,14 @@ async function refresh(ctx: ToolContext, f: Found, name: string): Promise<Answer
   return judged(ctx, f.before, r, took ? null : `new results for spot ${f.index} (it needs the internet, and generative AI allowed in Lightroom's Preferences)`);
 }
 
+/**
+ * Lightroom 16.1 took no move, clone or heal on a spot made with generative AI; type remove was taken, and its content was gone
+ * then [handle: docs\reports\phase11\SPOTS-372.md "Run 4"]. Said when it happens, not refused beforehand: one spot was seen.
+ */
+const GENERATED_FIXED =
+  'this spot was made with generative AI, and Lightroom does not move such a spot or make it clone or heal. set_type "remove" without generative_ai is taken, but it throws away the generated content: ask the user first';
+const explained = (f: Found, a: Answer): Answer => (a.status === "not_taken" && isGenerated(f.spot) ? { ...a, reason: `${a.reason ?? "Lightroom did not take it"}. Why: ${GENERATED_FIXED}` } : a);
+
 const PREFIX = { set_opacity: "pre-spot-opacity", delete: "pre-spot-delete", move: "pre-spot-move", set_type: "pre-spot-type", refresh: "pre-spot-refresh" } as const;
 
 /** What an action lacks, told before Lightroom is asked. */
@@ -248,8 +257,11 @@ export function spots(ctx: ToolContext, args: SpotsArgs): Promise<ToolOutput> {
     const why = lacks(args);
     if (why) throw refused(why);
     const f = await findSpot(ctx, before, args, action);
-    if (action === "move") return move(ctx, f, name, args.to!, args.move_source === true);
-    if (action === "set_type") return setType(ctx, f, name, args.type!, args.generative_ai === true);
+    if (action === "move") return explained(f, await move(ctx, f, name, args.to!, args.move_source === true));
+    if (action === "set_type") {
+      const out = await setType(ctx, f, name, args.type!, args.generative_ai === true);
+      return args.type === "remove" ? out : explained(f, out);
+    }
     if (action === "refresh") return refresh(ctx, f, name);
     return fade(ctx, f, name, action === "delete" ? undefined : args.opacity);
   });

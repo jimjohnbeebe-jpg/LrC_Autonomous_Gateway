@@ -121,12 +121,12 @@ export const JOBS = [
     why: "A new chat has to know what you said in job 2. One photo is wrong on purpose.",
     steps: [
       {
-        do: "Pick one sunrise photo and raise its Exposure by about 1.5, as if by accident. Then select all the new sunrise photos, that one included.",
+        do: "Pick one of the photos that got the look in job 4 and raise its Exposure by about 1.5, as if by accident. Then select all the new sunrise photos, that one included.",
       },
       {
         fresh: true,
         prompt: `Export the selected photos for the web, the way I like it, into ${EVENING}\\client. Keep a record, then check the files before I send them.`,
-        expect: "Files of 2400 pixels, though this chat never heard the number. Then a sheet with files that stand out.",
+        expect: "Files of 2400 pixels, though this chat never heard the number. Then a sheet with files that stand out. It may ask whether to remember this as your usual export: say no.",
         ask: "Did it use 2400 pixels AND find the photo you spoiled?",
       },
       {

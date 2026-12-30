@@ -38,7 +38,7 @@ Forty-nine new tools, 116 in all. Each group below was checked in Lightroom Clas
 - **Catalog audit.** Look through the whole catalog for missing originals, missing Smart Previews, unfinished AI masks, shared file names, missing copyright and edits not published yet.
 - **Your own marks stay.** Ask Claude to set ratings, flags or colour labels only on photos that have none; the cull prompt does so for flags. You can also ask it to leave a photo alone when you gave it any mark at all. Checked on Lightroom 16.1.
 - **Undo a cull.** Claude can take back the ratings, flags and labels it set, a whole cull at once, and keeps whatever you changed since. Checked on Lightroom 16.1 ([Undoing an edit](#undoing-an-edit)).
-- **Locking finished photos.** Lock a photo or a virtual copy, and no AI edit reaches it until you unlock it in the Metadata panel. Checked on Lightroom 16.1, except the Metadata panel itself ([Locking finished photos](#locking-finished-photos)).
+- **Locking finished photos.** Lock a photo or a virtual copy, and no AI edit reaches it until you unlock it in the Metadata panel. Checked on Lightroom 16.1 ([Locking finished photos](#locking-finished-photos)).
 - **Look through a card before import.** Claude shows the photos on a card or in a folder as numbered sheets, with Lightroom closed if you like: raws through the camera's own picture, a burst as one cell with its sharpest frame, brackets kept whole. You say which ones to import. Checked on Lightroom 16.1.
 - **Is the `.xmp` the same as the catalog?** Claude reads the `.xmp` file beside a raw and names each setting, rating or keyword that differs from Lightroom's catalog, or shows what a raw's `.xmp` holds before you import it. It only reads: which side to keep is yours to say. Masks are counted, not compared. Checked on Lightroom 16.1.
 - **Publish one collection.** Claude names the service, the collection and how many photos wait, says when a GPS position would go along, and Lightroom publishes it after your yes. Off until you turn it on ([Settings](#settings)). Checked on Lightroom 16.1 with Adobe's Hard Drive service only.
@@ -432,7 +432,7 @@ Lock a photo or a virtual copy you are done with, and LrC-AVG no longer changes 
 - **The lock is kept in the catalog,** not in the photo or its `.xmp`: it does not travel to another catalog as a file does.
 - **Undo:** when Claude undoes Lightroom's last step, a photo that was locked stays locked. If that step was an edit of a locked photo, the undo is taken back and Claude says so. With more than 200 photos locked, Claude does not undo Lightroom's last step: press Ctrl+Z yourself.
 
-Locking, and what a lock stops, was checked in Lightroom 16.1; unlocking by hand in the Metadata panel was not ([`docs/reports/phase11/PHOTO-LOCKS-403.md`](docs/reports/phase11/PHOTO-LOCKS-403.md)).
+Locking, what a lock stops, and unlocking by hand in the Metadata panel were checked in Lightroom 16.1 ([`docs/reports/phase11/PHOTO-LOCKS-403.md`](docs/reports/phase11/PHOTO-LOCKS-403.md)).
 
 ## Undoing an edit
 

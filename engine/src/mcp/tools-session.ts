@@ -6,6 +6,7 @@
 import { endedAlike, endedError, type SessionManager, type ApproveArgs, type BalanceMaskArgs, type BeginArgs, type CreateMaskArgs, type CropArgs, type DeleteMaskArgs, type EditMaskArgs, type EndArgs, type ListMasksArgs, type ProbeArgs, type RegionArgs, type ReviewArgs, type SelectArgs, type StepArgs } from "../session/index.js";
 import { callClient } from "./call-context.js";
 import { ToolError } from "./errors.js";
+import { learnedGiver } from "./tools-memory-learned.js";
 import { pageBridgeUse, readPageFolders, run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
 /** A session tool's arguments with session_id optional (issue #164): withOpen fills it in. */
@@ -29,7 +30,7 @@ export async function beginSession(ctx: ToolContext, args: BeginArgs): Promise<T
     const sessions = sessionTools(ctx);
     await ctx.deps.ensureBridge();
     // The client that sent the call (clientInfo, issue #155 R1); run() has logged the args as sent.
-    return sessions.begin({ ...args, client: callClient() });
+    return sessions.begin({ ...args, client: callClient(), learned: learnedGiver(ctx) });
   });
 }
 

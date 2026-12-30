@@ -23,6 +23,7 @@ import { checkAutoPlugin } from "./auto-tone.js";
 import { checkVariants } from "./copies.js";
 import { brief, describe, failed, image, ms, recordPass, saveLog, text } from "./io.js";
 import { refuseLeftOpen } from "./left-open.js";
+import { learnedFor, learnedJson } from "./learned.js";
 import { lookBrief } from "./look-brief.js";
 import { pass0, pass0Entry, type Pass0 } from "./pass0.js";
 import { gapJson, loadReferences, referencesJson } from "./references.js";
@@ -133,6 +134,7 @@ export async function openSession(ctx: SessionContext, given: BeginArgs): Promis
     startedAt: now,
     intent: loaded,
     profile: args.profile ?? null,
+    learned: learnedFor(ctx.deps.map, args, loaded, view),
     // The request first, then the intent [stated: Jim, 2026-10-11, issue #130, "Intent or request"].
     clipBaseline: args.clip_baseline ?? loaded.intent.clip_baseline ?? false,
     toneMode,
@@ -249,6 +251,7 @@ export function sessionHeader(opened: Opened): Record<string, unknown> {
       allow_probe: intent.allow_probe ?? false,
       ...lookBrief(s),
     },
+    ...learnedJson(s),
     ...(photo.record_history === false ? { history_note: historyNotices(false)[0] } : {}), // issue #362
     guardrails: s.log.guardrails,
     clip_baseline: s.clipBaseline,

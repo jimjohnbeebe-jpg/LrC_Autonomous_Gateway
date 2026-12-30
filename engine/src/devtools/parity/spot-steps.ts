@@ -5,7 +5,7 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { storedSpots, type SdkSettings } from "../../params/index.js";
 import type { Json } from "../library-check.js";
-import { Skip, type Kit } from "./check.js";
+import { Skip, type Kit, type Seen } from "./check.js";
 
 type Place = { x: number; y: number };
 const first = (j: Json): Json => (j["photos"] as Json[] | undefined)?.[0] ?? j;
@@ -50,37 +50,54 @@ export async function generateSpot(kit: Kit, uuid: string, settle: Settle = SETT
   if ((await settled(kit, uuid, settle))?.["fill"] !== "firefly") throw new Skip("the spot is not listed as generative");
 }
 
+/** Whether an answer and the spot Lightroom then has agree: applied and so, or not taken, with why, and as it was. */
+function agrees(answer: Json, before: Json, now: Json | undefined, type: string | null): Record<string, boolean> {
+  const generative = now?.["fill"] === "firefly";
+  if (answer["status"] === "not_taken") return { "it says what may be why": /made with generative AI/.test(String(answer["reason"])), "put back": answer["put_back"] === true, "still generative": generative };
+  const applied = { "applied, or not taken": answer["status"] === "applied" };
+  if (type) return { ...applied, "listed as that": now?.["type"] === type, "generative no more": !generative, "it says the content is gone": typeof answer["content_lost"] === "string" };
+  return { ...applied, "it is at the place asked for": near((answer["moved"] as { to: Place } | undefined)?.to, TO, 0.01), "listed at another place": now !== undefined && !isDeepStrictEqual(now["at"], before["at"]), "still generative": generative };
+}
+
+const TO: Place = { x: 0.35, y: 0.3 };
 /**
- * A spot made with generative AI: Lightroom 16.1 took no move, clone or heal on it, and the answer has to say why; then
- * "remove" is taken, and what the spot takes after that is recorded [handle: docs\reports\phase11\SPOTS-372.md "Run 4"].
- * `fresh` makes the spot anew before each try, so that none is made on a spot that was put back.
+ * A spot made with generative AI. Lightroom 16.1 took no move, clone or heal on one and all three on another [handle:
+ * docs\reports\phase11\SPOTS-372.md "Run 4", "Run 6"], so what it does is recorded, and a step fails only when the answer and
+ * the spot disagree. `fresh` makes the spot anew before each try, so that none is made on one that was changed or put back;
+ * without it, what comes after the generated content is gone is recorded as not tried.
  */
-export async function generativeSteps(kit: Kit, uuid: string, fresh: () => Promise<void> = async () => undefined, settle: Settle = SETTLE): Promise<void> {
+export async function generativeSteps(kit: Kit, uuid: string, fresh: (() => Promise<void>) | null = null, settle: Settle = SETTLE): Promise<void> {
   const spot = () => settled(kit, uuid, settle);
   const change = async (args: Json): Promise<Json> => kit.call("lr_spots", { uuid, index: 1, id: (await spot())?.["id"], ...args });
-  const asked = [["move", { action: "move", to: { x: 0.35, y: 0.3 } }], ["clone", { action: "set_type", type: "clone" }], ["heal", { action: "set_type", type: "heal" }]] as const;
-  for (const [name, args] of asked) {
-    await kit.step(`generative AI, ${name}: not taken, with the reason`, async () => {
-      await fresh();
-      const before = await spot();
+  const asked = [["move", null, { action: "move", to: TO }], ["clone", "clone", { action: "set_type", type: "clone" }], ["heal", "heal", { action: "set_type", type: "heal" }]] as const;
+  /** One try on the generative spot, or a note that it is none any more. */
+  const tryOn = async (name: string, step: string, fn: (before: Json) => Promise<Seen>): Promise<void> => {
+    if (!fresh && (await spot())?.["fill"] !== "firefly") return kit.finding(`generative, ${name}`, "not tried: the spot is no longer generative");
+    await kit.step(`generative AI, ${step}`, async () => {
+      await fresh?.();
+      const before = (await spot()) ?? {};
+      const seen = await fn(before);
+      return { ...seen, checks: { "generative before": before["fill"] === "firefly", ...seen.checks } };
+    });
+  };
+  for (const [name, type, args] of asked) {
+    await tryOn(name, `${name}: recorded, and the answer is as the spot then is`, async (before) => {
       const answer = first(await change(args));
       const after = await spot();
-      kit.finding(`generative, ${name}`, { status: answer["status"], reason: answer["reason"], fill_before: before?.["fill"], fill_after: after?.["fill"] });
-      return { checks: { "generative before": before?.["fill"] === "firefly", "not taken": answer["status"] === "not_taken", "it says why": /made with generative AI/.test(String(answer["reason"])), "put back": answer["put_back"] === true, "still generative": after?.["fill"] === "firefly" }, detail: { before, answer, after } };
+      kit.finding(`generative, ${name}`, { status: answer["status"], reason: answer["reason"], fill_before: before["fill"], fill_after: after?.["fill"] });
+      return { checks: agrees(answer, before, after, type), detail: { before, answer, after } };
     });
   }
-  await kit.step("generative AI, moved with its source: refused, with the reason", async () => {
-    await fresh();
-    const answer = await change({ action: "move", to: { x: 0.35, y: 0.3 }, move_source: true });
+  await tryOn("move with source", "moved with its source: refused, with the reason", async () => {
+    const answer = await change({ action: "move", to: TO, move_source: true });
     return { checks: { "not applied": first(answer)["status"] !== "applied", "it says why": /made with generative AI/.test(JSON.stringify(answer)), "still generative": (await spot())?.["fill"] === "firefly" }, detail: answer };
   });
-  await kit.step("generative AI, type remove: taken, and the generated content is gone", async () => {
-    await fresh();
+  await tryOn("remove", "type remove: taken, and the generated content is gone", async () => {
     const answer = first(await change({ action: "set_type", type: "remove" }));
     const now = await spot();
-    return { checks: { applied: answer["status"] === "applied", "no longer generative": now !== undefined && now["fill"] !== "firefly" }, detail: { answer, now } };
+    return { checks: { applied: answer["status"] === "applied", "no longer generative": now !== undefined && now["fill"] !== "firefly", "it says the content is gone": typeof answer["content_lost"] === "string" }, detail: { answer, now } };
   });
-  for (const [name, args] of asked) {
+  for (const [name, , args] of asked) {
     await kit.step(`after remove, ${name}: recorded`, async () => {
       const answer = first(await change(args));
       kit.finding(`after remove, ${name}`, { status: answer["status"], reason: answer["reason"], type: (await spot())?.["type"] });

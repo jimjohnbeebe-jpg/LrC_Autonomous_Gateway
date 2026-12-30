@@ -1,5 +1,6 @@
 // Issue #372, Jim's look: a spot removed with generative AI, all its results in one picture, one of them picked; and the
-// moves and types on that spot, which Lightroom does not take until it is made an ordinary Remove spot.
+// moves and types on that spot, painted by hand and with a picked result, as Lightroom did not take them before (SPOTS-372.md "Run 4"). Nothing
+// is generated anew here: once a clone is applied the spot is no longer generative, and the rest is recorded as not tried.
 
 import { spawn } from "node:child_process";
 import { writeFileSync } from "node:fs";

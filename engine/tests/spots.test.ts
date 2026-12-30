@@ -33,20 +33,23 @@ let unit = { right: { x: 0.0007, y: 0 }, down: { x: 0, y: 0.0011 } };
 /** What the last argument true does: false as Lightroom 16.1 seems to, the source alone; true: both. */
 let sourceTakesBoth = false;
 let variations: string[] = [];
+/** Lightroom 16.1 refused these on one spot it had made (Run 4) and took them on another (Run 6). */
+let refusesMade = true;
 /** Lightroom 16.1 took a clone on a generative spot that was only written as a setting [handle: SPOTS-372.md "Run 5"]. */
 let writtenIsOrdinary = false;
 let generatedHere = 0;
 const areas = () => lr.settings["RetouchAreas"] as Spot[];
 
 function acts(s: Spot, a: SpotAct): void {
-  // Lightroom 16.1 leaves a generated spot as it is, but for type remove [handle: docs\reports\phase11\SPOTS-372.md "Run 4"].
-  const refuses = s["fill_method"] === "firefly" && !(writtenIsOrdinary && s["pm_patch"] === GENERATED["pm_patch"]);
+  const refuses = refusesMade && s["fill_method"] === "firefly" && !(writtenIsOrdinary && s["pm_patch"] === GENERATED["pm_patch"]);
   if (refuses && (a.call === "move" || (a.call === "type" && a.type !== "heal_patchmatch"))) return;
   if (a.call === "move") {
     const [h, v] = [a.x * (a.side === "left" ? -1 : 1), a.y * (a.up_down === "up" ? -1 : 1)];
     const by = { x: h * unit.right.x + v * unit.down.x, y: h * unit.right.y + v * unit.down.y };
     const m = s.Masks[0]!;
-    if (!a.source || sourceTakesBoth) [m["X"], m["Y"]] = [Number(m["X"]) + by.x, Number(m["Y"]) + by.y];
+    const dabs = m["Dabs"] as string[] | undefined;
+    if (!a.source && dabs) m["Dabs"] = dabs.map((d) => d.replace(/^d (\S+) (\S+)$/, (_all, x: string, y: string) => `d ${(Number(x) + by.x).toFixed(6)} ${(Number(y) + by.y).toFixed(6)}`));
+    else if (!a.source || sourceTakesBoth) [m["X"], m["Y"]] = [Number(m["X"]) + by.x, Number(m["Y"]) + by.y];
     if (a.source) [s["SourceX"], s["OffsetY"]] = [Number(s["SourceX"]) + by.x, Number(s["OffsetY"]) + by.y];
   } else if (a.call === "type") {
     s["SpotType"] = a.type;
@@ -58,7 +61,7 @@ function acts(s: Spot, a: SpotAct): void {
 beforeEach(() => {
   unit = { right: { x: 0.0007, y: 0 }, down: { x: 0, y: 0.0011 } };
   sourceTakesBoth = false;
-  [writtenIsOrdinary, generatedHere] = [false, 0];
+  [writtenIsOrdinary, generatedHere, refusesMade] = [false, 0, true];
   variations = [String(GENERATED["pm_patch"]), "V2", "V3"];
   tools = new Tools({
     client, map, previews: new PreviewService(client, { previewDir: path.join(tmp, "previews") }), intents: new IntentLibrary({ map, userDir }),
@@ -190,19 +193,29 @@ describe("lr_spots set_type and refresh", () => {
     expect(failure(await change(1, { action: "set_type", type: "heal", generative_ai: true }))).toMatch(/only with set_type and type remove/);
   });
 
-  it("says why a generated spot takes no move, clone or heal, and takes remove (Jim's second session, issue #372)", async () => {
+  it("says that generative AI may be why a move, clone or heal was not taken, and gives no rule (issue #372)", async () => {
     for (const a of [{ action: "move", to: { x: 0.6, y: 0.4 } }, { action: "set_type", type: "clone" }, { action: "set_type", type: "heal" }] as const) {
-      expect(photo(await change(3, a))).toMatchObject({ status: "not_taken", put_back: true, reason: expect.stringMatching(/made with generative AI.*throws away/) });
+      expect(photo(await change(3, a))).toMatchObject({ status: "not_taken", put_back: true, reason: expect.stringMatching(/stays where it was|did not store.*made with generative AI, which may be why/) });
     }
-    expect(failure(await change(3, { action: "move", to: { x: 0.6, y: 0.4 }, move_source: true }))).toMatch(/made with generative AI/);
-    expect(photo(await change(3, { action: "set_type", type: "remove" }))).toMatchObject({ status: "applied" });
-    expect(photo(await change(3, { action: "set_type", type: "clone" }))).toMatchObject({ status: "applied" });
+    expect(failure(await change(3, { action: "move", to: { x: 0.6, y: 0.4 }, move_source: true }))).toMatch(/made with generative AI and stores no place/);
+    expect(photo(await change(3, { action: "set_type", type: "remove" }))).toMatchObject({ status: "applied", content_lost: expect.stringMatching(/generated content.*is gone/) });
+    expect(photo(await change(3, { action: "set_type", type: "clone" }))).not.toHaveProperty("content_lost");
     unit = { right: { x: 0, y: 0 }, down: { x: 0, y: 0 } };
     expect(photo(await change(1, { action: "move", to: { x: 0.6, y: 0.4 } }))["reason"]).not.toMatch(/generative/);
   });
 
-  it("the check has Lightroom make a new generative spot before each try, and its steps hold on the simulated one", async () => {
-    writtenIsOrdinary = true;
+  it("says that the generated content is gone after clone, heal or remove, and not after a move", async () => {
+    refusesMade = false;
+    for (const type of ["clone", "heal", "remove"] as const) {
+      lr.settings["RetouchAreas"] = structuredClone([...HEALS, GENERATED]);
+      expect(photo(await change(3, { action: "set_type", type }))).toMatchObject({ status: "applied", content_lost: expect.any(String) });
+    }
+    lr.settings["RetouchAreas"] = structuredClone([...HEALS, GENERATED]);
+    expect(photo(await change(1, { action: "set_type", type: "clone" }))).not.toHaveProperty("content_lost");
+  });
+
+  it.each([true, false])("the check has Lightroom make a new generative spot before each try, and its steps hold whether such a spot takes a change or not (refused: %s)", async (refuses) => {
+    [writtenIsOrdinary, refusesMade] = [true, refuses];
     const previews = new PreviewService(client, { previewDir: path.join(tmp, "previews") });
     const { kit, steps, findings } = makeKit({ client, map, previews, tools }, { root: tmp, out: tmp, fixtures: tmp, say: () => undefined });
     const settle = { ms: 1, times: 5 };
@@ -210,7 +223,7 @@ describe("lr_spots set_type and refresh", () => {
     expect(steps.filter((s) => !s.ok)).toEqual([]);
     expect(generatedHere).toBe(5);
     expect(Object.keys(findings)).toEqual(["generative, move", "generative, clone", "generative, heal", "after remove, move", "after remove, clone", "after remove, heal"]);
-    expect(findings["generative, move"]).toMatchObject({ status: "not_taken", fill_before: "firefly", fill_after: "firefly" });
+    expect(findings["generative, move"]).toMatchObject({ status: refuses ? "not_taken" : "applied", fill_before: "firefly", fill_after: "firefly" });
     const { width, channels } = await sharp(await drawn(path.join(tmp, "drawn.jpg"))).metadata();
     expect([width, channels]).toEqual([2400, 3]);
   });

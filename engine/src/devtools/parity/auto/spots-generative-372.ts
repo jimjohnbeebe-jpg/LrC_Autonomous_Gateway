@@ -1,4 +1,4 @@
-// Issue #372: what Lightroom takes on a spot it made itself with generative AI, and whether the answer says why not.
+// Issue #372: what Lightroom takes on a spot it made itself with generative AI, and whether the answers say what then happened.
 // THIS CHECK USES ADOBE'S SERVER: Lightroom sends it the part of the picture around the spot [inference: the Remove tool's
 // generative AI needs the internet; what exactly goes out is Lightroom's own doing]. The picture is one this check draws, a
 // gradient with a dark dot, so nothing of any photo is sent. It asks for generated content up to six times. A generative spot that is only
@@ -22,7 +22,7 @@ export async function drawn(to: string, width = 2400, height = 1600): Promise<st
 }
 
 export const check: ParityCheck = {
-  title: "a spot Lightroom made with generative AI, on a drawn picture (uses Adobe's server): move, clone and heal say why not, then remove",
+  title: "a spot Lightroom made with generative AI, on a drawn picture (uses Adobe's server): moved, cloned, healed and made an ordinary spot, with answers that fit",
   issues: [372],
   run: async (kit) => {
     const uuid = (await kit.photos([await drawn(path.join(kit.out, "drawn.jpg"))]))[0]!.uuid;

@@ -6,17 +6,20 @@
 // checked pattern, can look like dust, and a shoreline like a horizon.
 
 import sharp from "sharp";
-import { leaningVerticals, type Frame, type Line, type NoVerticals, type Verticals } from "./leaning-lines.js";
+import { leaningVerticals, type Found, type Frame, type Line } from "./leaning-lines.js";
 import { resampleLuma } from "./sharpness.js";
 
 export const CORRECTION_LONG_EDGE = 768;
+/** The verticals are looked for at this size too (leaning-lines.ts). */
+const SECOND_LONG_EDGE = 512;
 
-export type { Line, NoVerticals } from "./leaning-lines.js";
+export type { Doubt, Line, NoVerticals, PickTwo, Verticals } from "./leaning-lines.js";
 /** `radius` in shares of the long edge. */
 export type DustSpot = { x: number; y: number; radius: number; confidence: number };
 /** `degrees`: how far the line falls to the right; positive when its right end is the lower one. */
 export type Horizon = { line: Line; degrees: number; confidence: number };
-export type Corrections = { dust: DustSpot[]; horizon: Horizon | null; verticals: Verticals | null };
+/** The leaning verticals: `verticals` when they are sure, else `pick_two` or `no_verticals`. */
+export type Corrections = { dust: DustSpot[]; horizon: Horizon | null } & Found;
 
 const MAX_SPOTS = 12;
 const MAX_LINES = 6;
@@ -143,9 +146,9 @@ export function findHorizon(frame: Frame): Horizon | null {
   return Math.abs(degrees) >= 0.25 ? { line: first.line, degrees, confidence: first.confidence } : null;
 }
 
-export async function findCorrections(image: Buffer): Promise<Corrections & { no_verticals: NoVerticals | null }> {
+export async function findCorrections(image: Buffer): Promise<Corrections> {
   const { data, info } = await sharp(image).rotate().removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const frame = resampleLuma(data, info.width, info.height, info.channels, Math.min(CORRECTION_LONG_EDGE, Math.max(info.width, info.height)));
-  const { verticals, missed } = leaningVerticals(frame);
-  return { dust: dustSpots(frame), horizon: findHorizon(frame), verticals, no_verticals: missed };
+  const found = leaningVerticals([frame, ...(Math.max(info.width, info.height) > SECOND_LONG_EDGE ? [resampleLuma(data, info.width, info.height, info.channels, SECOND_LONG_EDGE)] : [])]);
+  return { dust: dustSpots(frame), horizon: findHorizon(frame), ...found };
 }

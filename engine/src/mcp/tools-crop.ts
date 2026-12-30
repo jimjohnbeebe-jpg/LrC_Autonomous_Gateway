@@ -5,7 +5,7 @@
 
 import { z } from "zod";
 import { cropDiffers, cropFrame, cropInView, cropKeys, cropSettings, cropView, placeCrop, ratioOf, wholeShape, type CropFrame, type CropRequest, type CropView, type SdkSettings, type UprightBox } from "../params/index.js";
-import { contactSheet, cropRegion, markCut } from "../preview/index.js";
+import { contactSheet, cropRegion, markBox, markCut } from "../preview/index.js";
 import { UNANSWERED, WRITE_TIMEOUT_MS, mayHaveLanded } from "../sync/target.js";
 import { ToolError, toToolError } from "./errors.js";
 import { withHeldView } from "./held-view.js";
@@ -53,7 +53,7 @@ function shaped(aspect: string, now: Now, subject: UprightBox | undefined): Plan
 
 /** What is said of a shape that cuts the subject. */
 const cutWarning = (instead: string | null | undefined): string =>
-  `This shape cuts the subject: part of it is outside the crop. ${instead ? `${instead} is the nearest common shape that keeps it whole.` : "No common shape keeps it whole: leave the photo's shape as it is, or take another part of the subject."}`;
+  `This shape cuts the subject: part of its box is outside the crop. ${instead ? `${instead} is a common shape close to it that holds the whole box, with a little room around it where one does.` : "No common shape holds the whole box: leave the photo's shape as it is, or take another part of the subject."}`;
 
 export function cropPhotos(ctx: ToolContext, args: CropPhotosArgs, budget: Budget = realBudget()): Promise<ToolOutput> {
   if (args.choices) return cropChoices(ctx, args, itemsOf(args)[0] as Item);
@@ -110,11 +110,13 @@ function cropChoices(ctx: ToolContext, args: CropPhotosArgs, item: Item): Promis
       const added = args.keep ? [] : [...new Set(asked.flatMap((p) => p.instead ?? []))].filter((aspect) => !asked.some((p) => p.aspect === aspect));
       const plans = [...asked, ...added.map((aspect) => ({ aspect, ...shaped(aspect, now, item.subject) }))];
       const preview = await ctx.deps.previews.render({ longEdge: CHOICE_LONG_EDGE, quality: PREVIEW_QUALITY, photoUuid: item.uuid });
-      const cells = [{ image: preview.jpeg, label: "NOW" }];
+      // The box is drawn, since all that is said of a shape is said of the box: one read too small cuts the subject in every shape.
+      const { subject } = item;
+      const cells = [subject ? { image: await markBox(preview.jpeg, subject, { width: preview.width, height: preview.height, quality: PREVIEW_QUALITY }), label: "NOW, SUBJECT BOX" } : { image: preview.jpeg, label: "NOW" }];
       for (const { aspect, box, subject_cut } of plans) {
         const cell = await cropRegion(preview.jpeg, box, { longEdge: CHOICE_LONG_EDGE, quality: PREVIEW_QUALITY });
-        if (subject_cut) cells.push({ image: await markCut(cell.jpeg, { width: cell.width, height: cell.height, quality: PREVIEW_QUALITY }), label: `${aspect} CUTS THE SUBJECT` });
-        else cells.push({ image: cell.jpeg, label: added.includes(aspect) ? `${aspect} KEEPS IT WHOLE` : aspect });
+        if (subject_cut) cells.push({ image: await markCut(cell.jpeg, { width: cell.width, height: cell.height, quality: PREVIEW_QUALITY }), label: `${aspect} CUTS THE BOX` });
+        else cells.push({ image: cell.jpeg, label: added.includes(aspect) ? `${aspect} HOLDS THE BOX` : aspect });
       }
       const sheet = await contactSheet(cells, { longEdge: SHEET_LONG_EDGE, quality: PREVIEW_QUALITY });
       const choices: Array<Record<string, unknown>> = [];
@@ -123,14 +125,14 @@ function cropChoices(ctx: ToolContext, args: CropPhotosArgs, item: Item): Promis
         const after = cropView(cropFrame({ ...sdk, ...keys }, now.size), now.size);
         const kept = !args.keep ? null : stopped ? { copy: { status: "not_started" } } : await keepCopy(ctx, item.uuid, aspect, keys);
         if (kept && "unanswered" in kept && kept.unanswered) stopped = true;
-        const why = subject_cut ? { warning: cutWarning(instead), instead } : added.includes(aspect) ? { added: `keeps the subject whole, in place of ${asked.filter((p) => p.instead === aspect).map((p) => p.aspect).join(" and ")}` } : {};
+        const why = subject_cut ? { warning: cutWarning(instead), instead } : added.includes(aspect) ? { added: `holds the whole subject box, in place of ${asked.filter((p) => p.instead === aspect).map((p) => p.aspect).join(" and ")}` } : {};
         choices.push({ aspect, crop: after, subject_cut, ...why, ...(kept ? { copy: kept.copy } : {}) });
       }
       const next = stopped
         ? "Lightroom stopped answering, so the shapes after that one were not started. A copy with status maybe_done may still appear or be cropped later: look for it by its copy_name (lr_search_photos) before asking for that shape again, or there may be two."
         : args.keep
         ? "The photo itself is as it was. lr_remove_photos with a copy's uuid removes that copy."
-        : `Nothing was written. ${plans.some((p) => p.subject_cut) ? "A shape with subject_cut true, in a red frame on the sheet, cuts the subject: say so, never recommend it, and offer its `instead`. " : ""}Show the user; then call again with only the shapes they want in \`choices\`, and keep: true, to make each a virtual copy.`;
+        : `Nothing was written. ${plans.some((p) => p.subject_cut) ? "A shape with subject_cut true, in a red frame on the sheet, cuts the subject: say so, never recommend it, and offer its `instead`. " : ""}${item.subject ? "Look at the white box on the first picture: if it does not hold the whole subject, a head with its hair and chin, call again with a larger one. " : ""}Show the user; then call again with only the shapes they want in \`choices\`, and keep: true, to make each a virtual copy.`;
       return { json: { uuid: item.uuid, crop: now.view, choices, next }, image: sheet.jpeg, log: { uuid: item.uuid, choices: args.choices, kept: args.keep === true } };
     };
     return sessions.whenIdle("lr_crop", () => (args.keep ? withHeldView(ctx, look) : look()));

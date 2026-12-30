@@ -108,6 +108,7 @@ describe("choices", () => {
     };
     expect(await red(wide.image!)).toBeGreaterThan(2000);
     expect(await red(image!)).toBe(0);
+    expect(wide.json["next"]).toMatch(/white box.*hair and chin/);
     expect(written()).toEqual([]);
   });
 

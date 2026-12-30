@@ -67,18 +67,18 @@ export const isToolProfile = (value: string | undefined): value is string =>
 /** profiles.ts READ_ONLY_ENV (issue #285), repeated and compared the same way. */
 export const READ_ONLY_SWITCH = "LRC_AVG_READ_ONLY";
 
-/** `entry`, keeping the existing entry's tool profile and read-only switch when `entry` sets none: running the setup again keeps the user's choice. */
+/**
+ * `entry` with the existing entry's env under it: running the setup again, an update included, keeps what the user set
+ * (the tool profile, read-only mode, a log or memory folder, anything else), and a value `entry` gives wins.
+ */
 function keepChoices(existing: unknown, entry: ServerEntry): ServerEntry {
   const env = typeof existing === "object" && existing !== null ? (existing as { env?: unknown }).env : undefined;
   if (typeof env !== "object" || env === null) return entry;
-  const kept = [TOOLS_ENV, READ_ONLY_SWITCH].flatMap((k) => {
-    const old = (env as Record<string, unknown>)[k];
-    return entry.env?.[k] === undefined && typeof old === "string" ? [[k, old] as const] : [];
-  });
+  const kept = Object.entries(env).filter((e): e is [string, string] => typeof e[1] === "string" && entry.env?.[e[0]] === undefined);
   return kept.length > 0 ? { ...entry, env: { ...entry.env, ...Object.fromEntries(kept) } } : entry;
 }
 
-/** What the config becomes: the engine entry set (or, with `wanted` null, removed; an existing tool profile kept), the retired servers gone, the rest untouched. */
+/** What the config becomes: the engine entry set (or, with `wanted` null, removed; the existing entry's env kept), the retired servers gone, the rest untouched. */
 export function planConfig(config: DesktopConfig, wanted: ServerEntry | null, exact = false): ConfigPlan {
   const servers: Record<string, unknown> = { ...(config.mcpServers ?? {}) };
   const existing = servers[SERVER_NAME];

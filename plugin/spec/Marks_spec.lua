@@ -9,7 +9,7 @@ describe("Marks.fill", function()
         local photo = {
             getRawMetadata = function(_, key) return held[key] end,
             getFormattedMetadata = function(_, key) return held[key] end,
-            setRawMetadata = function(_, key, value) if raises then error(raises, 0) end held[key] = value end,
+            setRawMetadata = function(_, key, value) if raises then error(raises, 0) end if key == "rating" and value == 0 then error("Invalid rating: 0", 0) end held[key] = value end,
         }
         import("LrApplication").activeCatalog = function() return helper.catalog() end
         local Photos = helper.load('Photos', {})

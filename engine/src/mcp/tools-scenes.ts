@@ -1,13 +1,13 @@
 // lr_segment_scenes (GitHub issue #401, first part): a shoot cut into scenes by its light, each with the photo to edit
 // first, and one sheet with a row per scene. scenes.ts cuts, scene-pick.ts chooses; here the photos are read: the list with
 // each one's exposure (photo-source.ts), then a small cached preview of each, never an export, so nothing is rendered for
-// it. A call stops at the call budget and the next one goes on (scene_id). What was read stays KEEP_MS after its last use,
+// it; only a few photos of the sheet that have no preview, as one just edited, are (fillIn). A call stops at the call budget and the next one goes on (scene_id). What was read stays KEEP_MS after its last use,
 // so cutting it again with other limits reads nothing. One shoot at a time, as lr_audit_catalog's audit. Nothing is written.
 
 import { randomUUID } from "node:crypto";
 import { BridgeError } from "../bridge/index.js";
 import { CALL_BUDGET_MS } from "../library/index.js";
-import { layoutOf, lightColor, sharpestParts } from "../metrics/index.js";
+import { deliveredThumb, layoutOf, lightColor, sharpestParts } from "../metrics/index.js";
 import { contactSheet } from "../preview/index.js";
 import { callCancelled } from "./call-context.js";
 import { ToolError } from "./errors.js";
@@ -17,7 +17,7 @@ import { driftOf, keysOf, oddOnes, rowOf, type Key } from "./scene-pick.js";
 import { DEFAULT_GAP_MINUTES, sceneLight, splitScenes, type Frame, type Scene, type Sensitivity } from "./scenes.js";
 import type { Budget } from "./tools-files.js";
 import { NO_CACHED_PREVIEW } from "./tools-preview-fast.js";
-import { PREVIEW_QUALITY, ms, run, type ToolContext, type ToolOutput } from "./tools-shared.js";
+import { MIN_LONG_EDGE, PREVIEW_QUALITY, ms, run, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
 /** [inference: the figure; a wedding has a few thousand frames]. */
 export const MAX_SCENE_PHOTOS = 5000;
@@ -47,7 +47,7 @@ export type ScenesArgs = SourceArgs & {
   limit?: number | undefined;
   offset?: number | undefined;
 };
-type Seen = Frame & { thumb: Buffer | null };
+type Seen = Frame & { thumb: Buffer | null; /** Renders for the sheet that failed. */ failed?: number };
 type Kept = {
   id: string;
   until: number;
@@ -168,6 +168,20 @@ function described(scene: Scene, n: number): Record<string, unknown> {
   };
 }
 
+/** Exact renders for photos of the sheet without a cached preview, as one just edited: a few, the key photos first, while the call has time. */
+const MAX_RENDERED = 6;
+async function fillIn(ctx: ToolContext, scenes: readonly Scene[], over: () => boolean): Promise<void> {
+  const keys = scenes.flatMap((s) => keysOf(s).map((k) => k.frame as Seen));
+  const wanted = new Set([...keys, ...scenes.flatMap((s) => rowOf(s, keysOf(s).map((k) => k.frame), COLS) as Seen[])].filter((f) => !f.thumb));
+  // Those that failed before come last, so that photos without their original do not take every turn.
+  for (const f of [...wanted].sort((a, b) => (a.failed ?? 0) - (b.failed ?? 0)).slice(0, MAX_RENDERED)) {
+    if (over() || callCancelled()) return;
+    // Only the picture: `look` stays empty, so that the cut does not change by it.
+    f.thumb = await ctx.deps.previews.render({ longEdge: MIN_LONG_EDGE, quality: PREVIEW_QUALITY, photoUuid: f.uuid }).then((p) => deliveredThumb(p.jpeg, THUMB_EDGE, PREVIEW_QUALITY)).catch(() => null);
+    if (!f.thumb) f.failed = (f.failed ?? 0) + 1;
+  }
+}
+
 async function sheetOf(scenes: readonly Scene[], from: number): Promise<Awaited<ReturnType<typeof contactSheet>> | null> {
   const cells = scenes.flatMap((scene, i) => {
     const keys = keysOf(scene).map((k) => k.frame);
@@ -212,13 +226,17 @@ export function segmentScenes(ctx: ToolContext, args: ScenesArgs, budget: Budget
       }
       k.read_ms += ms(t0);
       if (!done(k)) return { json: { ok: true, scene_id: k.id, complete: false, ...progress(k) }, log: { complete: false, looked: k.looked, read_ms: k.read_ms } };
-      return finished(k, args);
+      return finished(ctx, k, args, () => budget.now() - start > budget.ms);
     };
     return ctx.sessions ? ctx.sessions.whenIdle("lr_segment_scenes", work) : work();
   });
 }
 
-async function finished(k: Kept, args: ScenesArgs): Promise<ToolOutput> {
+/** `missing`: photos of this sheet that could not be shown. */
+const noPreviewNote = (missing: number): string =>
+  `Lightroom gave no cached preview of these photos (after ${THIN_OUT_AFTER} in a row without one, only some of the next are asked for), so only their exposure settings placed them${missing > 0 ? `, and ${missing} of the sheet's cells are blank` : ""}. For a cut that looks at them: Library > Previews > Build Standard-Sized Previews, then start again without scene_id.`;
+
+async function finished(ctx: ToolContext, k: Kept, args: ScenesArgs, over: () => boolean): Promise<ToolOutput> {
   const frames = k.frames as Seen[];
   if (frames.length === 0) throw new ToolError("NO_PHOTOS", `None of the ${k.list.count ?? 0} photos can be placed in time (left out: ${JSON.stringify(k.left_out)}).`, false);
   const scenes = (k.scenes ??= splitScenes(frames, k.options));
@@ -227,7 +245,7 @@ async function finished(k: Kept, args: ScenesArgs): Promise<ToolOutput> {
   const head = {
     ok: true, scene_id: k.id, complete: true, photos: frames.length, scenes: scenes.length, options: k.options,
     ...(Object.keys(left).length > 0 ? { left_out: left } : {}),
-    ...(blind > 0 ? { no_preview: blind, no_preview_note: `Lightroom gave no cached preview of these photos (after ${THIN_OUT_AFTER} in a row without one, only some of the next are asked for), so only their exposure settings placed them and they are missing on the sheet. Previews come from Library > Previews > Build Standard-Sized Previews; then start again without scene_id.` } : {}),
+    ...(blind > 0 ? { no_preview: blind, no_preview_note: noPreviewNote(0) } : {}),
   };
   const log = { complete: true, photos: frames.length, scenes: scenes.length, options: k.options, no_preview: blind, read_ms: k.read_ms };
   if (args.show !== undefined) return { json: { ...head, shown: shown(scenes, args) }, log };
@@ -236,9 +254,12 @@ async function finished(k: Kept, args: ScenesArgs): Promise<ToolOutput> {
   if (page > pages) throw new ToolError("INVALID_ARGUMENTS", `There is no page ${page}: there are ${pages}.`, false);
   const from = (page - 1) * ROWS;
   const rows = scenes.slice(from, from + ROWS);
+  // Without any preview at all there is no sheet, and exports would take too long to make one.
+  if (rows.some((s) => (s.frames as Seen[]).some((f) => f.thumb))) await fillIn(ctx, rows, over);
+  const blank = rows.flatMap((s) => rowOf(s, keysOf(s).map((key) => key.frame), COLS) as Seen[]).filter((f) => !f.thumb).length;
   const sheet = await sheetOf(rows, from);
   const json = {
-    ...head, page, pages, list: rows.map((s, i) => described(s, from + i + 1)),
+    ...head, ...(blind > 0 ? { no_preview_note: noPreviewNote(blank) } : {}), page, pages, list: rows.map((s, i) => described(s, from + i + 1)),
     ...(sheet ? { sheet: { width: sheet.width, height: sheet.height, rows: sheet.rows, cols: sheet.cols } } : {}),
     timing: { read_ms: Math.round(k.read_ms) },
   };

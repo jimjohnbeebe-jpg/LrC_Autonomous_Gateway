@@ -12,6 +12,7 @@ describe("marks", function()
             getFormattedMetadata = function(_, key) return held[key] end,
             setRawMetadata = function(_, key, value)
                 if raises then error(raises, 0) end
+                if key == "rating" and value == 0 then error("Invalid rating: 0", 0) end -- as Lightroom 16.1 does
                 held[key] = value
                 if key == "label" then held.colorNameForLabel = value == "Red" and "red" or "white" end
                 if key == "colorNameForLabel" then held.label = value == "none" and "" or value end
@@ -42,7 +43,8 @@ describe("marks", function()
             held = { rating = 3, pickStatus = -1, colorNameForLabel = "none", label = "" }
             local r = undo({ { field = "rating", left = 3, to = 0 }, { field = "flag", left = 1, to = 0 }, { field = "label", left = "red", to = "none" } })
             assert.are.same({ "restored", "changed_since", "already" }, statuses(r))
-            assert.are.same({ 0, -1, 1 }, { held.rating, held.pickStatus, gates })
+            assert.is_nil(held.rating)
+            assert.are.same({ -1, 1 }, { held.pickStatus, gates })
             assert.are.same({ 3, 0 }, { r.marks[1].before, r.marks[1].after })
             assert.is_nil(r.status)
         end)
@@ -110,6 +112,7 @@ describe("marks", function()
             assert.are.equal("already_marked", mark("rating", 4, own).status)
             held = { rating = 4 }
             assert.are.equal(2, mark("rating", 2, { rating = 4 }).after)
+            assert.are.equal(0, mark("rating", 0, { rating = 2 }).after)
         end)
 
         it("keeps a mark of any kind made while it waited for the gate", function()

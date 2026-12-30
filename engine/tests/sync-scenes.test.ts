@@ -127,6 +127,38 @@ describe("lr_sync_scenes, the writing", () => {
     expect((await call({ scene_id }))["scenes"]).toHaveLength(2);
   });
 
+  it("takes the shift back from a photo of later light, which it would make too bright, and leaves a near one alone", async () => {
+    // Two frames let in half as much: one 10 s after the edited photo, one 100 s after it. Rendered, both look like the edited one.
+    [shots[1]!.shutter, shots[4]!.seconds, shots[4]!.shutter, shots[5]!.seconds] = [0.002, 100, 0.002, 110];
+    shots[3]!.shutter = 0.004;
+    scene_id = await cut();
+    edit(1, { Contrast2012: 30, Exposure2012: 0.5 });
+    const plan = await call({ scene_id, scenes: [{ scene: 1, source: photo(1).uuid }] });
+    expect(plan).toMatchObject({ photos: 5, scenes: [{ exposure_shift: { least: 0, most: 1 }, shift_checked_on_render: 1 }] });
+    expect(await call({ plan_id: plan["plan_id"] as string })).toMatchObject({ complete: true, written: 5, shift_held_back: 1 });
+    expect(copy(photo(2).uuid)["Exposure2012"]).toBeCloseTo(1.5);
+    // The simulated tones answer Exposure more weakly than Lightroom's, so about half of the shift is left here.
+    expect(copy(photo(5).uuid)["Exposure2012"]).toBeLessThan(1.15);
+    expect(sent("export_preview")).toHaveLength(2);
+  });
+
+  it("checks the shift after all when the call was cut off before its render", async () => {
+    [shots[4]!.seconds, shots[4]!.shutter, shots[5]!.seconds, shots[3]!.shutter] = [100, 0.002, 110, 0.004];
+    scene_id = await cut();
+    edit(1, { Contrast2012: 30, Exposure2012: 0.5 });
+    const plan_id = await planned({ scenes: [{ scene: 1, source: photo(1).uuid }] });
+    const real = plugin.handlers.get("export_preview")!;
+    plugin.handlers.set("export_preview", (p, id) => (p["photo_uuid"] === photo(5).uuid ? { ok: false as const, error: { code: "BRIDGE_DISCONNECTED", message: "gone", recoverable: true } } : real(p, id)));
+    expect(await code(call({ plan_id }))).toBe("BRIDGE_DISCONNECTED");
+    expect(copy(photo(5).uuid)["Exposure2012"]).toBeCloseTo(1.5);
+    photo(5).edited = true; // by that attempt
+    plugin.handlers.set("export_preview", real);
+    plugin.handlers.set("list_snapshots", (p) => ({ ok: true as const, payload: { uuid: p["photo_uuid"], snapshots: [] } }));
+    start();
+    expect(await call({ plan_id })).toMatchObject({ complete: true, done: 5, shift_held_back: 1 });
+    expect(copy(photo(5).uuid)["Exposure2012"]).toBeLessThan(1.15);
+  });
+
   it("stops when the edited photo changed after the plan, and in another catalog", async () => {
     edit(1, { Contrast2012: 30 });
     const plan_id = await planned({ scenes: [{ scene: 1, source: photo(1).uuid }] });

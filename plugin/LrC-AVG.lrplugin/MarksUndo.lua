@@ -64,7 +64,7 @@ local function put(photo, m)
     if m.field == "label" and type(m.to_text) == "string" and m.to_text ~= "" then
         photo:setRawMetadata("label", m.to_text)
     else
-        photo:setRawMetadata(Marks.MARKS[m.field].key, m.to)
+        Marks.put(photo, m.field, m.to)
     end
 end
 

@@ -50,6 +50,13 @@ local MARKS = {
 Marks.KINDS = { "rating", "flag", "label" }
 Marks.MARKS = MARKS
 
+-- Inside a write gate. No stars is nil: Lightroom 16.1 refused 0 with "Invalid rating: 0", in the write gate, so that a flag
+-- written with it stayed too [handle: docs\reports\phase11\UNDO-MARKS-418.md "Observed", 2026-12-30], as in Library.lua setRating.
+function Marks.put(photo, field, value)
+    if field == "rating" and value == 0 then value = nil end
+    photo:setRawMetadata(MARKS[field].key, value)
+end
+
 -- The label's text, "" for none; nil for a mark that has no text.
 function Marks.textOf(field, photo)
     if field ~= "label" then return nil end
@@ -119,7 +126,7 @@ local function writeUnless(payload, kinds, own)
         local _
         _, busy = Gate.write(catalog, mark.gate, function()
             before = holds(photo, kinds)
-            if not leave(before) then photo:setRawMetadata(mark.key, value) end
+            if not leave(before) then Marks.put(photo, field, value) end
         end)
     end)
     if before == nil then -- the gate never came, or the read in it raised: nothing was written

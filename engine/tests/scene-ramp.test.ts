@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { Exposure } from "../src/mcp/brackets.js";
 import { MAX_EV, even, ramp } from "../src/mcp/scene-ramp.js";
 import type { Frame } from "../src/mcp/scenes.js";
-import { blend, jumpsOf } from "../src/sync/index.js";
+import { blend, heldBack, jumpsOf } from "../src/sync/index.js";
 
 /** `ev`: how much more light the camera let in than in the first frame. */
 const frame = (n: number, ev: number, seconds = n * 60, bias = 0): Frame => {
@@ -17,6 +17,21 @@ describe("even", () => {
   it("takes the camera's own differences out, and leaves another picture alone", () => {
     const frames = [frame(0, 0), frame(1, 1 / 3), frame(2, -1), frame(3, 3), { ...frame(4, 0), exposure: undefined }];
     expect(even(frames, frames[0]!).map((p) => [p.uuid, p.ev, p.far])).toEqual([["P1", -0.33, undefined], ["P2", 1, undefined], ["P3", 0, true], ["P4", 0, undefined]]);
+  });
+});
+
+describe("even, a while after the edited photo", () => {
+  it("marks a shift for a look at the render, because the light may have changed instead of the camera", () => {
+    const frames = [frame(0, 0), frame(1, -1, 59), frame(2, -1, 60), frame(3, -1 / 3, 600)];
+    expect(even(frames, frames[0]!).map((p) => p.check)).toEqual([undefined, true, undefined]);
+  });
+  it("takes back only what the shift overdid, never more than the shift", () => {
+    // A sunrise [handle: docs\\reports\\phase11\\SCENES-401.md "Observed"]: 75 in the edited photo, 126 and 167 after +1.06.
+    expect(heldBack(0.2, 1.26, 126, 75)).toBeCloseTo(0.2, 1);
+    expect(heldBack(0.2, 1.26, 167, 75)).toBe(0.2);
+    expect(heldBack(0, 1, 90, 75)).toBeCloseTo(0.63, 1);
+    expect([heldBack(0, 1, 80, 75), heldBack(0, 1, 40, 75), heldBack(0, -1, 110, 75), heldBack(0, 0, 200, 75)]).toEqual([1, 1, -1, 0]);
+    expect(heldBack(0, -1, 40, 75)).toBe(0);
   });
 });
 

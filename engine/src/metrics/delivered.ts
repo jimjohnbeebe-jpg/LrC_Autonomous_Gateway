@@ -76,5 +76,5 @@ export async function measureDelivered(file: string): Promise<Delivered> {
 }
 
 /** A small sRGB JPEG of the file, for a sheet. */
-export const deliveredThumb = (file: string, edge: number, quality: number): Promise<Buffer> =>
+export const deliveredThumb = (file: string | Buffer, edge: number, quality: number): Promise<Buffer> =>
   sharp(file, { limitInputPixels: false }).rotate().resize(edge, edge, { fit: "inside", withoutEnlargement: true }).toColourspace("srgb").flatten({ background: "#fff" }).jpeg({ quality }).toBuffer();

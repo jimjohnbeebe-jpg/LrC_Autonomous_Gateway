@@ -77,7 +77,7 @@ Run by the project's PC session on the checks catalog, result `%TEMP%\LrC-AVG\lo
 
 ### Runs 2 and 3, 2026-12-28, Lightroom 16.1, joined batch 2: WORKED
 
-run-2026-12-28T17-02-39-616Z on 0b75295 and run-2026-12-28T17-10-15-359Z on 07c49c4, the merged code. Reported by the parity run's session on Jim's PC; `%TEMP%\LrC-AVG\parity\auto\<run>\results.json` was not opened here. Unlocking by hand in the Metadata panel (`locks-403` of `npm run parity:session`) is not run yet.
+run-2026-12-28T17-02-39-616Z on 0b75295 and run-2026-12-28T17-10-15-359Z on 07c49c4, the merged code. Reported by the parity run's session on Jim's PC; `%TEMP%\LrC-AVG\parity\auto\<run>\results.json` was not opened here. Unlocking by hand in the Metadata panel (`locks-403` of `npm run parity:session`) was not run then. Jim did it by hand in the test session of 2026-12-29: the panel showed Locked, one photo went to Allowed and back, then three at once, all answered y [reported by the project session that read rows 3.5 to 3.7 of the filled `LrC_AVG_TEST_SESSION.md` in the vault; not opened here].
 
 ## Verdict
 

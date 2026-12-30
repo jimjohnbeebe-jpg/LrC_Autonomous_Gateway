@@ -2,7 +2,8 @@
 // edit or reject a photo between two calls, and a call can be cut off in the middle of one.
 //   * A photo not tried yet: left alone when it is edited or rejected by now, unless the plan was told to take those.
 //   * A photo tried before (scene-plan-file.ts `attempts`): written again only when its settings are still what that attempt
-//     found or left. When the engine stopped before the answer came and the photo has the look by now, it is done.
+//     found or left. When the engine stopped before the answer came and the photo has the look by now, it is done, except that a
+//     shift not yet checked on a render (sync\hold-back.ts) still has to be: such a photo goes through once more.
 
 import { createHash } from "node:crypto";
 import { CATALOG_READ_TIMEOUT_MS, LR_EPOCH_SECONDS, MAX_PAGE, searchCriteria } from "../library/index.js";
@@ -61,7 +62,14 @@ export function verdict(attempt: Attempt | undefined, raw: SdkSettings | null, r
   if (raw === null) return UNREAD;
   const now = fingerprint(raw);
   if (now === attempt.was || now === attempt.is) return "write";
-  return !attempt.ended && holds(run, raw) ? "done" : EDITED;
+  if (attempt.ended || !holds(run, raw)) return EDITED;
+  return unchecked(run, raw) ? "write" : "done";
+}
+
+/** The whole shift is still on: the call may have been cut off before the render that checks it. */
+function unchecked(run: SyncRun, raw: SdkSettings): boolean {
+  const [full, is] = [run.copied["exposure"], run.deps.map.fromSdk(raw).settings["exposure"]];
+  return run.shifted !== undefined && typeof full === "number" && typeof is === "number" && Math.abs(full - is) < 0.005;
 }
 
 function holds(run: SyncRun, raw: SdkSettings): boolean {
@@ -69,5 +77,8 @@ function holds(run: SyncRun, raw: SdkSettings): boolean {
   const { writable } = splitTransferable(run.deps.map, run.copied, run.sourcePipeline, view);
   const same: CanonicalSettings = {};
   for (const name of Object.keys(writable)) if (view.settings[name] !== undefined) same[name] = view.settings[name];
+  // Part of the shift was taken back (sync\hold-back.ts): still this plan's write.
+  const [plain, full, is] = [run.shifted?.plain, writable["exposure"], same["exposure"]];
+  if (plain !== undefined && typeof full === "number" && typeof is === "number" && is >= Math.min(plain, full) && is <= Math.max(plain, full)) same["exposure"] = full;
   return Object.keys(writable).length > 0 && differingFromStored(writable, same).length === 0;
 }

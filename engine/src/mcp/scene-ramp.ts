@@ -3,7 +3,7 @@
 //
 // `ev` is what the photo's Exposure gets on top of the look, so that differences of the camera's own exposure do not show:
 //   * One light (`even`): the frame that let in more light than the edited one is turned down by as much, from shutter,
-//     aperture and ISO alone. Nothing is rendered for it.
+//     aperture and ISO alone. Taken a while apart, the light may have changed instead: `check` (sync\hold-back.ts).
 //   * A ramp: the light changes on purpose, so only the steps go: the camera's exposure is held against its own smooth
 //     course through the scene, and the photo gets the difference. The two edited photos get none.
 // A difference beyond MAX_EV is no metering wobble but another picture, a flash or a bracket: it gets the look alone and is
@@ -11,12 +11,13 @@
 
 import { lightOf } from "./brackets.js";
 import { median, type Frame } from "./scenes.js";
+import { MIN_SHIFT, SAME_LIGHT_SECONDS } from "../sync/index.js";
 
 export const MAX_EV = 1.5;
 /** Photos on each side that a photo's place on the smooth course is taken from. */
 const REACH = 4;
 
-export type Planned = { uuid: string; filename: string | null; /** Its place between the two looks, 0..1. */ w: number; ev: number; far?: true };
+export type Planned = { uuid: string; filename: string | null; /** Its place between the two looks, 0..1. */ w: number; ev: number; far?: true; /** The light may have changed since the edited photo: look at the shift on a render. */ check?: true };
 
 const round = (n: number): number => Math.round(n * 100) / 100 + 0;
 const light = (f: Frame): number | null => lightOf(f.exposure);
@@ -27,7 +28,8 @@ export function even(frames: readonly Frame[], source: Frame): Planned[] {
   const base = light(source);
   return frames.filter((f) => f !== source).map((f) => {
     const l = light(f);
-    return plan(f, 0, base === null || l === null ? null : base - l);
+    const p = plan(f, 0, base === null || l === null ? null : base - l);
+    return Math.abs(p.ev) >= MIN_SHIFT && Math.abs(f.seconds - source.seconds) >= SAME_LIGHT_SECONDS ? { ...p, check: true as const } : p;
   });
 }
 

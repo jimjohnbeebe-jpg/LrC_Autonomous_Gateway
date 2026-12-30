@@ -77,6 +77,8 @@ export type SyncRun = {
   quality: number;
   /** The photo was tried before under this `short`: its snapshot from then stays, as a new one of the same name takes its place [inference: createDevelopSnapshot(name, true) in Develop.lua] (lr_sync_scenes). */
   keepSnapshot?: boolean;
+  /** The copied exposure holds a shift that may be too much (hold-back.ts): the look's own exposure, and the edited photo's mean luma. */
+  shifted?: { plain: number; luma: number };
 };
 
 /** One target's sync. `render` is its last render (for the contact sheet), not part of the result JSON. */

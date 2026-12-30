@@ -12,7 +12,9 @@ export type ParamErrorCode =
   /** The photo's settings match neither pipeline (pipeline.ts). */
   | "pipeline_unknown"
   /** A value of the other pipeline, e.g. a raw camera profile for a JPEG. */
-  | "wrong_pipeline";
+  | "wrong_pipeline"
+  /** White balance or a camera profile for a one-channel grey photo, which has neither (pipeline.ts). */
+  | "grey_photo";
 
 export class ParamError extends Error {
   readonly code: ParamErrorCode;

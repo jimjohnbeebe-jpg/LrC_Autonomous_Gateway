@@ -5,7 +5,7 @@
 
 import { isColourParam } from "../intents/index.js";
 import type { MetricsDelta, MetricsSummary } from "../metrics/index.js";
-import { CAMERA_PROFILE_PARAM, CUSTOM_WHITE_BALANCE_PARAMS, ParamError, SUPPORTED_PROCESS_VERSIONS, type CanonicalSettings, type CanonicalValue, type ParamMap, type Pipeline } from "../params/index.js";
+import { CAMERA_PROFILE_PARAM, CUSTOM_WHITE_BALANCE_PARAMS, GREY_PHOTO_REASON, ParamError, SUPPORTED_PROCESS_VERSIONS, type CanonicalSettings, type CanonicalValue, type ParamMap, type Pipeline } from "../params/index.js";
 import { CONVERGENCE, CRUSHES_SHADOWS, RAISES_HIGHLIGHTS, baseMaxStep, decayFor, isChoice, isCircularHue, minStep, roundForSlider } from "./rules.js";
 
 /** One setting a step changes. `delta` is set for numeric sliders (after - before), null otherwise. */
@@ -36,7 +36,7 @@ function afterChange(name: string, before: number, delta: number): number {
  * precision. The camera profile, switches, booleans and curves take the value to set. Unknown names
  * and wrong types throw ParamError, so nothing is written for a malformed request.
  */
-export function planStep(requested: Readonly<Record<string, unknown>>, current: Readonly<CanonicalSettings>, pass: number, map: ParamMap, decay?: readonly number[], pipeline: Pipeline = "raw"): StepPlan {
+export function planStep(requested: Readonly<Record<string, unknown>>, current: Readonly<CanonicalSettings>, pass: number, map: ParamMap, decay?: readonly number[], pipeline: Pipeline = "raw", grey = false): StepPlan {
   const plan: StepPlan = { changes: [], clamped: [], refused: [], unchanged: [] };
   const context = { processVersion: SUPPORTED_PROCESS_VERSIONS[0] as string, pipeline };
   const factor = decayFor(pass, decay);
@@ -47,6 +47,10 @@ export function planStep(requested: Readonly<Record<string, unknown>>, current: 
   for (const [name, value] of Object.entries(requested)) {
     if (toMono && isColourParam(name)) {
       plan.refused.push({ name, by: "slider", reason: `a monochrome camera_profile drops ${name}: set it in an earlier step, before the profile` });
+      continue;
+    }
+    if (grey && (name === CAMERA_PROFILE_PARAM || CUSTOM_WHITE_BALANCE_PARAMS.includes(name))) {
+      plan.refused.push({ name, by: "slider", reason: `${name} is not available on this photo: ${GREY_PHOTO_REASON}` });
       continue;
     }
     const spec = map.spec(name, pipeline);
@@ -64,10 +68,14 @@ export function planStep(requested: Readonly<Record<string, unknown>>, current: 
     if (typeof before !== "number") {
       // The B&W mixer keys exist only while the photo is black and white [handle: docs\reports\phase10\S14.md "d. B&W mixer"].
       const why = name.startsWith("bw.")
-        ? "the B&W mixer is there only on a black-and-white photo: set a monochrome camera_profile in an earlier step"
+        ? grey
+          ? "the B&W mixer is there only on a black-and-white photo: set ConvertToGrayscale true with lr_set_develop_settings when no session is open and another photo is open in Develop, then begin again"
+          : "the B&W mixer is there only on a black-and-white photo: set a monochrome camera_profile in an earlier step"
         : CUSTOM_WHITE_BALANCE_PARAMS.includes(name)
           ? "Lightroom reports no white balance number at times, for a raw just imported or after a reset or preset: end the session, set both with lr_set_develop_settings (e.g. Temperature 5200, Tint 10), then begin again"
-          : "e.g. a monochrome profile drops the colour sliders";
+          : grey
+            ? "its file holds one grey channel, no colour to change"
+            : "e.g. a monochrome profile drops the colour sliders";
       plan.refused.push({ name, by: "slider", reason: `${name} is not available on this photo now (${why})` });
       continue;
     }

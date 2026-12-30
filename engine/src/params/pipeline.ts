@@ -15,6 +15,10 @@
 //     No rendered photo seen lacks IncrementalTemperature, the census's 18 or the freshly imported JPEG of that run.
 //     Until then temperature and tint are absent, as after a preset without them (map.ts LR_UNSET);
 //   - rendered: IncrementalTemperature, no Temperature, and CameraProfile "Embedded".
+//   - rendered too, and grey: none of the three keys, and ConvertToGrayscale there. A JPEG with one channel has no white
+//     balance and no profile, nor Saturation and Vibrance until one is written [handle: https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/424;
+//     docs\reports\phase11\GREY-JPEG-424.md "Readings"]. The pipelines differ only in white balance and profile, and the map
+//     refuses both on such a photo (map.ts toSdk), so a photo of another kind read as this one gets no wrong number.
 // "Embedded" alone does not mean rendered: raw DNGs also took "Embedded" [handle: LR_SDK_NOTES
 // "Recorded in Phase 8"; PHASE8_PLAN row 2 cell, item 6]. Anything else is "unknown" and refused by
 // the map (PIPELINE_UNKNOWN), never guessed (rule 03). Spike S10's census rule (devtools\s10-config.ts
@@ -22,7 +26,7 @@
 
 import { CANONICAL_PARAMS, PROCESS_VERSION_LABELS, RENDERED_WHITE_BALANCE, SUPPORTED_PROCESS_VERSIONS } from "./canonical.js";
 import { ParamError } from "./param-error.js";
-import { CAMERA_PROFILE_KEY } from "./preset-keys.js";
+import { CAMERA_PROFILE_KEY, CONVERT_TO_GRAYSCALE_KEY } from "./preset-keys.js";
 
 export type Pipeline = "raw" | "rendered";
 export const PIPELINES: readonly Pipeline[] = ["raw", "rendered"];
@@ -49,8 +53,8 @@ export const LOAD_WATCH = { filled: [RAW_TEMPERATURE_KEY, RENDERED_TEMPERATURE_K
 
 export type PipelineSignals = { kelvin_temperature: boolean; incremental_temperature: boolean; camera_profile: string | null };
 
-/** The photo's pipeline from its getDevelopSettings() table, with the signals it was read from. */
-export function pipelineOf(sdk: Readonly<Record<string, unknown>>): { pipeline: Pipeline | "unknown"; signals: PipelineSignals } {
+/** The photo's pipeline from its getDevelopSettings() table, with the signals it was read from. `grey`: a rendered photo without white balance and profile (one channel). */
+export function pipelineOf(sdk: Readonly<Record<string, unknown>>): { pipeline: Pipeline | "unknown"; grey: boolean; signals: PipelineSignals } {
   const profile = sdk[CAMERA_PROFILE_KEY];
   const signals: PipelineSignals = {
     kelvin_temperature: typeof sdk[RAW_TEMPERATURE_KEY] === "number",
@@ -60,7 +64,8 @@ export function pipelineOf(sdk: Readonly<Record<string, unknown>>): { pipeline: 
   const rawProfile = signals.camera_profile !== null && signals.camera_profile !== EMBEDDED_PROFILE;
   const raw = !signals.incremental_temperature && (signals.kelvin_temperature || rawProfile);
   const rendered = !signals.kelvin_temperature && signals.incremental_temperature && signals.camera_profile === EMBEDDED_PROFILE;
-  return { pipeline: raw ? "raw" : rendered ? "rendered" : "unknown", signals };
+  const grey = !signals.kelvin_temperature && !signals.incremental_temperature && signals.camera_profile === null && typeof sdk[CONVERT_TO_GRAYSCALE_KEY] === "boolean";
+  return { pipeline: raw ? "raw" : rendered || grey ? "rendered" : "unknown", grey, signals };
 }
 
 /** "15.4 (Version 6)": the number with Lightroom's name for it, when known. */

@@ -44,6 +44,7 @@ The TS core is `engine\src`; each top-level folder is a module. `npm run arch:ch
 | `log` | Provenance logs | — |
 | `setup` | `lrc-avg-setup`: writes the Claude Desktop config | — |
 | `intents` | The intent library | `params` |
+| `memory` | What the engine keeps of past edits (issue #482): the digest of ended sessions | `intents`, `log` |
 | `preview` | Rendered previews and their files | `bridge`, `metrics` |
 | `settings` | The Plug-in Manager values and their precedence for a session | `bridge`, `intents`, `log`, `session` |
 | `library` | The catalog tools kept from Automaat | `bridge`, `mcp/errors`, `preview`, `sync` |
@@ -51,8 +52,8 @@ The TS core is `engine\src`; each top-level folder is a module. `npm run arch:ch
 | `presets` | Develop presets from the selected photo | `bridge`, `mcp/errors`, `params`, `sync` |
 | `session` | The edit session: begin/step/end, passes, guardrails, masks, copies, approval | `bridge`, `intents`, `log`, `mcp/errors`, `metrics`, `params`, `preview`, `settings` |
 | `hud` | The HUD channel and the Deck | `bridge`, `log`, `mcp/errors`, `params`, `session` |
-| `mcp` | The stdio MCP server: tool definitions and handlers, `ToolError` | `bridge`, `hud`, `intents`, `library`, `log`, `metrics`, `params`, `presets`, `preview`, `session`, `settings`, `sync` |
-| `devtools` | The `npm run *:check` and probe harnesses (not in the npm package); imported by nothing | `bridge`, `hud`, `intents`, `library`, `log`, `mcp`, `metrics`, `params`, `presets`, `preview`, `session`, `settings`, `setup`, `sync` |
+| `mcp` | The stdio MCP server: tool definitions and handlers, `ToolError` | `bridge`, `hud`, `intents`, `library`, `log`, `memory`, `metrics`, `params`, `presets`, `preview`, `session`, `settings`, `sync` |
+| `devtools` | The `npm run *:check` and probe harnesses (not in the npm package); imported by nothing | `bridge`, `hud`, `intents`, `library`, `log`, `mcp`, `memory`, `metrics`, `params`, `presets`, `preview`, `session`, `settings`, `setup`, `sync` |
 
 Standing rules:
 

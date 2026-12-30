@@ -1,7 +1,7 @@
 ---
 report: SIDECAR-399
 phase: "11"
-status: "first run FAILED on 2026-12-29, both causes fixed; to be run again"
+status: "WORKED on 2026-12-29 (second run)"
 authored_by: "Claude (project thread \"Build parity file and export features\", Opus 5.6): purpose, harness, pre-run findings, 2026-12-29."
 date: 2026-12-29
 ---
@@ -62,6 +62,8 @@ What that script saw besides:
 
 These steps WORKED in the run itself: no `.xmp` beside the photo; nothing was written; the raw with masks (5 counted, the `.acr` listed).
 
+**Second run**, 2026-12-29, PR #476 at 32ee7c9: **WORKED** [reported by the parity lead thread; `run-2026-12-29T05-43-22-034Z` was not opened here].
+
 ## Consequences
 
-An `.xmp` names its settings as `getDevelopSettings()` does, as far as these photos show. Open until the second run.
+An `.xmp` names its settings as `getDevelopSettings()` does, as far as these photos show. A photo with Point Color swatches, spots or Lens Blur has not been compared in Lightroom yet.

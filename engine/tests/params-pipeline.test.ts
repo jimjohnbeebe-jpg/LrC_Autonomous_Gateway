@@ -3,9 +3,9 @@
 // settings are live dumps: the S5 NEF and spike S10's census of DSC_0031.JPG (both originals of that name).
 
 import { describe, expect, it } from "vitest";
-import { differingSettings, loadDefaultParamMap, pipelineOf, type SdkSettings } from "../src/params/index.js";
+import { differingSettings, loadDefaultParamMap, pipelineOf, writeContext, type SdkSettings } from "../src/params/index.js";
 import { nefDump } from "./helpers/lightroom-sim.js";
-import { renderedDumps } from "./helpers/lightroom-sim-rendered.js";
+import { greySettings, renderedDumps } from "./helpers/lightroom-sim-rendered.js";
 
 const map = loadDefaultParamMap();
 const nef = nefDump.settings;
@@ -26,7 +26,7 @@ function codeOf(fn: () => unknown): string | undefined {
 describe("params: the pipeline", () => {
   it("reads it from the settings: Kelvin temperature is raw; the relative one with Embedded is rendered", () => {
     expect(pipelineOf(nef).pipeline).toBe("raw");
-    expect(pipelineOf(jpg)).toEqual({ pipeline: "rendered", signals: { kelvin_temperature: false, incremental_temperature: true, camera_profile: "Embedded" } });
+    expect(pipelineOf(jpg)).toEqual({ pipeline: "rendered", grey: false, signals: { kelvin_temperature: false, incremental_temperature: true, camera_profile: "Embedded" } });
     // Raw DNGs also take "Embedded" (S10 run 2): still raw.
     expect(pipelineOf({ ...nef, CameraProfile: "Embedded" }).pipeline).toBe("raw");
   });
@@ -46,7 +46,21 @@ describe("params: the pipeline", () => {
     expect(view.pipeline).toBe("raw");
     expect(view.settings).not.toHaveProperty("temperature");
     expect(view.settings["exposure"]).toBe(nef["Exposure2012"]);
-    for (const odd of [{ ...fresh, CameraProfile: "Embedded" }, { ...fresh, CameraProfile: undefined }]) expect(pipelineOf(odd).pipeline).toBe("unknown");
+    expect(pipelineOf({ ...fresh, CameraProfile: "Embedded" }).pipeline).toBe("unknown");
+  });
+
+  it("reads a JPEG with one grey channel as rendered, without white balance and profile, and writes neither (issue #424)", () => {
+    const grey = greySettings();
+    expect(pipelineOf(grey)).toMatchObject({ pipeline: "rendered", grey: true });
+    expect(pipelineOf(jpg).grey).toBe(false);
+    const view = map.fromSdk(grey);
+    for (const name of ["temperature", "tint", "camera_profile", "saturation", "vibrance"]) expect(view.settings).not.toHaveProperty(name);
+    expect(map.toSdk({ exposure: 0.5, saturation: 20 }, writeContext(view))).toEqual({ Exposure2012: 0.5, Saturation: 20 });
+    for (const [name, value] of [["temperature", 10], ["tint", 5], ["camera_profile", "Color"]] as const) {
+      expect(codeOf(() => map.toSdk({ [name]: value }, writeContext(view))), name).toBe("grey_photo");
+    }
+    // Settings that are no photo's at all are still refused.
+    expect(pipelineOf({ ProcessVersion: "15.4" }).pipeline).toBe("unknown");
   });
 
   it("reads a rendered photo: relative white balance, its profile, no unpinned white balance key", () => {

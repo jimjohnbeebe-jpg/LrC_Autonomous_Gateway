@@ -29,7 +29,7 @@ On a real raw and a JPEG turned a quarter: does `lr_crop` outside a session show
 
 Results: `%TEMP%\LrC-AVG\edit-check\crop-upright-<time>\edit_check.json`.
 
-**For the test session**: question 10, one photo as it is and in 4:5, 1:1 and 16:9: "Is what stands there whole in each shape?"; question 11, a building with the lines that were found and after: "Are the walls straight?". Question 11 needs a photo in `session-photos` with "building", "wall", "house" or "tower" in its name, and is skipped without one.
+**For the test session**: question 10, one photo as it is and in 4:5, 1:1 and 16:9: "Is what stands there whole in every shape without a red frame?" (reworded after the test session below); question 11, a building with the lines that were found and after: "Are the walls straight?". Question 11 needs a photo in `session-photos` with "building", "wall", "house" or "tower" in its name, and is skipped without one.
 
 **Not covered**: a mirrored photo, which no tool can make; it is refused in the unit test. Whether Claude reads a subject's box well off a preview.
 
@@ -53,6 +53,42 @@ As the PC's session reported it, on a local joined build, f5266394 (`parity\auto
 
 As the PC's session reported it (`parity\auto\run-2026-12-28T18-08-41-090Z`).
 
+### The test session (2026-12-29, at 1ba7527, questions 10 and 11): not passed
+
+As the lead session reported it from the run on Jim's PC (`parity\session\run-*`). 
+
+**Question 10, crop choices: Jim answered no.** 4:5 and 1:1 show the whole head; 16:9 cuts the face below the eyes. The answer had `subject_cut` true for 16:9, but the sheet showed it like the others. Changed since:
+
+- Such a shape has a red frame and `CUTS THE SUBJECT` on the sheet, and a `warning` in the answer, whose `next` says never to recommend it.
+- The nearest common shape that keeps the subject whole (the widest one for a shape too wide) is shown beside it and named in `instead` [handle: `engine\tests\crop-photos.test.ts` "marks a shape that cuts the subject"].
+- The session question leaves out the shapes in a red frame.
+
+**Question 11, suggested guides: skipped, "no leaning walls were found on building.jpg".** The photo shows three towers that clearly lean inward. The photo is private and not in the repo.
+
+The old finder was then measured on that file on the PC, without Lightroom. It looked at the 6 strongest steps of each of 128 rows. A row had 85 (median) of strength 50 or more, so 92 % were dropped, and the walls' own edges ranked about 40th, behind the building's slats. No line got the votes of 55 % of the rows it needed; the best got 17 %. Loosening the votes, the fit, the strength or the slope found nothing. Without the limit of 6 it found lines, on noise too. With the brightness averaged over 9 to 25 rows first, it found the two outer edges of the middle tower.
+
+A new finder replaces it for the verticals (`engine\src\metrics\leaning-lines.ts`):
+
+- It collects the straight pieces of all edges, on the picture as it is and then averaged over 15 and 31 rows, where slats cancel.
+- It looks for the one lean that most pieces share, as the verticals of a building do, and takes two far apart. It answers only when so much agreement is unlikely by chance.
+- When it finds none, it says how many pieces it saw, how many agreed, and why that was not enough. A photo whose walls are already straight says `straight`.
+
+On drawn pictures [handle: `engine\tests\leaning-lines.test.ts`]: ten kinds of towers, with windows, slats, haze, grain, roofs in the picture and leans up to 25 degrees, give guides within 0.6 degrees of the drawn walls, and so do towers behind trees. Of 800 pictures without a building (leaves, grass, trunks, branches, blobs, people, stripes, blocks) it took 9 for one, 5 of them trunks (`LINES_SEEDS=100`).
+
+**On the photo, at 4fa2fec (measured on the PC, reported by the lead session): a near miss.** It had the right pair, a window column of the left tower and the right edge of the middle tower, and turned it down: chance alone could be expected to give 0.113 such agreements, over the limit of 0.05. Two other photos gave lines: window frames on one; a house wall and a nearly plumb utility pole on the other. Eight more photos gave none.
+
+What a looser limit costs, on the 800 pictures and on 400 random drawn towers (100 of each kind; temporary script), no guide of a tower over 1 degree off:
+
+| Limit | False, of 800 | Windows | Slats | Windows and trees | Slats and trees |
+|---|---|---|---|---|---|
+| 0.05 | 9 | 99 | 95 | 95 | 63 |
+| 0.1 | 12 | 100 | 95 | 96 | 73 |
+| 0.15 | 18 | 100 | 97 | 97 | 76 |
+| 0.2 | 23 | 100 | 97 | 97 | 76 |
+| 0.5 | 67 | 100 | 98 | 97 | 83 |
+
+More cuts by length (0.15 and others) added false finds and hardly any towers. So the limit for a sure answer stays at 0.05. Between 0.05 and 0.15 the lines are now given as `uncertain`: labelled so on the sheet, in `uncertain_items` and not in `items`, to be set only after the user's yes. The session question shows such lines to Jim before it sets them. On the photo with this change, and in Lightroom, it is [unverified].
+
 ## Verdict
 
-The Lightroom steps passed in runs 2 and 3. Open: Jim's answers to the two session questions.
+The Lightroom steps passed in runs 2 and 3. Both session questions are to be asked again with these changes.

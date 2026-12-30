@@ -44,6 +44,7 @@ import { DEVELOP_BATCH_DEFS } from "./defs-develop-batch.js";
 import { HELP_DEFS, INSTRUCTIONS } from "./defs-help.js";
 import { INSPECT_MASK_DEFS } from "./defs-inspect-mask.js";
 import { INTENT_DEFS } from "./defs-intents.js";
+import { MEMORY_DEFS } from "./defs-memory.js";
 import { LOCK_DEFS } from "./defs-locks.js";
 import { MASK_DEFS } from "./defs-masks.js";
 import { ORGANIZE_DEFS } from "./defs-organize.js";
@@ -70,7 +71,7 @@ import type { ToolOutput } from "./tools-shared.js";
 import { ENGINE_VERSION } from "./version.js";
 
 /** Every registered tool, the tool groups in the order the server lists them; the profile in force (profiles.ts) lists all or some. */
-export const TOOL_DEFS: ToolDef[] = [...HELP_DEFS, ...CONTEXT_DEFS, ...SESSION_DEFS, ...REVIEW_DEFS, ...MASK_DEFS, ...INTENT_DEFS, ...PROPAGATION_DEFS, ...PRESET_DEFS, ...CATALOG_DEFS, ...METADATA_DEFS, ...FILE_DEFS, ...DEVELOP_DEFS, ...PANEL_DEFS, ...ENHANCE_DEFS, ...SPOT_DEFS, ...PEOPLE_DEFS, ...ORGANIZE_DEFS, ...AI_METADATA_DEFS, ...UNDO_MARK_DEFS, ...LOCK_DEFS, ...PHOTO_DEFS, ...DEVELOP_BATCH_DEFS, ...INSPECT_MASK_DEFS, ...CULLING_DEFS, ...SCENE_DEFS, ...SYNC_SCENE_DEFS, ...EXPORT_CHECK_DEFS, ...DELIVERY_DEFS, ...AUDIT_DEFS, ...SIDECAR_DEFS];
+export const TOOL_DEFS: ToolDef[] = [...HELP_DEFS, ...CONTEXT_DEFS, ...SESSION_DEFS, ...REVIEW_DEFS, ...MASK_DEFS, ...INTENT_DEFS, ...MEMORY_DEFS, ...PROPAGATION_DEFS, ...PRESET_DEFS, ...CATALOG_DEFS, ...METADATA_DEFS, ...FILE_DEFS, ...DEVELOP_DEFS, ...PANEL_DEFS, ...ENHANCE_DEFS, ...SPOT_DEFS, ...PEOPLE_DEFS, ...ORGANIZE_DEFS, ...AI_METADATA_DEFS, ...UNDO_MARK_DEFS, ...LOCK_DEFS, ...PHOTO_DEFS, ...DEVELOP_BATCH_DEFS, ...INSPECT_MASK_DEFS, ...CULLING_DEFS, ...SCENE_DEFS, ...SYNC_SCENE_DEFS, ...EXPORT_CHECK_DEFS, ...DELIVERY_DEFS, ...AUDIT_DEFS, ...SIDECAR_DEFS];
 
 /** The advertised JSON Schema of a tool's arguments, from the same zod schema that validates them. */
 function inputSchema(schema: z.ZodObject): Tool["inputSchema"] {
@@ -197,7 +198,11 @@ export function createServer(tools: Tools, options: { progressMs?: number; deadl
         tools.recordRejected(name, args, error);
         return errorResult(error);
       }
-      const run = () => respond(() => def.run(tools, parsed.data as Record<string, unknown>));
+      const run = () => respond(async () => {
+        const out = await def.run(tools, parsed.data as Record<string, unknown>);
+        // Issue #482: the user's stated preferences for this kind of work (memory-notes.ts). Absent on the stub Tools some tests pass.
+        return def.name !== "lr_help" && typeof tools.addMemory === "function" ? tools.addMemory(def, out) : out;
+      });
       return withProgress(progress.token, (n) => ctx.mcpReq.notify(n), () => tools.progressNote(), progress.ms, () => deadline(name, parsed.data, run, ctx.mcpReq.signal));
     });
   });

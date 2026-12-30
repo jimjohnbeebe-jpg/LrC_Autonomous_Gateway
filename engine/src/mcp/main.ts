@@ -128,6 +128,7 @@ const tools = new Tools({
   settings,
   logFolders,
   memory,
+  sweepMemory,
   presetDir: defaultPresetDir() ?? undefined,
   engineVersion: ENGINE_VERSION,
   ensureBridge: (waitMs) => gate.ready(waitMs),

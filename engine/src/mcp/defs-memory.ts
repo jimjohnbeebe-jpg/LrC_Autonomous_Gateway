@@ -43,7 +43,7 @@ export const MEMORY_DEFS: ToolDef[] = [
       '("never crush the blacks on portraits", "web exports at 2048 px", "keyword every client shoot with the client\'s name"). ONLY call this after the user asked for it to be ' +
       "remembered or approved the exact words in this chat; `confirmed: true` states that they did. Never store your own conclusion about their taste, and never a Develop value " +
       "meant to be applied by itself: a look with values is an intent (lr_save_intent). One preference per call. It holds in every catalog and for every look unless the user " +
-      "narrowed it (intent_id, category, pipeline, this_catalog). From then on it comes back in the `memory` field of lr_begin_session and of the first tool of that kind of work, " +
+      "narrowed it (intent_id, category, pipeline, this_catalog). From then on it comes back in the `memory` field of lr_begin_session and of the tools for that kind of work, " +
       "so you need not read it yourself. `replaces` swaps an older one. Does not touch Lightroom.",
     schema: rememberArgs,
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
@@ -66,8 +66,9 @@ export const MEMORY_DEFS: ToolDef[] = [
     groups: ["core"],
     title: "Read remembered preferences",
     description:
-      "Read the user's stated preferences, newest first, optionally for one kind of work or one look. You rarely need this: the preferences that apply arrive by themselves in the " +
-      "`memory` field of lr_begin_session and of the first tool of each kind of work. Call it when that field has `more`, or when the user asks what you remember about something. A result with `more` goes on with `offset` set to its `next_offset`. " +
+      "Read the user's stated preferences, newest first, optionally for one kind of work or one look. The preferences that apply arrive by themselves in the " +
+      "`memory` field of lr_begin_session and of the other tools' results, so you seldom need this. Call it first when the user leaves something to habit (\"import from my usual card\", \"export as always\"), " +
+      "before you ask them; when that field has `more`; or when the user asks what you remember about something. A result with `more` goes on with `offset` set to its `next_offset`. " +
       "Changes nothing; does not need Lightroom.",
     schema: getArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },

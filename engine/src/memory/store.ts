@@ -39,19 +39,20 @@ export class MemoryStore {
     return path.join(this.dir, "digest.jsonl");
   }
 
-  /** Every line that reads, oldest first; a line cut off by a crash is passed over. */
+  /** Every line that reads, oldest first, one per session log (two engines may have added the same one); a line cut off by a crash is passed over. */
   digest(): DigestLine[] {
     if (!existsSync(this.digestPath)) return [];
-    const lines: DigestLine[] = [];
+    const lines = new Map<string, DigestLine>();
     for (const raw of readFileSync(this.digestPath, "utf8").split("\n")) {
       if (raw.trim() === "") continue;
       try {
-        lines.push(digestLineSchema.parse(JSON.parse(raw)));
+        const line = digestLineSchema.parse(JSON.parse(raw));
+        if (!lines.has(line.file)) lines.set(line.file, line);
       } catch {
         // not a line of this schema
       }
     }
-    return lines;
+    return [...lines.values()];
   }
 
   /**

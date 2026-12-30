@@ -77,6 +77,7 @@ export async function reviewMemory(ctx: ToolContext, args: ReviewMemoryArgs): Pr
       const gone = guarded(() => memory.stated.forget(id, ctx.now()));
       return { json: { ok: true, forgotten: gone.preference, preferences: memory.stated.read().preferences.length, ...(gone.history_saved ? { note: "history.jsonl in the memory folder keeps what was forgotten." } : historyNote(false)), folder: memory.dir }, log: { forgotten: gone.preference.id, history_saved: gone.history_saved } };
     }
+    ctx.deps.sweepMemory?.(); // else the sessions that ended since the last sweep are missing, as right after a restart
     const { preferences, problem } = memory.stated.read();
     const sessions = memory.digest();
     const recorded = { sessions: sessions.length, accepted: sessions.filter((l) => l.outcome === "accept").length, with_user_moves: sessions.filter((l) => l.user_moves.length > 0).length, note: "Ended edit sessions on record (digest.jsonl). Kept only: nothing is learned from them yet." };
@@ -120,7 +121,7 @@ export function addMemory(ctx: ToolContext, def: { name: string; groups: readonl
     const notes = notesOf.get(ctx) ?? new MemoryNotes(store);
     notesOf.set(ctx, notes);
     const catalog = ctx.deps.client.hello()?.catalog_path;
-    const memory = def.name === "lr_begin_session" ? notes.forSession({ ...sessionLook(ctx, out.json), catalog }) : notes.forTool(def.name, def.groups, catalog);
+    const memory = def.name === "lr_begin_session" ? notes.forSession({ ...sessionLook(ctx, out.json), catalog }, ctx.now()) : notes.forTool(def.name, def.groups, catalog, ctx.now());
     if (memory) out.json["memory"] = memory;
   } catch {
     // the result goes out without it

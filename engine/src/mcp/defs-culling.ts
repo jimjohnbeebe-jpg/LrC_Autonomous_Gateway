@@ -7,7 +7,7 @@ import { MAX_CHOSEN } from "../library/index.js";
 import { boxProblem } from "../metrics/index.js";
 import { MAX_SHEET_CELLS } from "../preview/index.js";
 import { folder } from "./defs-files.js";
-import { FRAME, type ToolDef } from "./defs-shared.js";
+import { AS_USUAL, FRAME, type ToolDef } from "./defs-shared.js";
 import { browseFiles } from "./tools-browse.js";
 import { suggestCorrections } from "./tools-corrections.js";
 import { DEFAULT_MAX_DISTANCE, DEFAULT_WINDOW_SECONDS, MAX_DUPLICATE_PHOTOS, findDuplicates } from "./tools-duplicates.js";
@@ -57,7 +57,8 @@ export const CULLING_DEFS: ToolDef[] = [
       "photos only, never to judge or plan an edit. With group: true a burst is one cell, labelled with its count (\"3  X7\"), showing its sharpest frame (`sharpest`: \"clear\", or \"close\" when another is nearly as sharp); `frames` lists all of them, " +
       "and `suggested` names one photo per cell, but every frame where `different_exposures` says it may be a bracket. It is measured, not judged: it knows nothing of eyes, faces or expression, and a focus stack looks like a burst. " +
       "Show a burst's own frames with files = its `frames`. Let the user decide, then import with lr_import_photos: the same source, and files = the names they chose. A photo that cannot be shown is in `failed` and can still be imported: tell the user. " +
-      "It reads only photo files, writes nothing and never touches the catalog, so it does not know what was imported before.",
+      "It reads only photo files, writes nothing and never touches the catalog, so it does not know what was imported before. " +
+      AS_USUAL,
     schema: browseArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (tools, args) => tools.call((ctx, a: z.infer<typeof browseArgs>) => browseFiles(ctx, a), args as z.infer<typeof browseArgs>),

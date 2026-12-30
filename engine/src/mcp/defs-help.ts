@@ -116,8 +116,9 @@ export const HELP_TEXT = [
     "copy, which is not locked.",
   "",
   "14. Memory. The user can ask you to remember a standing preference (\"remember that I never want crushed blacks on portraits\"): save it with lr_remember, in their words, only on their word. " +
-    "You need not read the memory: what applies comes back by itself in a `memory` field, on lr_begin_session for that edit and on the first tool of each kind of work, " +
-    "and again after it changes. Follow those preferences unless this request says otherwise, and say so in a few words when one changed what you did. Never store your own guess about their taste. " +
+    "What applies comes back by itself in a `memory` field, on lr_begin_session for that edit and every few minutes on the tools of each kind of work. " +
+    "Before an import, an export or a look through a card that the user leaves to habit (\"from my usual card\"), read lr_get_memory (stage \"files\") first, and ask only for what it does not say. " +
+    "Follow those preferences unless this request says otherwise, and say so in a few words when one changed what you did. Never store your own guess about their taste. " +
     "lr_review_memory shows the user everything remembered and forgets one on their word.",
 ].join("\n");
 

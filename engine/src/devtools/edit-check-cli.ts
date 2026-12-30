@@ -11,6 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { BridgeClient } from "../bridge/index.js";
 import { IntentLibrary } from "../intents/index.js";
+import { MemoryStore } from "../memory/index.js";
 import { acquireInstanceLock, BridgeGate, devOverrides, ENGINE_VERSION, Tools } from "../mcp/index.js";
 import { SESSION_SILENCE_MS } from "../mcp/bridge-gate.js";
 import { loadDefaultParamMap } from "../params/index.js";
@@ -43,7 +44,10 @@ async function main(say: (l: string) => void): Promise<number> {
   const map = loadDefaultParamMap();
   const client = new BridgeClient({ engineVersion: ENGINE_VERSION, log: (m) => console.error(`  (${m})`), silenceAllowanceMs: () => SESSION_SILENCE_MS, ...dev.bridge });
   const gate = new BridgeGate(client, () => acquireInstanceLock(dev.lockPort));
-  const tools = new Tools({ client, map, previews: new PreviewService(client), intents: new IntentLibrary({ map }), sessionLogDir: mkdtempSync(path.join(os.tmpdir(), "lrc-avg-edit-")), engineVersion: ENGINE_VERSION, ensureBridge: (ms) => gate.ready(ms), hud: false });
+  // A memory of this run's own, beside its session logs: a check never reads or writes the user's (issue #482).
+  const logDir = mkdtempSync(path.join(os.tmpdir(), "lrc-avg-edit-"));
+  const memory = new MemoryStore(mkdtempSync(path.join(os.tmpdir(), "lrc-avg-edit-memory-")));
+  const tools = new Tools({ client, map, previews: new PreviewService(client), intents: new IntentLibrary({ map }), sessionLogDir: logDir, memory, sweepMemory: () => void memory.sweep(logDir), engineVersion: ENGINE_VERSION, ensureBridge: (ms) => gate.ready(ms), hud: false });
   const done: Step[] = [];
   const r: Record<string, unknown> = { check: `edit-check ${NAME}`, started: stamp, node: process.version, engine_version: ENGINE_VERSION };
   const t0 = performance.now();

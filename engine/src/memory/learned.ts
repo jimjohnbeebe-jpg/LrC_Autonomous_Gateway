@@ -39,17 +39,21 @@ type State = { overlays: Overlay[]; since: Record<string, string>; problem: stri
 /** What a decision gives back; `history_saved` false: history.jsonl did not take its line (the decision stands). */
 export type Decided = { overlay: Overlay | null; history_saved: boolean };
 
-/** "every raw edit", "raw edits with a portrait look", 'raw edits with the look "x"'. */
+/** "your raw edits", "your raw edits with a portrait look", 'your raw edits with the look "x"', "your raw edits without a look". */
 export function kindText(o: { pipeline: string; scope: Overlay["scope"] }): string {
   const files = o.pipeline === "raw" ? "raw" : "JPEG and TIFF";
-  if (o.scope.intent_id !== undefined) return `${files} edits with the look "${o.scope.intent_id}"`;
-  if (o.scope.category !== undefined) return `${files} edits with a ${o.scope.category} look`;
-  return `every ${files} edit`;
+  if (o.scope.intent_id === "none") return `your ${files} edits without a look`;
+  if (o.scope.intent_id !== undefined) return `your ${files} edits with the look "${o.scope.intent_id}"`;
+  if (o.scope.category !== undefined) return `your ${files} edits with a ${o.scope.category} look`;
+  return `your ${files} edits`;
 }
 
-/** "lowered in 6 of your last 7 accepted edits of that kind, by 8 at the median". */
+/** "4 lower", "0.15 higher". */
+export const byText = (offset: number): string => `${Math.abs(offset)} ${offset < 0 ? "lower" : "higher"}`;
+
+/** "you lowered it by hand in 6 of the last 7 such edits you kept, usually by about 8". */
 export function evidenceText(e: Overlay["evidence"]): string {
-  return `you ${e.median_move < 0 ? "lowered" : "raised"} it by hand in ${e.agreeing} of your last ${e.edits} accepted edits of that kind, by ${Math.abs(e.median_move)} at the median`;
+  return `you ${e.median_move < 0 ? "lowered" : "raised"} it by hand in ${e.agreeing} of the last ${e.edits} such edits you kept, usually by about ${Math.abs(e.median_move)}`;
 }
 
 export class LearnedMemory {

@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { IntentLibrary } from "../src/intents/index.js";
-import { DIGEST_SCHEMA_ID, MIN_EDITS, MemoryStore, proposals, useOf, type DigestLine, type Overlay, type Proposal } from "../src/memory/index.js";
+import { DIGEST_SCHEMA_ID, MIN_EDITS, MemoryStore, proposals, recordsMoves, useOf, type DigestLine, type Overlay, type Proposal } from "../src/memory/index.js";
 import { toToolError } from "../src/mcp/errors.js";
 import { Tools } from "../src/mcp/index.js";
 import { PreviewService } from "../src/preview/index.js";
@@ -34,8 +34,8 @@ describe("proposals", () => {
     const five = [...four, line(lower(12))];
     expect(five).toHaveLength(MIN_EDITS);
     const [p, ...rest] = proposals(five, none, categoryOf);
-    expect(rest).toEqual([]); // the look and its category show the same: only "every edit" is offered
-    expect(p).toMatchObject({ name: "vibrance", pipeline: "raw", scope: {}, value: -4, evidence: { edits: 5, agreeing: 5, median_move: -8 } });
+    expect(rest).toEqual([]); // one look only: neither its category nor every edit is offered
+    expect(p).toMatchObject({ name: "vibrance", pipeline: "raw", scope: { intent_id: "portrait_a" }, value: -4, evidence: { edits: 5, agreeing: 5, median_move: -8 } });
     expect(p?.adjusts).toBeUndefined();
   });
 
@@ -44,17 +44,30 @@ describe("proposals", () => {
     expect(proposals(mixed, none, categoryOf)).toEqual([]); // 3 down of 6 accepted
   });
 
-  it("keeps to the kind of edit that shows it: a look's category, or one look", () => {
+  it("proposes the narrowest kind the edits cover: one look, a category shown by two looks, every edit shown by two categories", () => {
+    const as = (id: string, moves: Move[]) => line(moves, { intent: { id, source: id === "none" ? "none" : "user" } });
     const portraits = [1, 2, 3, 4, 5].map(() => line(lower(8)));
-    const landscapes = [1, 2, 3, 4, 5].map(() => line([], { intent: { id: "land", source: "user" } }));
-    expect(proposals([...portraits, ...landscapes], none, categoryOf).map((p) => p.scope)).toEqual([{ category: "portrait" }]);
-    const other = [1, 2, 3, 4, 5].map(() => line([], { intent: { id: "portrait_b", source: "user" } }));
-    expect(proposals([...portraits, ...landscapes, ...other], none, categoryOf).map((p) => p.scope)).toEqual([{ intent_id: "portrait_a" }]);
+    const landscapes = [1, 2, 3, 4, 5].map(() => as("land", []));
+    expect(proposals([...portraits, ...landscapes], none, categoryOf).map((p) => p.scope)).toEqual([{ intent_id: "portrait_a" }]);
+    const both = [...portraits.slice(0, 3), ...[1, 2, 3].map(() => as("portrait_b", lower(8)))];
+    expect(proposals([...both, ...landscapes], none, categoryOf).map((p) => p.scope)).toEqual([{ category: "portrait" }]);
+    expect(proposals([...portraits, ...landscapes.map(() => as("land", lower(6)))], none, categoryOf).map((p) => p.scope)).toEqual([{}]);
+    expect(proposals([1, 2, 3, 4, 5].map(() => as("none", lower(8))), none, categoryOf).map((p) => p.scope)).toEqual([{ intent_id: "none" }]);
+    expect(proposals([...portraits.slice(0, 3), ...[1, 2, 3].map(() => as("none", lower(8)))], none, categoryOf).map((p) => p.scope)).toEqual([{}]);
     expect(proposals(portraits.map((l) => ({ ...l, photo: { ...l.photo, pipeline: "rendered" } })), none, categoryOf).map((p) => p.pipeline)).toEqual(["rendered"]);
   });
 
+  it("leaves out the edits of an engine that could not record a move, unless the line holds one", () => {
+    const old = (moves: Move[]) => line(moves, { engine: "1.10.0" });
+    const five = [1, 2, 3, 4, 5].map(() => line(lower(8), { engine: "1.11.0" }));
+    expect(proposals([...[...Array(20)].map(() => old([])), ...five], none, categoryOf)).toHaveLength(1);
+    expect(proposals([...[...Array(20)].map(() => line([], { engine: "1.11.0" })), ...five.slice(0, 4), line(lower(8), { engine: "1.11.0" })], none, categoryOf)).toEqual([]);
+    expect(proposals([1, 2, 3, 4, 5].map(() => old(lower(8))), none, categoryOf)).toHaveLength(1);
+    expect([recordsMoves(old([])), recordsMoves(line([], { engine: "1.11.0" })), recordsMoves(line([], { engine: "2.0.0" })), recordsMoves(line([], { engine: "test" }))]).toEqual([false, true, true, true]);
+  });
+
   it("keeps a look's proposal beside a wider one that does not cover it", () => {
-    const portraits = [1, 2, 3, 4, 5].map(() => line(lower(8)));
+    const portraits = [...[1, 2, 3].map(() => line(lower(8))), ...[1, 2, 3].map(() => line(lower(8), { intent: { id: "portrait_b", source: "user" } }))];
     const land = [1, 2, 3, 4, 5].map(() => line(lower(6), { intent: { id: "land", source: "user" } }));
     const otherLand = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(() => line([], { intent: { id: "land_b", source: "user" } }));
     const cat = (id: string): string | undefined => (id === "land_b" ? "landscape" : categoryOf(id));
@@ -125,8 +138,8 @@ describe("learning in an edit", () => {
     for (let i = 0; i < MIN_EDITS - 1; i++) expect(offered((await edit(8)).end)).toBeUndefined();
     const fifth = await edit(8);
     const [p] = offered(fifth.end) ?? [];
-    expect(p).toMatchObject({ offset: -4, slider: "Vibrance", applies_to: "every raw edit" });
-    expect(p?.in_words).toContain("you lowered it by hand in 5 of your last 5 accepted edits of that kind, by 8 at the median");
+    expect(p).toMatchObject({ offset: -4, slider: "Vibrance", applies_to: 'your raw edits with the look "portrait_a"' });
+    expect(p?.in_words).toBe('In your raw edits with the look "portrait_a", you lowered Vibrance by hand in 5 of the last 5 such edits you kept, usually by about 8. Proposal: start Vibrance 4 lower than the look does, so +6 instead of +10.');
     expect(offered((await edit(8)).end)).toBeUndefined(); // lr_review_memory still lists it
     const listed = await review();
     expect((listed["proposals"] as Proposal[]).map((x) => x.id)).toHaveLength(1);
@@ -137,7 +150,8 @@ describe("learning in an edit", () => {
     expect(await codeOf(tools.reviewMemory({ accept: id, decline: id, confirmed: true }))).toBe("INVALID_ARGUMENTS");
     expect(store.learned.read().overlays).toEqual([]);
     const accepted = await review({ accept: id, confirmed: true });
-    expect(accepted["learned"]).toMatchObject({ slider: "Vibrance", offset: -4, applies_to: "every raw edit" });
+    expect(accepted["learned"]).toMatchObject({ slider: "Vibrance", offset: -4, applies_to: 'your raw edits with the look "portrait_a"' });
+    expect(String((accepted["learned"] as { in_words: string }).in_words)).toContain("Vibrance starts 4 lower than the look does, so +6 instead of +10: you lowered it by hand");
     expect((await review())["proposals"]).toEqual([]);
     expect(readFileSync(path.join(store.dir, "history.jsonl"), "utf8")).toContain('"action":"learn"');
   });
@@ -178,8 +192,12 @@ describe("learning in an edit", () => {
   });
 
   it("with no look writes nothing at pass 0 and tells the AI to aim for it", async () => {
-    for (let i = 0; i < MIN_EDITS; i++) await edit(8);
-    await review({ accept: ((await review())["proposals"] as Proposal[])[0]!.id, confirmed: true });
+    for (let i = 0; i < MIN_EDITS; i++) await edit(8, null);
+    const [p] = (await review())["proposals"] as Array<Proposal & { applies_to: string; in_words: string }>;
+    expect(p).toMatchObject({ applies_to: "your raw edits without a look" });
+    expect(p?.in_words).toContain("Proposal: set Vibrance 4 lower than you otherwise would.");
+    await review({ accept: p!.id, confirmed: true });
+    expect((await edit(0)).begin["learned"]).toBeUndefined(); // an edit with a look is another kind
     const { begin } = await edit(0, null);
     expect(begin["pass0_applied"]).toEqual([]);
     expect(begin["learned"]).toHaveLength(1);

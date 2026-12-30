@@ -4,8 +4,16 @@
 // value the engine had last written to the one they left (session\user-moves.ts): the AI set it, the user corrected it.
 //
 // A tendency is a slider moved the same way in most accepted edits of one kind (`Scope`: every edit, a category of looks,
-// or one look; raw and rendered files apart, since their sliders do not mean the same). It becomes a proposal, which
-// changes nothing until the user says yes (learned.ts). The figures below are starting values [inference: none is
+// or one look, "none" being the edits without a look; raw and rendered files apart, since their sliders do not mean the
+// same). It becomes a proposal, which changes nothing until the user says yes (learned.ts). The kind proposed is the
+// narrowest the evidence covers: a category only when the edits that show it used two looks of it or more, every edit
+// only when they span two categories or more (a look without a category, and "no look", each count as one) [stated by
+// the Lightroom run of PR #493, 2026-12-30: five portrait edits were proposed for every raw edit].
+//
+// An edit counts only when its engine could record a hand on a slider (issue #379): a line of an older engine has no
+// moves whatever the user did, and would count as "not corrected" (same run: 253 such sessions). The first version
+// number that has it is MOVES_SINCE [inference: #379 merged on 2026-12-28 under 1.10.0, the version before; 1.11.0 is
+// the first with a number of its own]; a line that holds a move proves it of its build. The figures below are starting values [inference: none is
 // measured yet; issue #482's plan names them].
 //
 // Feedback: an edit that started from a learned preference shows what is still missing, not the whole habit. So the
@@ -22,6 +30,19 @@ export const WINDOW = 20;
 export const MIN_SHARE = 0.7;
 /** The offset is this share of the median move: a start nearer to the user's taste, not a jump to it. */
 export const OFFSET_SHARE = 0.5;
+
+export const MOVES_SINCE = [1, 11, 0] as const;
+/** Whether the engine that wrote the line could record a slider moved by hand. A version that is no number (a dev build) counts. */
+export function recordsMoves(line: Pick<DigestLine, "engine" | "user_moves">): boolean {
+  if (line.user_moves.length > 0) return true;
+  const m = /^(\d+)\.(\d+)\.(\d+)/.exec(line.engine);
+  if (!m) return true;
+  for (const [i, least] of MOVES_SINCE.entries()) {
+    const part = Number(m[i + 1]);
+    if (part !== least) return part > least;
+  }
+  return true;
+}
 
 export type Pipeline = "raw" | "rendered";
 /** Neither: every edit. `category`: the looks of one category. `intent_id`: one look. */
@@ -79,14 +100,21 @@ function inScope(e: Edit, scope: Scope): boolean {
   return true;
 }
 
+/** The looks, or the categories, among `edits`: what a wider kind must span (header). */
+function spans(edits: Edit[], scope: Scope): number {
+  if (scope.intent_id !== undefined) return 2;
+  return new Set(edits.map((e) => (scope.category !== undefined ? e.line.intent.id : (e.category ?? `look:${e.line.intent.id}`)))).size;
+}
+
 /** The tendency of one slider among `edits` (oldest first), or null. */
-function tendency(edits: Edit[], name: string): { change: number; evidence: Evidence } | null {
+function tendency(edits: Edit[], name: string, scope: Scope | null): { change: number; evidence: Evidence } | null {
   const counted = edits.slice(-WINDOW);
   if (counted.length < MIN_EDITS) return null;
   const moves = counted.map((e) => e.net.get(name) ?? 0);
   for (const sign of [1, -1]) {
     const agreeing = moves.filter((d) => Math.sign(d) === sign);
     if (agreeing.length / counted.length < MIN_SHARE) continue;
+    if (scope && spans(counted.filter((_, i) => Math.sign(moves[i] ?? 0) === sign), scope) < 2) return null;
     const mid = median(agreeing);
     const change = rounded(mid * OFFSET_SHARE);
     if (change === 0) return null;
@@ -103,13 +131,13 @@ export type Counted = { active: readonly Active[]; /** Per slider: edits that en
  */
 export function proposals(lines: readonly DigestLine[], state: Counted, categoryOf: (intentId: string) => string | undefined): Proposal[] {
   const edits: Edit[] = lines
-    .filter((l) => l.outcome === "accept" && (l.photo.pipeline === "raw" || l.photo.pipeline === "rendered"))
+    .filter((l) => l.outcome === "accept" && (l.photo.pipeline === "raw" || l.photo.pipeline === "rendered") && recordsMoves(l))
     .map((line) => ({ line, pipeline: line.photo.pipeline as Pipeline, category: line.intent.id === "none" ? undefined : categoryOf(line.intent.id), net: netMoves(line) }))
     .sort((a, b) => a.line.ended.localeCompare(b.line.ended));
   const out: Proposal[] = [];
   for (const pipeline of ["raw", "rendered"] as const) {
     const ofPipeline = edits.filter((e) => e.pipeline === pipeline);
-    const scopes: Scope[] = [{}, ...[...new Set(ofPipeline.flatMap((e) => e.category ?? []))].sort().map((category) => ({ category })), ...[...new Set(ofPipeline.map((e) => e.line.intent.id))].filter((id) => id !== "none").sort().map((intent_id) => ({ intent_id }))];
+    const scopes: Scope[] = [{}, ...[...new Set(ofPipeline.flatMap((e) => e.category ?? []))].sort().map((category) => ({ category })), ...[...new Set(ofPipeline.map((e) => e.line.intent.id))].sort().map((intent_id) => ({ intent_id }))];
     const names = [...new Set(ofPipeline.flatMap((e) => [...e.net.keys()]))].sort();
     for (const scope of scopes) {
       const ofScope = ofPipeline.filter((e) => inScope(e, scope));
@@ -121,7 +149,7 @@ export function proposals(lines: readonly DigestLine[], state: Counted, category
           // `since` for both: a declined adjustment must not come back from the same edits (Greptile, PR #493).
           return e.line.ended > since && (base ? started?.id === base.id : started === undefined);
         });
-        const found = tendency(cohort, name);
+        const found = tendency(cohort, name, base ? null : scope); // a learned preference's kind is settled
         if (!found) continue;
         const value = rounded((base?.value ?? 0) + found.change);
         const id = `p${createHash("sha1").update(`${pipeline}|${scopeKey(scope)}|${name}|${base?.id ?? ""}|${value}`).digest("hex").slice(0, 5)}`;

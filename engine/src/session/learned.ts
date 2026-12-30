@@ -37,8 +37,8 @@ export function dropUnused(s: Pick<Session, "learned" | "log">, unused: readonly
   else delete s.log.learned;
 }
 
-const WRITTEN = "Learned from the user's own slider corrections and approved by them. Pass 0 has started each of these sliders from its offset (`pass0_applied`): keep to that side, do not edit it back, and say once to the user that you started from what you learned. Where a stated preference in `memory` says otherwise, that one comes first: tell the user the two disagree.";
-const TOLD = "Learned from the user's own slider corrections and approved by them. With no look pass 0 wrote nothing, so aim for these yourself: set each of these sliders by about its offset further than you otherwise would, and say once to the user that you did. Where a stated preference in `memory` says otherwise, that one comes first: tell the user the two disagree.";
+const WRITTEN = "Learned from the user's own slider corrections and approved by them. The edit has already started each of these sliders that much away from the look's starting point (`offset`; `pass0_applied` has the values): keep to that side, do not edit it back, and say once to the user, in the words of `why`, that you started from what you learned. Where a stated preference in `memory` says otherwise, that one comes first: tell the user the two disagree.";
+const TOLD = "Learned from the user's own slider corrections and approved by them. With no look nothing was written at the start, so aim for these yourself: set each of these sliders by about its offset further than you otherwise would, and say once to the user that you did. Where a stated preference in `memory` says otherwise, that one comes first: tell the user the two disagree.";
 
 /** The begin result's `learned`. */
 export function learnedJson(s: Pick<Session, "intent" | "learned">): Record<string, unknown> {

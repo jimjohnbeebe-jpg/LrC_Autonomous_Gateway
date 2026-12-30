@@ -20,10 +20,10 @@ In Lightroom: after five accepted edits in which the same slider was lowered by 
 
 | Step | ok when |
 |---|---|
-| Five edits with the look `portrait_natural_light`: a pass that raises Vibrance by 6, Vibrance lowered by 8 behind the session, a pass that sees it, accept | each move is seen; only the fifth `lr_end_session` carries `memory_proposals`, one proposal for Vibrance at -4, with "5 of your last 5" in its words |
+| Five edits with the look `portrait_natural_light`: a pass that raises Vibrance by 6, Vibrance lowered by 8 behind the session, a pass that sees it, accept | each move is seen; only the fifth `lr_end_session` carries `memory_proposals`, one proposal for Vibrance at -4, for this look only, with "5 of the last 5", "usually by about 8" and "4 lower than the look does, so +1 instead of +5" in its words |
 | `lr_review_memory`, and `accept` without `confirmed` | the proposal is listed, nothing is learned, the accept is refused with NOT_CONFIRMED |
 | `accept` with `confirmed: true`, a dry run, then a real `lr_begin_session`, reverted | the dry run's Vibrance is 4 lower than before the yes; the begin result names it in `learned`; Lightroom's Vibrance is the dry run's value; the revert puts Vibrance back |
-| `lr_review_memory`, then `forget` with `confirmed: true` | it is listed with "Vibrance starts -4"; after the forget nothing is learned, nothing is proposed again from the same edits, and the dry run is as before the yes |
+| `lr_review_memory`, then `forget` with `confirmed: true` | it is listed with "Vibrance starts 4 lower than the look does"; after the forget nothing is learned, nothing is proposed again from the same edits, and the dry run is as before the yes |
 
 Results: `%TEMP%\LrC-AVG\edit-check\learning-<time>\edit_check.json`.
 
@@ -33,7 +33,7 @@ Results: `%TEMP%\LrC-AVG\edit-check\learning-<time>\edit_check.json`.
 
 ## Design
 
-- **The engine counts, no model does** (`engine\src\memory\tendencies.ts`): the net move of each slider the user made on the photo the edit kept, in accepted edits. A tendency is one direction in at least 70% of the last accepted edits of one kind, at least 5 and at most 20; the offset is half the median move. The figures are starting values [inference: from the plan on issue #482, not measured].
+- **The engine counts, no model does** (`engine\src\memory\tendencies.ts`): the net move of each slider the user made on the photo the edit kept, in the edits the user kept. A tendency is one direction in at least 70% of the last such edits of one kind, at least 5 and at most 20; the offset is half the median move. The kind proposed is the narrowest the edits cover: one look, a category only when two of its looks show it, every edit only when two categories do. Edits of an engine before 1.11.0 are not counted unless their line holds a move. The figures are starting values [inference: from the plan on issue #482, not measured].
 - **Nothing changes without a yes** (`engine\src\memory\learned.ts`, `lr_review_memory` `accept` with `confirmed: true`).
 - **A start, not a lock**: the offset is added at pass 0 like a look's prior, within the slider's range (`engine\src\session\pass0.ts`); the user can still move the slider. With no look pass 0 writes nothing, and the AI is told to aim for it.
 - **Feedback**: edits that started from a learned preference are counted apart and can propose an adjustment; edits from before the last decision on a slider are not counted again.
@@ -45,6 +45,14 @@ Results: `%TEMP%\LrC-AVG\edit-check\learning-<time>\edit_check.json`.
 - Nothing was run in Lightroom [unverified].
 
 ## Observed
+
+### Run 1 (2026-12-30, Lightroom 16.1, PR 493 at a126e2a): WORKED, with three things to fix
+
+As the lead parity session reported it from Jim's PC; the result file was not opened here. `edit:check learning`: 4 of 4. The proposal came on the fifth edit only; the start went from 20 to 16 after the yes, in the plan and in Lightroom, and back to 20 after forget; nothing without a yes. Three chats (Claude Code, Opus 5.5, a memory folder of their own): it asked with the numbers, waited for the yes, the next portrait edit started at 1 instead of 5 and said so, a landscape got nothing.
+
+Found and fixed after it: five edits with one look were proposed for every raw edit; 253 sessions from logs of versions that recorded no slider moves counted as "not corrected"; the wording ("at the median", "-4", "accepted", "pass 0").
+
+Not tried in that run: a real hand on the slider, Claude Desktop, a "no" in a chat, an adjustment after more corrections.
 
 ## Numbers
 

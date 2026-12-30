@@ -8,7 +8,7 @@ export { MAX_PREFERENCES, MAX_TEXT, STAGES, STATED_SCHEMA_ID, StatedMemory, hold
 export type { About, Changed, Preference, Scope, Stage } from "./stated.js";
 export { MemoryError } from "./lock.js";
 export type { MemoryErrorCode } from "./lock.js";
-export { LEARNED_SCHEMA_ID, LearnedMemory, MAX_LEARNED, evidenceText, kindText } from "./learned.js";
+export { LEARNED_SCHEMA_ID, LearnedMemory, MAX_LEARNED, byText, evidenceText, kindText } from "./learned.js";
 export type { Decided, Overlay } from "./learned.js";
-export { MIN_EDITS, MIN_SHARE, OFFSET_SHARE, WINDOW, proposals, useOf } from "./tendencies.js";
+export { MIN_EDITS, MIN_SHARE, MOVES_SINCE, OFFSET_SHARE, WINDOW, proposals, recordsMoves, useOf } from "./tendencies.js";
 export type { Proposal } from "./tendencies.js";

@@ -46,7 +46,9 @@ export async function run(c: EditCheck): Promise<void> {
         "no proposal before the last": edits.slice(0, -1).every((e) => offered(e.end).length === 0),
         "the last carries one, for Vibrance": proposal?.["name"] === "vibrance" && offered(last?.end ?? {}).length === 1,
         "half the move, downward": proposal?.["offset"] === -BY / 2,
-        "with its numbers": String(proposal?.["in_words"]).includes(`${MIN_EDITS} of your last ${MIN_EDITS}`),
+        "with its numbers": String(proposal?.["in_words"]).includes(`${MIN_EDITS} of the last ${MIN_EDITS}`) && String(proposal?.["in_words"]).includes("usually by about 8"),
+        "for this look only": String(proposal?.["applies_to"]).includes(LOOK),
+        "in the look's terms": String(proposal?.["in_words"]).includes("4 lower than the look does, so +1 instead of +5"),
       },
       detail: { proposals: edits.map((e) => offered(e.end)), moves: edits.map((e) => e.moves) },
     };
@@ -85,7 +87,7 @@ export async function run(c: EditCheck): Promise<void> {
     const after = await review();
     const dry = ((await begin({ dry_run: true }))["pass0"] as { changes: Json }).changes["vibrance"];
     return {
-      checks: { "listed": listed.length === 1 && listed[0]?.["id"] === learnedId && String(listed[0]?.["in_words"]).includes("Vibrance starts -4"), "forgotten": (gone["forgotten"] as Json | undefined)?.["id"] === learnedId && list(after, "learned").length === 0, "not proposed again from the same edits": list(after, "proposals").length === 0, "the plan is as before": Number(dry) === Number(dryBefore) },
+      checks: { "listed": listed.length === 1 && listed[0]?.["id"] === learnedId && String(listed[0]?.["in_words"]).includes("Vibrance starts 4 lower than the look does"), "forgotten": (gone["forgotten"] as Json | undefined)?.["id"] === learnedId && list(after, "learned").length === 0, "not proposed again from the same edits": list(after, "proposals").length === 0, "the plan is as before": Number(dry) === Number(dryBefore) },
       detail: { listed, gone, dry },
     };
   });

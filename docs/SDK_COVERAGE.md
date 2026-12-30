@@ -244,7 +244,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | SAFE-10 | What Lightroom is doing now, and a newer engine on disk | - | `lr_get_write_status` | have | - | - | unreleased | 2026-12-28 |
 | SAFE-06 | Built-in help and prompts | - | `lr_help` | have | - | - | 1.1.0 | 2026-10-16 |
 | SAFE-08 | macOS | - | none | not planned | - | - | - | - |
-| X01 | Deck opens on Lightroom's monitor | - | none | planned #308 | [#308](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/308) | P3 | - | - |
+| X01 | Deck opens on Lightroom's monitor, at the spot it was left at there | - | `lr_begin_session` | have | [#308](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/308) | P3 | unreleased | 2026-12-29 |
 | X02 | Best of 3 candidates per pass | - | none | planned #279 | [#279](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/279) | P3 | - | - |
 | X03 | Publish to package registries | - | none | planned #273 | [#273](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/273) | P2 | - | - |
 | X04 | Signed Windows setup | - | none | planned #171 | [#171](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/171) | P3 | - | - |

@@ -36,7 +36,7 @@ export async function e1(ctx: Ctx): Promise<void> {
   ctx.record("A1.e1.shown", shown !== null && shown.t - b.t0 <= 2 * SECOND, { ms: shown ? shown.t - b.t0 : null });
   await ctx.step(b.sid, PASS_1);
   ctx.record("A1.e1.classic", ctx.plog.count("hud: shown") === 0);
-  await ctx.jim("A1.e1.jim", "The Deck appeared by itself, opened at full height: where you last left it (the first time: at the bottom centre of Lightroom's monitor). No window titled \"LrC-AVG - Vision Gateway\" opened.");
+  await ctx.jim("A1.e1.jim", "The Deck appeared by itself, opened at full height: on Lightroom's monitor, where you last left it there (the first time: at the bottom centre of Lightroom's monitor). No window titled \"LrC-AVG - Vision Gateway\" opened.");
   await ctx.jim("A2.jim", "Without a click, \\ switched the photo to Before and back: the keyboard stayed with Lightroom.");
   // The rows are the shown pass's changes (spec 7; the whole edit is E5, deferred), so A19 is asked while pass 1's
   // five sliders are shown: run 1 asked after the converging passes, when only Vibrance was left (Jim, 2026-10-07).
@@ -112,7 +112,7 @@ export async function e2(ctx: Ctx): Promise<void> {
   } else ctx.skip("A9.f2.jim", "one monitor connected");
 
   const td = Date.now();
-  await enter("Drag the Deck by the words on its bar to a new spot where you like it, and drag its right edge to make it wider. Leave it there for the rest of the check.");
+  await enter("Drag the Deck by the words on its bar to a new spot where you like it, on the monitor Lightroom is on, and drag its right edge to make it wider. Leave it there for the rest of the check.");
   const saved = await ctx.deck(td, (e) => e.ev === "saved", 5 * SECOND);
   ctx.record("A5.drag.log", saved !== null && saved["error"] == null, saved ? { left: saved["left"], bottom: saved["bottom"], width: saved["width"] } : undefined);
 

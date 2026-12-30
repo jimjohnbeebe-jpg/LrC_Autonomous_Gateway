@@ -79,7 +79,7 @@ record("D1", "Jim: Open grows upward, Close shrinks back", await yes("Click Open
 
 // A5: the spot and width are remembered.
 const dragFrom = Date.now();
-await enter("Drag the Deck by its bar to another spot on any monitor, then widen it by dragging its right edge.");
+await enter("Drag the Deck by its bar to another spot on the monitor Lightroom is on, then widen it by dragging its right edge.");
 await new Promise((r) => setTimeout(r, 600)); // the Deck saves at its next 250 ms tick
 const saved = existsSync(WINDOW_JSON) && statSync(WINDOW_JSON).mtimeMs >= dragFrom ? JSON.parse(readFileSync(WINDOW_JSON, "utf8")) : null;
 record("A5a", "the Deck saved its spot and width", saved !== null, saved);

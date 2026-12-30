@@ -3,21 +3,23 @@
 // message loop [handle: MS nf-winuser-setwineventhook.md:184], and the 250 ms tick is posted to it.
 //   1. Topmost only while Lightroom's main window or the Deck is in front; otherwise just below the
 //      foreground window (S9's topmost_for, spike S9 gate S9-7 passed [handle: docs\reports\phase7\S9.md "Numbers"]).
-//   2. Placed at each edit's start from window.json, or bottom centre of Lightroom's monitor (place.rs).
+//   2. Placed at each edit's start on Lightroom's monitor: at the spot window.json has for it, or bottom centre (place.rs).
 //   3. Hidden while Lightroom's main window is minimised; shown again on restore if it was showing.
 //   4. Resizable sideways only: the height is pinned by min = max size constraints; position and width
-//      are saved after each move or resize (store.rs).
+//      are saved after each move or resize, once the user lets go (store.rs).
 // Every show is ShowWindow(SW_SHOWNA), never Tauri's show(), which activates [handle: spec D2,
 // tao-v0.37.1 window_state.rs:459-465; MS nf-winuser-showwindow.md:90-94], plus WebView2 IsVisible (webview.rs).
 use crate::lightroom::{self, hwnd, iconic, window_pid};
 use crate::log::write;
-use crate::place::{self, Rect, Saved};
+use crate::place::{self, Rect};
 use crate::{monitors, over, store, webview};
 use serde_json::json;
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering::SeqCst};
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, PhysicalSize, WebviewWindow};
 use windows::Win32::Foundation::{HWND, RECT};
+use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Accessibility::{SetWinEventHook, HWINEVENTHOOK};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
@@ -36,6 +38,10 @@ static OPEN: AtomicBool = AtomicBool::new(false);
 static PLACED: AtomicBool = AtomicBool::new(false);
 static DIRTY: AtomicBool = AtomicBool::new(false);
 static REFIT: AtomicBool = AtomicBool::new(false);
+/// Where an edit's start last put the Deck, and when (refit).
+static TARGET: Mutex<Option<(Rect, Instant)>> = Mutex::new(None);
+/// How long after that a scale change is taken for the placing's own, not the user's [inference: a few ticks].
+const PLACING: Duration = Duration::from_millis(1000);
 const TICK_MS: u64 = 250;
 /// A Deck that has not found Lightroom this long after its start exits: it only ever exits after the Lightroom
 /// it found (spec 3.2 "Lightroom exits"), so one started with no Lightroom ran on. On 2026-10-11 the engine
@@ -114,13 +120,39 @@ fn tick(app: &AppHandle) {
         show_now("lightroom_restored");
     }
     if REFIT.swap(false, SeqCst) {
-        set_open(OPEN.load(SeqCst));
+        refit();
     }
-    if DIRTY.swap(false, SeqCst) {
-        let r = rect();
-        let saved = Saved { left: r.left, bottom: r.bottom, width: r.width() };
-        let ok = store::save(&saved).map_err(|e| e.to_string());
-        write(json!({ "ev": "saved", "left": saved.left, "bottom": saved.bottom, "width": saved.width, "error": ok.err() }));
+    // Not while it is dragged: on its way to another monitor it would overwrite the spot of the one it leaves.
+    if !dragging() && DIRTY.swap(false, SeqCst) {
+        save_spot();
+    }
+}
+
+fn save_spot() {
+    let at = rect();
+    let Some(m) = monitors::of_spot(&at) else { return };
+    let spots = place::remember(&store::load(), &at, OPEN.load(SeqCst), &m);
+    let ok = store::save(&spots).map_err(|e| e.to_string());
+    let s = spots[0];
+    write(json!({ "ev": "saved", "left": s.left, "bottom": s.bottom, "width": s.width, "spots": spots.len(), "error": ok.err() }));
+}
+
+/// Whether the user is moving or resizing the Deck right now (GUI_INMOVESIZE: "if the thread is in a move or size loop"
+/// [handle: https://raw.githubusercontent.com/MicrosoftDocs/sdk-api/docs/sdk-api-src/content/winuser/ns-winuser-guithreadinfo.md:102-108]).
+fn dragging() -> bool {
+    let mut info = GUITHREADINFO { cbSize: size_of::<GUITHREADINFO>() as u32, ..Default::default() };
+    unsafe { GetGUIThreadInfo(GetCurrentThreadId(), &mut info) }.is_ok() && info.flags.contains(GUI_INMOVESIZE)
+}
+
+/// The Deck came onto a monitor of another scale. tao then resizes the window from the old scale to the new one
+/// (tao-0.37.1 platform_impl/windows/event_loop.rs:1916-1923), which is right for a drag, but not for a Deck that
+/// place_for_edit put there at the width meant for that monitor: that one goes back to where it was put, unless the
+/// user has taken it to another monitor since.
+fn refit() {
+    let target = *TARGET.lock().unwrap();
+    match target {
+        Some((r, at)) if at.elapsed() < PLACING && !dragging() && monitors::of_spot(&rect()) == monitors::of_spot(&r) => set_rect(r, "scale"),
+        _ => set_open(OPEN.load(SeqCst)),
     }
 }
 
@@ -232,8 +264,14 @@ fn set_rect(r: Rect, why: &str) {
         let _ = w.set_min_size(None::<PhysicalSize<u32>>);
         let _ = w.set_max_size(None::<PhysicalSize<u32>>);
     }
-    unsafe {
-        let _ = SetWindowPos(deck(), None, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOZORDER | SWP_NOACTIVATE);
+    // A second time when the first took it to a monitor of another scale and tao resized it on the way (refit).
+    for _ in 0..2 {
+        unsafe {
+            let _ = SetWindowPos(deck(), None, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+        if rect() == r {
+            break;
+        }
     }
     if let (Some(w), Some(m)) = (w, monitors::of_window(deck())) {
         let h = (r.bottom - r.top) as u32;
@@ -248,9 +286,12 @@ fn set_rect(r: Rect, why: &str) {
 fn place_for_edit() {
     let main = hwnd(MAIN.load(SeqCst));
     let home = monitors::of_window(main).unwrap_or(place::Monitor { work: rect(), scale: 1.0 });
-    let saved = store::load();
-    let (r, remembered) = place::place(saved, &monitors::all(), &home, OPEN.load(SeqCst));
-    write(json!({ "ev": "spot", "remembered": remembered, "saved": saved.map(|s| [s.left, s.bottom, s.width]) }));
+    let spots = store::load();
+    let (r, remembered) = place::place(&spots, &home, OPEN.load(SeqCst));
+    let saved: Vec<[i32; 3]> = spots.iter().map(|s| [s.left, s.bottom, s.width]).collect();
+    let work = [home.work.left, home.work.top, home.work.right, home.work.bottom];
+    write(json!({ "ev": "spot", "remembered": remembered, "saved": saved, "home": work, "scale": home.scale }));
+    *TARGET.lock().unwrap() = Some((r, Instant::now()));
     set_rect(r, if remembered { "remembered" } else { "bottom_centre" });
     PLACED.store(true, SeqCst);
 }
@@ -258,6 +299,7 @@ fn place_for_edit() {
 /// The bar (false) or the opened deck (true): the bottom edge stays, the deck grows upward.
 pub fn set_open(open: bool) {
     OPEN.store(open, SeqCst);
+    *TARGET.lock().unwrap() = None;
     let r = rect();
     let Some(m) = monitors::of_window(deck()) else { return };
     set_rect(place::fit(r.left, r.bottom, r.width(), open, &m), if open { "open" } else { "close" });

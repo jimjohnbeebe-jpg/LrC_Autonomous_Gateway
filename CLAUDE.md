@@ -1,6 +1,6 @@
 # LrC-AVG — Lightroom Classic Autonomous Vision Gateway
 
-LrC-AVG is a Lightroom Classic (Windows) plugin written in Lua, plus a Node.js/TypeScript MCP server (the "engine"). Together they let Claude, running in Claude Desktop, edit raw photos iteratively using only native Develop settings: apply an adjustment, render a preview, measure it, look at it, refine, up to a pass cap and within guardrails. The engine does the deterministic work (metrics with `sharp`, session state, guardrails, provenance logs); Claude's vision does the aesthetic judgement. Every edit is non-destructive, shows on the Develop sliders, and is reversible through History and Snapshots. The engine began as a fork of Automaat/lightroom-mcp, vendored read-only under `vendor\automaat\`; that project is history. **Parity means the current Lightroom Classic SDK, now 16.1** [stated: Jim, 2026-12-26]: `docs\SDK_COVERAGE.md`.
+LrC-AVG is a Lightroom Classic (Windows) plugin written in Lua, plus a Node.js/TypeScript MCP server (the "engine"). Together they let Claude, running in Claude Desktop, edit raw photos iteratively using only native Develop settings: apply an adjustment, render a preview, measure it, look at it, refine, up to a pass cap and within guardrails. The engine does the deterministic work (metrics with `sharp`, session state, guardrails, provenance logs); Claude's vision does the aesthetic judgement. Every edit is non-destructive, shows on the Develop sliders, and is reversible through History and Snapshots. The engine began as a fork of Automaat/lightroom-mcp, whose snapshot stood under `vendor\automaat\` until 2026-12-30; that project is history. **Parity means the current Lightroom Classic SDK, now 16.1** [stated: Jim, 2026-12-26]: `docs\SDK_COVERAGE.md`.
 
 ## Spec set (Obsidian vault — the source of truth)
 
@@ -30,7 +30,7 @@ Repo-side records: `docs\SDK_COVERAGE.md` (the SDK's features: our tool, status,
 - **Read `LR_SDK_NOTES.md` before touching Lua.** → `.claude\rules\03-lightroom.md`
 - **Query Graphify before grepping for structural questions.** The per-repo graph exists: run `graphify query "<question>"` (or `graphify path "A" "B"`, `graphify explain "X"`) from the repo root. After code changes, refresh it with `graphify update .`. Graph answers point you at code; they are not sourced facts. See `docs\MCP_AVAILABILITY.md`.
 - **Lightroom-side results are Jim's observations: ask, do not assume.** Claude Code writes harnesses and report templates; Jim runs Lightroom and fills in the "Observed" sections.
-- `vendor\automaat\` is a read-only upstream snapshot (MIT, commit `a160e7a`). Never modify it. Its `CLAUDE.md`/`AGENTS.md` are upstream's contributor notes and **do not apply to this project**.
+- **`vendor\automaat\` is gone** [stated: Jim, 2026-12-30, decision 1.8 of `LrC_AVG_TEST_SESSION_2.md`: A]. Handles that name it mean Automaat/lightroom-mcp at commit `a160e7a`: read them with `git show 44d174b:vendor/automaat/<path>` (forward slashes), or at https://github.com/Automaat/lightroom-mcp/tree/a160e7aa250b3264694d88e51418f7f512f417de. Its MIT notice stays in both `THIRD_PARTY_NOTICES.md` files; never remove it.
 
 ## Module Map
 

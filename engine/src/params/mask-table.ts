@@ -101,7 +101,8 @@ const recomputed = new Set(RECOMPUTED);
  * range's sample point with its pin, "0 0.5 0.5" to "0 0.472721 0.191375", LumRange as written [handle:
  * docs\reports\phase11\SYNC-MASKS-274.md "Observed", photo B].
  */
-const settling = new Set<string>(["ReferencePoint", "ErrorReason", "CorrectionReferenceX", "CorrectionReferenceY", RANGE.sampleInfo]);
+export const SETTLING: readonly string[] = ["ReferencePoint", "ErrorReason", "CorrectionReferenceX", "CorrectionReferenceY", RANGE.sampleInfo];
+const settling = new Set<string>(SETTLING);
 
 /** A local slider: its stored field, the panel's scale (panel = scale x stored) and the panel's range. */
 export type LocalParam = { field: string; scale: number; min: number; max: number; /** The Lightroom that has it, when newer than the others: written only when asked for. */ since?: string };

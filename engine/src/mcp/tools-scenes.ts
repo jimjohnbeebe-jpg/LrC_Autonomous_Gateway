@@ -7,7 +7,7 @@
 import { randomUUID } from "node:crypto";
 import { BridgeError } from "../bridge/index.js";
 import { CALL_BUDGET_MS } from "../library/index.js";
-import { layoutOf, lightColor, sharpestParts } from "../metrics/index.js";
+import { deliveredThumb, layoutOf, lightColor, sharpestParts } from "../metrics/index.js";
 import { contactSheet } from "../preview/index.js";
 import { callCancelled } from "./call-context.js";
 import { ToolError } from "./errors.js";
@@ -176,7 +176,7 @@ async function fillIn(ctx: ToolContext, scenes: readonly Scene[], over: () => bo
   for (const f of [...wanted].slice(0, MAX_RENDERED)) {
     if (over() || callCancelled()) return;
     // Only the picture: `look` stays empty, so that the cut does not change by it.
-    f.thumb = await ctx.deps.previews.render({ longEdge: MIN_LONG_EDGE, quality: PREVIEW_QUALITY, photoUuid: f.uuid }).then((p) => p.jpeg, () => null);
+    f.thumb = await ctx.deps.previews.render({ longEdge: MIN_LONG_EDGE, quality: PREVIEW_QUALITY, photoUuid: f.uuid }).then((p) => deliveredThumb(p.jpeg, THUMB_EDGE, PREVIEW_QUALITY)).catch(() => null);
   }
 }
 
@@ -230,6 +230,10 @@ export function segmentScenes(ctx: ToolContext, args: ScenesArgs, budget: Budget
   });
 }
 
+/** `missing`: photos of this sheet that could not be shown. */
+const noPreviewNote = (missing: number): string =>
+  `Lightroom gave no cached preview of these photos (after ${THIN_OUT_AFTER} in a row without one, only some of the next are asked for), so only their exposure settings placed them${missing > 0 ? `, and ${missing} of the sheet's cells are blank` : ""}. For a cut that looks at them: Library > Previews > Build Standard-Sized Previews, then start again without scene_id.`;
+
 async function finished(ctx: ToolContext, k: Kept, args: ScenesArgs, over: () => boolean): Promise<ToolOutput> {
   const frames = k.frames as Seen[];
   if (frames.length === 0) throw new ToolError("NO_PHOTOS", `None of the ${k.list.count ?? 0} photos can be placed in time (left out: ${JSON.stringify(k.left_out)}).`, false);
@@ -239,7 +243,7 @@ async function finished(ctx: ToolContext, k: Kept, args: ScenesArgs, over: () =>
   const head = {
     ok: true, scene_id: k.id, complete: true, photos: frames.length, scenes: scenes.length, options: k.options,
     ...(Object.keys(left).length > 0 ? { left_out: left } : {}),
-    ...(blind > 0 ? { no_preview: blind, no_preview_note: `Lightroom gave no cached preview of these photos (after ${THIN_OUT_AFTER} in a row without one, only some of the next are asked for), so only their exposure settings placed them, and most of them are missing on the sheet. Previews come from Library > Previews > Build Standard-Sized Previews; then start again without scene_id.` } : {}),
+    ...(blind > 0 ? { no_preview: blind, no_preview_note: noPreviewNote(0) } : {}),
   };
   const log = { complete: true, photos: frames.length, scenes: scenes.length, options: k.options, no_preview: blind, read_ms: k.read_ms };
   if (args.show !== undefined) return { json: { ...head, shown: shown(scenes, args) }, log };
@@ -250,9 +254,10 @@ async function finished(ctx: ToolContext, k: Kept, args: ScenesArgs, over: () =>
   const rows = scenes.slice(from, from + ROWS);
   // Without any preview at all there is no sheet, and exports would take too long to make one.
   if (rows.some((s) => (s.frames as Seen[]).some((f) => f.thumb))) await fillIn(ctx, rows, over);
+  const blank = rows.flatMap((s) => rowOf(s, keysOf(s).map((key) => key.frame), COLS) as Seen[]).filter((f) => !f.thumb).length;
   const sheet = await sheetOf(rows, from);
   const json = {
-    ...head, page, pages, list: rows.map((s, i) => described(s, from + i + 1)),
+    ...head, ...(blind > 0 ? { no_preview_note: noPreviewNote(blank) } : {}), page, pages, list: rows.map((s, i) => described(s, from + i + 1)),
     ...(sheet ? { sheet: { width: sheet.width, height: sheet.height, rows: sheet.rows, cols: sheet.cols } } : {}),
     timing: { read_ms: Math.round(k.read_ms) },
   };

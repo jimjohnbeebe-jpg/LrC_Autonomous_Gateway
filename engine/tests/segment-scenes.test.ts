@@ -94,6 +94,7 @@ describe("lr_segment_scenes", () => {
     });
     const { json } = await call({ collection_id: 7 });
     expect(json).toMatchObject({ complete: true, no_preview: 1 });
+    expect(json["no_preview_note"]).not.toContain("blank");
     expect(sent("export_preview").map((p) => p["photo_uuid"])).toEqual(["P1"]);
     await call({ scene_id: json["scene_id"] as string });
     expect(sent("export_preview")).toHaveLength(1);

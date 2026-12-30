@@ -248,7 +248,11 @@ describe("a habit in force", () => {
     did(IMPORT, usualWay);
     for (let n = 0; n < 2; n++) did(IMPORT, inPlace);
     const [p] = offered(did(IMPORT, inPlace));
-    expect(p?.["in_words"]).toBe("In your last 3 imports: from E:\\DCIM\\100NCZ_8 (3 of 3). Proposal: make this your usual import in place of the one remembered.");
+    expect(p?.["in_words"]).toBe("In your last 3 imports: from E:\\DCIM\\100NCZ_8 (3 of 3), not copied: the photos stay where they are, for example on the card. Proposal: make this your usual import in place of the one remembered. That one would be dropped with what it had: copied to D:\\Photos\\2026, a folder for each day, like 2026-12-30.");
+    expect(((await review())["proposals"] as Json[])[0]?.["in_words"]).toBe(p?.["in_words"]);
+    const next = (await review({ accept: String(p?.["id"]), confirmed: true }))["habit"] as Json;
+    expect(next["in_words"]).toBe("Your usual import: from E:\\DCIM\\100NCZ_8, not copied: the photos stay where they are, for example on the card.");
+    expect(next["arguments"]).toEqual({ source: "E:\\DCIM\\100NCZ_8" });
   });
 });
 
@@ -266,7 +270,7 @@ describe("what differs each time", () => {
   it("shows a long path by its start and its last two folders, and a name template by an example", () => {
     expect(shortPath("C:\\Users\\jim\\AppData\\Local\\Temp\\LrC-AVG\\habits\\card")).toBe("C:\\…\\habits\\card");
     expect(shortPath("D:\\Photos\\2026")).toBe("D:\\Photos\\2026");
-    expect(valuesText("import", { name_template: { value: "Trip-{name}", count: 3 }, folder_template: { value: "{yyyy}/{yyyy}-{mm}", count: 3 } }, null, new Date(2026, 11, 30))).toBe("a folder for each month, like 2026/2026-12, files named like Trip-DSC_0001");
+    expect(valuesText("import", { copy_to: { value: "D:\\P", count: 3 }, name_template: { value: "Trip-{name}", count: 3 }, folder_template: { value: "{yyyy}/{yyyy}-{mm}", count: 3 } }, null, new Date(2026, 11, 30))).toBe("copied to D:\\P, a folder for each month, like 2026/2026-12, files named like Trip-DSC_0001");
   });
 });
 

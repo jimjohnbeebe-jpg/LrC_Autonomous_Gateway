@@ -4,7 +4,7 @@
 // lr_get_memory gives it with `arguments` to pass on when the user says "as usual", and the tools of that kind of work
 // name it in `memory`. The engine counts, no model does, and nothing is a habit without the user's yes (`confirmed`).
 
-import { MemoryError, argumentsOf, asksFor, callOf, valuesText, workOf, type Habit, type HabitProposal, type MemoryStore } from "../memory/index.js";
+import { MemoryError, argumentsOf, asksFor, callOf, droppedText, valuesText, workOf, type Habit, type HabitProposal, type MemoryStore } from "../memory/index.js";
 import { ToolError } from "./errors.js";
 import { TELL_AGAIN_MS, stagesOf } from "./memory-notes.js";
 import type { ToolContext, ToolOutput } from "./tools-shared.js";
@@ -25,16 +25,18 @@ export function habitJson(h: Habit): Record<string, unknown> {
   return { id: h.id, work: h.work, ...(tool ? { tool, arguments: argumentsOf(h.values) } : {}), ...(asks.length > 0 ? { ask_for: asks } : {}), in_words: `Your usual ${USUAL[h.work] ?? h.work}: ${valuesText(h.work, h.values, null, new Date(h.accepted))}.`, accepted: h.accepted, evidence: h.evidence };
 }
 
-export function habitProposalJson(p: HabitProposal): Record<string, unknown> {
+/** `old`: the habit the proposal would take the place of, so that the question names what would be dropped. */
+export function habitProposalJson(p: HabitProposal, old?: Habit): Record<string, unknown> {
   const what = `In your last ${p.evidence.calls} ${TIMES[p.work] ?? p.work}: ${valuesText(p.work, p.values, p.evidence.calls, new Date(p.evidence.to))}.`;
-  const ask = p.replaces ? `Proposal: make this your usual ${USUAL[p.work] ?? p.work} in place of the one remembered.` : `Proposal: remember this as your usual ${USUAL[p.work] ?? p.work}, used when you say "as usual".`;
+  const dropped = old ? droppedText(p.work, old.values, p.values, new Date(p.evidence.to)) : "";
+  const ask = p.replaces ? `Proposal: make this your usual ${USUAL[p.work] ?? p.work} in place of the one remembered.${dropped ? ` That one would be dropped with what it had: ${dropped}.` : ""}` : `Proposal: remember this as your usual ${USUAL[p.work] ?? p.work}, used when you say "as usual".`;
   return { id: p.id, work: p.work, values: p.values, evidence: p.evidence, ...(p.replaces ? { replaces: p.replaces } : {}), in_words: `${what} ${ask}` };
 }
 
 /** lr_review_memory's `habits`, and the habit proposals for its `proposals`. */
 export function habitReview(memory: MemoryStore): { habits: Array<Record<string, unknown>>; proposals: Array<Record<string, unknown>>; problem: string | null } {
   const { habits, problem } = memory.habits.read();
-  return { habits: habits.map(habitJson), proposals: memory.habits.proposals().map(habitProposalJson), problem };
+  return { habits: habits.map(habitJson), proposals: memory.habits.proposals().map((p) => habitProposalJson(p, habits.find((h) => h.id === p.replaces))), problem };
 }
 
 /** lr_get_memory's `habits` and `habit_proposals`, for one kind of work or all. */
@@ -44,7 +46,7 @@ export function habitsFor(memory: MemoryStore, stage: string | undefined): Recor
   const open = memory.habits.proposals().filter((p) => fits(p.work));
   return {
     ...(habits.length > 0 ? { habits: habits.map(habitJson), habits_note: HABIT_NOTE } : {}),
-    ...(open.length > 0 ? { habit_proposals: open.map(habitProposalJson), habit_proposals_note: "Counted by the engine and not yet approved by the user: not a habit. If the user left this to habit, tell them what was found in the words of `in_words` and ask whether that is what they mean; with their yes, lr_review_memory accept with confirmed: true keeps it." } : {}),
+    ...(open.length > 0 ? { habit_proposals: open.map((p) => habitProposalJson(p, habits.find((h) => h.id === p.replaces))), habit_proposals_note: "Counted by the engine and not yet approved by the user: not a habit. If the user left this to habit, tell them what was found in the words of `in_words` and ask whether that is what they mean; with their yes, lr_review_memory accept with confirmed: true keeps it." } : {}),
   };
 }
 
@@ -67,11 +69,12 @@ export function decideHabit(ctx: ToolContext, memory: MemoryStore, id: string, y
   const p = memory.habits.proposals().find((x) => x.id === id);
   if (!p) return null;
   if (confirmed !== true) throw notConfirmed(yes ? "remembering this as their usual way" : "declining this");
+  const old = memory.habits.read().habits.find((h) => h.id === p.replaces);
   const done = guarded(() => (yes ? memory.habits.accept(p, ctx.now()) : memory.habits.decline(p, ctx.now())));
   const note = yes
-    ? "Remembered: lr_get_memory gives it when the user says \"as usual\", and the tools of that kind of work name it in `memory`. lr_review_memory forget takes it out again."
+    ? "Remembered. Tell the user in the words of `in_words`, not with a template such as {name}. lr_get_memory gives it when the user says \"as usual\", and the tools of that kind of work name it in `memory`. lr_review_memory forget takes it out again."
     : "Nothing was remembered. The calls so far are not counted again for this kind of work, so it comes back only if the user goes on working that way.";
-  return { json: { ok: true, ...(done.habit ? { habit: habitJson(done.habit) } : { declined: habitProposalJson(p) }), note, folder: memory.dir, ...historyNote(done.history_saved) }, log: { [yes ? "accepted" : "declined"]: id, work: p.work, history_saved: done.history_saved } };
+  return { json: { ok: true, ...(done.habit ? { habit: habitJson(done.habit) } : { declined: habitProposalJson(p, old) }), note, folder: memory.dir, ...historyNote(done.history_saved) }, log: { [yes ? "accepted" : "declined"]: id, work: p.work, history_saved: done.history_saved } };
 }
 
 /** lr_review_memory forget for a habit's id; null when there is none of that id. */
@@ -118,7 +121,7 @@ export function noteHabits(ctx: ToolContext, def: { name: string; groups: readon
       const open = memory.habits.proposals().find((p) => p.work === call.work && !state.offered.has(p.id));
       if (open) {
         state.offered.add(open.id);
-        out.json["memory_proposals"] = { proposals: [habitProposalJson(open)], note: "The engine counted how the user had this done in their last calls. Tell the user in the words of `in_words`, with the numbers, and ask whether to remember it as their usual way. After their answer call lr_review_memory with accept or decline, this id and confirmed: true. Until then nothing is remembered." };
+        out.json["memory_proposals"] = { proposals: [habitProposalJson(open, memory.habits.read().habits.find((h) => h.id === open.replaces))], note: "The engine counted how the user had this done in their last calls. Tell the user in the words of `in_words`, with the numbers, and ask whether to remember it as their usual way. After their answer call lr_review_memory with accept or decline, this id and confirmed: true. Until then nothing is remembered." };
       }
     }
     const stages = stagesOf(def.groups);

@@ -267,12 +267,21 @@ function valueText(k: Key, u: Usual, day: Date): string {
 /** "from a folder in E:\DCIM (3 of 4), copied to D:\Photos (4 of 4), a folder for each day, like 2026-12-30 (4 of 4)"; `day` is the day of the examples. */
 export function valuesText(work: string, values: Record<string, Usual>, calls: number | null, day: Date): string {
   const w = workOf(work);
-  return (w?.keys ?? [])
-    .flatMap((k) => {
-      const u = values[k.name];
-      return u ? [`${valueText(k, u, day)}${calls === null ? "" : ` (${u.count} of ${calls})`}`] : [];
-    })
-    .join(", ");
+  const said = (w?.keys ?? []).flatMap((k) => {
+    const u = values[k.name];
+    return u ? [`${valueText(k, u, day)}${calls === null ? "" : ` (${u.count} of ${calls})`}`] : [];
+  });
+  // An import with no folder to copy to leaves the files where they are: said outright, since "as usual" then imports from the card itself (second Lightroom run, PR #494).
+  if (work === "import" && values["copy_to"] === undefined) said.push(NOT_COPIED);
+  return said.join(", ");
+}
+
+export const NOT_COPIED = "not copied: the photos stay where they are, for example on the card";
+
+/** The values of `old` that `next` no longer has, in words; "" when none. */
+export function droppedText(work: string, old: Record<string, Usual>, next: Record<string, Usual>, day: Date): string {
+  const w = workOf(work);
+  return (w?.keys ?? []).flatMap((k) => (old[k.name] !== undefined && next[k.name] === undefined ? [valueText(k, old[k.name] as Usual, day)] : [])).join(", ");
 }
 
 /** The values that can be passed to the tool as they are: those of one exact value. */

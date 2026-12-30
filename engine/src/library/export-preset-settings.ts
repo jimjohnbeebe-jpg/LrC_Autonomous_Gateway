@@ -17,7 +17,7 @@ export const SETTING_KEYS = [
 export type Settings = Partial<Record<(typeof SETTING_KEYS)[number], string | number | boolean>>;
 
 /** One setting that is passed on: its words and keys; `by` is the lr_export_photos argument that replaces it. */
-export type Carried = { text?: string; set: Settings; by?: "size" | "quality" | "place" };
+export type Carried = { text?: string; set: Settings; by?: "size" | "quality" | "place" | "color" };
 /** `important`: another picture; `privacy`: the file would hold more than the preset lets through; `other`: the rest. */
 export type Mapped = { carried: Carried[]; important: string[]; privacy: string[]; other: string[] };
 
@@ -85,8 +85,8 @@ function picture(s: LuaTable, format: string, m: Mapped): void {
   const space = s.get("export_colorSpace");
   if (space !== undefined && space !== "sRGB") {
     // The guide lists sRGB, AdobeRGB and ProPhotoRGB; "DisplayP3" is Lightroom's own preset files' name (EXPORT-PRESETS-351.md).
-    if (oneOf(space, ["AdobeRGB", "ProPhotoRGB", "DisplayP3"])) m.carried.push({ text: `colour space ${space}`, set: { LR_export_colorSpace: space } });
-    else m.important.push(`colour space ${shown(s, "export_colorSpace")} (lr_export_photos writes sRGB)`);
+    if (oneOf(space, ["AdobeRGB", "ProPhotoRGB", "DisplayP3"])) m.carried.push({ text: `colour space ${space}`, set: { LR_export_colorSpace: space }, by: "color" });
+    else m.important.push(`colour space ${shown(s, "export_colorSpace")} (lr_export_photos writes sRGB unless color_space names another)`);
   }
   if (s.get("outputSharpeningOn") === true) {
     const [media, level] = [s.get("outputSharpeningMedia"), s.get("outputSharpeningLevel")];

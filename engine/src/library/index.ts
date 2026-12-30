@@ -58,6 +58,7 @@ export {
   placeExport,
 } from "./files.js";
 export type { OnExisting, Placed } from "./files.js";
+export { COLOR_SPACES, iccName, isProfileOf, pictureFacts, type ColorSpace, type PictureFacts } from "./icc.js";
 export { FORMAT_NAMES, isCheckedFormat, writtenFormat } from "./export-format.js";
 export { MAX_FAVORITES, MAX_LIST_LENGTH, listedNames, recordedFiles, type ListedName, type Recorded } from "./favorites.js";
 export { oldSidecars, type OldSidecar } from "./old-sidecars.js";

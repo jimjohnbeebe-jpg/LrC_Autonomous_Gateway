@@ -9,6 +9,8 @@ authored_by: Claude Code (Opus 5.5), Phase 0 session 2026-09-23
 
 > Written by Claude Code in the Phase 0 session of 2026-09-23 by reading the vendored source. Every structural claim cites `path:line` relative to `vendor\automaat\` at the upstream commit below. Statements about *Lightroom runtime behaviour* that come from Automaat's own comments are tagged **[upstream claim]**: Automaat's authors observed them, we have not. Anything else unconfirmed is tagged **[unverified]**.
 
+> **Since 2026-12-30 the snapshot is no longer in the repo** [stated: Jim, 2026-12-30, decision 1.8 of `LrC_AVG_TEST_SESSION_2.md`: A]. Every `vendor\automaat\` path here, in the code and in the other documents opens with `git show 44d174b:vendor/automaat/<path>` (forward slashes), or at https://github.com/Automaat/lightroom-mcp/tree/a160e7aa250b3264694d88e51418f7f512f417de.
+
 ## 1. Provenance
 
 | Field | Value |

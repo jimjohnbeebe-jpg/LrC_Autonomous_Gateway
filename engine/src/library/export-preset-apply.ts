@@ -12,10 +12,11 @@ import path from "node:path";
 import { ToolError } from "../mcp/errors.js";
 import { pictureArgs, resize, type ExportPresetArgs, type Usable } from "./export-preset-args.js";
 import { clip, presetSettings, type Carried, type Settings } from "./export-preset-settings.js";
+import type { ColorSpace } from "./icc.js";
 import type { LuaTable } from "./lrtemplate.js";
 
 type Format = ExportPresetArgs["format"];
-export type GivenArgs = { [K in keyof ExportPresetArgs]?: ExportPresetArgs[K] | undefined } & { start_number?: number | undefined; done_before?: number | undefined };
+export type GivenArgs = { [K in keyof ExportPresetArgs]?: ExportPresetArgs[K] | undefined } & { start_number?: number | undefined; done_before?: number | undefined; color_space?: ColorSpace | undefined };
 export type AppliedPreset = {
   args: ExportPresetArgs & { folder: string };
   applied: string[];
@@ -65,6 +66,7 @@ function overrides(s: LuaTable, preset: ExportPresetArgs, given: GivenArgs, drop
     ...SIZE_KEYS.filter((k) => resized && given[k] !== undefined && given[k] !== preset[k]),
     ...(beat("on_existing", s.get("collisionHandling")) ? ["on_existing"] : []),
     ...(beat("remove_location", s.get("removeLocationMetadata")) ? ["remove_location"] : []),
+    ...(given.color_space !== undefined && (given.format ?? preset.format) !== "original" && s.get("export_colorSpace") !== undefined && s.get("export_colorSpace") !== given.color_space ? ["color_space"] : []),
     ...(given.start_number !== undefined && s.get("renamingTokensOn") === true ? ["start_number"] : []),
   ];
 }
@@ -118,11 +120,11 @@ export function applyPreset(s: LuaTable, verdict: Usable, given: GivenArgs): App
   const args = merged(s, preset, given);
   const m = presetSettings(s, LR_FORMAT[args.format], s.get("size_doConstrain") === true ? resize(s) : null);
   const sized = given.long_edge !== undefined || (given.width !== undefined && given.height !== undefined);
-  const replaced = (c: Carried): boolean => (c.by === "size" && sized) || (c.by === "quality" && given.quality !== undefined);
+  const replaced = (c: Carried): boolean => (c.by === "size" && sized) || (c.by === "quality" && given.quality !== undefined) || (c.by === "color" && given.color_space !== undefined);
   // A name that holds the position would give away what the file leaves out.
   const tellsPlace = (c: Carried): boolean => c.by === "place" && given.remove_location !== false;
   const carried = m.carried.filter((c) => !replaced(c) && !tellsPlace(c));
-  const base: Settings = Object.assign({}, ...carried.map((c) => c.set));
+  const base: Settings = Object.assign({}, ...carried.map((c) => c.set), given.color_space !== undefined && args.format !== "original" ? { LR_export_colorSpace: given.color_space } : {});
   const first = given.start_number ?? (typeof base.LR_initialSequenceNumber === "number" ? base.LR_initialSequenceNumber : 1);
   const before = given.done_before ?? 0;
   return {

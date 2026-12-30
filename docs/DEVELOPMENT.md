@@ -12,7 +12,7 @@ Claude Desktop ──stdio MCP──► lrc-avg engine (Node/TS) ──LrSocket 
                                  guardrails, intents, provenance logs            snapshots, virtual copies, HUD
 ```
 
-The loop is Claude-orchestrated (`lr_begin_session` → `lr_step` … → `lr_end_session`); the engine is a stateful step function that enforces a pass cap, step decay and clipping guardrails itself. The engine is a fork of [Automaat/lightroom-mcp](https://github.com/Automaat/lightroom-mcp), vendored read-only under `vendor/automaat/` (see the README's NOTICE).
+The loop is Claude-orchestrated (`lr_begin_session` → `lr_step` … → `lr_end_session`); the engine is a stateful step function that enforces a pass cap, step decay and clipping guardrails itself. The engine is a fork of [Automaat/lightroom-mcp](https://github.com/Automaat/lightroom-mcp), whose snapshot stood under `vendor/automaat/` until 2026-12-30 (see the README's NOTICE).
 
 ## Repository layout
 
@@ -25,7 +25,6 @@ The loop is Claude-orchestrated (`lr_begin_session` → `lr_step` … → `lr_en
 | `plugin/spec/` | busted specs of the plugin's Lua, run outside Lightroom ("Lua lint and specs" below) |
 | `plugin/spikes/`, `spikes/` | Phase 0-5 spike plugins and scripts (throwaway) |
 | `docs/` | Reports (`reports/<phase>/`), the Automaat survey, environment and dependency records, the Phase 0 handover |
-| `vendor/automaat/` | Upstream reference snapshot (read-only) |
 | `fixtures/`, `logs/`, `release/`, `tests/golden/*.jpg` | Test photos, development logs, packaged assets, golden renders: on disk only, gitignored |
 
 ## Requirements

@@ -24,6 +24,7 @@ local Develop = require 'Develop'
 local DevelopRange = require 'DevelopRange'
 local DevelopSession = require 'DevelopSession'
 local DevelopTools = require 'DevelopTools'
+local EditIn = require 'EditIn'
 local Enhance = require 'Enhance'
 local EnhanceProbe = require 'EnhanceProbe'
 local ParityProbe = require 'ParityProbe'
@@ -107,6 +108,8 @@ function Dispatch.handlers(hello)
         collection_photos = Transfer.collectionPhotos,
         export_photo = Transfer.exportPhoto,
         import_photo = Import.photo,
+        edit_in_info = EditIn.info,
+        edit_in_photoshop = EditIn.photoshop,
         get_prefs = Prefs.getPrefs,
         hud_update = Hud.update,
         hud_deck = Hud.deck,

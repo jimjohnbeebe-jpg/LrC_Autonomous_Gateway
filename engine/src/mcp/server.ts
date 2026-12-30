@@ -202,7 +202,7 @@ export function createServer(tools: Tools, options: { progressMs?: number; deadl
       const run = () => respond(async () => {
         const out = await def.run(tools, parsed.data as Record<string, unknown>);
         // Issue #482: the user's stated preferences for this kind of work (memory-notes.ts). Absent on the stub Tools some tests pass.
-        return def.name !== "lr_help" && typeof tools.addMemory === "function" ? tools.addMemory(def, out) : out;
+        return def.name !== "lr_help" && typeof tools.addMemory === "function" ? tools.addMemory(def, out, parsed.data as Record<string, unknown>) : out;
       });
       return withProgress(progress.token, (n) => ctx.mcpReq.notify(n), () => tools.progressNote(), progress.ms, () => deadline(name, parsed.data, run, ctx.mcpReq.signal));
     });

@@ -78,7 +78,7 @@ export function learnedReview(ctx: ToolContext, memory: MemoryStore): Record<str
       sessions: lines.length,
       counted: accepted.length,
       with_user_moves: accepted.filter((l) => l.user_moves.length > 0).length,
-      note: "Ended edit sessions on record (digest.jsonl). `counted`: the edits the user kept, made with a version that records a slider moved by hand (1.11.0 and later); older ones are left out. A proposal comes from a slider the user moved by hand the same way in at least 70% of the last counted edits of one kind (at least 5 of them, at most the last 20), for the narrowest kind those edits cover.",
+      note: "For you, to explain when the user asks why nothing was learned yet; do not recite these counts otherwise. Ended edit sessions on record (digest.jsonl). `counted`: the edits the user kept, made with a version that records a slider moved by hand (1.11.0 and later); older ones are left out. A proposal comes from a slider the user moved by hand the same way in at least 70% of the last counted edits of one kind (at least 5 of them, at most the last 20), for the narrowest kind those edits cover.",
     },
     ...(problem ? { learned_problem: problem } : {}),
   };

@@ -177,7 +177,7 @@ export async function e5(ctx: Ctx): Promise<void> {
     const shown = await ctx.deck(b.t0, (e) => e.ev === "show", 10 * SECOND);
     const created = shown ? createdMs(shown.pid) : null;
     if (shown && created !== null && created >= b.t0 - 2 * SECOND) ctx.state.cold.push({ pid: shown.pid, created });
-    ctx.record("A5.fallback.log", spot !== null && spot["remembered"] === false && Array.isArray(spot["saved"]), { saved: spot?.["saved"] ?? null });
+    ctx.record("A5.fallback.log", spot !== null && spot["remembered"] === false && Array.isArray(spot["saved"]) && spot["saved"].length > 0, { saved: spot?.["saved"] ?? null });
     await ctx.jim("A5.fallback.jim", "The Deck opened at the bottom centre of the monitor Lightroom is on.");
     await ctx.engine().tools.endSession({ session_id: b.sid, outcome: "revert" }).catch(() => undefined);
   } finally {

@@ -12,7 +12,7 @@ import { differingSettings } from "../params/index.js";
 import type { PreviewService } from "../preview/index.js";
 import { runClient, type ClientsDeps, type Installed, type Run } from "./clients-run.js";
 import { armOf, copyName, editOk, editPrompt, MAX_PHOTOS, MIN_PHOTOS, NOT_READ, SLOTS, streamResult, type Choice, type EvalPhoto, type EvalRun, type Slot } from "./looks-eval.js";
-import { editMemoryDir, learnedIn } from "./looks-eval-memory.js";
+import { editMemoryDir, keepOutOfRecord, learnedIn } from "./looks-eval-memory.js";
 import { describeError } from "./phase1-check.js";
 import { sleep } from "./phase5-config.js";
 import { SELECT_SETTLE_MS } from "./phase8-config.js";
@@ -75,6 +75,7 @@ async function editCopy(ctx: EvalCtx, c: Installed, p: EvalPhoto, slot: Slot, la
   await deps.gate.release(); // leave the bridge to the client's engine (clients-run.ts editRun)
   const t0 = Date.now();
   const r = await runClient(deps, ctx.clients, c, editPrompt(uuid, arm), `${p.nn}${slot}`, undefined, memoryDir === null ? {} : { LRC_AVG_MEMORY_DIR: memoryDir });
+  if (memoryDir !== null && !keepOutOfRecord(ev.log_dir)) ctx.fail(`after edit ${p.nn} ${slot}, the run's log folder could not be taken off the list of log folders: a later engine may count this run's edits as yours`);
   const res = streamResult(existsSync(r.stdout) ? readFileSync(r.stdout, "utf8") : "");
   const j = r.judged;
   p.edits[slot] = {

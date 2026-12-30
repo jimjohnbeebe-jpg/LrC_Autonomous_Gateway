@@ -232,6 +232,8 @@ export function memoryLines(r: EvalRun, t: Tally): string[] {
   ];
 }
 
+/** How the headline about the masters starts; --cleanup prints that line alone. */
+export const MASTERS_LINE = "masters untouched:";
 const yesNo = (b: boolean | null): string => (b === null ? "NOT CHECKED" : b ? "YES" : "NO");
 export const fmtP = (p: number): string => (p < 0.001 ? p.toExponential(1) : p.toFixed(3));
 
@@ -248,7 +250,7 @@ export function headlines(r: EvalRun, t: Tally = tally(r)): string[] {
     `Looks eval: ${worked ? "WORKED" : "FAILED"}${why.length ? ` (${why.join("; ")})` : ""}`,
     `B won ${t.b_wins} of ${t.n} (ties ${t.ties}), p = ${fmtP(t.p)}`,
     `conclusive: ${t.conclusive ? "YES" : "NO"}${t.n < CONCLUSIVE_PAIRS ? ` (${t.n} non-tie pairs, ${CONCLUSIVE_PAIRS} needed)` : ""}`,
-    `masters untouched: ${yesNo(masters)}`,
+    `${MASTERS_LINE} ${yesNo(masters)}`,
     ...(r.memory ? memoryLines(r, t) : []),
   ];
 }

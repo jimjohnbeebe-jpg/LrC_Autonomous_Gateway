@@ -5,9 +5,10 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync 
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { armText, headlines, newRun, parseCli, runSchema, type Edit, type EvalMemory, type EvalRun } from "../src/devtools/looks-eval.js";
-import { editMemoryDir, learnedIn, memoryFacts, snapshotMemory, SNAPSHOT } from "../src/devtools/looks-eval-memory.js";
+import { armText, headlines, MASTERS_LINE, newRun, parseCli, runSchema, type Edit, type EvalMemory, type EvalRun } from "../src/devtools/looks-eval.js";
+import { editMemoryDir, keepOutOfRecord, learnedIn, memoryFacts, snapshotMemory, SNAPSHOT } from "../src/devtools/looks-eval-memory.js";
 import { DIGEST_SCHEMA_ID, MemoryStore, type DigestLine } from "../src/memory/index.js";
+import { KnownLogFolders } from "../src/settings/index.js";
 
 const dirs: string[] = [];
 const temp = (): string => {
@@ -105,6 +106,29 @@ describe("editMemoryDir and learnedIn", () => {
   });
 });
 
+describe("keepOutOfRecord", () => {
+  it("takes the run's log folder off the list of log folders and leaves the others in their order", () => {
+    const dir = temp();
+    const known = new KnownLogFolders(path.join(dir, "log_folders.json"));
+    for (const d of ["a", "run", "b"]) known.remember(path.join(dir, d));
+    expect(keepOutOfRecord(path.join(dir, "run"), known)).toBe(true);
+    expect(known.list()).toEqual([path.join(dir, "b"), path.join(dir, "a")]);
+    expect(keepOutOfRecord(path.join(dir, "run"), known)).toBe(true); // not on it: nothing to write
+    expect(keepOutOfRecord(path.join(dir, "x"), new KnownLogFolders(path.join(dir, "none", "log_folders.json")))).toBe(true);
+  });
+  it("fails when the list cannot be written", () => {
+    const dir = temp();
+    const file = path.join(dir, "log_folders.json");
+    const known = new KnownLogFolders(file);
+    known.remember(path.join(dir, "run"));
+    rmSync(file);
+    mkdirSync(file); // a folder where the file was: the rename over it fails
+    writeFileSync(path.join(file, "keep"), "");
+    known.list = () => [path.join(dir, "run")]; // the list as it was read before the file went
+    expect(keepOutOfRecord(path.join(dir, "run"), known)).toBe(false);
+  });
+});
+
 describe("a memory run's result", () => {
   const memory: EvalMemory = { source: "m", snapshot: "s", develop_preferences: 2, learned: ["highlights 8 lower in your raw edits"] };
   const ok: Edit = { at: "t", exit: 0, timed_out: false, error: null, begun: true, session_id: "s", passes: 3, ended: "accept", client_error: false, turns: 9, minutes: 4.2, stdout: "x" };
@@ -126,6 +150,8 @@ describe("a memory run's result", () => {
       "memory in the copy: 1 learned preference(s), 2 told for editing; memory-on edits that started from a learned one: 2 of 4 (1 without a record)",
     ]);
     expect(armText(run().arms.B)).toBe("no intent, memory on");
+    // --cleanup prints the masters line alone, which is no longer the last one (Greptile, PR #496)
+    expect(lines.filter((l) => l.startsWith(MASTERS_LINE))).toEqual(["masters untouched: YES"]);
   });
   it("keeps the run file readable, and an ordinary run as it was", () => {
     expect(runSchema.parse(JSON.parse(JSON.stringify(run()))).memory).toEqual(memory);

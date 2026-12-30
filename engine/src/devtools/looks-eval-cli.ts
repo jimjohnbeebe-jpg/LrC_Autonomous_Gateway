@@ -29,7 +29,7 @@ import type { Run } from "./clients-run.js";
 import { newState } from "./clients-state.js";
 import { ensureMode } from "./clients-t6t7.js";
 import { lookFrom } from "./looks-eval-look.js";
-import { headlines, LAST_RUN, lastRun, mayReveal, newRun, parseCli, runId, runSchema, type Choice, type Cli, type EvalRun } from "./looks-eval.js";
+import { headlines, LAST_RUN, MASTERS_LINE, lastRun, mayReveal, newRun, parseCli, runId, runSchema, type Choice, type Cli, type EvalRun } from "./looks-eval.js";
 import { judgeAll, reveal } from "./looks-eval-judge.js";
 import { snapshotMemory } from "./looks-eval-memory.js";
 import { cleanup, editAll, makeCopies, readMasters, selectedMasters, type EvalCtx, type EvalDeps } from "./looks-eval-run.js";
@@ -118,7 +118,7 @@ async function evaluate(ctx: EvalCtx, cli: Cli): Promise<number> {
   if (cli.mode === "cleanup") {
     say(`Removed ${await cleanup(ctx)} virtual copies of run ${ctx.ev.run}.`);
     const untouched = await readMasters(ctx);
-    const lines = headlines(ctx.ev).slice(-1);
+    const lines = headlines(ctx.ev).filter((l) => l.startsWith(MASTERS_LINE)); // not the last line: a memory run adds its own after it (Greptile, PR #496)
     say(lines[0] ?? "");
     return finish(ctx, lines, untouched && ctx.clients.errors.length === 0 ? 0 : 1);
   }

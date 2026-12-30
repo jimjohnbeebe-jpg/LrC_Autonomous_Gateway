@@ -4,14 +4,18 @@
 //   - when the run begins, the photographer's memory folder is copied once to <run>\memory-snapshot;
 //   - a memory-on edit gets a fresh copy of that snapshot, a memory-off edit an empty folder, each under
 //     <run>\memory\<nn><slot> (the name does not tell the arms apart);
-// so every edit starts from the same memory, an edit of the run is never counted as one of the photographer's own,
-// and nothing the unattended client does reaches the photographer's memory.
+// so every edit starts from the same memory and nothing the unattended client does reaches the photographer's memory.
+// Each edit's engine also records the run's log folder in the shared list of log folders (settings\log-folders.ts),
+// from which any later engine would take the run's edits into the photographer's record as edits of their own
+// (Greptile, PR #496): the harness takes the folder off that list after every edit (keepOutOfRecord), while it holds
+// the Lightroom bridge again and no other engine runs. lr_get_session_log then finds such a session only by its path.
 // After an edit, the record its engine wrote into that folder (digest.jsonl) says which learned preferences the edit
 // started from; it is kept in the run file and shown only with the reveal.
 
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
 import { MemoryStore, byText, kindText } from "../memory/index.js";
+import { KnownLogFolders } from "../settings/index.js";
 import type { Arm, EvalMemory, Slot } from "./looks-eval.js";
 
 export const SNAPSHOT = "memory-snapshot";
@@ -69,4 +73,9 @@ export function learnedIn(dir: string, sessionId: string | null): number | null 
   if (sessionId === null) return null;
   const line = new MemoryStore(dir).digest().find((l) => l.session_id === sessionId);
   return line ? (line.learned?.length ?? line.overlays.length) : null;
+}
+
+/** Take the run's log folder off the shared list of log folders, so that no later engine counts the run's edits as the photographer's; false when the list could not be written. */
+export function keepOutOfRecord(logDir: string, folders: KnownLogFolders = new KnownLogFolders()): boolean {
+  return folders.forget(logDir);
 }

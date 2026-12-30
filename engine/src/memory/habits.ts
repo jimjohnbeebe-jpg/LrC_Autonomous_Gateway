@@ -246,8 +246,19 @@ function settled(active: Habit, last: readonly Call[]): { values: Record<string,
   // Only what settled changes, and what belongs to it (the naming of an import that now always copies); the rest of the habit stays as it is.
   const keys = workOf(active.work)?.keys ?? [];
   const changed = new Set(better.map(([k]) => k));
-  const values: Record<string, Usual> = { ...active.values };
-  for (const k of keys) if ((changed.has(k.name) || (k.needs !== undefined && changed.has(k.needs))) && now.values[k.name] !== undefined) values[k.name] = now.values[k.name] as Usual;
+  const values: Record<string, Usual> = {};
+  for (const [name, old] of Object.entries(active.values)) {
+    const k = keys.find((x) => x.name === name);
+    const fresh = now.values[name];
+    if (fresh !== undefined && (changed.has(name) || (k?.needs !== undefined && changed.has(k.needs)))) values[name] = fresh;
+    else {
+      // Kept as the habit has it, counted anew over these calls: the offer's numbers are all "of" them (Greptile, PR #495).
+      const gave = last.filter((c) => c.values[name] !== undefined).length;
+      const { of: _, ...kept } = old;
+      values[name] = { ...kept, count: old.none ? last.length - gave : gave };
+    }
+  }
+  for (const k of keys) if (k.needs !== undefined && changed.has(k.needs) && values[k.name] === undefined && now.values[k.name] !== undefined) values[k.name] = now.values[k.name] as Usual;
   return { values, evidence: now.evidence };
 }
 

@@ -317,13 +317,15 @@ describe("a habit that asks for something each time", () => {
   });
 
   it("the same for a folder that was different each time and then stays; one that goes on differing brings no offer", async () => {
-    for (const trip of ["Iceland", "Oslo", "Bergen"]) did(IMPORT, { source: "E:\\DCIM", copy_to: `D:\\${trip}` });
+    for (const trip of ["Iceland", "Oslo", "Bergen", "Turku", "Riga"]) did(IMPORT, { source: "E:\\DCIM", copy_to: `D:\\${trip}` });
     const habit = (await review({ accept: String(((await review())["proposals"] as Json[])[0]?.["id"]), confirmed: true }))["habit"] as Json;
     for (const trip of ["Rome", "Paris", "Wien"]) expect(offered(did(IMPORT, { source: "E:\\DCIM", copy_to: `D:\\${trip}` }))).toHaveLength(0);
     for (let n = 0; n < 2; n++) expect(offered(did(IMPORT, { source: "E:\\DCIM", copy_to: "D:\\All" }))).toHaveLength(0);
     const [p] = offered(did(IMPORT, { source: "E:\\DCIM", copy_to: "D:\\All" }));
     expect(p?.["replaces"]).toBe(habit["id"]);
-    expect(String(p?.["in_words"])).toContain("copied to D:\\All (3 of 3)");
+    expect(p?.["in_words"]).toBe("In your last 3 imports: from E:\\DCIM (3 of 3), copied to D:\\All (3 of 3). Proposal: make this your usual import in place of the one remembered."); // the source was 5 of 5 in the habit: counted anew
+    await review({ accept: String(p?.["id"]), confirmed: true });
+    expect(store.habits.read().habits[0]?.values["source"]).toEqual({ value: "E:\\DCIM", count: 3 });
   });
 });
 

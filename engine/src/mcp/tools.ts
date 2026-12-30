@@ -231,7 +231,7 @@ export class Tools {
   remember = (a: RememberArgs): Promise<ToolOutput> => remember(this.ctx, a); // Memory (tools-memory.ts; issue #482): the three tools, and the `memory` field of a result (memory-notes.ts).
   reviewMemory = (a: ReviewMemoryArgs = {}): Promise<ToolOutput> => reviewMemory(this.ctx, a);
   getMemory = (a: GetMemoryArgs = {}): Promise<ToolOutput> => getMemory(this.ctx, a);
-  addMemory = (def: { name: string; groups: readonly string[] }, out: ToolOutput): ToolOutput => addMemory(this.ctx, def, out);
+  addMemory = (def: { name: string; groups: readonly string[] }, out: ToolOutput, args?: Record<string, unknown>): ToolOutput => addMemory(this.ctx, def, out, args);
 
   // --- Intents.
 

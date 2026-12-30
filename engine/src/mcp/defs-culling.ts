@@ -76,7 +76,7 @@ export const CULLING_DEFS: ToolDef[] = [
       "knows nothing of eyes, faces or expression. Show each group with lr_get_contact_sheet (`keepers` marks the suggestions) and let the user decide before you flag anything. " +
       "Virtual copies of a photo group with it (`copy_name`). `brackets`: frames of one scene shot at different exposures, whatever the limits, each with `frames` from dark to bright (`ev`: stops above the darkest) and `merges`, the HDR files made of them, known by the \"-HDR\" in Lightroom's file name. They are left out of `groups` and get no keeper: a bracket's frames belong together. Its `review_reasons`: no_bracket_bias (the camera noted no bracketing; the shutter speeds are a stop or more apart), picture_unclear (too dark or bright to compare the pictures), incomplete. `ungrouped` have no near-identical photo; `failed` could not be compared, for example with no capture time. " +
       "Uses Lightroom's cached previews, or the exact export where there is none. After about 30 seconds it stops: `complete` is then false, no keeper is suggested, and `next` says to call " +
-      "again with ALL the uuids, which goes on where it stopped. Not while a session is open. Changes nothing.",
+      "again with ALL the uuids, which goes on where it stopped. When the user leaves the limits to habit (\"as usual\"), read lr_get_memory (stage \"culling\") before this call. Not while a session is open. Changes nothing.",
     schema: duplicatesArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (tools, args) => tools.call((ctx, a: z.infer<typeof duplicatesArgs>) => findDuplicates(ctx, a), args as z.infer<typeof duplicatesArgs>),

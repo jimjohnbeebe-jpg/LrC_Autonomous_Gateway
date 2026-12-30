@@ -13,6 +13,7 @@ import path from "node:path";
 import { documentsFolder } from "../intents/index.js";
 import { sessionLogSchema } from "../log/index.js";
 import { digestLineSchema, digestOf, type DigestLine } from "./digest.js";
+import { HabitMemory } from "./habit-store.js";
 import { LearnedMemory } from "./learned.js";
 import { StatedMemory } from "./stated.js";
 
@@ -32,11 +33,14 @@ export class MemoryStore {
   readonly stated: StatedMemory;
   /** The tendencies in the user's corrections that they said yes to (learned.ts, step M2). */
   readonly learned: LearnedMemory;
+  /** How the user usually imports, exports and looks through a card, by their yes (habit-store.ts, step M4). */
+  readonly habits: HabitMemory;
 
   constructor(dir: string = defaultMemoryDir()) {
     this.dir = dir;
     this.stated = new StatedMemory(dir);
     this.learned = new LearnedMemory(dir);
+    this.habits = new HabitMemory(dir);
   }
 
   get digestPath(): string {

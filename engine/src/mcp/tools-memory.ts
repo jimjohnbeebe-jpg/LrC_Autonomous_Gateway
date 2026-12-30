@@ -5,6 +5,7 @@
 import { MemoryError, type MemoryStore, type Preference, type Scope, type Stage } from "../memory/index.js";
 import { ToolError } from "./errors.js";
 import { MAX_SHOWN, MemoryNotes } from "./memory-notes.js";
+import { decideHabit, forgetHabit, habitReview, habitsFor, noteHabits } from "./tools-memory-habits.js";
 import { decide, forgetLearned, learnedReview, offerProposals } from "./tools-memory-learned.js";
 import { run, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
@@ -73,19 +74,22 @@ export async function reviewMemory(ctx: ToolContext, args: ReviewMemoryArgs): Pr
   return run(ctx, "lr_review_memory", args, { usesBridge: false }, async () => {
     const memory = store(ctx);
     if ([args.forget, args.accept, args.decline].filter((x) => x !== undefined).length > 1) throw new ToolError("INVALID_ARGUMENTS", "Give one of forget, accept and decline in a call.", false);
-    if (args.accept !== undefined) return decide(ctx, memory, args.accept, true, args.confirmed);
-    if (args.decline !== undefined) return decide(ctx, memory, args.decline, false, args.confirmed);
+    const answer = args.accept ?? args.decline; // a habit proposal's id first (step M4); else a learned one's
+    if (answer !== undefined) return decideHabit(ctx, memory, answer, args.accept !== undefined, args.confirmed) ?? decide(ctx, memory, answer, args.accept !== undefined, args.confirmed);
     if (args.forget !== undefined) {
       if (args.confirmed !== true) throw notConfirmed("forgetting this preference");
       const id = args.forget;
-      const learned = forgetLearned(ctx, memory, id); // a learned preference's id first; else a stated one's
+      const learned = forgetLearned(ctx, memory, id) ?? forgetHabit(ctx, memory, id); // a learned preference's or a habit's id first; else a stated one's
       if (learned) return learned;
       const gone = guarded(() => memory.stated.forget(id, ctx.now()));
       return { json: { ok: true, forgotten: gone.preference, preferences: memory.stated.read().preferences.length, ...(gone.history_saved ? { note: "history.jsonl in the memory folder keeps what was forgotten." } : historyNote(false)), folder: memory.dir }, log: { forgotten: gone.preference.id, history_saved: gone.history_saved } };
     }
     const { preferences, problem } = memory.stated.read();
     const learned = learnedReview(ctx, memory); // sweeps first: else the sessions that ended since the last sweep are missing, as right after a restart
-    return { json: { ok: true, preferences, ...learned, folder: memory.dir, ...(problem ? { problem } : {}) }, log: { preferences: preferences.length, learned: (learned["learned"] as unknown[]).length, proposals: (learned["proposals"] as unknown[]).length, ...(problem ? { problem } : {}) } };
+    const usual = habitReview(memory);
+    const proposals = [...(learned["proposals"] as unknown[]), ...usual.proposals];
+    const note = usual.proposals.length > 0 ? { proposals_note: "Found by counting: the user's own slider corrections, and how they had imports, exports and looks through a card done. Nothing changes until they say yes. Tell the user each one in the words of `in_words` and ask; then call lr_review_memory with accept or decline and confirmed: true." } : {};
+    return { json: { ok: true, preferences, ...learned, habits: usual.habits, proposals, ...note, folder: memory.dir, ...(problem ? { problem } : {}), ...(usual.problem ? { habits_problem: usual.problem } : {}) }, log: { preferences: preferences.length, learned: (learned["learned"] as unknown[]).length, habits: usual.habits.length, proposals: proposals.length, ...(problem ? { problem } : {}) } };
   });
 }
 
@@ -103,7 +107,7 @@ export async function getMemory(ctx: ToolContext, args: GetMemoryArgs): Promise<
     const from = args.offset ?? 0;
     const page = held.slice(from, from + MAX_GET);
     const more = held.length - from - page.length;
-    return { json: { ok: true, preferences: page, total: held.length, ...(more > 0 ? { more, next_offset: from + page.length } : {}), shown_in_results: MAX_SHOWN, ...(problem ? { problem } : {}) }, log: { preferences: page.length, offset: from } };
+    return { json: { ok: true, preferences: page, total: held.length, ...(more > 0 ? { more, next_offset: from + page.length } : {}), ...(from === 0 && !narrowed ? habitsFor(memory, args.stage) : {}), shown_in_results: MAX_SHOWN, ...(problem ? { problem } : {}) }, log: { preferences: page.length, offset: from } };
   });
 }
 
@@ -117,8 +121,8 @@ function sessionLook(ctx: ToolContext, json: Record<string, unknown>): { intent_
   return { ...(typeof id === "string" ? { intent_id: id } : {}), ...(category ? { category } : {}), ...(typeof pipeline === "string" ? { pipeline } : {}) };
 }
 
-/** The user's stated preferences a tool's result carries (memory-notes.ts): added as `memory`, in place. Never throws: a result never depends on the memory. */
-export function addMemory(ctx: ToolContext, def: { name: string; groups: readonly string[] }, out: ToolOutput): ToolOutput {
+/** The user's stated preferences a tool's result carries (memory-notes.ts): added as `memory`, in place; with `args`, the call is counted for the user's habits (tools-memory-habits.ts). Never throws: a result never depends on the memory. */
+export function addMemory(ctx: ToolContext, def: { name: string; groups: readonly string[] }, out: ToolOutput, args?: Record<string, unknown>): ToolOutput {
   try {
     const store = ctx.deps.memory;
     if (!store || out.json["ok"] === false) return out;
@@ -128,6 +132,7 @@ export function addMemory(ctx: ToolContext, def: { name: string; groups: readonl
     const memory = def.name === "lr_begin_session" ? notes.forSession({ ...sessionLook(ctx, out.json), catalog }, ctx.now()) : notes.forTool(def.name, def.groups, catalog, ctx.now());
     if (memory) out.json["memory"] = memory;
     if (def.name === "lr_end_session") offerProposals(ctx, out);
+    noteHabits(ctx, def, args, out);
   } catch {
     // the result goes out without it
   }

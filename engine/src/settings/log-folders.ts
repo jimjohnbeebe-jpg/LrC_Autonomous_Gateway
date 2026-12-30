@@ -59,7 +59,20 @@ export class KnownLogFolders {
     const resolved = path.resolve(dir);
     const current = this.list();
     if (current[0] !== undefined && sameFolder(current[0], resolved)) return true;
-    const folders = [resolved, ...current.filter((d) => !sameFolder(d, resolved))].slice(0, MAX_LOG_FOLDERS);
+    return this.write([resolved, ...current.filter((d) => !sameFolder(d, resolved))].slice(0, MAX_LOG_FOLDERS));
+  }
+
+  /**
+   * Take `dir` off the list (looks:eval's memory run: its edits are not the photographer's, so no engine may take
+   * their logs into the memory; devtools\looks-eval-memory.ts). True when it is not on the list afterwards.
+   */
+  forget(dir: string): boolean {
+    const current = this.list();
+    const folders = current.filter((d) => !sameFolder(d, dir));
+    return folders.length === current.length ? true : this.write(folders);
+  }
+
+  private write(folders: string[]): boolean {
     try {
       mkdirSync(path.dirname(this.file), { recursive: true });
       const temporary = `${this.file}.${process.pid}.tmp`;

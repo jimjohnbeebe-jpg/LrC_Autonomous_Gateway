@@ -22,7 +22,8 @@ export type Slot = (typeof SLOTS)[number];
 export type ArmId = "A" | "B";
 export type Choice = "L" | "R" | "T";
 
-const arm = z.object({ intent: z.string().min(1).nullable(), tone_mode: z.string().min(1).nullable() });
+/** `memory` (issue #482, step M3): the edit's engine reads a copy of the photographer's memory ("on") or an empty folder ("off"); absent: the engine's own. */
+const arm = z.object({ intent: z.string().min(1).nullable(), tone_mode: z.string().min(1).nullable(), memory: z.enum(["on", "off"]).optional() });
 export type Arm = z.infer<typeof arm>;
 
 /** One headless edit of one copy, from the client's exit, its stream-json result line and the engine's tool log. */
@@ -39,6 +40,8 @@ const edit = z.object({
   turns: z.number().nullable(),
   minutes: z.number(),
   stdout: z.string(),
+  /** A memory run: the learned preferences the edit started from, as its engine recorded them; null when no record of the session was found. */
+  learned: z.number().nullable().optional(),
 });
 export type Edit = z.infer<typeof edit>;
 
@@ -74,7 +77,10 @@ export const runSchema = z.object({
   removed: z.array(z.string()),
   /** When the arms were first shown; no pair is judged after it, since it would not be blind. */
   revealed_at: z.string().nullable(),
+  /** A memory run (looks-eval-memory.ts): the copy of the memory taken when the run began, and what in it reaches an edit. */
+  memory: z.object({ source: z.string(), snapshot: z.string(), develop_preferences: z.number(), learned: z.array(z.string()) }).optional(),
 });
+export type EvalMemory = NonNullable<z.infer<typeof runSchema>["memory"]>;
 export type EvalRun = z.infer<typeof runSchema>;
 
 /** A run id from the local time, e.g. 20261029-1530 (seconds added so two runs a minute apart differ). */
@@ -96,7 +102,7 @@ export function assignArms(n: number, coin: () => number = () => randomInt(2)): 
 /** Which copy is shown on the left, drawn independently of the arms. */
 export const pickLeft = (coin: () => number = () => randomInt(2)): Slot => (coin() === 0 ? "P" : "Q");
 
-export function newRun(o: { run: string; createdAt: string; arms: { A: Arm; B: Arm }; timeoutMin: number; logDir: string; photos: Array<{ uuid: string; filename: string; start: Record<string, unknown> }>; coin?: () => number }): EvalRun {
+export function newRun(o: { run: string; createdAt: string; arms: { A: Arm; B: Arm }; timeoutMin: number; logDir: string; photos: Array<{ uuid: string; filename: string; start: Record<string, unknown> }>; coin?: () => number; memory?: EvalMemory | undefined }): EvalRun {
   const arms = assignArms(o.photos.length, o.coin);
   return {
     schema: RUN_SCHEMA_ID,
@@ -109,11 +115,12 @@ export function newRun(o: { run: string; createdAt: string; arms: { A: Arm; B: A
     masters: null,
     removed: [],
     revealed_at: null,
+    ...(o.memory ? { memory: o.memory } : {}),
   };
 }
 
-/** The arm in words, for the reveal: "no intent", or "intent <id>" with its tone mode. */
-export const armText = (a: Arm): string => `${a.intent ? `intent ${a.intent}` : "no intent"}${a.tone_mode ? `, tone_mode ${a.tone_mode}` : ""}`;
+/** The arm in words, for the reveal: "no intent", or "intent <id>" with its tone mode, and "memory on" or "memory off" in a memory run. */
+export const armText = (a: Arm): string => `${a.intent ? `intent ${a.intent}` : "no intent"}${a.tone_mode ? `, tone_mode ${a.tone_mode}` : ""}${a.memory ? `, memory ${a.memory}` : ""}`;
 
 /**
  * The headless client's prompt for one copy. The harness selects the copy first (there is no MCP tool that selects
@@ -211,6 +218,22 @@ export function mastersUntouched(r: EvalRun): boolean | null {
   return lists.some((d) => d.length > 0) || lists.length !== r.photos.length ? null : true;
 }
 
+/**
+ * A memory run's own lines: the result in words, and whether the memory reached the memory-on edits at all (a run
+ * whose memory-on edits started from nothing learned, with nothing told for editing, compares two equal arms).
+ */
+export function memoryLines(r: EvalRun, t: Tally): string[] {
+  const on = r.photos.flatMap((p) => SLOTS.filter((s) => r.arms[armOf(p, s)].memory === "on").flatMap((s) => p.edits[s] ?? []));
+  const seen = on.filter((e) => typeof e.learned === "number");
+  const m = r.memory;
+  return [
+    `memory on won ${t.b_wins} of ${t.n}, memory off won ${t.a_wins} (ties ${t.ties})`,
+    `memory in the copy: ${m?.learned.length ?? 0} learned preference(s), ${m?.develop_preferences ?? 0} told for editing; memory-on edits that started from a learned one: ${seen.filter((e) => (e.learned ?? 0) > 0).length} of ${on.length}${seen.length < on.length ? ` (${on.length - seen.length} without a record)` : ""}`,
+  ];
+}
+
+/** How the headline about the masters starts; --cleanup prints that line alone. */
+export const MASTERS_LINE = "masters untouched:";
 const yesNo = (b: boolean | null): string => (b === null ? "NOT CHECKED" : b ? "YES" : "NO");
 export const fmtP = (p: number): string => (p < 0.001 ? p.toExponential(1) : p.toFixed(3));
 
@@ -227,12 +250,13 @@ export function headlines(r: EvalRun, t: Tally = tally(r)): string[] {
     `Looks eval: ${worked ? "WORKED" : "FAILED"}${why.length ? ` (${why.join("; ")})` : ""}`,
     `B won ${t.b_wins} of ${t.n} (ties ${t.ties}), p = ${fmtP(t.p)}`,
     `conclusive: ${t.conclusive ? "YES" : "NO"}${t.n < CONCLUSIVE_PAIRS ? ` (${t.n} non-tie pairs, ${CONCLUSIVE_PAIRS} needed)` : ""}`,
-    `masters untouched: ${yesNo(masters)}`,
+    `${MASTERS_LINE} ${yesNo(masters)}`,
+    ...(r.memory ? memoryLines(r, t) : []),
   ];
 }
 
 export type Cli =
-  | { mode: "new"; armA: Arm; armB: Arm; timeoutMin: number }
+  | { mode: "new"; armA: Arm; armB: Arm; timeoutMin: number; /** A memory run: the folder to copy, null for the engine's own. */ memoryDir?: string | null }
   | { mode: "resume" | "judge" | "cleanup"; run: string; timeoutMin: number | null }
   | { mode: "look"; uuid: string; id: string };
 
@@ -243,7 +267,9 @@ export const lastRun = (folders: readonly string[]): string | null => folders.fi
 
 /**
  * The command's arguments (after `--`): a new run takes `--b-intent <id>` (and `--a-intent`, `--a-tone`, `--b-tone`,
- * `--timeout-min`); `--resume <run>`, `--judge <run>`, `--cleanup <run>`; `--look-from <uuid> --look-id <id>`.
+ * `--timeout-min`); `--memory` (arm A memory off, arm B memory on, both with `--intent <id>` and `--tone <m>` when
+ * given; `--memory-dir <folder>` for another memory than the engine's); `--resume <run>`, `--judge <run>`,
+ * `--cleanup <run>`; `--look-from <uuid> --look-id <id>`.
  */
 export function parseCli(argv: readonly string[]): Cli {
   const val = (flag: string): string | null => {
@@ -268,9 +294,15 @@ export function parseCli(argv: readonly string[]): Cli {
     if (run !== LAST_RUN && !RUN_ID.test(run)) throw new Error(`--${mode} takes "last" or a run id such as 20261029-153000 (the folder name under %TEMP%\\LrC-AVG\\looks-eval)`);
     return { mode, run, timeoutMin: timeout };
   }
-  const b = val("--b-intent");
-  if (b === null) throw new Error("a new run needs --b-intent <intent id> (arm B); arm A is no intent unless --a-intent names one");
   const noneOr = (v: string | null): string | null => (v === null || v === "none" ? null : v);
+  if (argv.includes("--memory")) {
+    for (const flag of ["--a-intent", "--b-intent", "--a-tone", "--b-tone"]) if (argv.includes(flag)) throw new Error(`--memory compares memory on with memory off on the same look: use --intent and --tone, not ${flag}`);
+    const look = { intent: noneOr(val("--intent")), tone_mode: val("--tone") };
+    return { mode: "new", armA: { ...look, memory: "off" }, armB: { ...look, memory: "on" }, timeoutMin: timeout ?? DEFAULT_TIMEOUT_MIN, memoryDir: val("--memory-dir") };
+  }
+  for (const flag of ["--intent", "--tone", "--memory-dir"]) if (argv.includes(flag)) throw new Error(`${flag} belongs to a memory run: add --memory`);
+  const b = val("--b-intent");
+  if (b === null) throw new Error("a new run needs --b-intent <intent id> (arm B; arm A is no intent unless --a-intent names one), or --memory (memory on against memory off)");
   return {
     mode: "new",
     armA: { intent: noneOr(val("--a-intent")), tone_mode: val("--a-tone") },

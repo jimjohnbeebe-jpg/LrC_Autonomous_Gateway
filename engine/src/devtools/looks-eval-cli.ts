@@ -2,13 +2,14 @@
 // editing arms on 4-24 photos selected in Lightroom (16 for a conclusive run). Run from the repo root with Lightroom
 // open, the plugin enabled, and Claude Desktop and every other LrC-AVG client quit (one engine at a time, issue #211).
 //   npm run looks:eval -- --b-intent <id> [--b-tone <m>] [--a-intent <id>] [--a-tone <m>] [--timeout-min 20]
+//   npm run looks:eval -- --memory [--intent <id>] [--tone <m>] [--memory-dir <folder>]   memory off (A) against memory on (B), issue #482 step M3
 //   npm run looks:eval -- --resume <run or "last">   continue the edits after a stop, then judge
 //   npm run looks:eval -- --judge <run>      judge (again after a stop) and reveal
 //   npm run looks:eval -- --cleanup <run>    remove the run's virtual copies (never a master)
 //   npm run looks:eval -- --look-from <uuid or "selected"> --look-id <id>   save that photo's whole global edit as a v3 user intent
 // Everything is saved under %TEMP%\LrC-AVG\looks-eval\<run>\ (run.json, the client outputs, logs\, pair-NN.jpg,
 // looks_eval_<time>.json). Pure parts: looks-eval.ts; Lightroom: looks-eval-run.ts, looks-eval-judge.ts.
-// Report: docs\reports\phase10\LOOKS-EVAL.md.
+// Report: docs\reports\phase10\LOOKS-EVAL.md; a memory run: docs\reports\phase11\MEMORY-EVAL-482.md.
 
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -20,6 +21,7 @@ import { defaultHudEndpointPath, hudEndpointSchema } from "../hud/index.js";
 import { IntentLibrary } from "../intents/index.js";
 import { acquireInstanceLock, BridgeGate, devOverrides, ENGINE_VERSION, Tools } from "../mcp/index.js";
 import { DECISIONS_PLUGIN } from "../mcp/tools-develop.js";
+import { defaultMemoryDir } from "../memory/index.js";
 import { loadDefaultParamMap } from "../params/index.js";
 import { PreviewService } from "../preview/index.js";
 import { findClient } from "./clients-launch.js";
@@ -27,8 +29,9 @@ import type { Run } from "./clients-run.js";
 import { newState } from "./clients-state.js";
 import { ensureMode } from "./clients-t6t7.js";
 import { lookFrom } from "./looks-eval-look.js";
-import { headlines, LAST_RUN, lastRun, mayReveal, newRun, parseCli, runId, runSchema, type Choice, type Cli, type EvalRun } from "./looks-eval.js";
+import { headlines, LAST_RUN, MASTERS_LINE, lastRun, mayReveal, newRun, parseCli, runId, runSchema, type Choice, type Cli, type EvalRun } from "./looks-eval.js";
 import { judgeAll, reveal } from "./looks-eval-judge.js";
+import { snapshotMemory } from "./looks-eval-memory.js";
 import { cleanup, editAll, makeCopies, readMasters, selectedMasters, type EvalCtx, type EvalDeps } from "./looks-eval-run.js";
 import { describeError, type Answer } from "./phase1-check.js";
 import { redactHome } from "./phase2-check.js";
@@ -103,7 +106,10 @@ async function begin(deps: EvalDeps, intents: IntentLibrary, cli: Extract<Cli, {
   const photos = await selectedMasters(deps);
   const id = runId(new Date());
   const dir = path.join(ROOT, id);
-  return newRun({ run: id, createdAt: new Date().toISOString(), arms: { A: cli.armA, B: cli.armB }, timeoutMin: cli.timeoutMin, logDir: path.join(dir, "logs"), photos });
+  // A memory run: the photographer's memory is copied once, before anything is written to the catalog (looks-eval-memory.ts).
+  const memory = cli.armB.memory === undefined ? undefined : snapshotMemory(cli.memoryDir ?? defaultMemoryDir(), dir);
+  if (memory) say(`Memory copied from ${memory.source}: ${memory.learned.length} learned preference(s), ${memory.develop_preferences} told for editing. The edits of this run never reach it.`);
+  return newRun({ run: id, createdAt: new Date().toISOString(), arms: { A: cli.armA, B: cli.armB }, timeoutMin: cli.timeoutMin, logDir: path.join(dir, "logs"), photos, memory });
 }
 
 /** Copies, edits, masters, judging and the reveal, as far as the mode goes; the exit code. */
@@ -112,7 +118,7 @@ async function evaluate(ctx: EvalCtx, cli: Cli): Promise<number> {
   if (cli.mode === "cleanup") {
     say(`Removed ${await cleanup(ctx)} virtual copies of run ${ctx.ev.run}.`);
     const untouched = await readMasters(ctx);
-    const lines = headlines(ctx.ev).slice(-1);
+    const lines = headlines(ctx.ev).filter((l) => l.startsWith(MASTERS_LINE)); // not the last line: a memory run adds its own after it (Greptile, PR #496)
     say(lines[0] ?? "");
     return finish(ctx, lines, untouched && ctx.clients.errors.length === 0 ? 0 : 1);
   }

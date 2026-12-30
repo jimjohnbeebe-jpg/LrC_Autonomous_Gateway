@@ -12,6 +12,7 @@ import { differingSettings } from "../params/index.js";
 import type { PreviewService } from "../preview/index.js";
 import { runClient, type ClientsDeps, type Installed, type Run } from "./clients-run.js";
 import { armOf, copyName, editOk, editPrompt, MAX_PHOTOS, MIN_PHOTOS, NOT_READ, SLOTS, streamResult, type Choice, type EvalPhoto, type EvalRun, type Slot } from "./looks-eval.js";
+import { editMemoryDir, keepOutOfRecord, learnedIn } from "./looks-eval-memory.js";
 import { describeError } from "./phase1-check.js";
 import { sleep } from "./phase5-config.js";
 import { SELECT_SETTLE_MS } from "./phase8-config.js";
@@ -65,12 +66,16 @@ export async function makeCopies(ctx: EvalCtx): Promise<void> {
 async function editCopy(ctx: EvalCtx, c: Installed, p: EvalPhoto, slot: Slot, label: string): Promise<boolean> {
   const { deps, ev } = ctx;
   const uuid = p.copies[slot] as string;
+  const arm = ev.arms[armOf(p, slot)];
+  // A memory run (looks-eval-memory.ts): this edit's own memory folder, made before Lightroom is touched.
+  const memoryDir = editMemoryDir(deps.runDir, ev.memory, p.nn, slot, arm);
   // The client edits "the photo selected in Lightroom"; Develop loads it first (phase8-config.ts SELECT_SETTLE_MS).
   await deps.client.request("select_photo", { uuid });
   await sleep(SELECT_SETTLE_MS);
   await deps.gate.release(); // leave the bridge to the client's engine (clients-run.ts editRun)
   const t0 = Date.now();
-  const r = await runClient(deps, ctx.clients, c, editPrompt(uuid, ev.arms[armOf(p, slot)]), `${p.nn}${slot}`);
+  const r = await runClient(deps, ctx.clients, c, editPrompt(uuid, arm), `${p.nn}${slot}`, undefined, memoryDir === null ? {} : { LRC_AVG_MEMORY_DIR: memoryDir });
+  if (memoryDir !== null && !keepOutOfRecord(ev.log_dir)) ctx.fail(`after edit ${p.nn} ${slot}, the run's log folder could not be taken off the list of log folders: a later engine may count this run's edits as yours`);
   const res = streamResult(existsSync(r.stdout) ? readFileSync(r.stdout, "utf8") : "");
   const j = r.judged;
   p.edits[slot] = {
@@ -86,6 +91,7 @@ async function editCopy(ctx: EvalCtx, c: Installed, p: EvalPhoto, slot: Slot, la
     turns: res?.turns ?? null,
     minutes: Math.round((Date.now() - t0) / 6000) / 10,
     stdout: deps.redact(r.stdout),
+    ...(memoryDir === null ? {} : { learned: learnedIn(memoryDir, j.session_id) }),
   };
   ctx.save();
   const e = p.edits[slot];

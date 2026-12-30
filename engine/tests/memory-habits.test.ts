@@ -58,7 +58,8 @@ describe("callOf", () => {
   });
   it("keeps the folder of a source that is one photo file, there or gone, and a folder as it is", () => {
     expect(callOf("lr_import_photos", { source: "E:\\DCIM\\100NCZ_8\\_OZ80093.NEF" }, at)?.values).toEqual({ source: "E:\\DCIM\\100NCZ_8" });
-    expect(callOf("lr_browse_files", { source: "E:/DCIM/100NCZ_8/_OZ80093.jpg" }, at)?.values).toEqual({ source: "E:\\DCIM\\100NCZ_8" });
+    expect(callOf("lr_browse_files", { source: "E:/DCIM/100NCZ_8/_OZ80093.jpg" }, at)).toBeNull(); // one photo opened larger is not a look through the card
+    expect(callOf("lr_browse_files", { source: "E:/DCIM/100NCZ_8" }, at)?.work).toBe("look_through");
     expect(callOf("lr_import_photos", { source: "E:\\DCIM\\100NCZ_8" }, at)?.values).toEqual({ source: "E:\\DCIM\\100NCZ_8" });
     expect(callOf("lr_import_photos", { source: tmp }, at)?.values).toEqual({ source: tmp }); // a folder that is there, whatever its name
   });
@@ -191,6 +192,7 @@ describe("a habit at the tools", () => {
     const all = await review();
     expect(all["proposals"]).toEqual([]);
     expect(String(all["habits_problem"])).toContain("does not read");
+    expect(String((await tools.getMemory({ stage: "files" })).json["habits_problem"])).toContain("does not read");
     expect(readFileSync(store.habits.file, "utf8")).toBe("{ not json");
   });
 });
@@ -248,11 +250,47 @@ describe("a habit in force", () => {
     did(IMPORT, usualWay);
     for (let n = 0; n < 2; n++) did(IMPORT, inPlace);
     const [p] = offered(did(IMPORT, inPlace));
-    expect(p?.["in_words"]).toBe("In your last 3 imports: from E:\\DCIM\\100NCZ_8 (3 of 3), not copied: the photos stay where they are, for example on the card. Proposal: make this your usual import in place of the one remembered. That one would be dropped with what it had: copied to D:\\Photos\\2026, a folder for each day, like 2026-12-30.");
+    expect(p?.["in_words"]).toBe("In your last 3 imports: from E:\\DCIM\\100NCZ_8 (3 of 3), not copied: the photos stay where they are, for example on the card (3 of 3). Proposal: make this your usual import in place of the one remembered. That one would be dropped with what it had: copied to D:\\Photos\\2026, a folder for each day, like 2026-12-30.");
     expect(((await review())["proposals"] as Json[])[0]?.["in_words"]).toBe(p?.["in_words"]);
     const next = (await review({ accept: String(p?.["id"]), confirmed: true }))["habit"] as Json;
+    expect(store.habits.read().habits[0]?.values["copy_to"]).toEqual({ value: "", count: 3, none: true });
     expect(next["in_words"]).toBe("Your usual import: from E:\\DCIM\\100NCZ_8, not copied: the photos stay where they are, for example on the card.");
     expect(next["arguments"]).toEqual({ source: "E:\\DCIM\\100NCZ_8" });
+  });
+});
+
+describe("whether an import copies", () => {
+  const here = { source: "E:\\DCIM" };
+  const copied = { source: "E:\\DCIM", copy_to: "D:\\Photos" };
+  it("is called not copied only when at least 70% of the imports gave no folder to copy to", () => {
+    const words = (list: Array<Record<string, string>>) => {
+      const found = usual(calls("import", list), "import");
+      return found ? valuesText("import", found.values, found.evidence.calls, new Date(2026, 11, 30)) : null;
+    };
+    expect(words([here, here, here])).toBe("from E:\\DCIM (3 of 3), not copied: the photos stay where they are, for example on the card (3 of 3)");
+    expect(words([copied, copied, here])).toBe("from E:\\DCIM (3 of 3), copied to: only some of the time (2 of 3)");
+    expect(words([copied, copied, copied, copied, copied, copied, here, here, here])).toBe("from E:\\DCIM (9 of 9), copied to: only some of the time (6 of 9)");
+    expect(words([copied, copied, copied, here])).toBe("from E:\\DCIM (4 of 4), copied to D:\\Photos (3 of 4)");
+  });
+  it("is asked for each time when some imports copy and some do not", async () => {
+    did(IMPORT, copied);
+    did(IMPORT, copied);
+    const [p] = offered(did(IMPORT, here));
+    expect(String(p?.["in_words"])).not.toContain("not copied");
+    const habit = (await review({ accept: String(p?.["id"]), confirmed: true }))["habit"] as Json;
+    expect(habit["ask_for"]).toEqual(["copy_to"]);
+    expect(habit["arguments"]).toEqual({ source: "E:\\DCIM" });
+    expect(offered(did(IMPORT, here))).toHaveLength(0);
+    expect(offered(did(IMPORT, copied))).toHaveLength(0);
+  });
+});
+
+describe("a look through a card", () => {
+  it("is one call: the photos opened larger afterwards do not count", () => {
+    did(BROWSE, { source: "E:\\DCIM\\100NCZ_8" }, { cells: [{ n: 1 }] });
+    expect(offered(did(BROWSE, { source: "E:\\DCIM\\100NCZ_8\\_OZ80093.NEF" }, { file: "_OZ80093.NEF" }))).toHaveLength(0);
+    expect(offered(did(BROWSE, { source: "E:\\DCIM\\100NCZ_8\\_OZ80094.NEF" }, { file: "_OZ80094.NEF" }))).toHaveLength(0);
+    expect(store.habits.calls()).toHaveLength(1);
   });
 });
 

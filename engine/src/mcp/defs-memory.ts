@@ -58,7 +58,7 @@ export const MEMORY_DEFS: ToolDef[] = [
     description:
       "Show the user everything LrC-AVG remembers for them. `preferences`: what they told you to remember, each with its id, its kind of work and what it is limited to. " +
       "`learned`: what the engine learned from the sliders they moved by hand after your edits and they approved, one slider's starting offset for one kind of edit, " +
-      "with the evidence in words and how the edits since went (`since_then`). `habits`: how they usually have an import, an export or a look through a card done, counted from those calls and approved by them. " +
+      "with the evidence in words and how the edits since went (`since_then`). `habits`: how they usually have an import, an export, a look through a card or a search for near-identical photos done, counted from those calls and approved by them. " +
       "`proposals`: what it has found and not yet asked about, a slider's start or a habit: tell the user each with its numbers " +
       "and ask. `accept` or `decline` with a proposal's id and `confirmed: true`, after the user answered in this chat, settles it; an accepted one is in force from the " +
       "next edit of its kind (lr_begin_session `learned`), as a start the user can still move; an accepted habit is what \"as usual\" means (lr_get_memory `habits`). `forget` with `confirmed: true` takes a stated or a learned preference or a habit out; " +

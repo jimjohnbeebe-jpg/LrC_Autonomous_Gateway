@@ -1,5 +1,5 @@
 // What the user usually asks for outside the edit (GitHub issue #482, step M4): where photos are imported from and
-// copied to, how the folders and files are named, how they are exported, how they are looked through and marked. The
+// copied to, how the folders and files are named, how they are exported, how they are looked through. The
 // engine keeps the "how" arguments of each such call that worked (calls.jsonl, habit-store.ts) and counts them: a value
 // given in at least HABIT_MIN_SHARE of the last calls of one kind of work (at least HABIT_MIN_CALLS, at most the last
 // HABIT_WINDOW) is that work's usual value [inference: the figures; an import happens once a shoot, so three in a row
@@ -11,7 +11,9 @@
 // is HABIT_MIN_CALLS calls in a row that do not follow it and agree with each other, and it is proposed only when it
 // is as exact as the habit (first run on Lightroom 16.1, PR #494: one import into another folder between two usual
 // ones had the engine offer "a folder in" for the exact folder). Ratings, flags and labels are not counted: three
-// marks are one request, and what they are set to is the request, not a habit (same run).
+// marks are one request, and what they are set to is the request, not a habit (same run). Whether an import copies at
+// all is counted like a value: "not copied" is said only when at least HABIT_MIN_SHARE of the imports gave no folder to
+// copy to, and when some copy and some do not, copying is asked for each time (`mixed`).
 
 import { createHash } from "node:crypto";
 import { statSync } from "node:fs";
@@ -22,10 +24,12 @@ export const HABIT_WINDOW = 10;
 export const HABIT_MIN_SHARE = 0.7;
 
 export type HabitValue = string | number | boolean;
+/** What a usual import without a folder to copy to is called: "as usual" then imports from the card itself, so it is said outright (second Lightroom run, PR #494). */
+export const NOT_COPIED = "not copied: the photos stay where they are, for example on the card";
 export type Call = { at: string; work: string; values: Record<string, HabitValue> };
 
 /** `folder`: a folder path. `named`: a naming template. Only these are asked for when they differ each time: they decide where files land. */
-type Key = { name: string; label: string; folder?: true; named?: true };
+type Key = { name: string; label: string; folder?: true; named?: true; without?: string };
 /** `defaults`: what the tool uses for an argument left out, where leaving it out is itself a way of working (a test holds them to the tool's own). */
 type Work = { work: string; tool: string; title: string; stages: readonly string[]; keys: readonly Key[]; skip?: readonly string[]; defaults?: Readonly<Record<string, HabitValue>> };
 
@@ -39,7 +43,7 @@ export const WORKS: readonly Work[] = [
     skip: ["dry_run", "resume_after"],
     keys: [
       { name: "source", label: "from", folder: true },
-      { name: "copy_to", label: "copied to", folder: true },
+      { name: "copy_to", label: "copied to", folder: true, without: NOT_COPIED },
       { name: "folder_template", label: "folders named", named: true },
       { name: "name_template", label: "files named", named: true },
       { name: "recursive", label: "subfolders too" },
@@ -127,11 +131,13 @@ export function callOf(tool: string, args: Record<string, unknown>, at: Date): C
     const v = args[k.name] ?? w.defaults?.[k.name];
     if (isValue(v)) values[k.name] = k.name === "source" && typeof v === "string" ? folderOf(v) : v;
   }
+  // One photo opened larger is a look at that photo, not a look through the card (found with the counting code alone, PR #494).
+  if (tool === "lr_browse_files" && typeof args["source"] === "string" && values["source"] !== args["source"]) return null;
   return { at: at.toISOString(), work: w.work, values }; // also with no value: the call still counts among the last ones
 }
 
-/** One usual value: given `count` times in the calls counted. `within`: not one folder but folders in this one. `varies`: given `count` times and differently each time (`value` is ""), so it is asked for. */
-export type Usual = { value: HabitValue; count: number; within?: true; varies?: true };
+/** One usual value: given `count` times in the calls counted. `within`: not one folder but folders in this one. `none`: left out `count` times, which is itself the usual way (an import that does not copy). `mixed`: given only `count` times, neither usually given nor usually left out, so it is asked for. `varies`: given `count` times and differently each time (`value` is ""), so it is asked for. */
+export type Usual = { value: HabitValue; count: number; within?: true; varies?: true; none?: true; mixed?: true };
 export type HabitEvidence = { calls: number; from: string; to: string };
 export type HabitProposal = { id: string; work: string; values: Record<string, Usual>; evidence: HabitEvidence; replaces?: string };
 export type Habit = { id: string; work: string; values: Record<string, Usual>; accepted: string; evidence: HabitEvidence };
@@ -187,14 +193,16 @@ export function usual(calls: readonly Call[], work: string): { values: Record<st
     const found = k.folder ? usualFolder(given.filter((g) => typeof g === "string"), counted.length) : usualValue(given, counted.length);
     if (found) values[k.name] = found;
     else if ((k.folder || k.named) && given.length >= HABIT_MIN_SHARE * counted.length - 1e-9) values[k.name] = { value: "", count: given.length, varies: true };
+    else if (k.without !== undefined && counted.length - given.length >= HABIT_MIN_SHARE * counted.length - 1e-9) values[k.name] = { value: "", count: counted.length - given.length, none: true };
+    else if (k.without !== undefined) values[k.name] = { value: "", count: given.length, mixed: true };
   }
-  return Object.values(values).every((u) => u.varies) ? null : { values, evidence: { calls: counted.length, from: first.at, to: last.at } };
+  return Object.values(values).every((u) => u.varies || u.none || u.mixed) ? null : { values, evidence: { calls: counted.length, from: first.at, to: last.at } };
 }
 
 /** The values without their counts, for telling two sets apart: a folder whatever its case and slashes, any other value exactly (a file name template "WEB-{name}" is not "Web-{name}"; Greptile, PR #494). */
 function flat(work: string, v: Record<string, Usual>): string {
   const folders = new Set((workOf(work)?.keys ?? []).flatMap((k) => (k.folder ? [k.name] : [])));
-  return JSON.stringify(Object.keys(v).sort().map((k) => [k, folders.has(k) && typeof v[k]?.value === "string" ? norm(v[k]?.value as string) : v[k]?.value, v[k]?.within === true, v[k]?.varies === true]));
+  return JSON.stringify(Object.keys(v).sort().map((k) => [k, folders.has(k) && typeof v[k]?.value === "string" ? norm(v[k]?.value as string) : v[k]?.value, v[k]?.within === true, v[k]?.varies === true, v[k]?.none === true, v[k]?.mixed === true]));
 }
 
 const under = (folder: string, parent: string): boolean => norm(folder) === norm(parent) || norm(folder).startsWith(`${norm(parent)}\\`);
@@ -204,6 +212,8 @@ export function follows(call: Call, habit: Pick<Habit, "work" | "values">): bool
   const folders = new Set((workOf(habit.work)?.keys ?? []).flatMap((k) => (k.folder ? [k.name] : [])));
   return Object.entries(habit.values).every(([k, u]) => {
     const v = call.values[k];
+    if (u.mixed) return true;
+    if (u.none) return v === undefined;
     if (v === undefined) return false;
     if (u.varies) return true;
     if (folders.has(k) && typeof v === "string" && typeof u.value === "string") return u.within ? under(v, u.value) : norm(v) === norm(u.value);
@@ -211,7 +221,7 @@ export function follows(call: Call, habit: Pick<Habit, "work" | "values">): bool
   });
 }
 
-const loose = (u: Usual | undefined): number => (u === undefined ? 3 : u.varies ? 2 : u.within ? 1 : 0);
+const loose = (u: Usual | undefined): number => (u === undefined ? 3 : u.varies || u.mixed ? 2 : u.within ? 1 : 0);
 
 /**
  * What to ask the user about now: for each kind of work, its usual values over the calls since the user last decided
@@ -253,6 +263,8 @@ function example(template: string, day: Date): string {
 }
 
 function valueText(k: Key, u: Usual, day: Date): string {
+  if (u.none) return k.without ?? `${k.label}: not given`;
+  if (u.mixed) return `${k.label}: only some of the time`;
   if (u.varies) return k.folder ? `${k.label} a different folder each time` : `${k.label}: different each time`;
   const v = u.value;
   if (k.name === "folder_template" && typeof v === "string") {
@@ -271,25 +283,21 @@ export function valuesText(work: string, values: Record<string, Usual>, calls: n
     const u = values[k.name];
     return u ? [`${valueText(k, u, day)}${calls === null ? "" : ` (${u.count} of ${calls})`}`] : [];
   });
-  // An import with no folder to copy to leaves the files where they are: said outright, since "as usual" then imports from the card itself (second Lightroom run, PR #494).
-  if (work === "import" && values["copy_to"] === undefined) said.push(NOT_COPIED);
   return said.join(", ");
 }
-
-export const NOT_COPIED = "not copied: the photos stay where they are, for example on the card";
 
 /** The values of `old` that `next` no longer has, in words; "" when none. */
 export function droppedText(work: string, old: Record<string, Usual>, next: Record<string, Usual>, day: Date): string {
   const w = workOf(work);
-  return (w?.keys ?? []).flatMap((k) => (old[k.name] !== undefined && next[k.name] === undefined ? [valueText(k, old[k.name] as Usual, day)] : [])).join(", ");
+  return (w?.keys ?? []).flatMap((k) => (old[k.name] !== undefined && !old[k.name]?.none && !old[k.name]?.mixed && (next[k.name] === undefined || next[k.name]?.none === true) ? [valueText(k, old[k.name] as Usual, day)] : [])).join(", ");
 }
 
 /** The values that can be passed to the tool as they are: those of one exact value. */
 export function argumentsOf(values: Record<string, Usual>): Record<string, HabitValue> {
-  return Object.fromEntries(Object.entries(values).flatMap(([k, u]) => (u.within || u.varies ? [] : [[k, u.value]])));
+  return Object.fromEntries(Object.entries(values).flatMap(([k, u]) => (u.within || u.varies || u.none || u.mixed ? [] : [[k, u.value]])));
 }
 
 /** The arguments the user gives each time, differently: never left out, always asked for or looked up. */
 export function asksFor(values: Record<string, Usual>): string[] {
-  return Object.entries(values).flatMap(([k, u]) => (u.within || u.varies ? [k] : []));
+  return Object.entries(values).flatMap(([k, u]) => (u.within || u.varies || u.mixed ? [k] : []));
 }

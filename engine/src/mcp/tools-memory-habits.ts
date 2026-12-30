@@ -42,9 +42,11 @@ export function habitReview(memory: MemoryStore): { habits: Array<Record<string,
 /** lr_get_memory's `habits` and `habit_proposals`, for one kind of work or all. */
 export function habitsFor(memory: MemoryStore, stage: string | undefined): Record<string, unknown> {
   const fits = (work: string): boolean => stage === undefined || stage === "any" || (workOf(work)?.stages.includes(stage) ?? false);
-  const habits = memory.habits.read().habits.filter((h) => fits(h.work));
+  const { habits: all, problem } = memory.habits.read();
+  const habits = all.filter((h) => fits(h.work));
   const open = memory.habits.proposals().filter((p) => fits(p.work));
   return {
+    ...(problem ? { habits_problem: `${problem}. No habit can be given until the user repairs or removes that file: ask them for what you would have taken from it.` } : {}),
     ...(habits.length > 0 ? { habits: habits.map(habitJson), habits_note: HABIT_NOTE } : {}),
     ...(open.length > 0 ? { habit_proposals: open.map((p) => habitProposalJson(p, habits.find((h) => h.id === p.replaces))), habit_proposals_note: "Counted by the engine and not yet approved by the user: not a habit. If the user left this to habit, tell them what was found in the words of `in_words` and ask whether that is what they mean; with their yes, lr_review_memory accept with confirmed: true keeps it." } : {}),
   };

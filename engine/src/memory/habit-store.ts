@@ -14,7 +14,7 @@ import { habitProposals, workOf, type Call, type Habit, type HabitProposal } fro
 import { MemoryError, appendHistory, withLock } from "./lock.js";
 
 export const HABITS_SCHEMA_ID = "lrc-avg/memory-habits/1";
-/** The newest lines of calls.jsonl that are counted [inference: the figure; marking a shoot can add hundreds of lines, a habit needs the last ten of its kind]. */
+/** The newest lines of calls.jsonl that are counted [inference: the figure; a habit needs the last ten calls of its kind]. */
 export const MAX_CALLS_READ = 2000;
 /** How much of the end of calls.jsonl is read: MAX_CALLS_READ lines of up to about 500 bytes [inference: a line with four folder paths]. */
 const TAIL_BYTES = MAX_CALLS_READ * 512;
@@ -40,7 +40,7 @@ function tail(file: string, bytes: number): string {
 
 const value = z.union([z.string(), z.number(), z.boolean()]);
 const callSchema = z.strictObject({ at: z.string().min(1), work: z.string().min(1), values: z.record(z.string(), value) });
-const usualSchema = z.strictObject({ value, count: z.number().int().min(1), within: z.literal(true).optional(), varies: z.literal(true).optional() });
+const usualSchema = z.strictObject({ value, count: z.number().int().min(1), within: z.literal(true).optional(), varies: z.literal(true).optional(), none: z.literal(true).optional(), mixed: z.literal(true).optional() });
 const evidenceSchema = z.strictObject({ calls: z.number().int().min(1), from: z.string(), to: z.string() });
 const habitSchema = z.strictObject({ id: z.string().min(1), work: z.string().min(1), values: z.record(z.string(), usualSchema), accepted: z.string().min(1), evidence: evidenceSchema });
 const fileSchema = z.strictObject({ schema: z.literal(HABITS_SCHEMA_ID), habits: z.array(habitSchema), since: z.record(z.string(), z.string()) });

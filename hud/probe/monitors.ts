@@ -57,6 +57,7 @@ new HudLauncher({ exe: () => EXE }).start("deck-monitors");
 if (!(await engine.waitClient(5000))) stop("The Deck did not connect within 5 s of its start.");
 
 let edits = 0;
+const askedAgain: { ask: string; from: number; until: number }[] = [];
 /** A new edit, and where the Deck opened for it. */
 async function edit(): Promise<Opened> {
   const t = Date.now();
@@ -78,13 +79,18 @@ async function moved(from: string, ask: string): Promise<Opened> {
   }
   throw new Error("Lightroom did not come onto the other monitor");
 }
-async function drag(ask = "Drag the Deck by the words on its bar to another spot on the SAME monitor, then drag its right edge to change its width."): Promise<Spot> {
+/** The spot the Deck saved after a drag; asked again when it saved none. Each such time is kept in the results, since a drag the Deck lost looks the same. */
+async function drag(ask = "Drag the Deck, the small AVG window, not Lightroom's window: hold the mouse button on the words on the Deck's bar and move it to another spot on the SAME monitor. Then drag the Deck's right edge to change its width."): Promise<Spot> {
   const t = Date.now();
-  await enter(ask);
-  await new Promise((r) => setTimeout(r, 600)); // it saves at its next 250 ms tick
-  const saved = events(log()).filter((e) => e.t >= t && e.ev === "saved").at(-1);
-  if (!saved) throw new Error("the Deck did not save the spot it was dragged to");
-  return { left: Number(saved["left"]), bottom: Number(saved["bottom"]), width: Number(saved["width"]) };
+  for (let i = 0; i < 3; i++) {
+    await enter(ask);
+    await new Promise((r) => setTimeout(r, 600)); // it saves at its next 250 ms tick
+    const saved = events(log()).filter((e) => e.t >= t && e.ev === "saved").at(-1);
+    if (saved) return { left: Number(saved["left"]), bottom: Number(saved["bottom"]), width: Number(saved["width"]) };
+    askedAgain.push({ ask, from: t, until: Date.now() });
+    console.log("  The Deck has saved no new spot: it was not dragged, or it missed the drag.");
+  }
+  throw new Error("the Deck saved no spot after three requests to drag it");
 }
 const at = (o: Opened, s: Spot): boolean => {
   const [left, top, width, height] = o.got;
@@ -108,7 +114,7 @@ try {
   const b2 = await moved(a2.home, MOVE);
   record("M4", "on the second again, it opened at that one's spot and width", b2.home === b1.home && at(b2, spotB), { left_at: spotB, opened: b2 });
 
-  const off = await drag("Now drag the Deck itself onto the other monitor, and leave Lightroom where it is.");
+  const off = await drag("Now drag the Deck, the small AVG window, onto the OTHER monitor by the words on its bar. Leave Lightroom's window where it is.");
   const [left = 0, , right = 0] = b1.spot["home"] as number[];
   const middle = off.left + off.width / 2;
   record("M5.drag", "the Deck was dragged off Lightroom's monitor", middle < left || middle >= right || off.bottom !== spotB.bottom, off);
@@ -126,6 +132,7 @@ const run = new Date(started).toISOString().replace(/[:.]/g, "-");
 const deckFile = log();
 if (deckFile) copyFileSync(deckFile, path.join(out, `monitors_${run}_${path.basename(deckFile)}`));
 const failed = results.filter((l) => !l.ok).map((l) => l.id);
-writeFileSync(path.join(out, `monitors_${run}.json`), JSON.stringify({ run, worked: failed.length === 0, failed, results }, null, 2));
+writeFileSync(path.join(out, `monitors_${run}.json`), JSON.stringify({ run, worked: failed.length === 0, failed, asked_again: askedAgain, results }, null, 2));
 console.log(`\nDeck on two monitors: ${failed.length === 0 ? "WORKED" : `FAILED (${failed.join(", ")})`}. Results saved: monitors_${run}.json; tell Claude Code "done".`);
+if (askedAgain.length > 0) console.log(`  A drag was asked for again ${askedAgain.length} time(s): noted in the results.`);
 process.exitCode = failed.length === 0 ? 0 : 1;

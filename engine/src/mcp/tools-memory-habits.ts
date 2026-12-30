@@ -1,31 +1,32 @@
 // The user's habits outside the edit, at the tools (GitHub issue #482, step M4; memory\habits.ts, memory\habit-store.ts):
-// each import, export, look through a card, search for near-identical photos and marking call that worked is counted;
+// each import, export, look through a card and search for near-identical photos that worked is counted;
 // its usual values are proposed in that call's result (`memory_proposals`), and after the user's yes they are a habit:
 // lr_get_memory gives it with `arguments` to pass on when the user says "as usual", and the tools of that kind of work
 // name it in `memory`. The engine counts, no model does, and nothing is a habit without the user's yes (`confirmed`).
 
-import { MemoryError, argumentsOf, callOf, valuesText, workOf, type Habit, type HabitProposal, type MemoryStore } from "../memory/index.js";
+import { MemoryError, argumentsOf, asksFor, callOf, valuesText, workOf, type Habit, type HabitProposal, type MemoryStore } from "../memory/index.js";
 import { ToolError } from "./errors.js";
 import { TELL_AGAIN_MS, stagesOf } from "./memory-notes.js";
 import type { ToolContext, ToolOutput } from "./tools-shared.js";
 
 /** "your last 4 imports". */
-const TIMES: Record<string, string> = { import: "imports", look_through: "looks through a card or folder", export: "exports", find_duplicates: "searches for near-identical photos", marks: "calls that marked photos" };
-const USUAL: Record<string, string> = { import: "import", look_through: "look through a card or folder", export: "export", find_duplicates: "search for near-identical photos", marks: "way to mark photos" };
+const TIMES: Record<string, string> = { import: "imports", look_through: "looks through a card or folder", export: "exports", find_duplicates: "searches for near-identical photos" };
+const USUAL: Record<string, string> = { import: "import", look_through: "look through a card or folder", export: "export", find_duplicates: "search for near-identical photos" };
 
 const HABIT_NOTE =
   "How the user usually has this done, counted by the engine and approved by them. When the user leaves it to habit (\"as usual\", \"my usual card\"), pass `arguments` to `tool` as they are and say what you used; " +
-  "what this request says wins. \"a folder in\" names where the folder usually is, not the folder: look there or ask which one.";
+  "what this request says wins. `ask_for` names arguments the user gives each time, differently (\"a folder in\" says where it usually is): never leave one out, look there or ask which. Tell the user a habit in the words of `in_words`, not with the template.";
 
 const toolOf = (work: string): string | undefined => workOf(work)?.tool || undefined;
 
 export function habitJson(h: Habit): Record<string, unknown> {
   const tool = toolOf(h.work);
-  return { id: h.id, work: h.work, ...(tool ? { tool, arguments: argumentsOf(h.values) } : {}), in_words: `Your usual ${USUAL[h.work] ?? h.work}: ${valuesText(h.work, h.values, null)}.`, accepted: h.accepted, evidence: h.evidence };
+  const asks = asksFor(h.values);
+  return { id: h.id, work: h.work, ...(tool ? { tool, arguments: argumentsOf(h.values) } : {}), ...(asks.length > 0 ? { ask_for: asks } : {}), in_words: `Your usual ${USUAL[h.work] ?? h.work}: ${valuesText(h.work, h.values, null, new Date(h.accepted))}.`, accepted: h.accepted, evidence: h.evidence };
 }
 
 export function habitProposalJson(p: HabitProposal): Record<string, unknown> {
-  const what = `In your last ${p.evidence.calls} ${TIMES[p.work] ?? p.work}: ${valuesText(p.work, p.values, p.evidence.calls)}.`;
+  const what = `In your last ${p.evidence.calls} ${TIMES[p.work] ?? p.work}: ${valuesText(p.work, p.values, p.evidence.calls, new Date(p.evidence.to))}.`;
   const ask = p.replaces ? `Proposal: make this your usual ${USUAL[p.work] ?? p.work} in place of the one remembered.` : `Proposal: remember this as your usual ${USUAL[p.work] ?? p.work}, used when you say "as usual".`;
   return { id: p.id, work: p.work, values: p.values, evidence: p.evidence, ...(p.replaces ? { replaces: p.replaces } : {}), in_words: `${what} ${ask}` };
 }

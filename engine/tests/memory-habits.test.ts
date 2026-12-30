@@ -7,7 +7,7 @@ import path from "node:path";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { beforeEach, describe, expect, it } from "vitest";
 import { IntentLibrary } from "../src/intents/index.js";
-import { HABIT_MIN_CALLS, MemoryStore, callOf, habitProposals, usual, workOf, type Call } from "../src/memory/index.js";
+import { HABIT_MIN_CALLS, MemoryStore, callOf, habitProposals, shortPath, usual, valuesText, workOf, type Call } from "../src/memory/index.js";
 import { DEFAULT_MAX_DISTANCE, DEFAULT_WINDOW_SECONDS } from "../src/mcp/tools-duplicates.js";
 import { toToolError } from "../src/mcp/errors.js";
 import { Tools, createServer } from "../src/mcp/index.js";
@@ -32,6 +32,7 @@ const IMPORT = { name: "lr_import_photos", groups: ["files"] };
 const EXPORT = { name: "lr_export_photos", groups: ["files"] };
 const DUPLICATES = { name: "lr_find_duplicates", groups: ["culling"] };
 const FLAG = { name: "lr_set_flag", groups: ["library", "culling"] };
+const BROWSE = { name: "lr_browse_files", groups: ["culling", "files"] };
 const tick = () => void (clock = new Date(clock.getTime() + 60_000));
 /** A tool call that worked, as the server hands it to the memory. */
 const DONE: Record<string, Json> = { lr_import_photos: { imported: [{ uuid: "u" }], already_in_catalog: [], failed: [] }, lr_export_photos: { exported: [{ uuid: "u" }], failed: [] }, lr_find_duplicates: { complete: true, groups: [] } };
@@ -65,12 +66,6 @@ describe("callOf", () => {
     expect(workOf("find_duplicates")?.defaults).toEqual({ time_window_seconds: DEFAULT_WINDOW_SECONDS, max_distance: DEFAULT_MAX_DISTANCE });
     expect(callOf("lr_find_duplicates", { uuids: ["a", "b"] }, at)?.values).toEqual({ time_window_seconds: DEFAULT_WINDOW_SECONDS, max_distance: DEFAULT_MAX_DISTANCE });
     expect(callOf("lr_find_duplicates", { uuids: ["a", "b"], max_distance: 4 }, at)?.values).toEqual({ time_window_seconds: DEFAULT_WINDOW_SECONDS, max_distance: 4 });
-  });
-  it("counts a mark by what it marks with, and not a mark taken off", () => {
-    expect(callOf("lr_set_flag", { uuids: ["u"], flag: "reject" }, at)?.values).toEqual({ with: "pick and reject flags" });
-    expect(callOf("lr_set_rating", { uuids: ["u"], rating: 3 }, at)?.values).toEqual({ with: "stars" });
-    expect(callOf("lr_set_rating", { uuids: ["u"], rating: 0 }, at)).toBeNull();
-    expect(callOf("lr_set_color_label", { uuids: ["u"], label: "none" }, at)).toBeNull();
   });
 });
 
@@ -119,7 +114,7 @@ describe("a habit at the tools", () => {
     expect(offered(did(IMPORT, card(0)))).toHaveLength(0);
     expect(offered(did(IMPORT, card(1)))).toHaveLength(0);
     const [p] = offered(did(IMPORT, card(2)));
-    expect(p?.["in_words"]).toBe('In your last 3 imports: from a folder in E:\\DCIM (3 of 3), copied to D:\\Photos\\2026 (3 of 3), folders named {yyyy}-{mm}-{dd} (3 of 3), stacked when taken within seconds 2 (3 of 3). Proposal: remember this as your usual import, used when you say "as usual".');
+    expect(p?.["in_words"]).toBe('In your last 3 imports: from a folder in E:\\DCIM (3 of 3), copied to D:\\Photos\\2026 (3 of 3), a folder for each day, like 2026-12-30 (3 of 3), stacked when taken within seconds 2 (3 of 3). Proposal: remember this as your usual import, used when you say "as usual".');
     expect(offered(did(IMPORT, card(3)))).toHaveLength(0); // the same proposal, already offered in this run
     expect(((await review())["proposals"] as Json[]).map((x) => x["id"])).toEqual([p?.["id"]]);
     expect((await tools.getMemory({ stage: "files" })).json["habits"]).toBeUndefined();
@@ -134,7 +129,8 @@ describe("a habit at the tools", () => {
     const habit = (await review({ accept: id, confirmed: true }))["habit"] as Json;
     expect(habit["tool"]).toBe("lr_import_photos");
     expect(habit["arguments"]).toEqual({ copy_to: "D:\\Photos\\2026", folder_template: "{yyyy}-{mm}-{dd}", stack_gap_seconds: 2 }); // not the source: it is "a folder in"
-    expect(habit["in_words"]).toBe("Your usual import: from a folder in E:\\DCIM, copied to D:\\Photos\\2026, folders named {yyyy}-{mm}-{dd}, stacked when taken within seconds 2.");
+    expect(habit["in_words"]).toBe("Your usual import: from a folder in E:\\DCIM, copied to D:\\Photos\\2026, a folder for each day, like 2026-12-30, stacked when taken within seconds 2.");
+    expect(habit["ask_for"]).toEqual(["source"]);
     expect(((await tools.getMemory({ stage: "files" })).json["habits"] as Json[]).map((h) => h["id"])).toEqual([habit["id"]]);
     expect((await tools.getMemory({ stage: "develop" })).json["habits"]).toBeUndefined();
     expect((await review())["proposals"]).toEqual([]);
@@ -171,20 +167,19 @@ describe("a habit at the tools", () => {
     expect(((await review())["habits"] as Json[]).map((h) => h["id"])).toEqual([next["id"]]);
   });
 
-  it("counts nothing from a call that failed or a dry run, and marks by what they mark with", async () => {
+  it("counts nothing from a call that failed, a dry run or a mark", async () => {
     for (let n = 0; n < 4; n++) did(IMPORT, card(n), { ok: false });
     for (let n = 0; n < 4; n++) did(IMPORT, card(n), { imported: [], already_in_catalog: [], failed: [{ file: "a.NEF" }] }); // no error, and nothing imported
     for (let n = 0; n < 4; n++) did(EXPORT, { uuids: ["u"], folder: "D:\\Web", format: "jpeg" }, { exported: [], failed: [{ uuid: "u" }] });
     for (let n = 0; n < 4; n++) did(DUPLICATES, { uuids: ["a", "b"], max_distance: 4 }, { complete: false, next: "call again" }); // called again with the same photos
     for (let n = 0; n < 4; n++) did(IMPORT, { ...card(n), dry_run: true });
     expect(store.habits.calls()).toEqual([]);
-    did(FLAG, { uuids: ["a"], flag: "reject" });
-    did(FLAG, { uuids: ["b"], flag: "pick" });
-    did({ name: "lr_set_rating", groups: ["library", "culling"] }, { uuids: ["c"], rating: 4 });
-    const [p] = offered(did(FLAG, { uuids: ["d"], flag: "reject" }));
-    expect(p?.["in_words"]).toBe('In your last 4 calls that marked photos: with pick and reject flags (3 of 4). Proposal: remember this as your usual way to mark photos, used when you say "as usual".');
-    const habit = (await review({ accept: String(p?.["id"]), confirmed: true }))["habit"] as Json;
-    expect(habit["tool"]).toBeUndefined();
+    for (let n = 0; n < 4; n++) expect(offered(did(FLAG, { uuids: ["a"], flag: "reject" }))).toHaveLength(0);
+    expect(store.habits.calls()).toEqual([]);
+    for (let n = 0; n < 2; n++) did(BROWSE, { source: "E:\\DCIM\\100NCZ_8", group: true }, { cells: [{ n: 1 }] });
+    const [look] = offered(did(BROWSE, { source: "E:\\DCIM\\100NCZ_8", group: true }, { cells: [{ n: 1 }] }));
+    expect(look?.["in_words"]).toBe('In your last 3 looks through a card or folder: in E:\\DCIM\\100NCZ_8 (3 of 3), bursts as one cell: yes (3 of 3). Proposal: remember this as your usual look through a card or folder, used when you say "as usual".');
+    await review({ accept: String(look?.["id"]), confirmed: true });
     expect(((await tools.getMemory({ stage: "culling" })).json["habits"] as Json[])).toHaveLength(1);
   });
 
@@ -207,33 +202,84 @@ describe("calls.jsonl", () => {
     appendFileSync(store.habits.callsFile, '{"at":"2026-12-01T00:00:00.000Z","work":"export","values":{"format":"jp', "utf8");
     did(EXPORT, { uuids: ["u"], folder: "D:\\Web", format: "jpeg" });
     expect(store.habits.calls().map((c) => c.values)).toEqual([{ folder: "D:\\Web", format: "jpeg" }]);
-    const line = `${JSON.stringify({ at: "2026-12-02T00:00:00.000Z", work: "marks", values: { with: "stars" } })}\n`;
+    const line = `${JSON.stringify({ at: "2026-12-02T00:00:00.000Z", work: "export", values: { format: "tiff" } })}\n`;
     appendFileSync(store.habits.callsFile, line.repeat(30_000), "utf8"); // about 2.4 MB, more than is read
     const read = store.habits.calls();
     expect(read.length).toBeLessThanOrEqual(2000);
-    expect(read.at(-1)?.values).toEqual({ with: "stars" });
-    did(FLAG, { uuids: ["a"], flag: "pick" });
-    expect(store.habits.calls().at(-1)?.values).toEqual({ with: "pick and reject flags" });
+    expect(read.at(-1)?.values).toEqual({ format: "tiff" });
+    did(EXPORT, { uuids: ["u"], folder: "D:\\Web", format: "png" });
+    expect(store.habits.calls().at(-1)?.values).toEqual({ folder: "D:\\Web", format: "png" });
+  });
+});
+
+describe("a habit in force", () => {
+  const usualWay = { source: "E:\\DCIM\\100NCZ_8", copy_to: "D:\\Photos\\2026", folder_template: "{yyyy}-{mm}-{dd}" };
+  const accept = async (): Promise<Json> => {
+    for (let n = 0; n < 3; n++) did(IMPORT, usualWay);
+    return (await review({ accept: String(((await review())["proposals"] as Json[])[0]?.["id"]), confirmed: true }))["habit"] as Json;
+  };
+
+  it("is not offered for replacement by one import done differently between usual ones (first Lightroom run, PR #494)", async () => {
+    await accept();
+    expect(offered(did(IMPORT, usualWay))).toHaveLength(0);
+    expect(offered(did(IMPORT, { ...usualWay, copy_to: "D:\\Photos\\Elsewhere" }))).toHaveLength(0);
+    expect(offered(did(IMPORT, usualWay))).toHaveLength(0);
+    expect((await review())["proposals"]).toEqual([]);
+  });
+
+  it("is offered for replacement after three imports in a row done another way, the same each time", async () => {
+    const habit = await accept();
+    const other = { ...usualWay, copy_to: "D:\\Archive" };
+    expect(offered(did(IMPORT, other))).toHaveLength(0);
+    expect(offered(did(IMPORT, other))).toHaveLength(0);
+    const [p] = offered(did(IMPORT, other));
+    expect(p?.["replaces"]).toBe(habit["id"]);
+    expect(String(p?.["in_words"])).toContain("copied to D:\\Archive (3 of 3)");
+    // One import the old way in between starts the count again.
+    did(IMPORT, usualWay);
+    expect((await review())["proposals"]).toEqual([]);
+  });
+
+  it("is never offered for a vaguer one: three other folders in a row give no proposal, and stopping to copy does", async () => {
+    await accept();
+    for (const to of ["D:\\Photos\\A", "D:\\Photos\\B", "D:\\Photos\\C"]) expect(offered(did(IMPORT, { ...usualWay, copy_to: to }))).toHaveLength(0);
+    expect((await review())["proposals"]).toEqual([]);
+    const inPlace = { source: "E:\\DCIM\\100NCZ_8" };
+    did(IMPORT, usualWay);
+    for (let n = 0; n < 2; n++) did(IMPORT, inPlace);
+    const [p] = offered(did(IMPORT, inPlace));
+    expect(p?.["in_words"]).toBe("In your last 3 imports: from E:\\DCIM\\100NCZ_8 (3 of 3). Proposal: make this your usual import in place of the one remembered.");
+  });
+});
+
+describe("what differs each time", () => {
+  it("is part of the habit as something to ask for, never an argument and never left out", async () => {
+    for (const trip of ["Iceland", "Oslo", "Bergen"]) did(IMPORT, { source: "E:\\DCIM", copy_to: `D:\\${trip}`, name_template: `${trip}-{name}` });
+    const [p] = ((await review())["proposals"] as Json[]);
+    expect(p?.["in_words"]).toBe('In your last 3 imports: from E:\\DCIM (3 of 3), copied to a different folder each time (3 of 3), files named: different each time (3 of 3). Proposal: remember this as your usual import, used when you say "as usual".');
+    const habit = (await review({ accept: String(p?.["id"]), confirmed: true }))["habit"] as Json;
+    expect(habit["arguments"]).toEqual({ source: "E:\\DCIM" });
+    expect(habit["ask_for"]).toEqual(["copy_to", "name_template"]);
+    // A fourth trip follows the habit: nothing is offered.
+    expect(offered(did(IMPORT, { source: "E:\\DCIM", copy_to: "D:\\Rome", name_template: "Rome-{name}" }))).toHaveLength(0);
+  });
+  it("shows a long path by its start and its last two folders, and a name template by an example", () => {
+    expect(shortPath("C:\\Users\\jim\\AppData\\Local\\Temp\\LrC-AVG\\habits\\card")).toBe("C:\\…\\habits\\card");
+    expect(shortPath("D:\\Photos\\2026")).toBe("D:\\Photos\\2026");
+    expect(valuesText("import", { name_template: { value: "Trip-{name}", count: 3 }, folder_template: { value: "{yyyy}/{yyyy}-{mm}", count: 3 } }, null, new Date(2026, 11, 30))).toBe("a folder for each month, like 2026/2026-12, files named like Trip-DSC_0001");
   });
 });
 
 describe("over MCP", () => {
-  it("the server hands each call's arguments to the memory: the third rating carries the proposal", async () => {
+  it("the server hands each call's arguments and result to the memory", async () => {
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
     await createServer(tools).connect(serverSide);
     const mcp = new Client({ name: "habits", version: "0" });
     await mcp.connect(clientSide);
-    const rate = async (rating: number): Promise<Json> => {
-      tick();
-      const res = await mcp.callTool({ name: "lr_set_rating", arguments: { uuids: [ID], rating } });
-      return JSON.parse(String((res.content as Array<{ type: string; text?: string }>).find((c) => c.type === "text")?.text)) as Json;
-    };
-    expect(offered(await rate(3))).toHaveLength(0);
-    expect(offered(await rate(0))).toHaveLength(0); // a rating taken off is not a mark
-    expect(offered(await rate(4))).toHaveLength(0);
-    const third = await rate(5);
+    const res = await mcp.callTool({ name: "lr_find_duplicates", arguments: { uuids: [ID, "00000000-0000-0000-0000-000000000000"], max_distance: 4 } });
     await mcp.close();
-    expect(offered(third)[0]?.["in_words"]).toContain("In your last 3 calls that marked photos: with stars (3 of 3).");
-    expect(store.habits.calls().map((c) => c.values)).toEqual([{ with: "stars" }, { with: "stars" }, { with: "stars" }]);
+    const json = JSON.parse(String((res.content as Array<{ type: string; text?: string }>).find((c) => c.type === "text")?.text)) as Json;
+    expect(json["error"]).toBeUndefined();
+    expect(store.habits.calls().map((c) => c.values)).toEqual([{ time_window_seconds: 5, max_distance: 4 }]);
   });
 });

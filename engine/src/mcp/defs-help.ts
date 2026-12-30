@@ -123,8 +123,8 @@ export const HELP_TEXT = [
     "The engine also learns from the user's hands: it counts the sliders they move in Lightroom after your passes, and when one is moved the same way in most of the edits of one kind that the user kept (one look, a category of looks, or all edits: the narrowest kind those edits cover), " +
     "an accepted lr_end_session carries `memory_proposals` (lr_review_memory lists them too). Tell the user what was found in the words of `in_words`, with the numbers, and ask; settle it with lr_review_memory accept or decline, only on their answer. " +
     "An accepted one comes back as `learned` on lr_begin_session: the edit has already started that slider that much away from the look's starting point, so keep to that side and do not edit it back. " +
-    "The engine also counts how the user has imports, exports, looks through a card and marks done: the folders, naming, formats and presets, never which photos. When the last calls of one kind were done the same way, that call's result carries `memory_proposals` in the same way; " +
-    "after the user's yes it is a habit, which lr_get_memory gives with `arguments` to pass on when the user says \"as usual\", and the tools of that kind of work name in `memory.habits`. What this request says always wins over a habit.",
+    "The engine also counts how the user has imports, exports and looks through a card done: the folders, naming, formats and presets, never which photos. When the last calls of one kind were done the same way, that call's result carries `memory_proposals` in the same way; " +
+    "after the user's yes it is a habit, which lr_get_memory gives with `arguments` to pass on when the user says \"as usual\" (`ask_for` names what to ask for each time), and the tools of that kind of work name in `memory.habits`. What this request says always wins over a habit.",
 ].join("\n");
 
 /** The server's instructions (MCP initialize result): a pointer to lr_help, kept short. */

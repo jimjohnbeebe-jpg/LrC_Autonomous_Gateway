@@ -40,7 +40,7 @@ function tail(file: string, bytes: number): string {
 
 const value = z.union([z.string(), z.number(), z.boolean()]);
 const callSchema = z.strictObject({ at: z.string().min(1), work: z.string().min(1), values: z.record(z.string(), value) });
-const usualSchema = z.strictObject({ value, count: z.number().int().min(1), within: z.literal(true).optional(), varies: z.literal(true).optional(), none: z.literal(true).optional(), mixed: z.literal(true).optional() });
+const usualSchema = z.strictObject({ value, count: z.number().int().min(1), within: z.literal(true).optional(), varies: z.literal(true).optional(), none: z.literal(true).optional(), mixed: z.literal(true).optional(), of: z.number().int().min(1).optional() });
 const evidenceSchema = z.strictObject({ calls: z.number().int().min(1), from: z.string(), to: z.string() });
 const habitSchema = z.strictObject({ id: z.string().min(1), work: z.string().min(1), values: z.record(z.string(), usualSchema), accepted: z.string().min(1), evidence: evidenceSchema });
 const fileSchema = z.strictObject({ schema: z.literal(HABITS_SCHEMA_ID), habits: z.array(habitSchema), since: z.record(z.string(), z.string()) });

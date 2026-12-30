@@ -15,7 +15,7 @@ const USUAL: Record<string, string> = { import: "import", look_through: "look th
 
 const HABIT_NOTE =
   "How the user usually has this done, counted by the engine and approved by them. When the user leaves it to habit (\"as usual\", \"my usual card\"), pass `arguments` to `tool` as they are and say what you used; " +
-  "what this request says wins. `ask_for` names arguments the user gives each time, differently (\"a folder in\" says where it usually is): never leave one out, look there or ask which. Tell the user a habit in the words of `in_words`, not with the template.";
+  "what this request says wins. `ask_for` names arguments the user gives each time, differently (\"a folder in\" says where it usually is): never leave one out, look there or ask which. Tell the user a habit in the words of `in_words`, not with the template. When the photos are not copied this time, leave folder_template and name_template out too.";
 
 const toolOf = (work: string): string | undefined => workOf(work)?.tool || undefined;
 

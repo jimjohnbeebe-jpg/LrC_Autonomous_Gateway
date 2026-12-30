@@ -48,7 +48,7 @@ export const HELP_TEXT = [
   "",
   `4. Metrics. ${MEASURED} ${REGION_COLOR} On a photo with HDR on (\`hdr\` in the result) they are those of its SDR version, never of the brighter HDR picture; lr_set_hdr has the SDR sliders.`,
   "",
-  "5. Settings at begin. Pass 0 is one History step with the intent's camera profile (or `profile`), lens corrections and " +
+  "5. Settings at begin. To the user, call pass 0 \"the starting settings\", never \"pass 0\" (fields such as pass0_applied are for you; History shows the step as \"pass 0/N\"). Pass 0 is one History step with the intent's camera profile (or `profile`), lens corrections and " +
     "set values and priors (a look's `set` value is written as given; a numeric prior is added to the photo's value; later passes may undo either); without an intent it writes no profile or priors (only `profile` " +
     "when given). `target.pipeline` and `target.white_balance_unit` say how the photo's temperature and tint work " +
     "(lr_get_active_photo_context); pass 0 takes the intent's profile and priors for that pipeline (`profile.raw` or " +

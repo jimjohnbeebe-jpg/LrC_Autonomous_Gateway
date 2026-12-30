@@ -52,7 +52,13 @@ As the lead parity session reported it from Jim's PC; the result file was not op
 
 Found and fixed after it: five edits with one look were proposed for every raw edit; 253 sessions from logs of versions that recorded no slider moves counted as "not corrected"; the wording ("at the median", "-4", "accepted", "pass 0").
 
-Not tried in that run: a real hand on the slider, Claude Desktop, a "no" in a chat, an adjustment after more corrections.
+### Run 2 (2026-12-30, Lightroom 16.1, PR 493 at b051cab): WORKED, with one thing to fix
+
+As the lead parity session reported it. `edit:check learning`: 4 of 4 (20, 16, 20). In chats: the proposal was for the one look, in plain words; after "No, I don't want that" nothing was learned and the next two edits did not ask; after a yes the next edit started at +1 instead of +5 and said so. On a copy of Jim's logs all 253 old sessions (0.6.0 to 1.10.0, none holding a move) were left out, and the proposal came at the fifth corrected edit, with and without a look.
+
+Found and fixed after it: a no to Vibrance for the portrait look also discarded the Vibrance corrections of every other look. A decision now reaches its own kind of edit and the kinds within it only [handle: `engine\tests\memory-learned.test.ts` "a decision reaches its own kind and the kinds within it, no further"].
+
+Not tried in either run: a real hand on the slider, Claude Desktop, a "no" in a chat, an adjustment after more corrections.
 
 ## Numbers
 

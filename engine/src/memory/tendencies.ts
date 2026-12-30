@@ -18,7 +18,10 @@
 //
 // Feedback: an edit that started from a learned preference shows what is still missing, not the whole habit. So the
 // edits with a preference in force for a slider are counted apart, and a tendency among them proposes to adjust that
-// preference; edits from before the last decision on a slider (`since`) are not counted again.
+// preference; edits from before the last decision on a slider for a kind (`since`) are not counted again for that kind
+// or a kind within it. A decision reaches no further: a no for one look leaves the same slider's corrections under other
+// looks to be counted [stated by the second Lightroom run of PR #493, 2026-12-30: a no to Vibrance for the portrait look
+// discarded the landscape corrections].
 
 import { createHash } from "node:crypto";
 import type { DigestLine } from "./digest.js";
@@ -123,7 +126,17 @@ function tendency(edits: Edit[], name: string, scope: Scope | null): { change: n
   return null;
 }
 
-export type Counted = { active: readonly Active[]; /** Per slider: edits that ended before this are not counted for a new preference. */ since: Readonly<Record<string, string>> };
+export type Counted = { active: readonly Active[]; /** Per slider and kind (sinceKey): edits that ended before this are not counted again for that kind or one within it. */ since: Readonly<Record<string, string>> };
+
+/** The key of a decision in `since`: "raw|look:x|vibrance". */
+export const sinceKey = (k: { name: string; pipeline: Pipeline; scope: Scope }): string => `${k.pipeline}|${scopeKey(k.scope)}|${k.name}`;
+
+/** The latest decision that reaches a kind: one on the kind itself, or on a kind that holds it (every edit; the look's category). */
+function decidedAt(since: Readonly<Record<string, string>>, k: { name: string; pipeline: Pipeline; scope: Scope }, categoryOf: (intentId: string) => string | undefined): string {
+  const category = k.scope.category ?? (k.scope.intent_id !== undefined && k.scope.intent_id !== "none" ? categoryOf(k.scope.intent_id) : undefined);
+  const holding: Scope[] = [k.scope, {}, ...(category !== undefined ? [{ category }] : [])];
+  return holding.map((scope) => since[sinceKey({ ...k, scope })] ?? "").reduce((a, b) => (a > b ? a : b), "");
+}
 
 /**
  * The proposals the digest supports now, widest kind first. `categoryOf`: a look's category (the library's; a line does
@@ -143,7 +156,7 @@ export function proposals(lines: readonly DigestLine[], state: Counted, category
       const ofScope = ofPipeline.filter((e) => inScope(e, scope));
       for (const name of names) {
         const base = state.active.find((a) => sameKind(a, { name, pipeline, scope }));
-        const since = state.since[name] ?? "";
+        const since = decidedAt(state.since, { name, pipeline, scope }, categoryOf);
         const cohort = ofScope.filter((e) => {
           const started = e.line.learned?.find((l) => l.name === name);
           // `since` for both: a declined adjustment must not come back from the same edits (Greptile, PR #493).

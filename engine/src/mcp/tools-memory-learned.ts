@@ -97,7 +97,7 @@ export function decide(ctx: ToolContext, memory: MemoryStore, id: string, yes: b
     const done = yes ? memory.learned.accept(p, ctx.now()) : memory.learned.decline(p, ctx.now());
     const note = yes
       ? `In force from the next edit of that kind: lr_begin_session names it in \`learned\`. lr_review_memory forget takes it out again.`
-      : "Nothing was learned. The edits so far are not counted for this slider again, so it comes back only if the user goes on doing it.";
+      : "Nothing was learned. The edits so far are not counted again for this slider in this kind of edit, so it comes back only if the user goes on doing it there. Other kinds of edit are not affected.";
     return { json: { ok: true, ...(done.overlay ? { learned: overlayJson(ctx, done.overlay, memory.digest()) } : { declined: proposalJson(ctx, p) }), note, folder: memory.dir, ...historyNote(done.history_saved) }, log: { [yes ? "accepted" : "declined"]: id, name: p.name, value: p.value, history_saved: done.history_saved } };
   } catch (err) {
     if (err instanceof MemoryError) throw new ToolError(CODES[err.code], err.message, err.code === "memory_busy");

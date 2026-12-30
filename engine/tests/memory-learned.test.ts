@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { IntentLibrary } from "../src/intents/index.js";
-import { DIGEST_SCHEMA_ID, MIN_EDITS, MemoryStore, proposals, recordsMoves, useOf, type DigestLine, type Overlay, type Proposal } from "../src/memory/index.js";
+import { DIGEST_SCHEMA_ID, MIN_EDITS, MemoryStore, proposals, recordsMoves, sinceKey, useOf, type DigestLine, type Overlay, type Proposal } from "../src/memory/index.js";
 import { toToolError } from "../src/mcp/errors.js";
 import { Tools } from "../src/mcp/index.js";
 import { PreviewService } from "../src/preview/index.js";
@@ -24,6 +24,7 @@ function line(moves: Move[], extra: Partial<DigestLine> = {}): DigestLine {
   return { schema: DIGEST_SCHEMA_ID, file: `f${n}`, session_id: `s${n}`, started: ended, ended, outcome: "accept", ended_by: null, engine: "test", lightroom: null, client: null, model: null, intent: { id: "portrait_a", source: "user" }, mode: "converge", tone_mode: null, photo: { uuid: "u", pipeline: "raw", camera_profile: null, process_version: "6" }, passes: {}, changed: null, user_moves: moves.map(([name, before, after]) => ({ name, before, after, target: "master" })), picked: null, clamped: {}, refused: {}, guardrail: {}, result: null, overlays: [], ...extra };
 }
 const none = { active: [], since: {} };
+const ALL = sinceKey({ name: "vibrance", pipeline: "raw", scope: {} });
 const categoryOf = (id: string): string | undefined => ({ portrait_a: "portrait", portrait_b: "portrait", land: "landscape" })[id];
 const lower = (by: number): Move[] => [["vibrance", 20, 20 - by]];
 
@@ -83,21 +84,35 @@ describe("proposals", () => {
     expect(proposals([1, 2, 3, 4, 5].map(() => old("variants")), none, categoryOf)).toEqual([]);
   });
 
+  it("a decision reaches its own kind and the kinds within it, no further", () => {
+    const land = (moves: Move[]) => line(moves, { intent: { id: "land", source: "user" } });
+    const edits = [...[1, 2, 3, 4, 5].map(() => line(lower(8))), ...[1, 2, 3, 4, 5].map(() => land(lower(6))), ...[1, 2, 3, 4, 5].map(() => line([], { intent: { id: "other", source: "user" } })), ...[1, 2, 3, 4, 5].map(() => line([], { intent: { id: "other", source: "user" } }))];
+    const at = new Date(Date.UTC(2026, 11, 1)).toISOString();
+    const key = (scope: Proposal["scope"]) => sinceKey({ name: "vibrance", pipeline: "raw", scope });
+    const scopes = (since: Record<string, string>) => proposals(edits, { active: [], since }, categoryOf).map((p) => p.scope);
+    expect(scopes({})).toEqual([{ intent_id: "land" }, { intent_id: "portrait_a" }]);
+    expect(scopes({ [key({ intent_id: "portrait_a" })]: at })).toEqual([{ intent_id: "land" }]); // a no for the portrait look
+    expect(scopes({ [key({ category: "portrait" })]: at })).toEqual([{ intent_id: "land" }]); // a decision on the category holds its looks
+    expect(scopes({ [key({})]: at })).toEqual([]); // one on every edit holds all
+    expect(scopes({ [sinceKey({ name: "vibrance", pipeline: "rendered", scope: {} })]: at })).toHaveLength(2);
+    expect(scopes({ [sinceKey({ name: "contrast", pipeline: "raw", scope: {} })]: at })).toHaveLength(2);
+  });
+
   it("leaves out the edits from before the last decision, and counts the edits that started from a preference apart", () => {
     const before = [1, 2, 3, 4, 5].map(() => line(lower(8)));
     const decided = new Date(Date.UTC(2026, 10, 2)).toISOString();
-    expect(proposals(before, { active: [], since: { vibrance: decided } }, categoryOf)).toEqual([]);
+    expect(proposals(before, { active: [], since: { [ALL]: decided } }, categoryOf)).toEqual([]);
     const active: Overlay = { id: "l1", name: "vibrance", value: -4, pipeline: "raw", scope: {}, accepted: decided, evidence: { edits: 5, agreeing: 5, median_move: -8, from: "", to: "" } };
     const started = { overlays: ["l1"], learned: [{ id: "l1", name: "vibrance", value: -4 }] };
     const after = (l: DigestLine, i: number): DigestLine => ({ ...l, ended: new Date(Date.UTC(2026, 10, 3, 0, i)).toISOString() });
     const still = [1, 2, 3, 4, 5].map((i) => after(line([["vibrance", 16, 12]], started), i));
-    const [p] = proposals([...before, ...still], { active: [active], since: { vibrance: decided } }, categoryOf);
+    const [p] = proposals([...before, ...still], { active: [active], since: { [ALL]: decided } }, categoryOf);
     expect(p).toMatchObject({ value: -6, adjusts: { id: "l1", value: -4 }, evidence: { edits: 5, median_move: -4 } });
     expect(useOf([...before, ...still], active)).toEqual({ edits: 5, moved_up: 0, moved_down: 5 });
     const later = new Date(Date.UTC(2026, 11, 1)).toISOString(); // the adjustment was declined: the same edits do not bring it back
-    expect(proposals([...before, ...still], { active: [active], since: { vibrance: later } }, categoryOf)).toEqual([]);
+    expect(proposals([...before, ...still], { active: [active], since: { [ALL]: later } }, categoryOf)).toEqual([]);
     const settled = [1, 2, 3, 4, 5].map((i) => after(line([], started), i));
-    expect(proposals([...before, ...settled], { active: [active], since: { vibrance: decided } }, categoryOf)).toEqual([]);
+    expect(proposals([...before, ...settled], { active: [active], since: { [ALL]: decided } }, categoryOf)).toEqual([]);
   });
 });
 

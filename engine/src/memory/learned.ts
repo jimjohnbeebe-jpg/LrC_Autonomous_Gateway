@@ -3,9 +3,9 @@
 // of that kind starts from it at pass 0, where it is added like a look's prior, checked against the parameter map and
 // kept within the slider's range (session\learned.ts, session\pass0.ts); it is a start, never a lock.
 //
-// learned.json holds those in force and, per slider, when it was last decided on (`since`): accepted, adjusted, declined
-// or forgotten. Edits from before that are not counted for a new proposal, so a declined one comes back only if the
-// user goes on doing it. history.jsonl gets a line for every decision. A file that does not read is left as it is and
+// learned.json holds those in force and, per slider and kind of edit, when it was last decided on (`since`): accepted,
+// adjusted, declined or forgotten. Edits from before that are not counted again for that kind, so a declined one comes
+// back only if the user goes on doing it; other kinds keep their evidence (tendencies.ts decidedAt). history.jsonl gets a line for every decision. A file that does not read is left as it is and
 // reported: nothing starts from it and nothing overwrites it. Nothing is written without the user's yes
 // (mcp\tools-memory-learned.ts, `confirmed`).
 
@@ -14,7 +14,7 @@ import path from "node:path";
 import { z } from "zod";
 import { writeJson } from "../log/index.js";
 import { MemoryError, appendHistory, withLock } from "./lock.js";
-import { applying, sameKind, scopeKey, type Proposal } from "./tendencies.js";
+import { applying, sameKind, scopeKey, sinceKey, type Proposal } from "./tendencies.js";
 
 export const LEARNED_SCHEMA_ID = "lrc-avg/memory-learned/1";
 export const MAX_LEARNED = 100;
@@ -99,13 +99,13 @@ export class LearnedMemory {
     return applying(this.read().overlays, about);
   }
 
-  private change(action: string, name: string, at: Date, next: (all: Overlay[]) => { overlays: Overlay[]; overlay: Overlay | null; record: unknown }): Decided {
+  private change(action: string, kind: { name: string; pipeline: "raw" | "rendered"; scope: Overlay["scope"] }, at: Date, next: (all: Overlay[]) => { overlays: Overlay[]; overlay: Overlay | null; record: unknown }): Decided {
     return withLock(this.dir, () => {
       this.cache = null;
       const { overlays, since, problem } = this.read();
       if (problem) throw new MemoryError("memory_unreadable", `${problem}. Nothing was changed: ask the user to repair or remove that file.`);
       const made = next(overlays);
-      writeJson(this.file, { schema: LEARNED_SCHEMA_ID, overlays: made.overlays, since: { ...since, [name]: at.toISOString() } });
+      writeJson(this.file, { schema: LEARNED_SCHEMA_ID, overlays: made.overlays, since: { ...since, [sinceKey(kind)]: at.toISOString() } });
       this.cache = null;
       return { overlay: made.overlay, history_saved: appendHistory(this.dir, { at: at.toISOString(), action, learned: made.record }) };
     });
@@ -113,7 +113,7 @@ export class LearnedMemory {
 
   /** The user's yes to a proposal: it is in force from the next edit of its kind; the one it adjusts, or one of the same kind, goes out. */
   accept(p: Proposal, at: Date): Decided {
-    return this.change(p.adjusts ? "adjust" : "learn", p.name, at, (all) => {
+    return this.change(p.adjusts ? "adjust" : "learn", p, at, (all) => {
       const old = all.find((o) => o.id === p.adjusts?.id) ?? all.find((o) => sameKind(o, p));
       if (!old && all.length >= MAX_LEARNED) throw new MemoryError("memory_full", `The memory holds ${MAX_LEARNED} learned preferences, its limit: forget one first.`);
       let id = `l${p.id.slice(1)}`;
@@ -125,13 +125,13 @@ export class LearnedMemory {
 
   /** The user's no: nothing is learned, and the edits so far are not counted for this slider again. */
   decline(p: Proposal, at: Date): Decided {
-    return this.change("decline", p.name, at, (all) => ({ overlays: all, overlay: null, record: { name: p.name, pipeline: p.pipeline, kind: scopeKey(p.scope), value: p.value, evidence: p.evidence } }));
+    return this.change("decline", p, at, (all) => ({ overlays: all, overlay: null, record: { name: p.name, pipeline: p.pipeline, kind: scopeKey(p.scope), value: p.value, evidence: p.evidence } }));
   }
 
   /** Take one out; history.jsonl keeps it. Null: there is none of that id. */
   forget(id: string, at: Date): Decided | null {
     const gone = this.read().overlays.find((o) => o.id === id);
     if (!gone) return null;
-    return this.change("unlearn", gone.name, at, (all) => ({ overlays: all.filter((o) => o.id !== id), overlay: gone, record: gone }));
+    return this.change("unlearn", gone, at, (all) => ({ overlays: all.filter((o) => o.id !== id), overlay: gone, record: gone }));
   }
 }

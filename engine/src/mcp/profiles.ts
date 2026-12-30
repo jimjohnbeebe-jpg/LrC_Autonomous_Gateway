@@ -4,7 +4,7 @@
 // is Jim's call). "full" is every registered tool (server.ts TOOL_DEFS), so a tool added later is in it with no
 // list to keep; "edit" is the named list below, and a test fails when a name in it is not registered.
 // Issue #366: between the two are groups (defs-shared.ts TOOL_GROUPS, each tool's own `groups`), alone or combined with
-// a comma: "culling", "edit,library". A group brings the "core" tools with it; "edit" alone stays the 16 it was.
+// a comma: "culling", "edit,library". A group brings the "core" tools with it; "edit" alone is EDIT_TOOLS.
 
 import { TOOL_GROUPS, type ToolDef } from "./defs-shared.js";
 

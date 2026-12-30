@@ -24,7 +24,7 @@ export const EDIT_IN_DEFS: ToolDef[] = [
       "The other editors are programs the user put on a list on the Plug-in Manager page, which no tool can change; EDITOR_NOT_APPROVED: tell them where. These get a new TIFF of the photo as edited, " +
       "full size, 16 bit, ProPhoto RGB unless said otherwise, with its GPS position: `file`, beside the photo as \"<name>-Edit.tif\" (never over an older one), in the catalog as `uuid`, above the photo in its stack. Tell the user the program, " +
       "the file and its color profile. The user does the editing and saves; this cannot see or press anything in that program. A call for a photo that was sent before makes another TIFF, without the user's work in the first: to go on with that one, they open it themselves. " +
-      `Runs between sessions only. Not yet tried in Lightroom, except that its Edit in Photoshop opened a raw and brought the copy back. ${META_WRITE}`,
+      `Runs between sessions only. ${META_WRITE}`,
     schema: editInArgs,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     run: (tools, args) => tools.call(editIn, args as EditInArgs),

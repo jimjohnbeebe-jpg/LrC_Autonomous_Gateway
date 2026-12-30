@@ -3,7 +3,7 @@
 // photo rendered and measured again, until the difference is small, stops shrinking or the render limit is reached
 // (metrics\color-match.ts). The target is always a color measured in a photo, never a number, so skin can be made
 // consistent but not pushed to an "ideal" tone. One snapshot per photo, taken before the first change; a photo that did
-// not get closer is put back from it. The writes are lr_edit_point_colors' own (PointColors.lua). In Lightroom [unverified].
+// not get closer is put back from it. The writes are lr_edit_point_colors' own (PointColors.lua). WORKED in Lightroom 16.1 [handle: docs/reports/phase11/COLOR-MATCH-427.md].
 
 import { CALL_BUDGET_MS } from "../library/index.js";
 import { ColorSearch, GRAY_CHROMA, changedElsewhere, swatchSource, type Lab, type Patch, type RegionBox, type Shifts } from "../metrics/index.js";

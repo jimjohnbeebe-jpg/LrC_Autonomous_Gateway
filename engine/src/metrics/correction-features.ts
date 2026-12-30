@@ -10,6 +10,8 @@ import { leaningVerticals, type Frame, type Line, type NoVerticals, type Vertica
 import { resampleLuma } from "./sharpness.js";
 
 export const CORRECTION_LONG_EDGE = 768;
+/** The verticals are looked for at this size too (leaning-lines.ts). */
+const SECOND_LONG_EDGE = 512;
 
 export type { Line, NoVerticals } from "./leaning-lines.js";
 /** `radius` in shares of the long edge. */
@@ -146,6 +148,6 @@ export function findHorizon(frame: Frame): Horizon | null {
 export async function findCorrections(image: Buffer): Promise<Corrections & { no_verticals: NoVerticals | null }> {
   const { data, info } = await sharp(image).rotate().removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const frame = resampleLuma(data, info.width, info.height, info.channels, Math.min(CORRECTION_LONG_EDGE, Math.max(info.width, info.height)));
-  const { verticals, missed } = leaningVerticals(frame);
+  const { verticals, missed } = leaningVerticals([frame, ...(Math.max(info.width, info.height) > SECOND_LONG_EDGE ? [resampleLuma(data, info.width, info.height, info.channels, SECOND_LONG_EDGE)] : [])]);
   return { dust: dustSpots(frame), horizon: findHorizon(frame), verticals, no_verticals: missed };
 }

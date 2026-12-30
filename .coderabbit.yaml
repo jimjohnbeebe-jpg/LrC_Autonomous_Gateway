@@ -40,7 +40,6 @@ reviews:
   path_filters:
     - "!**/*.md"
     - "!docs/**"
-    - "!vendor/**"
     - "!engine/schemas/**"
     - "!engine/tests/fixtures/**"
     - "!tests/golden/**"
@@ -116,7 +115,7 @@ chat:
   auto_reply: false
 knowledge_base:
   # Off: its default files include every CLAUDE.md and AGENTS.md (schema, code_guidelines.filePatterns),
-  # which would bring in the sourcing rule and vendor/automaat's upstream notes. The code rules that
+  # which would bring in the sourcing rule. The code rules that
   # matter for review are in path_instructions above.
   code_guidelines:
     enabled: false

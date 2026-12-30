@@ -433,9 +433,9 @@ The classic LrView HUD stays as the automatic fallback only: it opens when no De
 **Window rules:**
 
 1. **Topmost** while Lightroom's main window or the Deck is the foreground window. Otherwise the Deck is not topmost. This replaces 4.3's "any Lightroom window". The reason: in S9b run 2, F (full-screen preview) put the bar over the image (`docs/reports/phase7/S9.md` "S9b run 2"). That F opens a separate top-level window is [unverified]; the check asks it (A9 below).
-2. **First-run position:** bottom centre of the work area of the monitor that holds Lightroom's main window. A remembered position that lies on no connected monitor falls back to this position.
+2. **Position:** at each edit the Deck opens on the monitor that holds Lightroom's main window, at the spot remembered for that monitor. The first time there: bottom centre of its work area. *Amended 2026-12-28:* one spot is remembered per monitor [stated: Jim, 2026-12-28, GitHub issue #308 option A, relayed by the parity lead thread]; before, the one spot was used on whichever monitor it lay. A spot belongs to the monitor its bar's bottom centre lies on, so when monitors are arranged anew, a spot counts for the monitor that lies there now. A Deck dragged off Lightroom's monitor comes back at the next edit. Lightroom moved during an edit leaves the Deck where it is (A7).
 3. **Lightroom minimised:** the Deck hides. When Lightroom is restored, the Deck shows again if it was showing before.
-4. **Width:** resizable sideways only; the default width is 1200 px [inference: chosen, not measured; the opened deck's three columns need 1816 px at full card size, D4]. Position and width are remembered in `%LOCALAPPDATA%\LrC-AVG\hud\window.json` (4.4), one entry.
+4. **Width:** resizable sideways only; the default width is 1200 px [inference: chosen, not measured; the opened deck's three columns need 1816 px at full card size, D4]. Position and width are remembered in `%LOCALAPPDATA%\LrC-AVG\hud\window.json` (4.4), one entry per monitor (rule 2), saved when the user lets go of the Deck.
 5. **Q13: decision 6 is kept.** The Deck opens by itself once per edit, at begin, without activation. A Deck the user hid stays hidden until the next edit. It hides 10 s after the end (3.2).
 
 **Form** (proposed):
@@ -463,8 +463,8 @@ The classic LrView HUD stays as the automatic fallback only: it opens when no De
 Jim's go on this plan is the Q15 go for row 3 [stated: Jim, 2026-10-05, "Go with recommendations", to a plan whose row 3 said so].
 
 **Acceptance (11.1) for the detached Deck.** Lines not named here stay as written.
-- A1: At Claude's first `lr_begin_session`, the Deck appears within 2 s where you last left it (the first time: bottom centre of Lightroom's monitor), and the classic window does not open.
-- A5: Drag the Deck somewhere else and widen it. At the next edit it opens there, at that width. When its remembered spot is on no connected monitor (the check moves it there), it opens at the bottom centre of Lightroom's monitor.
+- A1: At Claude's first `lr_begin_session`, the Deck appears within 2 s on Lightroom's monitor, where you last left it there (the first time: bottom centre), and the classic window does not open.
+- A5: Drag the Deck somewhere else on Lightroom's monitor and widen it. At the next edit it opens there, at that width. With Lightroom moved to another monitor, it opens on that one, at the spot it had there (the first time: bottom centre); with Lightroom back, at the first spot again. When its remembered spot is on no connected monitor (the check moves it there), it opens at the bottom centre of Lightroom's monitor.
 - A7: Moving or resizing Lightroom leaves the Deck where it is. Minimising Lightroom hides it; restoring Lightroom brings it back.
 - A9: In each Lightroom screen mode the Deck stays visible over Lightroom. In F's full-screen preview it is not over the image.
 - A12: "… and stays" becomes "… and hides 10 s later" (3.2).
@@ -692,7 +692,7 @@ Not chosen:
 
 ### 4.4 Position, monitors, DPI (proposed)
 
-*Amended 2026-10-05 by 2.7, rules 2 and 4: first-run position, off-monitor fallback, one remembered entry with the width.*
+*Amended 2026-10-05 by 2.7, rules 2 and 4: first-run position, off-monitor fallback, the remembered entry with the width; and 2026-12-28 by rule 2: one entry per monitor.*
 
 - **Required (decided 2026-10-05): the detached Deck remembers its position each time.** It opens where the user last left it [stated: Jim, 2026-10-05, "the dock remembers its position each time"]. The first-run position, and what happens when the remembered position is on no connected monitor, are open for the Phase 7 re-plan.
 - The position is stored relative to the anchor in `%LOCALAPPDATA%\LrC-AVG\hud\window.json`, one entry per layout option.

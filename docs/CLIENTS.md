@@ -46,7 +46,7 @@ The tests ran against the engine built from this repository, not the installed o
 
 Start the client again after you change its configuration [inference: the clients below read their MCP configuration when they start].
 
-**A smaller tool list.** For a model that struggles with LrC-AVG's 115 tools, set the environment variable `LRC_AVG_TOOLS` to `edit` in the entry (in JSON: `"env": { "LRC_AVG_TOOLS": "edit" }`; with `claude mcp add`: `-e LRC_AVG_TOOLS=edit`). The engine then lists only the 17 tools of an edit. From the next release, groups can be named too, alone or with commas between, such as `edit,library` ([README "Tool profiles"](../README.md#tool-profiles)) [handle: `engine/src/mcp/profiles.ts`; `engine/tests/tool-profiles.test.ts`]. That each client below passes the variable on is [unverified]; `lr_help` names the profile in force (`tool_profile`).
+**A smaller tool list.** For a model that struggles with LrC-AVG's 116 tools, set the environment variable `LRC_AVG_TOOLS` to `edit` in the entry (in JSON: `"env": { "LRC_AVG_TOOLS": "edit" }`; with `claude mcp add`: `-e LRC_AVG_TOOLS=edit`). The engine then lists only the 17 tools of an edit. From the next release, groups can be named too, alone or with commas between, such as `edit,library` ([README "Tool profiles"](../README.md#tool-profiles)) [handle: `engine/src/mcp/profiles.ts`; `engine/tests/tool-profiles.test.ts`]. That each client below passes the variable on is [unverified]; `lr_help` names the profile in force (`tool_profile`).
 
 **Look, change nothing.** `LRC_AVG_READ_ONLY` set to `true` in the same `env` lists only the tools that change nothing and refuses the others ([README "Tool profiles"](../README.md#tool-profiles)). That a client passes it on is [unverified]: before relying on it, ask the AI to call `lr_help` and check that `read_only` says `on: true`.
 
@@ -139,7 +139,7 @@ Inferred, not tested. The Windsurf MCP page (https://docs.windsurf.com/windsurf/
 { "mcpServers": { "lrc-avg": { "command": "<node>", "args": ["<main.js>"] } } }
 ```
 
-Cascade sees at most 100 tools at a time, from all its servers together [handle: https://docs.devin.ai/desktop/cascade/mcp, read 2026-10-29]. LrC-AVG alone has 110 [handle: `engine/tests/mcp-v1-client.test.ts`], so it does not fit there whole: use the `edit` profile (`"env": { "LRC_AVG_TOOLS": "edit" }`) or a few tool groups [inference].
+Cascade sees at most 100 tools at a time, from all its servers together [handle: https://docs.devin.ai/desktop/cascade/mcp, read 2026-10-29]. LrC-AVG alone has 112 [handle: `engine/tests/mcp-v1-client.test.ts`], so it does not fit there whole: use the `edit` profile (`"env": { "LRC_AVG_TOOLS": "edit" }`) or a few tool groups [inference].
 
 ## Uninstalling
 

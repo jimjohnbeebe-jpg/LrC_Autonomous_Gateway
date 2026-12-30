@@ -34,10 +34,9 @@ dist/
 .env
 *.tmp
 
-# Stack rule (no Python anywhere): the upstream Automaat snapshot ships a Python
-# skill script; it stays on disk unmodified (vendor is reference-only) but is
-# never tracked here. See docs/AUTOMAAT_SURVEY.md §8.
-vendor/automaat/**/*.py
+# The upstream snapshot was taken out on 2026-12-30. Its two Python files were never tracked,
+# so an older clone can still hold them.
+vendor/automaat/
 
 # Graphify per-repo knowledge graph (derived, machine-local; rebuild with `graphify update .`)
 graphify-out/

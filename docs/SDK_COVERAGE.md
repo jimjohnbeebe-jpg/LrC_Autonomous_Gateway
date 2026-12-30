@@ -96,7 +96,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | IO-01 | Import files in place, or copied first with their sidecars (`.acr` as well as `.xmp` from 2026-12-27, unreleased) | `catalog:addPhoto`, `catalog:findPhotoByPath` | `lr_import_photos` | have | - | - | 1.1.0 | 2026-10-04 |
 | IO-02 | Presets at import: a metadata preset, a Develop preset or both | `catalog:addPhoto`, `LrApplication.developPresetByUuid` | `lr_import_photos` | have | [#353](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/353) | P2 | unreleased | 2026-12-27 |
 | IO-03 | Stack at import | `catalog:addPhoto` | `lr_import_photos` | have | - | - | 1.10.0 | 2026-10-29 |
-| IO-04 | Export photos; an original and its sidecars keep one name (2026-12-27, unreleased); an older `.acr` beside an overwritten raw is renamed, and a virtual copy is named in the answer, its original coming with its own settings (2026-12-28, unreleased) | `LrExportSession`, `exportSession:doExportOnCurrentTask` | `lr_export_photos` | have | - | - | 1.1.0 | 2026-10-04 |
+| IO-04 | Export photos; an original and its sidecars keep one name (2026-12-27, unreleased); an older `.acr` beside an overwritten raw is renamed, and a virtual copy is named in the answer, its original coming with its own settings (2026-12-28, unreleased); four color spaces (2026-12-29, unreleased) | `LrExportSession`, `exportSession:doExportOnCurrentTask` | `lr_export_photos` | have | - | - | 1.1.0 | 2026-10-04 |
 | IO-05 | Export presets: listed as arguments; applied by name (2026-12-27); no free-form export settings | `LrExportSession` | `lr_list_export_presets`, `lr_export_photos` | partial | [#351](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/351) | P1 | unreleased | 2026-12-25 |
 | IO-06 | Export record: which file came from which photo ([format](EXPORT_RECORD.md)) | `LrExportSession` | `lr_export_photos` | have | [#346](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/346) | P2 | unreleased | 2026-12-28 |
 | IO-07 | JPEG XL (also without loss) and AVIF output | `LrExportSession` | `lr_export_photos` | have | [#282](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/282) | P3 | unreleased | 2026-12-28 |
@@ -192,7 +192,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | UI-04 | Second display and screen modes | `LrApplicationView.toggleSecondaryDisplay`, `LrApplicationView.showSecondaryView`, `LrApplicationView.nextScreenMode` | none | not planned | - | - | - | - |
 | UI-05 | Step through and extend the selection | `LrSelection.nextPhoto`, `LrSelection.previousPhoto`, `LrSelection.selectAll`, `LrSelection.selectInverse`, `LrSelection.extendSelection` | none | not planned | - | - | - | - |
 | UI-06 | Lightroom's own import and export dialogs | `catalog:triggerImportUI`, `photo:openExportDialog` | none | not planned | - | - | - | - |
-| UI-07 | Edit in Photoshop | `LrDevelopController.editInPhotoshop` | none | not planned | - | - | - | - |
+| UI-07 | Edit in Photoshop (raws), or a new TIFF to an editor the user approved, stacked above its photo | `LrDevelopController.editInPhotoshop`, `catalog:addPhoto` | `lr_edit_in` | have | [#398](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/398) | P2 | unreleased | 2026-12-29 |
 | UI-08 | Quick Develop steps (sliders are written directly) | `photo:quickDevelopAdjustImage`, `photo:quickDevelopSetTreatment`, `photo:quickDevelopCropAspect` | none | not planned | - | - | - | - |
 
 ### Modules with no feature of their own
@@ -244,7 +244,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 | SAFE-10 | What Lightroom is doing now, and a newer engine on disk | - | `lr_get_write_status` | have | - | - | unreleased | 2026-12-28 |
 | SAFE-06 | Built-in help and prompts | - | `lr_help` | have | - | - | 1.1.0 | 2026-10-16 |
 | SAFE-08 | macOS | - | none | not planned | - | - | - | - |
-| X01 | Deck opens on Lightroom's monitor | - | none | planned #308 | [#308](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/308) | P3 | - | - |
+| X01 | Deck opens on Lightroom's monitor, at the spot it was left at there | - | `lr_begin_session` | have | [#308](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/308) | P3 | unreleased | 2026-12-29 |
 | X02 | Best of 3 candidates per pass | - | none | planned #279 | [#279](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/279) | P3 | - | - |
 | X03 | Publish to package registries | - | none | planned #273 | [#273](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/273) | P2 | - | - |
 | X04 | Signed Windows setup | - | none | planned #171 | [#171](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/171) | P3 | - | - |

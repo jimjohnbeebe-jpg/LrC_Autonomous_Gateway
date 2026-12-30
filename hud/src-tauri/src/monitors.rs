@@ -1,8 +1,7 @@
-// The connected monitors' work areas and scales, for place.rs (Win32: EnumDisplayMonitors,
-// GetMonitorInfoW rcWork, GetDpiForMonitor MDT_EFFECTIVE_DPI).
+// A window's monitor, its work area and scale, for place.rs (Win32: MonitorFromWindow, GetMonitorInfoW rcWork,
+// GetDpiForMonitor MDT_EFFECTIVE_DPI).
 use crate::place::{Monitor, Rect};
-use windows::core::BOOL;
-use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT};
+use windows::Win32::Foundation::{HWND, POINT, RECT};
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 
@@ -19,26 +18,19 @@ fn monitor(h: HMONITOR) -> Option<Monitor> {
     }
 }
 
-unsafe extern "system" fn enum_cb(h: HMONITOR, _: HDC, _: *mut RECT, lp: LPARAM) -> BOOL {
-    let all = &mut *(lp.0 as *mut Vec<Monitor>);
-    all.extend(monitor(h));
-    true.into()
-}
-
-pub fn all() -> Vec<Monitor> {
-    let mut all: Vec<Monitor> = Vec::new();
-    unsafe {
-        let _ = EnumDisplayMonitors(None, None, Some(enum_cb), LPARAM(&mut all as *mut Vec<Monitor> as isize));
-    }
-    all
-}
-
 /// The monitor of window `h`, or the primary one when `h` is 0.
 pub fn of_window(h: HWND) -> Option<Monitor> {
     let m = unsafe {
         if h.is_invalid() { MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY) } else { MonitorFromWindow(h, MONITOR_DEFAULTTOPRIMARY) }
     };
     monitor(m)
+}
+
+/// The monitor `r`'s bottom centre lies on, the taskbar included, or the nearest: the one a spot belongs to (place.rs).
+/// Not the one that holds most of the window, which is another when the Deck lies across two stacked monitors.
+pub fn of_spot(r: &Rect) -> Option<Monitor> {
+    let point = POINT { x: r.left + r.width() / 2, y: r.bottom - 1 };
+    monitor(unsafe { MonitorFromPoint(point, MONITOR_DEFAULTTONEAREST) })
 }
 
 /// Whether `rect` (window `h`'s) covers its whole monitor, taskbar included.

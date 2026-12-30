@@ -1,6 +1,6 @@
 # Third-party notices: LrC-AVG engine
 
-Parts of the engine are derived from **Automaat/lightroom-mcp** (https://github.com/Automaat/lightroom-mcp), commit `a160e7aa250b3264694d88e51418f7f512f417de`, vendored read-only in the repository at `vendor\automaat\`. The repo survey is `docs\AUTOMAAT_SURVEY.md`.
+Parts of the engine are derived from **Automaat/lightroom-mcp** (https://github.com/Automaat/lightroom-mcp), commit `a160e7aa250b3264694d88e51418f7f512f417de`, which stood unmodified in the repository at `vendor\automaat\` until 2026-12-30 and stays in its git history. The repo survey is `docs\AUTOMAAT_SURVEY.md`.
 
 | File in the engine | Derived from | What was taken |
 |---|---|---|
@@ -12,7 +12,7 @@ The plugin's derived files are listed in `plugin\LrC-AVG.lrplugin\THIRD_PARTY_NO
 
 ### Later upstream commits (engine 0.15.0, plugin 0.10.0)
 
-Three commits made upstream after the snapshot were rewritten into this project's patterns (photos by uuid, `lr_` tools, zod-checked arguments, before/after read-back) for GitHub issue #60 [stated: Jim, 2026-10-03, "Keyword hierarchy, set_gps, MCP SDK 1.32.0" plus the bind-failure log line]. No upstream file was copied; `vendor\automaat\` stays at `a160e7a`. Same MIT licence and copyright as below.
+Three commits made upstream after the snapshot were rewritten into this project's patterns (photos by uuid, `lr_` tools, zod-checked arguments, before/after read-back) for GitHub issue #60 [stated: Jim, 2026-10-03, "Keyword hierarchy, set_gps, MCP SDK 1.32.0" plus the bind-failure log line]. No upstream file was copied; the snapshot stayed at `a160e7a`. Same MIT licence and copyright as below.
 
 | Upstream commit | What was taken | Files here |
 |---|---|---|

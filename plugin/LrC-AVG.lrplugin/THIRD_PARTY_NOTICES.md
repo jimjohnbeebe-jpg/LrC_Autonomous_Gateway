@@ -1,6 +1,6 @@
 # Third-party notices: LrC-AVG Lightroom plugin
 
-Parts of this plugin are derived from **Automaat/lightroom-mcp** (https://github.com/Automaat/lightroom-mcp), commit `a160e7aa250b3264694d88e51418f7f512f417de`, vendored read-only in the repository at `vendor\automaat\`. The repo survey is `docs\AUTOMAAT_SURVEY.md`.
+Parts of this plugin are derived from **Automaat/lightroom-mcp** (https://github.com/Automaat/lightroom-mcp), commit `a160e7aa250b3264694d88e51418f7f512f417de`, which stood unmodified in the repository at `vendor\automaat\` until 2026-12-30 and stays in its git history. The repo survey is `docs\AUTOMAAT_SURVEY.md`.
 
 | File in this plugin | Derived from | What was taken |
 |---|---|---|

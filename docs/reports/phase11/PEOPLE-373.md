@@ -61,11 +61,13 @@ Its memory point said less than it claimed: it read the RAM in use from Windows'
 
 - **Check `people`: WORKED**, 44.8 s, 4.14 % changed, box x 0.6438, y 0.3664, w 0.3556, h 0.2259; 287 specks left out. Jim: y, red only where a person was. Private memory went from 11.4 to 18.5 GB, and Lightroom went on rendering.
 - **By hand in Claude Desktop: all four answers y.** Claude asked first, named three people to protect, each with a box, and removed the strangers in 41.4 s, with a snapshot.
-- **A false entry under `changed`:** temperature from nothing to 5350 and tint from nothing to 14. Lightroom gives a raw it has not opened in Develop no numbers for its white balance, and writes them out when it opens it [handle: `DEVELOP-309.md` "Run 1", `AI-PANELS-356.md` run 1]. That this is what happened here is an [inference]: the white balance mode was not saved. Every Develop tool now leaves the two out of `changed` when there was no number before and the mode was "As Shot" before and after; with any other mode they are still listed [handle: `engine\tests\develop-tools.test.ts` "does not list a white balance"]. The check `session-2-372-373` reads the mode on a new raw.
+- **A false entry under `changed`:** temperature from nothing to 5350 and tint from nothing to 14. Lightroom gives a raw it has not opened in Develop no numbers for its white balance, and writes them out when it opens it [handle: `DEVELOP-309.md` "Run 1", `AI-PANELS-356.md` run 1]. That this is what happened here is an [inference]: the white balance mode was not saved. Every Develop tool now leaves the two out of `changed` when there was no number before and the mode was "As Shot" before and after; with any other mode they are still listed [handle: `engine\tests\develop-tools.test.ts` "does not list a white balance"].
+
+**Run 8**, 2026-12-30, Lightroom 16.1, main df4497e with 71ffae8 [reported by the parity lead thread], the white balance part of check `session-2-372-373` (now `white-balance-373`): as expected. On a new raw, As Shot without numbers became As Shot with 4600 and 12 when Develop opened it, and `changed` listed only the seven tones.
 
 ## Numbers
 
-On a photo without people: run 4 above. On one with strangers: runs 5 to 7.
+On a photo without people: run 4 above. On one with strangers: runs 5 to 7. White balance: run 8.
 
 ## Verdict
 

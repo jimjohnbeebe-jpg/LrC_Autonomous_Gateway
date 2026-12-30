@@ -13,7 +13,10 @@
 // ones had the engine offer "a folder in" for the exact folder). Ratings, flags and labels are not counted: three
 // marks are one request, and what they are set to is the request, not a habit (same run). Whether an import copies at
 // all is counted like a value: "not copied" is said only when at least HABIT_MIN_SHARE of the imports gave no folder to
-// copy to, and when some copy and some do not, copying is asked for each time (`mixed`).
+// copy to, and when some copy and some do not, copying is asked for each time (`mixed`). The folder and file naming
+// belong to copying, so their share is taken among the imports that copied (`of`), and an import that did not copy says
+// nothing about them. A value that is asked for becomes a value of its own when the last HABIT_MIN_CALLS calls all gave
+// it the same way: the habit then gets an offer to be made more exact (found with the counting code alone after PR #494).
 
 import { createHash } from "node:crypto";
 import { statSync } from "node:fs";
@@ -29,7 +32,8 @@ export const NOT_COPIED = "not copied: the photos stay where they are, for examp
 export type Call = { at: string; work: string; values: Record<string, HabitValue> };
 
 /** `folder`: a folder path. `named`: a naming template. Only these are asked for when they differ each time: they decide where files land. */
-type Key = { name: string; label: string; folder?: true; named?: true; without?: string };
+/** `needs`: the argument this one goes with: it is counted only among the calls that gave that one. */
+type Key = { name: string; label: string; folder?: true; named?: true; without?: string; needs?: string };
 /** `defaults`: what the tool uses for an argument left out, where leaving it out is itself a way of working (a test holds them to the tool's own). */
 type Work = { work: string; tool: string; title: string; stages: readonly string[]; keys: readonly Key[]; skip?: readonly string[]; defaults?: Readonly<Record<string, HabitValue>> };
 
@@ -44,8 +48,8 @@ export const WORKS: readonly Work[] = [
     keys: [
       { name: "source", label: "from", folder: true },
       { name: "copy_to", label: "copied to", folder: true, without: NOT_COPIED },
-      { name: "folder_template", label: "folders named", named: true },
-      { name: "name_template", label: "files named", named: true },
+      { name: "folder_template", label: "folders named", named: true, needs: "copy_to" },
+      { name: "name_template", label: "files named", named: true, needs: "copy_to" },
       { name: "recursive", label: "subfolders too" },
       { name: "stack_gap_seconds", label: "stacked when taken within seconds" },
       { name: "metadata_preset", label: "metadata preset" },
@@ -136,8 +140,8 @@ export function callOf(tool: string, args: Record<string, unknown>, at: Date): C
   return { at: at.toISOString(), work: w.work, values }; // also with no value: the call still counts among the last ones
 }
 
-/** One usual value: given `count` times in the calls counted. `within`: not one folder but folders in this one. `none`: left out `count` times, which is itself the usual way (an import that does not copy). `mixed`: given only `count` times, neither usually given nor usually left out, so it is asked for. `varies`: given `count` times and differently each time (`value` is ""), so it is asked for. */
-export type Usual = { value: HabitValue; count: number; within?: true; varies?: true; none?: true; mixed?: true };
+/** One usual value: given `count` times in the calls counted. `within`: not one folder but folders in this one. `of`: counted among this many calls, those that gave the argument it goes with (an import that copied), not among all. `none`: left out `count` times, which is itself the usual way (an import that does not copy). `mixed`: given only `count` times, neither usually given nor usually left out, so it is asked for. `varies`: given `count` times and differently each time (`value` is ""), so it is asked for. */
+export type Usual = { value: HabitValue; count: number; within?: true; varies?: true; none?: true; mixed?: true; of?: number };
 export type HabitEvidence = { calls: number; from: string; to: string };
 export type HabitProposal = { id: string; work: string; values: Record<string, Usual>; evidence: HabitEvidence; replaces?: string };
 export type Habit = { id: string; work: string; values: Record<string, Usual>; accepted: string; evidence: HabitEvidence };
@@ -189,14 +193,22 @@ export function usual(calls: readonly Call[], work: string): { values: Record<st
   if (!w || !first || !last || counted.length < HABIT_MIN_CALLS) return null;
   const values: Record<string, Usual> = {};
   for (const k of w.keys) {
-    const given = counted.flatMap((c) => c.values[k.name] ?? []);
-    const found = k.folder ? usualFolder(given.filter((g) => typeof g === "string"), counted.length) : usualValue(given, counted.length);
-    if (found) values[k.name] = found;
-    else if ((k.folder || k.named) && given.length >= HABIT_MIN_SHARE * counted.length - 1e-9) values[k.name] = { value: "", count: given.length, varies: true };
+    const needs = k.needs;
+    const base = needs === undefined ? counted : counted.filter((c) => c.values[needs] !== undefined);
+    if (base.length === 0 || (needs !== undefined && base.length < 2)) continue; // one import that copied says too little about its naming
+    const of = needs !== undefined && base.length < counted.length ? { of: base.length } : {};
+    const given = base.flatMap((c) => c.values[k.name] ?? []);
+    const found = k.folder ? usualFolder(given.filter((g) => typeof g === "string"), base.length) : usualValue(given, base.length);
+    if (found) values[k.name] = { ...found, ...of };
+    else if ((k.folder || k.named) && given.length >= HABIT_MIN_SHARE * base.length - 1e-9) values[k.name] = { value: "", count: given.length, varies: true, ...of };
     else if (k.without !== undefined && counted.length - given.length >= HABIT_MIN_SHARE * counted.length - 1e-9) values[k.name] = { value: "", count: counted.length - given.length, none: true };
     else if (k.without !== undefined) values[k.name] = { value: "", count: given.length, mixed: true };
   }
   return Object.values(values).every((u) => u.varies || u.none || u.mixed) ? null : { values, evidence: { calls: counted.length, from: first.at, to: last.at } };
+}
+
+function rank(u: Usual | undefined): number {
+  return u === undefined ? 3 : u.varies || u.mixed ? 2 : u.within ? 1 : 0;
 }
 
 /** The values without their counts, for telling two sets apart: a folder whatever its case and slashes, any other value exactly (a file name template "WEB-{name}" is not "Web-{name}"; Greptile, PR #494). */
@@ -209,9 +221,12 @@ const under = (folder: string, parent: string): boolean => norm(folder) === norm
 
 /** Whether a call was done the habit's way: each of its values as the habit has it, in the habit's folder where that is "a folder in", given at all where it varies. */
 export function follows(call: Call, habit: Pick<Habit, "work" | "values">): boolean {
-  const folders = new Set((workOf(habit.work)?.keys ?? []).flatMap((k) => (k.folder ? [k.name] : [])));
+  const keys = workOf(habit.work)?.keys ?? [];
+  const folders = new Set(keys.flatMap((k) => (k.folder ? [k.name] : [])));
   return Object.entries(habit.values).every(([k, u]) => {
     const v = call.values[k];
+    const needs = keys.find((x) => x.name === k)?.needs;
+    if (needs !== undefined && call.values[needs] === undefined) return true; // naming says nothing where nothing was copied
     if (u.mixed) return true;
     if (u.none) return v === undefined;
     if (v === undefined) return false;
@@ -219,6 +234,32 @@ export function follows(call: Call, habit: Pick<Habit, "work" | "values">): bool
     if (folders.has(k) && typeof v === "string" && typeof u.value === "string") return u.within ? under(v, u.value) : norm(v) === norm(u.value);
     return v === u.value;
   });
+}
+
+/** The habit with what it asks for each time made exact, from calls that all follow it; null when they are too few or nothing settled. */
+function settled(active: Habit, last: readonly Call[]): { values: Record<string, Usual>; evidence: HabitEvidence } | null {
+  if (last.length < HABIT_MIN_CALLS || !last.every((c) => follows(c, active))) return null;
+  const now = usual(last, active.work);
+  if (!now) return null;
+  const better = Object.entries(active.values).filter(([k, u]) => (u.varies || u.mixed) && now.values[k] !== undefined && rank(now.values[k]) < 2 && now.values[k]?.count === last.length);
+  if (better.length === 0) return null;
+  // Only what settled changes, and what belongs to it (the naming of an import that now always copies); the rest of the habit stays as it is.
+  const keys = workOf(active.work)?.keys ?? [];
+  const changed = new Set(better.map(([k]) => k));
+  const values: Record<string, Usual> = {};
+  for (const [name, old] of Object.entries(active.values)) {
+    const k = keys.find((x) => x.name === name);
+    const fresh = now.values[name];
+    if (fresh !== undefined && (changed.has(name) || (k?.needs !== undefined && changed.has(k.needs)))) values[name] = fresh;
+    else {
+      // Kept as the habit has it, counted anew over these calls: the offer's numbers are all "of" them (Greptile, PR #495).
+      const gave = last.filter((c) => c.values[name] !== undefined).length;
+      const { of: _, ...kept } = old;
+      values[name] = { ...kept, count: old.none ? last.length - gave : gave };
+    }
+  }
+  for (const k of keys) if (k.needs !== undefined && changed.has(k.needs) && values[k.name] === undefined && now.values[k.name] !== undefined) values[k.name] = now.values[k.name] as Usual;
+  return { values, evidence: now.evidence };
 }
 
 const loose = (u: Usual | undefined): number => (u === undefined ? 3 : u.varies || u.mixed ? 2 : u.within ? 1 : 0);
@@ -233,11 +274,13 @@ export function habitProposals(calls: readonly Call[], state: { habits: readonly
   return WORKS.flatMap((w) => {
     const cut = state.since[w.work];
     const active = state.habits.find((h) => h.work === w.work);
-    let counted = calls.filter((c) => c.work === w.work && (cut === undefined || c.at > cut));
-    if (active) counted = counted.slice(counted.findLastIndex((c) => follows(c, active)) + 1);
-    const found = usual(counted, w.work);
+    const since = calls.filter((c) => c.work === w.work && (cut === undefined || c.at > cut));
+    const counted = active ? since.slice(since.findLastIndex((c) => follows(c, active)) + 1) : since;
+    const departs = usual(counted, w.work);
     const recent = counted.slice(-HABIT_WINDOW);
-    if (found && active && Object.entries(active.values).some(([k, u]) => loose(found.values[k]) > loose(u) && recent.some((c) => c.values[k] !== undefined))) return [];
+    if (departs && active && Object.entries(active.values).some(([k, u]) => loose(departs.values[k]) > loose(u) && recent.some((c) => c.values[k] !== undefined))) return [];
+    // Nothing departs from the habit: has something it asks for each time settled? The last HABIT_MIN_CALLS calls must all give it the same way.
+    const found = departs ?? (active ? settled(active, since.slice(-HABIT_MIN_CALLS)) : null);
     if (!found || (active && flat(w.work, active.values) === flat(w.work, found.values))) return [];
     // The tool's own defaults are not a habit to ask about; after a habit, a return to them is.
     if (!active && Object.entries(found.values).every(([k, u]) => w.defaults?.[k] === u.value)) return [];
@@ -281,7 +324,7 @@ export function valuesText(work: string, values: Record<string, Usual>, calls: n
   const w = workOf(work);
   const said = (w?.keys ?? []).flatMap((k) => {
     const u = values[k.name];
-    return u ? [`${valueText(k, u, day)}${calls === null ? "" : ` (${u.count} of ${calls})`}`] : [];
+    return u ? [`${valueText(k, u, day)}${calls === null ? "" : u.of !== undefined ? ` (${u.count} of the ${u.of} copied)` : ` (${u.count} of ${calls})`}`] : [];
   });
   return said.join(", ");
 }

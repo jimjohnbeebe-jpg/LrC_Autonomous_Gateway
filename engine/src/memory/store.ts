@@ -33,7 +33,7 @@ export class MemoryStore {
   readonly stated: StatedMemory;
   /** The tendencies in the user's corrections that they said yes to (learned.ts, step M2). */
   readonly learned: LearnedMemory;
-  /** How the user usually imports, exports and looks through a card, by their yes (habit-store.ts, step M4). */
+  /** How the user usually imports, exports, looks through a card and searches for near-identical photos, by their yes (habit-store.ts, step M4). */
   readonly habits: HabitMemory;
 
   constructor(dir: string = defaultMemoryDir()) {

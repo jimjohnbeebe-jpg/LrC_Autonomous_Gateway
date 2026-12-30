@@ -88,10 +88,10 @@ describe("usual", () => {
     expect(usual(drives, "import")).toBeNull();
   });
   it("tells a naming template by its case, and never proposes a tool's own defaults unless a habit is in force", () => {
-    const web = calls("import", [{ name_template: "Web-{name}" }, { name_template: "Web-{name}" }, { name_template: "Web-{name}" }]);
+    const web = calls("import", [{ copy_to: "D:\\P", name_template: "Web-{name}" }, { copy_to: "D:\\P", name_template: "Web-{name}" }, { copy_to: "D:\\P", name_template: "Web-{name}" }]);
     const found = usual(web, "import");
     const habit = { id: "h1", work: "import", values: found?.values ?? {}, accepted: "", evidence: found?.evidence ?? { calls: 3, from: "", to: "" } };
-    const upper = calls("import", [{ name_template: "WEB-{name}" }, { name_template: "WEB-{name}" }, { name_template: "WEB-{name}" }]);
+    const upper = calls("import", [{ copy_to: "D:\\P", name_template: "WEB-{name}" }, { copy_to: "D:\\P", name_template: "WEB-{name}" }, { copy_to: "D:\\P", name_template: "WEB-{name}" }]);
     expect(habitProposals(upper, { habits: [habit], since: {} }).map((p) => p.replaces)).toEqual(["h1"]);
     const defaults = calls("find_duplicates", [{ time_window_seconds: 5, max_distance: 10 }, { time_window_seconds: 5, max_distance: 10 }, { time_window_seconds: 5, max_distance: 10 }]);
     expect(habitProposals(defaults, { habits: [], since: {} })).toEqual([]);
@@ -282,6 +282,50 @@ describe("whether an import copies", () => {
     expect(habit["arguments"]).toEqual({ source: "E:\\DCIM" });
     expect(offered(did(IMPORT, here))).toHaveLength(0);
     expect(offered(did(IMPORT, copied))).toHaveLength(0);
+  });
+});
+
+describe("a habit that asks for something each time", () => {
+  const day = { folder_template: "{yyyy}-{mm}-{dd}", name_template: "Trip-{name}" };
+  it("keeps the naming of the imports that copied when only some copy", async () => {
+    did(IMPORT, { source: "E:\\DCIM", copy_to: "D:\\Photos", ...day });
+    did(IMPORT, { source: "E:\\DCIM", copy_to: "D:\\Photos", ...day });
+    const [p] = offered(did(IMPORT, { source: "E:\\DCIM" }));
+    expect(p?.["in_words"]).toBe('In your last 3 imports: from E:\\DCIM (3 of 3), copied to: only some of the time (2 of 3), a folder for each day, like 2026-12-30 (2 of the 2 copied), files named like Trip-DSC_0001 (2 of the 2 copied). Proposal: remember this as your usual import, used when you say "as usual".');
+    const habit = (await review({ accept: String(p?.["id"]), confirmed: true }))["habit"] as Json;
+    expect(habit["arguments"]).toEqual({ source: "E:\\DCIM", ...day });
+    expect(habit["ask_for"]).toEqual(["copy_to"]);
+  });
+
+  it("is offered to be made exact once the last three imports all copied to one folder, and not before", async () => {
+    did(IMPORT, { source: "E:\\DCIM", copy_to: "D:\\Photos", ...day });
+    did(IMPORT, { source: "E:\\DCIM", copy_to: "D:\\Photos", ...day });
+    did(IMPORT, { source: "E:\\DCIM" });
+    const habit = (await review({ accept: String(((await review())["proposals"] as Json[])[0]?.["id"]), confirmed: true }))["habit"] as Json;
+    const copied = { source: "E:\\DCIM", copy_to: "D:\\Archive", ...day };
+    expect(offered(did(IMPORT, copied))).toHaveLength(0);
+    expect(offered(did(IMPORT, { source: "E:\\DCIM" }))).toHaveLength(0); // still only some of the time
+    expect(offered(did(IMPORT, copied))).toHaveLength(0);
+    expect(offered(did(IMPORT, copied))).toHaveLength(0);
+    const [p] = offered(did(IMPORT, copied));
+    expect(p?.["replaces"]).toBe(habit["id"]);
+    expect(p?.["in_words"]).toBe("In your last 3 imports: from E:\\DCIM (3 of 3), copied to D:\\Archive (3 of 3), a folder for each day, like 2026-12-30 (3 of 3), files named like Trip-DSC_0001 (3 of 3). Proposal: make this your usual import in place of the one remembered.");
+    const next = (await review({ accept: String(p?.["id"]), confirmed: true }))["habit"] as Json;
+    expect(next["ask_for"]).toBeUndefined();
+    expect(next["arguments"]).toEqual({ source: "E:\\DCIM", copy_to: "D:\\Archive", ...day });
+    expect(offered(did(IMPORT, copied))).toHaveLength(0);
+  });
+
+  it("the same for a folder that was different each time and then stays; one that goes on differing brings no offer", async () => {
+    for (const trip of ["Iceland", "Oslo", "Bergen", "Turku", "Riga"]) did(IMPORT, { source: "E:\\DCIM", copy_to: `D:\\${trip}` });
+    const habit = (await review({ accept: String(((await review())["proposals"] as Json[])[0]?.["id"]), confirmed: true }))["habit"] as Json;
+    for (const trip of ["Rome", "Paris", "Wien"]) expect(offered(did(IMPORT, { source: "E:\\DCIM", copy_to: `D:\\${trip}` }))).toHaveLength(0);
+    for (let n = 0; n < 2; n++) expect(offered(did(IMPORT, { source: "E:\\DCIM", copy_to: "D:\\All" }))).toHaveLength(0);
+    const [p] = offered(did(IMPORT, { source: "E:\\DCIM", copy_to: "D:\\All" }));
+    expect(p?.["replaces"]).toBe(habit["id"]);
+    expect(p?.["in_words"]).toBe("In your last 3 imports: from E:\\DCIM (3 of 3), copied to D:\\All (3 of 3). Proposal: make this your usual import in place of the one remembered."); // the source was 5 of 5 in the habit: counted anew
+    await review({ accept: String(p?.["id"]), confirmed: true });
+    expect(store.habits.read().habits[0]?.values["source"]).toEqual({ value: "E:\\DCIM", count: 3 });
   });
 });
 

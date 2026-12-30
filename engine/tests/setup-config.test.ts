@@ -34,6 +34,17 @@ describe("setup: Claude Desktop config entries", () => {
     expect(planConfig(stale.updated, entry)).toMatchObject({ unchanged: true, added: false, updatedEntry: false });
   });
 
+  it("keeps every env value the user set when the setup runs again, and a value it is given wins", () => {
+    const installed = engineEntry("C:\\new\\main.js", NODE);
+    const own = { LRC_AVG_LOG_DIR: "E:\\logs", LRC_AVG_MEMORY_DIR: "E:\\memory", LRC_AVG_TOOLS: "edit", MINE: "1" };
+    const old = { mcpServers: { github, [SERVER_NAME]: { command: "old", args: [], env: { ...own, broken: 3 } } } };
+    const plan = planConfig(old, installed);
+    expect(plan.updated.mcpServers).toEqual({ github, [SERVER_NAME]: { ...installed, env: own } });
+    expect(planConfig(plan.updated, installed)).toMatchObject({ unchanged: true });
+    expect(planConfig(old, { ...installed, env: { LRC_AVG_TOOLS: "full" } }).updated.mcpServers?.[SERVER_NAME]).toMatchObject({ env: { ...own, LRC_AVG_TOOLS: "full" } });
+    expect(planConfig(old, installed, true).updated.mcpServers?.[SERVER_NAME]).toEqual(installed); // exact: as given
+  });
+
   it("works on a config without mcpServers", () => {
     expect(planConfig({}, entry).updated).toEqual({ mcpServers: { [SERVER_NAME]: entry } });
   });

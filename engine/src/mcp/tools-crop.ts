@@ -53,7 +53,7 @@ function shaped(aspect: string, now: Now, subject: UprightBox | undefined): Plan
 
 /** What is said of a shape that cuts the subject. */
 const cutWarning = (instead: string | null | undefined): string =>
-  `This shape cuts the subject: part of its box is outside the crop. ${instead ? `${instead} is the nearest common shape that holds the whole box.` : "No common shape holds the whole box: leave the photo's shape as it is, or take another part of the subject."}`;
+  `This shape cuts the subject: part of its box is outside the crop. ${instead ? `${instead} is a common shape close to it that holds the whole box, with a little room around it where one does.` : "No common shape holds the whole box: leave the photo's shape as it is, or take another part of the subject."}`;
 
 export function cropPhotos(ctx: ToolContext, args: CropPhotosArgs, budget: Budget = realBudget()): Promise<ToolOutput> {
   if (args.choices) return cropChoices(ctx, args, itemsOf(args)[0] as Item);

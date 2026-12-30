@@ -54,7 +54,7 @@ const MIN_APART = 0.1;
 const MIN_GUIDE = 0.1;
 const PLUMB = 0.005;
 /** How many runs as good as the one found chance alone may be expected to give: for a sure answer, and for an uncertain one. */
-const SURE = 0.05;
+const SURE = 0.01; // at 0.05 a street sign's pole was one of two sure lines on a photo of Jim's [handle: docs\reports\phase11\CROP-UPRIGHT-363.md "The second session"]
 const PERHAPS = 0.5;
 /** Beside a building that was found, two lines this long are another one, and one that leans another way casts doubt. */
 const LONG = 0.3;

@@ -16,12 +16,12 @@ const SURE = { status: "suggested", guides: [line(0.2), line(0.8)] };
 const PICK = { status: "pick_two", reason: "r", lines: [{ line: "A", ...line(0.1) }, { line: "B", ...line(0.7) }] };
 
 /** The check on two buildings with these answers; `lean`: how the walls lean in the render after. What it threw, or null. */
-async function run(rows: Array<Record<string, unknown>>, says = "y", lean = 0): Promise<{ error: string | null; asked: string[]; set: string[] }> {
+async function run(rows: Array<Record<string, unknown>>, says = "y", lean = 0, blank = false): Promise<{ error: string | null; asked: string[]; set: string[] }> {
   const [asked, set]: [string[], string[]] = [[], []];
   const [width, height] = [600, 400];
   const data = Uint8Array.from({ length: width * height }, (_, i) => {
     const [x, y] = [i % width, Math.floor(i / width)];
-    return x > 150 + lean * y && x < 450 - lean * y ? 60 : 210;
+    return !blank && x > 120 + lean * y && x < 480 - lean * y ? 60 : 210;
   });
   const image = await sharp(data, { raw: { width, height, channels: 1 } }).toColourspace("srgb").jpeg().toBuffer();
   const kit = {
@@ -51,6 +51,7 @@ describe("suggested guides", () => {
   it("fails on Jim's no, on walls that still lean, on no lines, and when it was sure of none", async () => {
     expect((await run([SURE, PICK], "n")).error).toMatch(/1-building.jpg: Jim said/);
     expect((await run([PICK, SURE], "y", 0.08)).error).toMatch(/2-building.jpg: it still leans, by 0.08/);
+    expect((await run([PICK, SURE], "y", 0, true)).error).toMatch(/2-building.jpg: not measured/);
     expect((await run([SURE, { status: "nothing_found", reason: "none" }])).error).toBe("2-building.jpg: no lines: none");
     expect((await run([PICK, PICK])).error).toMatch(/sure of no building/);
   });

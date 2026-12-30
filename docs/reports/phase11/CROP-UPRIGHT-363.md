@@ -96,7 +96,7 @@ As the lead session reported it from Jim's PC; the photos are private and not in
 **Question 10: Jim answered no.** "The last frame, "Keeps it Whole" cuts off at the bottom of the nose." The check had assumed where the head is, and that box ended above the chin, so a shape that held the box cut the face. Changed since:
 
 - The box is drawn in white on the first picture, the labels say `CUTS THE BOX` and `HOLDS THE BOX`, and `next` says to look whether the box holds the whole subject [handle: `engine\tests\crop-photos.test.ts`].
-- The check measures the head with Lightroom's Face Skin and Hair masks. At 1762fdf, in Lightroom: the box is x .305 to .750, y .234 to .746 and holds the face to the chin; 3:2 no longer counts as holding it, 16:9 is marked and offers 4:3, and 4:5, 1:1 and 4:3 show the whole head. A strip of hair and an ear were outside by about .01, so .02 is added around it since; with that it is [unverified].
+- The check measures the head with Lightroom's Face Skin and Hair masks. At 1762fdf, in Lightroom: the box is x .305 to .750, y .234 to .746 and holds the face to the chin; 3:2 no longer counts as holding it, 16:9 is marked and offers 4:3, and 4:5, 1:1 and 4:3 show the whole head. A strip of hair and an ear were outside by about .01, so .02 is added around it since; at 0b2691d the box holds hair, ears, glasses and chin. For 16:9 it then offers 5:4, although 4:3 would hold the box with .005 to spare: a shape with some room is preferred, and the text says so now.
 
 **Question 11: skipped twice.** "Failed multiple times with different buildings. Both sets of buildings had clearly bent walls with significant perspective bending. Something is defective in the bent wall detector." On the towers the finder answered in 1 of 15 trials (5 sizes, 3 JPEG qualities): the photo sat on the limit and the JPEG's noise decided. The check had tried only the first file by name.
 
@@ -108,18 +108,46 @@ Changed since (`engine\src\metrics\leaning-lines.ts`, `straight-pieces.ts`):
 - Pieces are joined only to a line that each of them leans with.
 - A building is a run of lines side by side that share a lean; those to its left and right are searched for others.
 - It answers by itself only where one lean fits the whole picture. Everywhere else the status is `pick_two`: up to 8 single lines, each with a letter on the sheet, for the AI or the user to pick two of one building.
-- The check tries every building, measures whether it stands upright afterwards, and asks Jim once.
+- The check tries every building, measures along the two lines it set whether they stand upright afterwards, and asks Jim once. At 0b2691d it could not measure and passed all the same; now that fails.
 
 | Drawn pictures | Before (4fa2fec) | Now |
 |---|---|---|
 | 800 without a building | 9 sure | 0 sure [handle: `LINES_SEEDS=100`, "is never sure of a building"] |
 | 180 crooked ones, each block with its own lean | not measured | 2 sure |
-| 360 towers with windows or slats | not measured on these | 286 sure, 70 offered as `steep`, 4 other |
-| 360 of the same behind trees | not measured on these | 191 sure, the rest offered |
+| 360 towers with windows or slats | not measured on these | 285 sure, 70 offered as `steep`, 5 other |
+| 360 of the same behind trees | not measured on these | 182 sure, the rest offered or none |
 
 No sure line is more than 1 degree off. The last three rows are from a temporary script, at mixed sizes and qualities.
 
-On the PC at 1762fdf, before the rule for joining, 15 trials a photo: nothing wrong was sure. A photo of a window was sure and right in 15. The towers offered both walls of the left and of the middle tower in 15 (one of them in 4 as another line of the same window column), beside some wrong lines. An ordinary building seen from below, which the older finder was sure of and right, was offered as `mixed` in 15, with a good pair among the letters. With the rule for joining, and in Lightroom, it is [unverified].
+On the PC at 0b2691d, 15 trials a photo, as the lead session reported it:
+
+| Photo | From the camera's JPEG | From Lightroom's own render |
+|---|---|---|
+| Ordinary building from below | `pick_two` 15 | sure 1, `pick_two` 14; both lines right |
+| Towers | `pick_two` 15 | `pick_two` 15 |
+| Building bent by design | `pick_two` 15 | `pick_two` 15 |
+| Building with nearly upright walls | `pick_two` 15 | **sure 5, with the pole of a stop sign**, `pick_two` 10 |
+| Window | sure 15, right | sure 15, right; 1 of them no longer at the limit below |
+
+The five with the pole had a chance value of .020 to .050, the ordinary building's at most .0008. So a sure answer now needs .01 in place of .05; the drawn towers lose 1 of 360 by it, 9 of 360 behind trees. The other limits are unchanged. That the pole is no longer sure on the photo is [unverified].
+
+In Lightroom at 0b2691d the letters are readable and on their lines. The slopes, read by eye on the renders:
+
+| Edge | Before | After |
+|---|---|---|
+| Ordinary building, set as suggested: left end | -.163 | -.011 |
+| middle downpipe | -.035 | +.003 |
+| front corner | +.040 | -.004 |
+| side downpipe | +.056 | +.019 |
+| Towers, the middle one set by its letters D and G: left edge | -.105 | -.013 |
+| front corner | -.076 | -.004 |
+| right edge | -.042 | -.002 |
+
+**Still wrong:**
+
+- An ordinary building can be `pick_two` where a person sees at once that it is one building.
+- Some letters are on no wall: a pole, a branch, or edges of different things one above the other that are still joined, such as a window's and a porch column's.
+- A line can run on past where its wall is hidden: the left tower's right edge does.
 
 ## Verdict
 

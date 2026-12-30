@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 import { createInterface } from "node:readline";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { JOBS, IDEAS, CATALOG_NAME, MAIN_FOLDER, BUILD, BASH, BEFORE, AFTER } from "./evening-steps.mjs";
+import { JOBS, IDEAS, CATALOG_NAME, CATALOG_LOCK, MAIN_FOLDER, BUILD, BASH, BEFORE, AFTER } from "./evening-steps.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STATE = join(HERE, "evening-test.state.json");
@@ -74,11 +74,15 @@ function copy(text) {
   return spawnSync("clip.exe", { input: text }).status === 0;
 }
 
-/** The title of Lightroom's main window; undefined when it cannot be read. */
-function lightroomTitle() {
-  if (!WINDOWS) return undefined;
-  const r = spawnSync("powershell.exe", ["-NoProfile", "-Command", "(Get-Process Lightroom -ErrorAction SilentlyContinue).MainWindowTitle"], { encoding: "utf8" });
-  return r.status === 0 ? r.stdout.trim() : undefined;
+/** Whether the running Lightroom has the checks catalog open: "yes", "closed" (no Lightroom) or "other". */
+function catalogOpen() {
+  if (!WINDOWS) return "other";
+  const r = spawnSync("powershell.exe", ["-NoProfile", "-Command", "(Get-Process Lightroom -ErrorAction SilentlyContinue).Id"], { encoding: "utf8" });
+  const ids = (r.stdout ?? "").split(/\s+/).filter(Boolean);
+  if (!ids.length) return "closed";
+  try {
+    return ids.includes(readFileSync(CATALOG_LOCK, "utf8").split(/\r?\n/)[1]?.trim()) ? "yes" : "other";
+  } catch { return "other"; }
 }
 
 /** The commit in the main folder, read from git's own files; nothing is written there. */
@@ -183,12 +187,12 @@ async function note(where, first = "") {
 
 async function rightCatalog() {
   for (;;) {
-    const title = lightroomTitle();
-    if (title?.includes(CATALOG_NAME)) return;
-    say(red(bold("\nSTOP: I can't see the checks catalog in Lightroom.")));
-    say(title ? `Lightroom's window says: ${title}` : "Lightroom is closed, or a dialog covers its title.");
-    say(`Its title bar must begin with ${bold(CATALOG_NAME)}. If it shows any other catalog, close Lightroom now and write in the thread.`);
-    const a = (await ask("Type ok if the title bar does say so, or press Enter to look again (q stops): ")).toLowerCase();
+    const open = catalogOpen();
+    if (open === "yes") return;
+    say(red(bold(open === "closed" ? "\nSTOP: Lightroom is closed." : "\nSTOP: Lightroom doesn't seem to have the checks catalog open.")));
+    say(open === "closed" ? `Open it with a double-click on D:\\${CATALOG_NAME}\\${CATALOG_NAME}.lrcat, not from the Start menu.`
+      : `Look in Lightroom under Edit > Catalog Settings > General. The file name must be ${bold(`${CATALOG_NAME}.lrcat`)}. If it is another one, close Lightroom now and write in the thread.`);
+    const a = (await ask("Press Enter to look again, or type ok if you saw that file name there (q stops): ")).toLowerCase();
     if (a === "ok") return;
     if (a === "q") await quit();
   }

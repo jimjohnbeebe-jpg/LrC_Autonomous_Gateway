@@ -2,6 +2,8 @@
 // A step has "do" (by hand) or "prompt" (for Claude Desktop), then what to see and one question for Jim's eye.
 
 export const CATALOG_NAME = "LrC-AVG-Checks-16";
+/** Lightroom writes this beside the catalog it has open; the second line is its process number. */
+export const CATALOG_LOCK = "D:\\LrC-AVG-Checks-16\\LrC-AVG-Checks-16.lrcat.lock";
 export const MAIN_FOLDER = "D:\\Developer\\LrC_Autonomous_Gateway";
 /** The commit the test build is made from. */
 export const BUILD = "d7387d9";
@@ -31,8 +33,8 @@ export const JOBS = [
       { do: "Drag Vibrance to about 0 yourself." },
       {
         prompt: "I moved a slider. Accept the edit as it is now.",
-        expect: "Claude ends the edit. It then tells you what you keep doing with Vibrance, with the count, and asks whether to start lower from now on. It may ask about saving a look too; leave that one.",
-        ask: "Did it ask you about Vibrance?",
+        expect: "Claude ends the edit. It then says that you lowered Vibrance in the last 5 edits, every time (5 of 5), and asks whether to start lower from now on. It may ask about saving a look too; leave that one.",
+        ask: "Did it ask about Vibrance, and count 5 of 5? (4 of 5 is a no: it missed your move)",
         endJobOnNo: "Noted. No need to look for the reason, I do that afterwards. The rest of this job depends on it, so we go on with the next one.",
       },
       { prompt: "Yes, remember that.", expect: "It says what it will do from now on." },

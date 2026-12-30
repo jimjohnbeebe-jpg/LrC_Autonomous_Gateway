@@ -64,6 +64,7 @@ export { oldSidecars, type OldSidecar } from "./old-sidecars.js";
 export { exportRecordSchema, fileRows, newRun, readExportRecords, writeExportRecord, type ExportRecord, type RecordPhoto, type RecordRun } from "./export-record.js";
 export { newestExports, type ExportedFile, type FoundExports } from "./export-record-read.js";
 export { copyForImport, sidecarCopies, sidecarsOf } from "./import-copy.js";
+export { MAX_SIDECAR_BYTES, SidecarError, readSidecars, type RawSidecars } from "./sidecar-file.js";
 export { listForImport } from "./raw-jpeg.js";
 export { MAX_CHOSEN, chosenFiles, relativeName } from "./chosen.js";
 export type { ImportListing } from "./raw-jpeg.js";

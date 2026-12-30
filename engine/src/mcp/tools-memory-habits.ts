@@ -80,6 +80,20 @@ export function forgetHabit(ctx: ToolContext, memory: MemoryStore, id: string): 
   return { json: { ok: true, forgotten: habitJson(gone.habit), note: "No longer the user's usual way. history.jsonl in the memory folder keeps what was forgotten.", folder: memory.dir, ...historyNote(gone.history_saved) }, log: { forgotten: id, habit: true, history_saved: gone.history_saved } };
 }
 
+const some = (v: unknown): boolean => Array.isArray(v) && v.length > 0;
+/**
+ * Whether the call did its work (Greptile, PR #494): a result can come without an error and with every photo in
+ * `failed`, and a search that ran out of time is called again with the same photos. Such calls are no evidence.
+ */
+function worked(tool: string, json: Record<string, unknown>): boolean {
+  if (json["ok"] === false) return false;
+  if (tool === "lr_import_photos") return some(json["imported"]) || some(json["already_in_catalog"]);
+  if (tool === "lr_export_photos") return some(json["exported"]);
+  if (tool === "lr_find_duplicates") return json["complete"] !== false;
+  if (tool === "lr_browse_files") return !Array.isArray(json["cells"]) || some(json["cells"]);
+  return true;
+}
+
 type RunState = { offered: Set<string>; told: Map<string, number> };
 const states = new WeakMap<ToolContext, RunState>();
 function stateOf(ctx: ToolContext): RunState {
@@ -98,7 +112,7 @@ export function noteHabits(ctx: ToolContext, def: { name: string; groups: readon
     const memory = ctx.deps.memory;
     if (!memory || out.json["ok"] === false) return;
     const state = stateOf(ctx);
-    const call = args ? callOf(def.name, args, ctx.now()) : null;
+    const call = args && worked(def.name, out.json) ? callOf(def.name, args, ctx.now()) : null;
     if (call && memory.habits.record(call)) {
       const open = memory.habits.proposals().find((p) => p.work === call.work && !state.offered.has(p.id));
       if (open) {

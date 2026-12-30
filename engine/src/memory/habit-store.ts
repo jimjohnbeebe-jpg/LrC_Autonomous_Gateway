@@ -1,11 +1,12 @@
 // The files of the habits (GitHub issue #482, step M4; habits.ts), in the memory folder:
 //   calls.jsonl  one line per counted tool call, appended: when, the kind of work, its "how" arguments. Folder paths
-//                are in it; photo names, uuids and pictures are not. Only its last MAX_CALLS_READ lines are counted.
+//                are in it; photo names, uuids and pictures are not. Only its end is ever read (TAIL_BYTES), so a
+//                long file costs a call no more than a short one (Greptile, PR #494).
 //   habits.json  the habits the user said yes to, one per kind of work, and `since`: when the user last decided about
 //                a kind of work, so that calls before it are not counted again.
 // Changes to habits.json hold the folder's lock and add a line to history.jsonl (lock.ts).
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, statSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { writeJson } from "../log/index.js";
@@ -13,8 +14,29 @@ import { habitProposals, workOf, type Call, type Habit, type HabitProposal } fro
 import { MemoryError, appendHistory, withLock } from "./lock.js";
 
 export const HABITS_SCHEMA_ID = "lrc-avg/memory-habits/1";
-/** The newest lines of calls.jsonl that are read [inference: the figure; marking a shoot can add hundreds of lines, a habit needs the last ten of its kind]. */
+/** The newest lines of calls.jsonl that are counted [inference: the figure; marking a shoot can add hundreds of lines, a habit needs the last ten of its kind]. */
 export const MAX_CALLS_READ = 2000;
+/** How much of the end of calls.jsonl is read: MAX_CALLS_READ lines of up to about 500 bytes [inference: a line with four folder paths]. */
+const TAIL_BYTES = MAX_CALLS_READ * 512;
+
+/** The last `bytes` of a file as text; "" when it is not there. A line cut by the start of the window does not parse and is passed over. */
+function tail(file: string, bytes: number): string {
+  let fd: number;
+  try {
+    fd = openSync(file, "r");
+  } catch {
+    return "";
+  }
+  try {
+    const size = statSync(file).size;
+    const length = Math.min(size, bytes);
+    const buffer = Buffer.alloc(length);
+    readSync(fd, buffer, 0, length, size - length);
+    return buffer.toString("utf8");
+  } finally {
+    closeSync(fd);
+  }
+}
 
 const value = z.union([z.string(), z.number(), z.boolean()]);
 const callSchema = z.strictObject({ at: z.string().min(1), work: z.string().min(1), values: z.record(z.string(), value) });
@@ -46,8 +68,9 @@ export class HabitMemory {
   record(call: Call): boolean {
     try {
       mkdirSync(this.dir, { recursive: true });
-      const tail = existsSync(this.callsFile) && !readFileSync(this.callsFile, "utf8").endsWith("\n") ? "\n" : ""; // a line cut off by a crash (store.ts sweep)
-      appendFileSync(this.callsFile, `${tail}${JSON.stringify(call)}\n`, "utf8");
+      const end = tail(this.callsFile, 1);
+      const cut = end !== "" && end !== "\n" ? "\n" : ""; // a line cut off by a crash (store.ts sweep)
+      appendFileSync(this.callsFile, `${cut}${JSON.stringify(call)}\n`, "utf8");
       return true;
     } catch {
       return false;
@@ -57,9 +80,8 @@ export class HabitMemory {
   /** The newest MAX_CALLS_READ calls that read, oldest first. */
   calls(): Call[] {
     try {
-      if (!existsSync(this.callsFile)) return [];
       const out: Call[] = [];
-      for (const raw of readFileSync(this.callsFile, "utf8").split("\n").slice(-MAX_CALLS_READ - 1)) {
+      for (const raw of tail(this.callsFile, TAIL_BYTES).split("\n").slice(-MAX_CALLS_READ - 1)) {
         if (raw.trim() === "") continue;
         try {
           const line = callSchema.parse(JSON.parse(raw));

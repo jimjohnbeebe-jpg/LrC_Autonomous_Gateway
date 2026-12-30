@@ -8,6 +8,8 @@
 // kind of work are proposed together, and are a habit only after the user's yes. Which photos a call named is never kept.
 
 import { createHash } from "node:crypto";
+import { statSync } from "node:fs";
+import path from "node:path";
 
 export const HABIT_MIN_CALLS = 3;
 export const HABIT_WINDOW = 10;
@@ -17,7 +19,8 @@ export type HabitValue = string | number | boolean;
 export type Call = { at: string; work: string; values: Record<string, HabitValue> };
 
 type Key = { name: string; label: string; folder?: true };
-type Work = { work: string; tool: string; title: string; stages: readonly string[]; keys: readonly Key[]; skip?: readonly string[] };
+/** `defaults`: what the tool uses for an argument left out, where leaving it out is itself a way of working (a test holds them to the tool's own). */
+type Work = { work: string; tool: string; title: string; stages: readonly string[]; keys: readonly Key[]; skip?: readonly string[]; defaults?: Readonly<Record<string, HabitValue>> };
 
 /** The kinds of work, the tool of each and the arguments that say how the user works (not which photos). */
 export const WORKS: readonly Work[] = [
@@ -78,6 +81,7 @@ export const WORKS: readonly Work[] = [
     tool: "lr_find_duplicates",
     title: "group near-identical photos",
     stages: ["culling"],
+    defaults: { time_window_seconds: 5, max_distance: 10 },
     keys: [
       { name: "time_window_seconds", label: "taken within seconds" },
       { name: "max_distance", label: "how alike (max_distance)" },
@@ -96,15 +100,37 @@ const MARKS: Record<string, { with: string; arg: string; off: HabitValue }> = {
 
 const isValue = (v: unknown): v is HabitValue => (typeof v === "string" && v !== "") || typeof v === "number" || typeof v === "boolean";
 
-/** What a tool call that worked says about how the user works; null for a tool, or a call, that says nothing (a dry run, a call that goes on with an earlier one). */
+/**
+ * The folder of a `source`: import and a look through a card also take one photo file, and which photo it was is not
+ * kept (Greptile, PR #494). A file that is there says so itself; one that is gone (a card taken out) is known by an
+ * extension that starts with a letter.
+ */
+function folderOf(source: string): string {
+  let file: boolean;
+  try {
+    file = statSync(source).isFile();
+  } catch {
+    file = /\.[A-Za-z][A-Za-z0-9]{1,4}$/.test(source);
+  }
+  return file ? path.win32.dirname(source.replace(/\//g, "\\")) : source;
+}
+
+/**
+ * What a tool call that worked says about how the user works; null for a tool, or a call, that says nothing (a dry
+ * run, a call that goes on with an earlier one). An argument left out counts with the tool's default where the
+ * table names one (Greptile, PR #494).
+ */
 export function callOf(tool: string, args: Record<string, unknown>, at: Date): Call | null {
   const mark = MARKS[tool];
   if (mark) return args[mark.arg] === undefined || args[mark.arg] === mark.off ? null : { at: at.toISOString(), work: "marks", values: { with: mark.with } };
   const w = WORKS.find((x) => x.tool === tool);
   if (!w || (w.skip ?? []).some((k) => args[k] !== undefined && args[k] !== false)) return null;
   const values: Record<string, HabitValue> = {};
-  for (const k of w.keys) if (isValue(args[k.name])) values[k.name] = args[k.name] as HabitValue;
-  return Object.keys(values).length === 0 ? null : { at: at.toISOString(), work: w.work, values };
+  for (const k of w.keys) {
+    const v = args[k.name] ?? w.defaults?.[k.name];
+    if (isValue(v)) values[k.name] = k.name === "source" && typeof v === "string" ? folderOf(v) : v;
+  }
+  return { at: at.toISOString(), work: w.work, values }; // also with no value: the call still counts among the last ones
 }
 
 /** One usual value: given `count` times in the calls counted; `within`: not one folder but folders in this one. */
@@ -167,9 +193,11 @@ export function usual(calls: readonly Call[], work: string): { values: Record<st
   return Object.keys(values).length === 0 ? null : { values, evidence: { calls: counted.length, from: first.at, to: last.at } };
 }
 
-/** The values without their counts, for telling two sets apart. */
-const flat = (v: Record<string, Usual>): string => JSON.stringify(Object.keys(v).sort().map((k) => [k, typeof v[k]?.value === "string" ? norm(v[k]?.value as string) : v[k]?.value, v[k]?.within === true]));
-const same = (a: Record<string, Usual>, b: Record<string, Usual>): boolean => flat(a) === flat(b);
+/** The values without their counts, for telling two sets apart: a folder whatever its case and slashes, any other value exactly (a file name template "WEB-{name}" is not "Web-{name}"; Greptile, PR #494). */
+function flat(work: string, v: Record<string, Usual>): string {
+  const folders = new Set((workOf(work)?.keys ?? []).flatMap((k) => (k.folder ? [k.name] : [])));
+  return JSON.stringify(Object.keys(v).sort().map((k) => [k, folders.has(k) && typeof v[k]?.value === "string" ? norm(v[k]?.value as string) : v[k]?.value, v[k]?.within === true]));
+}
 
 /**
  * What to ask the user about now: for each kind of work, its usual values over the calls since the user last decided
@@ -181,8 +209,10 @@ export function habitProposals(calls: readonly Call[], state: { habits: readonly
     const cut = state.since[w.work];
     const found = usual(calls.filter((c) => cut === undefined || c.at > cut), w.work);
     const active = state.habits.find((h) => h.work === w.work);
-    if (!found || (active && same(active.values, found.values))) return [];
-    const id = `u${createHash("sha1").update(JSON.stringify([w.work, flat(found.values), active?.id ?? null, cut ?? null])).digest("hex").slice(0, 5)}`;
+    if (!found || (active && flat(w.work, active.values) === flat(w.work, found.values))) return [];
+    // The tool's own defaults are not a habit to ask about; after a habit, a return to them is.
+    if (!active && Object.entries(found.values).every(([k, u]) => w.defaults?.[k] === u.value)) return [];
+    const id = `u${createHash("sha1").update(JSON.stringify([w.work, flat(w.work, found.values), active?.id ?? null, cut ?? null])).digest("hex").slice(0, 5)}`;
     return [{ id, work: w.work, ...found, ...(active ? { replaces: active.id } : {}) }];
   });
 }

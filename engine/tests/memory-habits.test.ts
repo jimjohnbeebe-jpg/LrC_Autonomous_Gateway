@@ -7,7 +7,8 @@ import path from "node:path";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { beforeEach, describe, expect, it } from "vitest";
 import { IntentLibrary } from "../src/intents/index.js";
-import { HABIT_MIN_CALLS, MemoryStore, callOf, habitProposals, usual, type Call } from "../src/memory/index.js";
+import { HABIT_MIN_CALLS, MemoryStore, callOf, habitProposals, usual, workOf, type Call } from "../src/memory/index.js";
+import { DEFAULT_MAX_DISTANCE, DEFAULT_WINDOW_SECONDS } from "../src/mcp/tools-duplicates.js";
 import { toToolError } from "../src/mcp/errors.js";
 import { Tools, createServer } from "../src/mcp/index.js";
 import { TELL_AGAIN_MS } from "../src/mcp/memory-notes.js";
@@ -29,10 +30,12 @@ beforeEach(() => {
 type Json = Record<string, unknown>;
 const IMPORT = { name: "lr_import_photos", groups: ["files"] };
 const EXPORT = { name: "lr_export_photos", groups: ["files"] };
+const DUPLICATES = { name: "lr_find_duplicates", groups: ["culling"] };
 const FLAG = { name: "lr_set_flag", groups: ["library", "culling"] };
 const tick = () => void (clock = new Date(clock.getTime() + 60_000));
 /** A tool call that worked, as the server hands it to the memory. */
-const did = (def: { name: string; groups: string[] }, args: Json, json: Json = { ok: true }): Json => {
+const DONE: Record<string, Json> = { lr_import_photos: { imported: [{ uuid: "u" }], already_in_catalog: [], failed: [] }, lr_export_photos: { exported: [{ uuid: "u" }], failed: [] }, lr_find_duplicates: { complete: true, groups: [] } };
+const did = (def: { name: string; groups: string[] }, args: Json, json: Json = { ...(DONE[def.name] ?? { ok: true }) }): Json => {
   tick();
   return tools.addMemory(def, { json }, args).json;
 };
@@ -51,6 +54,17 @@ describe("callOf", () => {
     expect(callOf("lr_import_photos", { source: "E:\\DCIM", resume_after: "E:\\DCIM\\a.NEF" }, at)).toBeNull();
     expect(callOf("lr_export_photos", { uuids: ["u"], folder: "D:\\Out", format: "jpeg", done_before: 4 }, at)).toBeNull();
     expect(callOf("lr_get_preview", { uuid: "u" }, at)).toBeNull();
+  });
+  it("keeps the folder of a source that is one photo file, there or gone, and a folder as it is", () => {
+    expect(callOf("lr_import_photos", { source: "E:\\DCIM\\100NCZ_8\\_OZ80093.NEF" }, at)?.values).toEqual({ source: "E:\\DCIM\\100NCZ_8" });
+    expect(callOf("lr_browse_files", { source: "E:/DCIM/100NCZ_8/_OZ80093.jpg" }, at)?.values).toEqual({ source: "E:\\DCIM\\100NCZ_8" });
+    expect(callOf("lr_import_photos", { source: "E:\\DCIM\\100NCZ_8" }, at)?.values).toEqual({ source: "E:\\DCIM\\100NCZ_8" });
+    expect(callOf("lr_import_photos", { source: tmp }, at)?.values).toEqual({ source: tmp }); // a folder that is there, whatever its name
+  });
+  it("counts a search with its limits left out as one with the tool's defaults", () => {
+    expect(workOf("find_duplicates")?.defaults).toEqual({ time_window_seconds: DEFAULT_WINDOW_SECONDS, max_distance: DEFAULT_MAX_DISTANCE });
+    expect(callOf("lr_find_duplicates", { uuids: ["a", "b"] }, at)?.values).toEqual({ time_window_seconds: DEFAULT_WINDOW_SECONDS, max_distance: DEFAULT_MAX_DISTANCE });
+    expect(callOf("lr_find_duplicates", { uuids: ["a", "b"], max_distance: 4 }, at)?.values).toEqual({ time_window_seconds: DEFAULT_WINDOW_SECONDS, max_distance: 4 });
   });
   it("counts a mark by what it marks with, and not a mark taken off", () => {
     expect(callOf("lr_set_flag", { uuids: ["u"], flag: "reject" }, at)?.values).toEqual({ with: "pick and reject flags" });
@@ -76,6 +90,20 @@ describe("usual", () => {
     expect(usual(numbered, "import")?.values["source"]).toEqual({ value: "E:\\DCIM", count: 3, within: true });
     const drives = calls("import", [{ source: "E:\\A" }, { source: "E:\\B" }, { source: "E:\\C" }]);
     expect(usual(drives, "import")).toBeNull();
+  });
+  it("tells a naming template by its case, and never proposes a tool's own defaults unless a habit is in force", () => {
+    const web = calls("import", [{ name_template: "Web-{name}" }, { name_template: "Web-{name}" }, { name_template: "Web-{name}" }]);
+    const found = usual(web, "import");
+    const habit = { id: "h1", work: "import", values: found?.values ?? {}, accepted: "", evidence: found?.evidence ?? { calls: 3, from: "", to: "" } };
+    const upper = calls("import", [{ name_template: "WEB-{name}" }, { name_template: "WEB-{name}" }, { name_template: "WEB-{name}" }]);
+    expect(habitProposals(upper, { habits: [habit], since: {} }).map((p) => p.replaces)).toEqual(["h1"]);
+    const defaults = calls("find_duplicates", [{ time_window_seconds: 5, max_distance: 10 }, { time_window_seconds: 5, max_distance: 10 }, { time_window_seconds: 5, max_distance: 10 }]);
+    expect(habitProposals(defaults, { habits: [], since: {} })).toEqual([]);
+    const tight = { id: "h2", work: "find_duplicates", values: { max_distance: { value: 4, count: 3 } }, accepted: "", evidence: { calls: 3, from: "", to: "" } };
+    expect(habitProposals(defaults, { habits: [tight], since: {} }).map((p) => p.replaces)).toEqual(["h2"]);
+    // Searches with the defaults count among the last ones: three with a limit of the user's own among ten are not usual.
+    const few = calls("find_duplicates", [...Array.from({ length: 6 }, () => ({ time_window_seconds: 5, max_distance: 10 })), { time_window_seconds: 5, max_distance: 4 }, { time_window_seconds: 5, max_distance: 4 }, { time_window_seconds: 5, max_distance: 4 }]);
+    expect(usual(few, "find_duplicates")?.values["max_distance"]).toBeUndefined();
   });
   it("counts only the calls since the user last decided, and proposes nothing that is the habit in force", () => {
     const three = calls("export", [{ format: "jpeg" }, { format: "jpeg" }, { format: "jpeg" }]);
@@ -145,6 +173,9 @@ describe("a habit at the tools", () => {
 
   it("counts nothing from a call that failed or a dry run, and marks by what they mark with", async () => {
     for (let n = 0; n < 4; n++) did(IMPORT, card(n), { ok: false });
+    for (let n = 0; n < 4; n++) did(IMPORT, card(n), { imported: [], already_in_catalog: [], failed: [{ file: "a.NEF" }] }); // no error, and nothing imported
+    for (let n = 0; n < 4; n++) did(EXPORT, { uuids: ["u"], folder: "D:\\Web", format: "jpeg" }, { exported: [], failed: [{ uuid: "u" }] });
+    for (let n = 0; n < 4; n++) did(DUPLICATES, { uuids: ["a", "b"], max_distance: 4 }, { complete: false, next: "call again" }); // called again with the same photos
     for (let n = 0; n < 4; n++) did(IMPORT, { ...card(n), dry_run: true });
     expect(store.habits.calls()).toEqual([]);
     did(FLAG, { uuids: ["a"], flag: "reject" });
@@ -166,6 +197,23 @@ describe("a habit at the tools", () => {
     expect(all["proposals"]).toEqual([]);
     expect(String(all["habits_problem"])).toContain("does not read");
     expect(readFileSync(store.habits.file, "utf8")).toBe("{ not json");
+  });
+});
+
+describe("calls.jsonl", () => {
+  it("is read from its end only, and a line cut off by a crash does not swallow the next", async () => {
+    const { appendFileSync, mkdirSync } = await import("node:fs");
+    mkdirSync(store.dir, { recursive: true });
+    appendFileSync(store.habits.callsFile, '{"at":"2026-12-01T00:00:00.000Z","work":"export","values":{"format":"jp', "utf8");
+    did(EXPORT, { uuids: ["u"], folder: "D:\\Web", format: "jpeg" });
+    expect(store.habits.calls().map((c) => c.values)).toEqual([{ folder: "D:\\Web", format: "jpeg" }]);
+    const line = `${JSON.stringify({ at: "2026-12-02T00:00:00.000Z", work: "marks", values: { with: "stars" } })}\n`;
+    appendFileSync(store.habits.callsFile, line.repeat(30_000), "utf8"); // about 2.4 MB, more than is read
+    const read = store.habits.calls();
+    expect(read.length).toBeLessThanOrEqual(2000);
+    expect(read.at(-1)?.values).toEqual({ with: "stars" });
+    did(FLAG, { uuids: ["a"], flag: "pick" });
+    expect(store.habits.calls().at(-1)?.values).toEqual({ with: "pick and reject flags" });
   });
 });
 

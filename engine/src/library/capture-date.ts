@@ -9,12 +9,12 @@
 // on each file in fixtures\; kept as the local-only case in engine\tests\capture-date.test.ts]. Other
 // makers' files, and DNGs that keep the Exif IFD only in a SubIFD, are [unverified].
 // Since issue #405 also RW2 and ORF, whose TIFF headers have numbers of their own, and CR3 and RAF, through the tables
-// preview\raw-container.ts finds; for these four only files built by the tests were read, real ones are [unverified].
-// Anything else (HEIC, PNG, PSD, a truncated file) gives null, never a throw. readExposure: shutter, aperture and ISO.
+// raw-exif.ts finds; for these four only files built by the tests were read, real ones are [unverified].
+// Anything else (HEIC, PNG, PSD, a truncated file) gives null, never a throw.
 
 import fs from "node:fs/promises";
 import path from "node:path";
-import { readRawContainer } from "../preview/index.js";
+import { rawExif } from "./raw-exif.js";
 
 /** DateTimeOriginal as the camera wrote it: its local time, no zone [inference: EXIF 2.3 has no zone in the tag]. */
 export type CaptureDate = { yyyy: string; mm: string; dd: string; time: string; subsec: string | null };
@@ -23,9 +23,6 @@ const HEAD_BYTES = 1 << 20;
 const EXIF_IFD = 0x8769;
 const DATE_TIME_ORIGINAL = 0x9003;
 const SUBSEC_TIME_ORIGINAL = 0x9291;
-const EXPOSURE_TIME = 0x829a;
-const F_NUMBER = 0x829d;
-const ISO = 0x8827;
 /** TIFF, RW2 and the two of ORF [upstream claim: exiftool, lib/Image/ExifTool.pm:8678-8680]. */
 const HEADER_NUMBERS = [42, 0x55, 0x4f52, 0x5352];
 
@@ -59,9 +56,7 @@ function exifTags(b: Buffer) {
   const ifd0 = ifd(b, le, u32(4));
   const exifAt = ifd0.get(EXIF_IFD);
   const exif = exifAt !== undefined ? ifd(b, le, u32(exifAt.at)) : ifd0;
-  const ratio = (t: Tag): number | null => (t === undefined ? null : u32(u32(t.at)) / u32(u32(t.at) + 4));
-  const short = (t: Tag): number | null => (t === undefined ? null : le ? b.readUInt16LE(t.at) : b.readUInt16BE(t.at));
-  return { tag: (n: number): Tag => exif.get(n) ?? ifd0.get(n), ascii, ratio, short };
+  return { tag: (n: number): Tag => exif.get(n) ?? ifd0.get(n), ascii };
 }
 
 function fromTiff(b: Buffer): CaptureDate | null {
@@ -99,23 +94,11 @@ function fromHead<T>(head: Buffer, read: (tiff: Buffer) => T | null): T | null {
 /** The capture date in the first bytes of a photo file; null for any format or file it cannot read. */
 export const readCaptureDate = (head: Buffer): CaptureDate | null => fromHead(head, fromTiff);
 
-/** `ev`: the light the exposure lets in, in stops (higher = brighter), to tell a bracket from a burst. */
-export type Exposure = { seconds: number; f_number: number; iso: number; ev: number };
-
-/** The exposure in the same bytes; null when one of the three is missing or zero, as with a lens the camera does not know. */
-export const readExposure = (head: Buffer): Exposure | null =>
-  fromHead(head, (tiff) => {
-    const t = exifTags(tiff);
-    const [seconds, f, iso] = t ? [t.ratio(t.tag(EXPOSURE_TIME)), t.ratio(t.tag(F_NUMBER)), t.short(t.tag(ISO))] : [];
-    if (!seconds || !f || !iso || ![seconds, f, iso].every(Number.isFinite)) return null;
-    return { seconds, f_number: f, iso, ev: Math.round(Math.log2((seconds * iso) / f ** 2) * 100) / 100 };
-  });
-
 /** The capture date of `file`, from its first megabyte, or from a CR3's or RAF's own tables. */
 export async function captureDate(file: string): Promise<CaptureDate | null> {
   if (!/\.(cr3|raf)$/i.test(file)) return headDate(file);
-  const raw = await readRawContainer(file).catch(() => null);
-  return raw && readCaptureDate(raw.exif);
+  const exif = await rawExif(file).catch(() => null);
+  return exif && readCaptureDate(exif);
 }
 
 async function headDate(file: string): Promise<CaptureDate | null> {

@@ -18,6 +18,8 @@ Asked for by Jim on 2026-12-30 [stated: "actual prompts run through Claude Deskt
 
 ## The chats
 
+> 2026-12-31: `browse_files` in chat 2 was removed after this run, before the release (#405) [stated: Jim, 2026-12-31: "Drop the feature"].
+
 | # | Prompts, in order | Covers | Result |
 |---|---|---|---|
 | 1 | "Which catalog is open, and is everything up to date?" / "Look through the whole catalog and tell me what needs attention." / "Is the .xmp beside this raw the same as in Lightroom?" / "Build Smart Previews for the selected photos, and tell me how much space they take. Then remove them again." | get_catalog_info, audit_catalog, read_sidecar, smart_previews | Passed, one gap: the tool gives no size of a Smart Preview, so that question went unanswered |

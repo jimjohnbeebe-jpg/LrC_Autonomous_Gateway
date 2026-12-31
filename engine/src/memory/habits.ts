@@ -58,18 +58,6 @@ export const WORKS: readonly Work[] = [
     ],
   },
   {
-    work: "look_through",
-    tool: "lr_browse_files",
-    title: "look through a card",
-    stages: ["files", "culling"],
-    skip: ["after", "files"],
-    keys: [
-      { name: "source", label: "in", folder: true },
-      { name: "recursive", label: "subfolders too" },
-      { name: "group", label: "bursts as one cell" },
-    ],
-  },
-  {
     work: "export",
     tool: "lr_export_photos",
     title: "export",
@@ -108,7 +96,7 @@ export const workOf = (work: string): Work | undefined => WORKS.find((w) => w.wo
 const isValue = (v: unknown): v is HabitValue => (typeof v === "string" && v !== "") || typeof v === "number" || typeof v === "boolean";
 
 /**
- * The folder of a `source`: import and a look through a card also take one photo file, and which photo it was is not
+ * The folder of a `source`: an import also takes one photo file, and which photo it was is not
  * kept (Greptile, PR #494). A file that is there says so itself; one that is gone (a card taken out) is known by an
  * extension that starts with a letter.
  */
@@ -135,8 +123,6 @@ export function callOf(tool: string, args: Record<string, unknown>, at: Date): C
     const v = args[k.name] ?? w.defaults?.[k.name];
     if (isValue(v)) values[k.name] = k.name === "source" && typeof v === "string" ? folderOf(v) : v;
   }
-  // One photo opened larger is a look at that photo, not a look through the card (found with the counting code alone, PR #494).
-  if (tool === "lr_browse_files" && typeof args["source"] === "string" && values["source"] !== args["source"]) return null;
   return { at: at.toISOString(), work: w.work, values }; // also with no value: the call still counts among the last ones
 }
 

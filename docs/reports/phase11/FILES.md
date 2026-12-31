@@ -8,6 +8,8 @@ date: 2026-12-28
 
 # File features of the parity run (#346, #423, #367, #282, #399, #405)
 
+> **2026-12-31: looking through a card before an import (#405, `lr_browse_files`) was removed before its first release** [stated: Jim, 2026-12-31, decision card "How should LrC-AVG show the photos on a card?": "Drop the feature"]. What this report says about it is history. The part #405 of `files:check` now covers only the import of chosen photos (`files` of `lr_import_photos`), which stays.
+
 ## Purpose
 
 1. #346: does the export record name the photo, the file, its pixel size and its bytes for every photo asked for, in a real export?

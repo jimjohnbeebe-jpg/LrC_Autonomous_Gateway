@@ -1,5 +1,5 @@
 // The user's habits outside the edit, at the tools (GitHub issue #482, step M4; memory\habits.ts, memory\habit-store.ts):
-// each import, export, look through a card and search for near-identical photos that worked is counted;
+// each import, export and search for near-identical photos that worked is counted;
 // its usual values are proposed in that call's result (`memory_proposals`), and after the user's yes they are a habit:
 // lr_get_memory gives it with `arguments` to pass on when the user says "as usual", and the tools of that kind of work
 // name it in `memory`. The engine counts, no model does, and nothing is a habit without the user's yes (`confirmed`).
@@ -10,8 +10,8 @@ import { TELL_AGAIN_MS, stagesOf } from "./memory-notes.js";
 import type { ToolContext, ToolOutput } from "./tools-shared.js";
 
 /** "your last 4 imports". */
-const TIMES: Record<string, string> = { import: "imports", look_through: "looks through a card or folder", export: "exports", find_duplicates: "searches for near-identical photos" };
-const USUAL: Record<string, string> = { import: "import", look_through: "look through a card or folder", export: "export", find_duplicates: "search for near-identical photos" };
+const TIMES: Record<string, string> = { import: "imports", export: "exports", find_duplicates: "searches for near-identical photos" };
+const USUAL: Record<string, string> = { import: "import", export: "export", find_duplicates: "search for near-identical photos" };
 
 const HABIT_NOTE =
   "How the user usually has this done, counted by the engine and approved by them. When the user leaves it to habit (\"as usual\", \"my usual card\"), pass `arguments` to `tool` as they are and say what you used; " +
@@ -96,7 +96,6 @@ function worked(tool: string, json: Record<string, unknown>): boolean {
   if (tool === "lr_import_photos") return some(json["imported"]) || some(json["already_in_catalog"]);
   if (tool === "lr_export_photos") return some(json["exported"]);
   if (tool === "lr_find_duplicates") return json["complete"] !== false;
-  if (tool === "lr_browse_files") return !Array.isArray(json["cells"]) || some(json["cells"]);
   return true;
 }
 

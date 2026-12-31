@@ -95,7 +95,7 @@ const importArgs = z
       .max(MAX_CHOSEN)
       .refine(distinct, "files must differ")
       .optional()
-      .describe(`import only these photos of the source folder, 1-${MAX_CHOSEN}, named as lr_browse_files names them (the path below the source, with extension); each keeps its sidecars and paired JPEG. One that is not there refuses the call. Omit to import all`),
+      .describe(`import only these photos of the source folder, 1-${MAX_CHOSEN}, each named by its path below the source, with extension; each keeps its sidecars and paired JPEG. One that is not there refuses the call. Omit to import all`),
     copy_to: folder
       .optional()
       .describe("copy the files here first, keeping their folders below the source, each raw with its .xmp and .acr sidecars, and import the copies (never overwrites; a same-size file already there counts as the copy). Omit to import the files where they are"),

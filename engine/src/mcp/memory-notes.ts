@@ -7,7 +7,7 @@
 //     last TELL_AGAIN_MS, and again after the preferences change. The engine cannot see that a new chat began: Claude
 //     Desktop keeps one engine for all its chats [unverified], so time stands in for it. A tool of the "core" group alone
 //     carries none.
-// An import, a look through a card and an export need their folder before their first result, so their descriptions send
+// An import and an export need their folder before their first result, so their descriptions send
 // the AI to lr_get_memory when the user says "as usual" (AS_USUAL).
 // At most MAX_SHOWN are shown, the newest first; `more` says how many lr_get_memory would add. Never throws: a tool's
 // result does not depend on the memory.

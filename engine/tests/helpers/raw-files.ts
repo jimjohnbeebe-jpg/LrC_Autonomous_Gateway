@@ -1,24 +1,22 @@
-// Raw files built byte by byte around real JPEGs, for issue #405's reader: fixtures are never committed (rule 04). They
-// follow the layouts src\preview\raw-container.ts names, not a real camera's file.
+// Raw files built byte by byte around real JPEGs, for the readers of issue #405: fixtures are never committed (rule 04). They
+// follow the layouts src\library\raw-exif.ts names, not a real camera's file.
 
 import sharp from "sharp";
 
 type Entry = [tag: number, type: 3 | 4 | 5 | 7, values: number[]];
 const SIZE = { 3: 2, 4: 4, 5: 4, 7: 1 } as const;
 
-/** A picture that is darker at its left edge, so that a turn shows; `seed` moves its bars about. */
-export async function picture(width: number, height: number, options: { seed?: number; blur?: number; light?: number } = {}): Promise<Buffer> {
-  const { seed = 0, blur = 0, light = 1 } = options;
+/** A picture with bars and squares. */
+export async function picture(width: number, height: number): Promise<Buffer> {
   const data = Buffer.alloc(width * height * 3);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const u = x / width;
-      const bars = Math.sin(u * (9 + seed * 7) + seed) * Math.cos((y / height) * (5 + seed * 3)) * 50 + (((x >> 3) + (y >> 3)) % 2) * 25;
-      data.fill(Math.max(0, Math.min(255, (40 + 110 * u + bars) * light)), (y * width + x) * 3, (y * width + x) * 3 + 3);
+      const bars = Math.sin(u * 9) * Math.cos((y / height) * 5) * 50 + (((x >> 3) + (y >> 3)) % 2) * 25;
+      data.fill(Math.max(0, Math.min(255, 40 + 110 * u + bars)), (y * width + x) * 3, (y * width + x) * 3 + 3);
     }
   }
-  const s = sharp(data, { raw: { width, height, channels: 3 } });
-  return (blur > 0 ? s.blur(blur) : s).jpeg({ quality: 90 }).toBuffer();
+  return sharp(data, { raw: { width, height, channels: 3 } }).jpeg({ quality: 90 }).toBuffer();
 }
 
 class Tiff {
@@ -67,21 +65,20 @@ class Tiff {
   }
 }
 
-export type Shot = { orientation?: number; date?: string; subsec?: string; exposure?: [seconds: [number, number], f: [number, number], iso: number] };
+export type Shot = { orientation?: number; date?: string; subsec?: string };
 const text = (s: string): number[] => [...Buffer.from(`${s}\0`, "latin1")];
-const exifEntries = ({ date, subsec, exposure }: Shot): Entry[] => [
-  ...(exposure ? ([[0x829a, 5, exposure[0]], [0x829d, 5, exposure[1]], [0x8827, 3, [exposure[2]]]] as Entry[]) : []),
+const exifEntries = ({ date, subsec }: Shot): Entry[] => [
   ...(date ? ([[0x9003, 7, text(date)]] as Entry[]) : []),
   ...(subsec ? ([[0x9291, 7, text(subsec)]] as Entry[]) : []),
 ];
 
-/** Like a NEF: a small JPEG in the first table's tags, others in sub-tables; `strip`: as one strip, like a DNG's previews. */
-export function nef(jpegs: Buffer[], shot: Shot = {}, options: { le?: boolean; strip?: boolean } = {}): Buffer {
-  const t = new Tiff(options.le ?? true);
+/** Like a NEF: a small JPEG in the first table's tags, others in sub-tables. */
+export function nef(jpegs: Buffer[], shot: Shot = {}): Buffer {
+  const t = new Tiff(true);
   const exif = t.table(exifEntries(shot));
   const subs = jpegs.map((j) => {
     const at = t.put(j);
-    return t.table(options.strip ? [[0x103, 3, [7]], [0x111, 4, [at]], [0x117, 4, [j.length]]] : [[0x103, 3, [6]], [0x201, 4, [at]], [0x202, 4, [j.length]]]);
+    return t.table([[0x103, 3, [6]], [0x201, 4, [at]], [0x202, 4, [j.length]]]);
   });
   // The raw data itself, a lossless JPEG in one strip, must not be taken for a picture.
   const lossless = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xc3, 0, 11, 14, 0x27, 0x10, 0x27, 0x10, 1, 0, 0, 0]), Buffer.alloc(500)]);

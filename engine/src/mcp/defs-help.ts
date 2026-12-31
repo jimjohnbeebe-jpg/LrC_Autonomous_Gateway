@@ -117,13 +117,13 @@ export const HELP_TEXT = [
   "",
   "14. Memory. The user can ask you to remember a standing preference (\"remember that I never want crushed blacks on portraits\"): save it with lr_remember, in their words, only on their word. " +
     "What applies comes back by itself in a `memory` field, on lr_begin_session for that edit and every few minutes on the tools of each kind of work. " +
-    "Before an import, an export or a look through a card that the user leaves to habit (\"from my usual card\"), read lr_get_memory (stage \"files\") first, and ask only for what it does not say. " +
+    "Before an import or an export that the user leaves to habit (\"from my usual card\"), read lr_get_memory (stage \"files\") first, and ask only for what it does not say. " +
     "Follow those preferences unless this request says otherwise, and say so in a few words when one changed what you did. Never store your own guess about their taste. " +
     "lr_review_memory shows the user everything remembered and forgets one on their word. " +
     "The engine also learns from the user's hands: it counts the sliders they move in Lightroom after your passes, and when one is moved the same way in most of the edits of one kind that the user kept (one look, a category of looks, or all edits: the narrowest kind those edits cover), " +
     "an accepted lr_end_session carries `memory_proposals` (lr_review_memory lists them too). Tell the user what was found in the words of `in_words`, with the numbers, and ask; settle it with lr_review_memory accept or decline, only on their answer. " +
     "An accepted one comes back as `learned` on lr_begin_session: the edit has already started that slider that much away from the look's starting point, so keep to that side and do not edit it back. " +
-    "The engine also counts how the user has imports, exports and looks through a card done: the folders, naming, formats and presets, never which photos. When the last calls of one kind were done the same way, that call's result carries `memory_proposals` in the same way; " +
+    "The engine also counts how the user has imports and exports done: the folders, naming, formats and presets, never which photos. When the last calls of one kind were done the same way, that call's result carries `memory_proposals` in the same way; " +
     "after the user's yes it is a habit, which lr_get_memory gives with `arguments` to pass on when the user says \"as usual\" (`ask_for` names what to ask for each time), and the tools of that kind of work name in `memory.habits`. What this request says always wins over a habit.",
 ].join("\n");
 

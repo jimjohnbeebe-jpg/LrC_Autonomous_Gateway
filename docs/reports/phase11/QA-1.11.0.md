@@ -62,6 +62,13 @@ Lightroom versions before 16.1, a real card, two monitors for the Deck, other AI
 
 Wishes, not built: the size of a Smart Preview; short numbers in `lr_client_favorites`; an empty collection set; the location in a file as part of the export check.
 
+## The evening at the keyboard, first part (2026-12-30, Jim, Claude Desktop, build `e6534ee`)
+
+Steps 1.1 to 2.1 passed: learning from the slider moved by hand, the question after the fifth edit, +5 in a new chat, and the two preferences remembered as meant. Jim stopped at 2.3.
+
+1. **The imported photos could not be found in Lightroom** [stated: Jim, 2026-12-31]. All 17 were in the catalog [reported from the import log and a copy of the catalog on the PC]: Lightroom lists the folder a photo is in by itself, here `2024-11-29` and `2026-09-23`, not the `tonight` above them, and the tool's answer named only that one. Fixed: `lr_import_photos` returns `in_lightroom` with the folder names, and tells the AI to name them and to offer the photos in a collection (`engine/src/mcp/import-where.ts`). The rehearsal had opened the photos by their path and never looked at the Folders panel. In Lightroom [unverified].
+2. **The pictures of the card are too small to choose from** (step 2.2) [stated: Jim, 2026-12-30: "if we can't display imnages inline, in a useful form and size then we need to abandon this feature completely"]. Open: a new way of showing them is worked out separately, and Jim decides.
+
 ## Verdict
 
 Jim's, after the evening.

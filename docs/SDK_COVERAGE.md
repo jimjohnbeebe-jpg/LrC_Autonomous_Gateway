@@ -93,7 +93,7 @@ LrC-AVG supports Lightroom Classic 15.0 and later; the plugin loads from 13.0. O
 
 | ID | Feature | SDK calls | Tool | Status | Issue | Priority | Version | Added |
 |---|---|---|---|---|---|---|---|---|
-| IO-01 | Import files in place, or copied first with their sidecars (`.acr` as well as `.xmp` from 2026-12-27, unreleased) | `catalog:addPhoto`, `catalog:findPhotoByPath` | `lr_import_photos` | have | - | - | 1.1.0 | 2026-10-04 |
+| IO-01 | Import files in place, or copied first with their sidecars (`.acr` as well as `.xmp` from 2026-12-27, unreleased); the answer names the folders Lightroom lists the photos under (2026-12-31, unreleased) | `catalog:addPhoto`, `catalog:findPhotoByPath` | `lr_import_photos` | have | - | - | 1.1.0 | 2026-10-04 |
 | IO-02 | Presets at import: a metadata preset, a Develop preset or both | `catalog:addPhoto`, `LrApplication.developPresetByUuid` | `lr_import_photos` | have | [#353](https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/issues/353) | P2 | unreleased | 2026-12-27 |
 | IO-03 | Stack at import | `catalog:addPhoto` | `lr_import_photos` | have | - | - | 1.10.0 | 2026-10-29 |
 | IO-04 | Export photos; an original and its sidecars keep one name (2026-12-27, unreleased); an older `.acr` beside an overwritten raw is renamed, and a virtual copy is named in the answer, its original coming with its own settings (2026-12-28, unreleased); four color spaces (2026-12-29, unreleased) | `LrExportSession`, `exportSession:doExportOnCurrentTask` | `lr_export_photos` | have | - | - | 1.1.0 | 2026-10-04 |

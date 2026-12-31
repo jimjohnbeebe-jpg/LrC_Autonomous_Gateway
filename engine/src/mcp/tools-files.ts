@@ -34,6 +34,7 @@ import { UNANSWERED, mayHaveLanded } from "../sync/target.js";
 import type { Budget } from "./call-context.js";
 import { ToolError, toToolError } from "./errors.js";
 import { importPresets, type ImportPresetArgs } from "./import-presets.js";
+import { whereImported } from "./import-where.js";
 import { IMPORT_STACK_PLUGIN, TRANSFER_PLUGIN } from "./tools-collections.js";
 import { needPlugin, run, sessionTools, type ToolContext, type ToolOutput } from "./tools-shared.js";
 
@@ -269,7 +270,7 @@ export async function importPhotos(ctx: ToolContext, args: ImportPhotosArgs, bud
         (a.status === "imported" ? imported : already).push({ uuid: a.uuid, filename: a.filename ?? null, path: target, source: file, capture_time: a.capture_time ?? null, ...(stack ? { stack } : {}), ...(differ.length > 0 ? { sidecar_jpegs_differ: differ } : {}) });
       }, start, mayStop(r)).catch((err: unknown) => { throw stoppedImport(err, jpegsOf); });
       const stacked = r.joins !== null ? { not_stacked: stacks.notStacked } : {};
-      const json = { ...head, imported, already_in_catalog: already, ...stacked, ...importTail(files, jpegsOf, failed, left) };
+      const json = { ...head, imported, already_in_catalog: already, ...stacked, ...whereImported([...imported, ...already].map((p) => p.path), left.length === 0), ...importTail(files, jpegsOf, failed, left) };
       return { json, log: { found: listed.length, ...skipped, imported: imported.length, already: already.length, failed: failed.length, not_yet: left.length, not_stacked: stacks.notStacked.length } };
     });
   });

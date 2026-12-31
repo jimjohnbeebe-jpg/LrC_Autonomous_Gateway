@@ -51,6 +51,17 @@ describe("lr_import_photos templates (issue #139)", () => {
     expect(existsSync(path.join(copyTo, "100NCZ_8"))).toBe(false);
   });
 
+  it("says which folders Lightroom lists the photos under, and what to do next", async () => {
+    const source = card();
+    const copyTo = path.join(tmp, "Photos");
+    const { json } = await tools.importPhotos({ source, copy_to: copyTo, ...JIM });
+    expect(json["in_lightroom"]).toMatchObject({ folders: [{ name: "2026-09-06", path: path.join(copyTo, "2026-09-06"), photos: 1 }, { name: "2026-09-07", photos: 1 }] });
+    expect(json["next"]).toContain("lr_show_photos");
+    const again = await tools.importPhotos({ source, copy_to: copyTo, ...JIM });
+    expect(again.json["in_lightroom"]).toEqual(json["in_lightroom"]);
+    expect((await tools.importPhotos({ source, copy_to: copyTo, ...JIM, dry_run: true })).json).not.toHaveProperty("in_lightroom");
+  });
+
   it("counts a same-content rerun as already copied, and never overwrites a different file under the new name", async () => {
     const source = card();
     const copyTo = path.join(tmp, "Photos");

@@ -180,7 +180,6 @@ describe("mcp server", () => {
       "lr_inspect_mask",
       "lr_summarize_develop_settings",
       // Issue #309 group 3.
-      "lr_browse_files",
       "lr_read_sidecar",
       "lr_find_duplicates",
       "lr_suggest_corrections",

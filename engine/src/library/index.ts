@@ -67,9 +67,9 @@ export { newestExports, type ExportedFile, type FoundExports } from "./export-re
 export { copyForImport, sidecarCopies, sidecarsOf } from "./import-copy.js";
 export { MAX_SIDECAR_BYTES, SidecarError, readSidecars, type RawSidecars } from "./sidecar-file.js";
 export { listForImport } from "./raw-jpeg.js";
-export { MAX_CHOSEN, chosenFiles, relativeName } from "./chosen.js";
+export { MAX_CHOSEN, chosenFiles } from "./chosen.js";
 export type { ImportListing } from "./raw-jpeg.js";
-export { TEMPLATE_TOKENS, captureDate, expandTemplate, importDestination, readCaptureDate, readExposure, templateProblem } from "./capture-date.js";
-export type { CaptureDate, Exposure, ImportTemplates } from "./capture-date.js";
+export { TEMPLATE_TOKENS, captureDate, expandTemplate, importDestination, readCaptureDate, templateProblem } from "./capture-date.js";
+export type { CaptureDate, ImportTemplates } from "./capture-date.js";
 export { captureSeconds, datesOnce, joinsPrevious } from "./stack-groups.js";
 export type { DateOf } from "./stack-groups.js";

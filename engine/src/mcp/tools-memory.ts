@@ -88,7 +88,7 @@ export async function reviewMemory(ctx: ToolContext, args: ReviewMemoryArgs): Pr
     const learned = learnedReview(ctx, memory); // sweeps first: else the sessions that ended since the last sweep are missing, as right after a restart
     const usual = habitReview(memory);
     const proposals = [...(learned["proposals"] as unknown[]), ...usual.proposals];
-    const note = usual.proposals.length > 0 ? { proposals_note: "Found by counting: the user's own slider corrections, and how they had imports, exports, looks through a card and searches for near-identical photos done. Nothing changes until they say yes. Tell the user each one in the words of `in_words` and ask; then call lr_review_memory with accept or decline and confirmed: true." } : {};
+    const note = usual.proposals.length > 0 ? { proposals_note: "Found by counting: the user's own slider corrections, and how they had imports, exports and searches for near-identical photos done. Nothing changes until they say yes. Tell the user each one in the words of `in_words` and ask; then call lr_review_memory with accept or decline and confirmed: true." } : {};
     return { json: { ok: true, preferences, ...learned, habits: usual.habits, proposals, ...note, folder: memory.dir, ...(problem ? { problem } : {}), ...(usual.problem ? { habits_problem: usual.problem } : {}) }, log: { preferences: preferences.length, learned: (learned["learned"] as unknown[]).length, habits: usual.habits.length, proposals: proposals.length, ...(problem ? { problem } : {}) } };
   });
 }

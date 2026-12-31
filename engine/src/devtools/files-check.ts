@@ -1,6 +1,7 @@
 // `npm run files:check`: the file features of the parity run (lane "Files") in Lightroom, one part for each issue; the
 // command line is files-check-cli.ts. Nothing is asked. Parts so far: #346 (export record), #423 (an older .acr),
-// #367 (client favorites), #282 (JPEG XL and AVIF), #399 (virtual copies as originals).
+// #367 (client favorites), #282 (JPEG XL and AVIF), #399 (virtual copies as originals),
+// #405 (only the chosen photos imported).
 // Report: docs\reports\phase11\FILES.md.
 
 import { createHash } from "node:crypto";
@@ -9,7 +10,7 @@ import path from "node:path";
 import type { BridgeClient } from "../bridge/index.js";
 import { exportRecordSchema, writtenFormat, type ExportRecord } from "../library/index.js";
 import type { Tools } from "../mcp/index.js";
-import { browse } from "./files-check-browse.js";
+import { chosen } from "./files-check-chosen.js";
 import { call, step, type Json, type StepLog } from "./library-check.js";
 
 /** One raw with its .xmp (AI masks in it) and .acr, and one as it left the camera (fixtures of import-files-check.ts). */
@@ -17,8 +18,8 @@ export const MASKS = "20260906-_OZ80005";
 export const PLAIN = "20260907-_OZ80093";
 export const SOURCES = [`${MASKS}.NEF`, `${MASKS}.xmp`, `${MASKS}.acr`, `${PLAIN}.NEF`];
 
-/** `dir`: an empty folder of this run's; `run`: how the names of its photos start; `raws`: [with masks, plain], imported; `many`: how many files #405 times. */
-export type Deps = StepLog & { client: BridgeClient; dir: string; run: string; raws: [string, string]; many?: number };
+/** `dir`: an empty folder of this run's; `run`: how the names of its photos start; `raws`: [with masks, plain], imported. */
+export type Deps = StepLog & { client: BridgeClient; dir: string; run: string; raws: [string, string] };
 
 const rows = (v: unknown): Json[] => (Array.isArray(v) ? (v as Json[]) : []);
 const names = (dir: string): string[] => (existsSync(dir) ? readdirSync(dir).sort() : []);
@@ -240,7 +241,7 @@ async function copyOriginals(d: Deps): Promise<void> {
   });
 }
 
-export const PARTS: Record<string, (d: Deps) => Promise<void>> = { "346": exportRecord, "423": oldAcr, "367": favorites, "282": newFormats, "399": copyOriginals, "405": browse };
+export const PARTS: Record<string, (d: Deps) => Promise<void>> = { "346": exportRecord, "423": oldAcr, "367": favorites, "282": newFormats, "399": copyOriginals, "405": chosen };
 
 /** The parts asked for (all without `only`); each runs whether the one before worked or not. */
 export async function runFiles(d: Deps, only: readonly string[] = Object.keys(PARTS)): Promise<void> {

@@ -32,7 +32,6 @@ const IMPORT = { name: "lr_import_photos", groups: ["files"] };
 const EXPORT = { name: "lr_export_photos", groups: ["files"] };
 const DUPLICATES = { name: "lr_find_duplicates", groups: ["culling"] };
 const FLAG = { name: "lr_set_flag", groups: ["library", "culling"] };
-const BROWSE = { name: "lr_browse_files", groups: ["culling", "files"] };
 const tick = () => void (clock = new Date(clock.getTime() + 60_000));
 /** A tool call that worked, as the server hands it to the memory. */
 const DONE: Record<string, Json> = { lr_import_photos: { imported: [{ uuid: "u" }], already_in_catalog: [], failed: [] }, lr_export_photos: { exported: [{ uuid: "u" }], failed: [] }, lr_find_duplicates: { complete: true, groups: [] } };
@@ -58,8 +57,6 @@ describe("callOf", () => {
   });
   it("keeps the folder of a source that is one photo file, there or gone, and a folder as it is", () => {
     expect(callOf("lr_import_photos", { source: "E:\\DCIM\\100NCZ_8\\_OZ80093.NEF" }, at)?.values).toEqual({ source: "E:\\DCIM\\100NCZ_8" });
-    expect(callOf("lr_browse_files", { source: "E:/DCIM/100NCZ_8/_OZ80093.jpg" }, at)).toBeNull(); // one photo opened larger is not a look through the card
-    expect(callOf("lr_browse_files", { source: "E:/DCIM/100NCZ_8" }, at)?.work).toBe("look_through");
     expect(callOf("lr_import_photos", { source: "E:\\DCIM\\100NCZ_8" }, at)?.values).toEqual({ source: "E:\\DCIM\\100NCZ_8" });
     expect(callOf("lr_import_photos", { source: tmp }, at)?.values).toEqual({ source: tmp }); // a folder that is there, whatever its name
   });
@@ -177,9 +174,9 @@ describe("a habit at the tools", () => {
     expect(store.habits.calls()).toEqual([]);
     for (let n = 0; n < 4; n++) expect(offered(did(FLAG, { uuids: ["a"], flag: "reject" }))).toHaveLength(0);
     expect(store.habits.calls()).toEqual([]);
-    for (let n = 0; n < 2; n++) did(BROWSE, { source: "E:\\DCIM\\100NCZ_8", group: true }, { cells: [{ n: 1 }] });
-    const [look] = offered(did(BROWSE, { source: "E:\\DCIM\\100NCZ_8", group: true }, { cells: [{ n: 1 }] }));
-    expect(look?.["in_words"]).toBe('In your last 3 looks through a card or folder: in E:\\DCIM\\100NCZ_8 (3 of 3), bursts as one cell: yes (3 of 3). Proposal: remember this as your usual look through a card or folder, used when you say "as usual".');
+    for (let n = 0; n < 2; n++) did(DUPLICATES, { uuids: ["a", "b"], max_distance: 4 }, { complete: true });
+    const [look] = offered(did(DUPLICATES, { uuids: ["a", "b"], max_distance: 4 }, { complete: true }));
+    expect(look?.["in_words"]).toContain("In your last 3 searches for near-identical photos");
     await review({ accept: String(look?.["id"]), confirmed: true });
     expect(((await tools.getMemory({ stage: "culling" })).json["habits"] as Json[])).toHaveLength(1);
   });
@@ -326,15 +323,6 @@ describe("a habit that asks for something each time", () => {
     expect(p?.["in_words"]).toBe("In your last 3 imports: from E:\\DCIM (3 of 3), copied to D:\\All (3 of 3). Proposal: make this your usual import in place of the one remembered."); // the source was 5 of 5 in the habit: counted anew
     await review({ accept: String(p?.["id"]), confirmed: true });
     expect(store.habits.read().habits[0]?.values["source"]).toEqual({ value: "E:\\DCIM", count: 3 });
-  });
-});
-
-describe("a look through a card", () => {
-  it("is one call: the photos opened larger afterwards do not count", () => {
-    did(BROWSE, { source: "E:\\DCIM\\100NCZ_8" }, { cells: [{ n: 1 }] });
-    expect(offered(did(BROWSE, { source: "E:\\DCIM\\100NCZ_8\\_OZ80093.NEF" }, { file: "_OZ80093.NEF" }))).toHaveLength(0);
-    expect(offered(did(BROWSE, { source: "E:\\DCIM\\100NCZ_8\\_OZ80094.NEF" }, { file: "_OZ80094.NEF" }))).toHaveLength(0);
-    expect(store.habits.calls()).toHaveLength(1);
   });
 });
 

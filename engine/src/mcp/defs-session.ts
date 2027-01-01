@@ -227,7 +227,7 @@ export const SESSION_DEFS: ToolDef[] = [
       "camera_profile, switches, booleans and curves. Each change is capped at the slider's per-pass maximum × the pass's decay " +
       "(default 1, 0.6, 0.4, 0.25 for slider passes 1-4 (not mask or crop), and a later pass takes the last value again; begin's " +
       "session_settings.decay has the session's. Per-pass maxima: exposure 1 EV, contrast/texture/clarity/dehaze 40, highlights/shadows/whites/blacks 60, " +
-      "vibrance/saturation 30, temperature 1500 K on raw photos and 30 on rendered ones, whose temperature is relative, tint 30, " +
+      "vibrance/saturation 30, temperature 1500 K on raw photos and 30 on rendered ones (a relative scale), tint 30, " +
       "HSL 40, grading 30; a grading hue takes the shorter way round, wraps at 360 and is not capped) " +
       "and at the slider's range (`clamped`). " +
       "The clipping guard covers only an end within its limit before the pass (every end when the session's `clip_baseline` " +

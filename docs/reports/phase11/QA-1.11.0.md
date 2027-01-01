@@ -83,6 +83,19 @@ All 17 steps were answered: 12 yes, 5 "done" (steps without a question), no "no"
 
 LrC-AVG works in Antigravity with this build [stated: Jim, 2027-01-01, "It is working"]. Antigravity asks for permission for each LrC-AVG function by default. To approve the whole server: **Settings > Permissions > Tool permissions > MCP tools**, **Add**, **Allow**, `lrc-avg/*`; in the command-line version `/permissions` with `mcp(lrc-avg/*)`. The name must match the server's name in Antigravity, and an Ask rule wins over an Allow rule [handle: https://antigravity.google/docs/permissions/?tab=cli, https://antigravity.google/docs/mcp?tab=cli, read 2027-01-01]. With the rule in place it no longer asks before edits or exports. Jim confirmed that the approval works [stated: Jim, 2027-01-01, "That works"]. Jim used the current desktop app with Gemini Neon at high effort [stated: Jim, 2027-01-01]; the app's version number was not noted, and the command-line rule is from the documentation only [unverified].
 
+**Gemini's run of nine steps, 2027-01-01.** One prompt, written for it: look, base edit, hill colors, sky mask, second mask, undo and redo, crop, finish, export, on a virtual copy of a Painted Hills raw. This table is Gemini's own report, pasted by Jim, not our observation; the last column is what the code says.
+
+| Step | Gemini's report | Checked in the code |
+|---|---|---|
+| 1 Look, 2 Base edit | Worked | - |
+| 3 Hill colors | Partly: `lr_edit_point_colors` refused while the edit was open, worked once it was ended | By design: it runs between edits only |
+| 4 Sky, 5 Second mask | Worked; `lr_inspect_mask`: edge "clean", no halo or spill | `lr_inspect_mask` runs between edits only too |
+| 6 Undo | Partly: after accepting, the undo took back the edit's stamp and left the picture as it was; the redo worked | **A fault of ours:** the stamp was written as a step of Lightroom's undo. Now written past it (`PluginMetadata.lua`), not yet seen in Lightroom [unverified]; the refusal inside an edit now names the way back there |
+| 7 Crop, 8 Finish | Worked; a print check of 194 ppi at 24 × 36 in | A detail crop comes from an export of at most 4096 px, so about half size on this 8256 px photo (`EXPORT_MAX_LONG_EDGE`) |
+| 9 Export | Worked; `lr_browse_files` read the file back, without color profile or location | That tool is gone from the release (PR #499), and no other tool checks one finished file; `lr_audit_exports` needs a shoot's scenes |
+
+Kept for a later version: Point Color and the mask check inside an open edit; a true 1:1 look at large photos; an export that reads its file back (size, color profile, location). Gemini also reports that Antigravity keeps tool descriptions, long answers and pictures in files of its own and reads them from there, so a rule such as "do not open files" can get in its way.
+
 ## Verdict
 
 Jim's, after the evening.

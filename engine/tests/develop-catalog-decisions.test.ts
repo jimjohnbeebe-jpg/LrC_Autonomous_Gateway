@@ -262,7 +262,7 @@ describe("lr_undo_last_step (D2)", () => {
     vi.spyOn(tools.sessionManager()!, "leftOpen").mockReturnValueOnce(leftOpen("X"));
     expect((await fails(tools.call(undoLastStep, { confirm: true }))).code).toBe("SESSION_LEFT_OPEN");
     await tools.beginSession({ intent_id: "test_plain", return_image: "none" });
-    expect((await fails(tools.call(undoLastStep, { confirm: true }))).code).toBe("SESSION_ALREADY_ACTIVE");
+    expect(await fails(tools.call(undoLastStep, { confirm: true }))).toMatchObject({ code: "SESSION_ALREADY_ACTIVE", message: expect.stringContaining("from_passes") });
     expect(sent("undo_last_step")).toEqual([]);
   });
 });

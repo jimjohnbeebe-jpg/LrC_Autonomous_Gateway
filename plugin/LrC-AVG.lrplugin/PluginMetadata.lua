@@ -5,6 +5,9 @@
 -- set_plugin_metadata { photo_uuid, fields }: each field of FIELDS given as a string; "" clears it. Written in a
 --   named write gate and read back; `before` and `after` hold every field, "" for none. Once `before` is read the
 --   command answers ok (`write_error`, `after_error`), as Library.lua's writes do.
+--   Only avg* fields (the stamp of an accepted session): in the private gate, which Lightroom's undo passes over [handle:
+--   docs\reports\phase11\PHOTO-LOCKS-403.md, the same gate for the lock]. In the named gate the stamp was the last step, so
+--   an undo right after an edit took back the stamp and not the edit (docs\reports\phase11\QA-1.11.0.md "Antigravity").
 -- get_plugin_metadata { photo_uuid }: every field, "" for none.
 --
 -- SDK: photo:setPropertyForPlugin(plugin, fieldId, value) "Must be called from within one of the
@@ -77,12 +80,14 @@ function PluginMetadata.set(payload)
     for id, v in pairs(want) do
         if before[id] ~= v then changes[id] = v end
     end
+    local stampOnly = true
+    for id in pairs(want) do stampOnly = stampOnly and id:sub(1, 3) == "avg" end
     local writeErr
     if next(changes) then
-        local ok, raised = LrTasks.pcall(Gate.run, catalog, "AVG set plug-in metadata", function()
+        local ok, status, busy = LrTasks.pcall(stampOnly and Gate.private or Gate.write, catalog, "AVG set plug-in metadata", function()
             for id, v in pairs(changes) do photo:setPropertyForPlugin(_PLUGIN, id, v ~= "" and v or nil) end
         end)
-        if not ok then writeErr = tostring(raised) end
+        if not ok then writeErr = tostring(status) elseif not status then writeErr = busy.message end
     end
     local after, afterErr = valuesOf(photo)
     return { uuid = d.uuid, filename = d.filename, before = before, after = after, write_error = writeErr, after_error = afterErr }

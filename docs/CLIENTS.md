@@ -105,6 +105,8 @@ In `%USERPROFILE%\.gemini\config\mcp_config.json` [handle: https://antigravity.g
 
 **Approve LrC-AVG once.** Antigravity asks for permission for each LrC-AVG function by default. To approve the whole server, open **Settings > Permissions > Tool permissions > MCP tools**, click **Add**, choose **Allow** and enter `lrc-avg/*`. In the command-line version, type `/permissions` and add `mcp(lrc-avg/*)` as an Allow rule. The name must match the server's name in Antigravity, and an Ask rule wins over an Allow rule [handle: https://antigravity.google/docs/permissions/?tab=cli and https://antigravity.google/docs/mcp?tab=cli, read 2027-01-01]. With the rule in place, Antigravity no longer asks before edits or exports. Jim ran the 1.11.0 test build in the current Antigravity desktop app on 2027-01-01, with the model Jim calls Gemini Neon at high effort, and confirmed that the approval works there [stated: Jim, "That works"]. The command-line rule is from the documentation only [unverified].
 
+Antigravity keeps tool descriptions, long answers and preview pictures in files of its own and reads them from there, so do not tell it to open no files at all: name the folders it must leave alone [reported by Gemini in Jim's session of 2027-01-01; not checked by us].
+
 ## Codex CLI
 
 Inferred, not tested [stated: Jim, 2026-10-15, "I do not have Codex or ChatGPT … these will have to be inferred"]. In `%USERPROFILE%\.codex\config.toml`. Codex gives a tool call 60 s by default; `tool_timeout_sec` raises it, and whether LrC-AVG needs more is [unverified] [handle: https://learn.chatgpt.com/docs/extend/mcp?surface=cli, read 2026-10-15]:

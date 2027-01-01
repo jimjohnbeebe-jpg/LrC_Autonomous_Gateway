@@ -276,6 +276,9 @@ async function checkUndone(ctx: ToolContext, last: LastWrite): Promise<Record<st
   };
 }
 
+/** The way back inside an open edit, for the refusal of an undo there. */
+const IN_THE_EDIT = " To go back inside the open edit, without ending it: lr_step with from_passes puts sliders back as an earlier pass left them, lr_edit_mask or lr_delete_mask changes a mask back; each is a pass.";
+
 /**
  * Decision D2 of epic #207 (issue #214). Refused while any session is open or left open. After this engine's
  * lr_set_develop_settings write the photo is put back from that write's "AVG pre-set" snapshot and read back
@@ -322,7 +325,7 @@ export function undoLastStep(ctx: ToolContext, args: UndoArgs): Promise<ToolOutp
         : "Lightroom had nothing to undo; nothing changed.";
       const checked = r.undone && last ? await checkUndone(ctx, last) : {};
       return { json: { ...r, note, ...checked }, log: { ...r, ...checked } };
-    }));
+    }), IN_THE_EDIT);
   });
 }
 

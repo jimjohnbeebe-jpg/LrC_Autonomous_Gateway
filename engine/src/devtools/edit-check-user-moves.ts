@@ -46,6 +46,18 @@ export async function run(c: EditCheck): Promise<void> {
       return { checks: { "settings as at the start": differ.length === 0 }, detail: { ended: ended["outcome"] ?? ended["code"], differ: wasIs(differ, start, now) } };
     });
   }
+  // The stamp an accept leaves on the photo must not be what the undo takes back (docs\reports\phase11\QA-1.11.0.md "Antigravity").
+  await step(c, "an undo right after an accepted edit takes back its last pass", async () => {
+    const contrast = async () => (await settingsOf(c, raw))["Contrast2012"];
+    const was = await contrast();
+    const { session_id: kept } = answered(await call(c.tools, "lr_begin_session", { return_image: "none", max_passes: 2 }));
+    answered(await call(c.tools, "lr_step", { session_id: kept, rationale: "edit check", return_image: "none", settings: { contrast: 12 } }));
+    const edited = await contrast();
+    const ended = answered(await call(c.tools, "lr_end_session", { session_id: kept, outcome: "accept" }));
+    const undo = answered(await call(c.tools, "lr_undo_last_step", { confirm: true }));
+    const now = await contrast();
+    return { checks: { "the pass was written": edited !== was, "the stamp was written": ended["avg_stamp"] === "written", "the undo took the pass back": now === was }, detail: { contrast: [was, edited, now], stamp: ended["avg_stamp"], undo } };
+  });
   await step(c, "one step undone, then redone", async () => {
     const at = async () => (await settingsOf(c, raw))["Contrast2012"];
     const first = await at();

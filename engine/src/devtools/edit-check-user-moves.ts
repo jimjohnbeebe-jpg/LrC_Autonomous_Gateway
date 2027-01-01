@@ -50,7 +50,7 @@ export async function run(c: EditCheck): Promise<void> {
   await step(c, "an undo right after an accepted edit takes back its last pass", async () => {
     const contrast = async () => (await settingsOf(c, raw))["Contrast2012"];
     const was = await contrast();
-    const { session_id: kept } = answered(await call(c.tools, "lr_begin_session", { return_image: "none", max_passes: 2 }));
+    const { session_id: kept } = answered(await call(c.tools, "lr_begin_session", { return_image: "none", max_passes: 2, guardrails: { clip_high_pct: 100, clip_low_pct: 100 } }));
     answered(await call(c.tools, "lr_step", { session_id: kept, rationale: "edit check", return_image: "none", settings: { contrast: 12 } }));
     const edited = await contrast();
     const ended = answered(await call(c.tools, "lr_end_session", { session_id: kept, outcome: "accept" }));

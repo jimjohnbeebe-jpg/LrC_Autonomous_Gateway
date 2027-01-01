@@ -189,7 +189,7 @@ async function answer(args: InspectMaskArgs, photo: Photo, shape: Shape, kept: R
     ...kept,
     mask: { id: info.id, name: info.name, kind: info.kind, active: info.active },
     empty,
-    ...(nothing ? { empty_note: empty ? "The mask selects nothing on this photo: its sliders change nothing." : `Nothing was measured, but ${matte.unsure_pct} % of the photo is too dark or too bright to tell: the mask may lie there.` } : {}),
+    ...(nothing ? { empty_note: empty ? "The mask covers nothing on this photo, or under 0.02 % of it, which is too little to measure: look at the picture." : `Nothing was measured, but ${matte.unsure_pct} % of the photo is too dark or too bright to tell: the mask may lie there.` } : {}),
     shape: { covered_pct: matte.covered_pct, full_pct: matte.full_pct, soft_pct: matte.soft_pct, box: matte.box, unsure_pct: matte.unsure_pct },
     // A mask drawn right beside black trees showed a ragged patch over them that it does not have [handle: docs\reports\phase11\RESET-BRUSH.md "Observed"].
     ...(!nothing && matte.unsure_pct >= UNSURE.named ? { unsure_note: `${matte.unsure_pct} % of the photo is nearly black or white, so the mask was not measured there but guessed from around it: a ragged patch over such a place may not be in the mask, and \`shape\` and its box count it too. Do not move or reshape the mask because of it.` } : {}),

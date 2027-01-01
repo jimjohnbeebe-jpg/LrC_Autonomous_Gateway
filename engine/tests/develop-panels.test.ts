@@ -221,6 +221,13 @@ describe("lr_edit_point_colors", () => {
     expect(list().at(-1)).toMatchObject({ SrcHue: 3.8, SrcSat: 0.34, SrcLum: 0.88, HueShift: 0.1 });
   });
 
+  it("sends the shifts and the amount with two decimals too (the certification run with OpenCode)", async () => {
+    answers("edit_point_colors", (p) => void list().push({ ...(p["swatches"] as { swatch: Record<string, unknown> }).swatch }));
+    const swatch = { src_hue: 1, src_sat: 0.5, src_lum: 0.5, hue_shift: 0.124, sat_scale: -0.126, lum_scale: 0.031, range_amount: 0.456 };
+    expect(photo(await edit({ action: "add", swatch }))).toMatchObject({ status: "applied" });
+    expect(list().at(-1)).toMatchObject({ HueShift: 0.12, SatScale: -0.13, LumScale: 0.03, RangeAmount: 0.46 });
+  });
+
   it("refuses an index the photo does not have and a ninth swatch, and leaves an empty list alone", async () => {
     expect(failure(await edit({ action: "delete", index: 8 })).code).toBe("INVALID_ARGUMENTS");
     lr.settings["PointColors"] = Array.from({ length: 8 }, () => SWATCHES[0]);

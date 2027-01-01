@@ -154,12 +154,13 @@ export function globalSwatchRequest(op: PointColorsOp, stored: readonly SwatchPa
 /**
  * `op` with the swatch's own color as Lightroom stores it, with two decimals: 3.801, 0.3432 and 0.8751 came back as 3.8,
  * 0.34 and 0.88 [handle: docs\reports\phase11\COLOR-MATCH-427.md "Run 2"]. Sent finer, the stored value is up to 0.005 off,
- * over SWATCH_TOLERANCE, and the change would be taken for not stored.
+ * over SWATCH_TOLERANCE, and the change would be taken for not stored. So are the shifts and the amount, whose sliders move
+ * in steps of 0.01: -0.025 came back as -0.02 in hue and luminance [reported by the certification run with OpenCode, 2027-01-01].
  */
-export function roundedSource(op: PointColorsOp): PointColorsOp {
+export function roundedSwatch(op: PointColorsOp): PointColorsOp {
   if (!op.swatch) return op;
   const swatch = { ...op.swatch };
-  for (const k of ["src_hue", "src_sat", "src_lum"] as const) if (swatch[k] !== undefined) swatch[k] = Math.round(swatch[k] * 100) / 100;
+  for (const k of ["src_hue", "src_sat", "src_lum", "hue_shift", "sat_scale", "lum_scale", "range_amount"] as const) if (swatch[k] !== undefined) swatch[k] = Math.round(swatch[k] * 100) / 100;
   return { ...op, swatch };
 }
 

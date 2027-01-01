@@ -47,7 +47,7 @@ export { companionsBack, type CompanionsBack } from "./put-back.js";
 export { SdkKeyMap, UnknownSdkKeyError } from "./sdk-keys.js";
 export { summarizeSettings, type SettingsRecord, type SettingsGroup } from "./settings-summary.js";
 export { RESET_UNNAMED_KEYS, resetKept, resetPlain } from "./reset-check.js";
-export { BOKEH, GLOBAL_POINT_COLORS_KEY, LENS_BLUR_KEY, OPACITY_SPOT_TYPE, bokehMoved, depthLayerOf, focalByHand, globalPointColorsOf, addedSwatch, globalSwatchRequest, lensBlurMissing, lensBlurOf, lensBlurStored, lensBlurWrites, pointColorsTook, roundedSource, spotOpacity, spotsOf, spotsTook, storedSpots, unstamped } from "./develop-panels.js";
+export { BOKEH, GLOBAL_POINT_COLORS_KEY, LENS_BLUR_KEY, OPACITY_SPOT_TYPE, bokehMoved, depthLayerOf, focalByHand, globalPointColorsOf, addedSwatch, globalSwatchRequest, lensBlurMissing, lensBlurOf, lensBlurStored, lensBlurWrites, pointColorsTook, roundedSwatch, spotOpacity, spotsOf, spotsTook, storedSpots, unstamped } from "./develop-panels.js";
 export type { LensBlurRequest, Spot } from "./develop-panels.js";
 export { distance as spotDistance, SPOT_TYPES, isGenerated, othersKept, reached, spotAt, spotPrint, spotReach, spotSource, unitsTo } from "./spot-moves.js";
 export type { Response as SpotResponse, SpotType, Units as SpotUnits } from "./spot-moves.js";

@@ -147,7 +147,7 @@ const pairDate = (read: DateOf, jpegsOf: ImportListing["jpegsOf"]): DateOf => as
  * names the JPEGs left out with it (`sidecar_jpegs`, issue #283), as those were not imported either.
  */
 function importTail(files: readonly string[], jpegsOf: ImportListing["jpegsOf"], failed: readonly Failure[], left: readonly string[]) {
-  const next = `Time is up for this call: call again with resume_after = this resume_after and the same other arguments (${left.length} files left).`;
+  const next = `Time is up for this call: call again with the resume_after of this answer and the same other arguments (${left.length} ${left.length === 1 ? "file" : "files"} left).`;
   return {
     failed: failed.map((f) => ({ file: f.item, code: f.code, message: f.message, ...jpegsBeside(jpegsOf, f.item) })),
     ...(left.length > 0 ? { not_yet: left.length, resume_after: files[files.length - left.length - 1], next } : {}),

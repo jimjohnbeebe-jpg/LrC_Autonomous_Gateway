@@ -78,7 +78,9 @@ function dabs(s: Stroke, radius: number, frame: CropFrame, k: number): string[] 
     const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (radius * SPACING)));
     // Before the dabs are made, so a stroke far over the cap is refused at once (Greptile, PR #191).
     if (out.length + steps > BRUSH_LIMITS.dabs) invalid(`strokes[${k}] needs more than ${BRUSH_LIMITS.dabs} dabs at this radius: split it or use a larger radius or feather.`);
-    for (let j = 1; j <= steps; j++) out.push({ x: a.x + ((b.x - a.x) * j) / steps, y: a.y + ((b.y - a.y) * j) / steps });
+    // A lens correction bends a line, so the dabs are spaced in the preview and each is mapped (Greptile, PR #502).
+    const [u, v] = [s.points[i - 1] as Point, s.points[i] as Point];
+    for (let j = 1; j <= steps; j++) out.push(frame.lens ? photoPoint(frame, { x: u.x + ((v.x - u.x) * j) / steps, y: u.y + ((v.y - u.y) * j) / steps }, `strokes[${k}]`) : { x: a.x + ((b.x - a.x) * j) / steps, y: a.y + ((b.y - a.y) * j) / steps });
   }
   return out.map((p) => `d ${p.x.toFixed(6)} ${p.y.toFixed(6)}`);
 }
@@ -113,7 +115,7 @@ export function brushFields(strokes: readonly Stroke[] | undefined, frame: CropF
     return { [BRUSH.masks]: painted };
   }
   const had = old[BRUSH.masks];
-  if (!Array.isArray(had)) invalid("This brush is stored compressed by Lightroom (no strokes the tools can read), so strokes cannot be added to it.");
+  if (!Array.isArray(had)) invalid("This brush is stored compressed by Lightroom (no strokes the tools can read), so strokes cannot be added to it. Make the mask again with all its strokes (lr_create_mask, then lr_delete_mask for this one), or make a second brush mask for the new strokes.");
   return { [BRUSH.masks]: [...(had as Component[]), ...painted] };
 }
 

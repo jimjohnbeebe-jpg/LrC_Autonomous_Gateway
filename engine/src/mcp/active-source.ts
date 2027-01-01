@@ -32,10 +32,16 @@ export async function sourceFields(ctx: ToolContext): Promise<Record<string, unk
   }
 }
 
-/** `active_photo_note` when the active photo is none of those the last call that named a photo was about. */
+/**
+ * `active_photo_note` when the active photo is none of those the last call that named a photo was about. Not when it is still
+ * the active one of the selection last read and the last call was about photos of that selection: rating part of a
+ * selection moved nothing. An edit session forgets the read, as it opens its photo itself (tools-shared.ts run) (docs\reports\phase11\QA-1.11.0.md, Gemini's run "Classify").
+ */
 export function movedPhoto(ctx: ToolContext, uuid: string | undefined, filename: unknown): Record<string, unknown> {
   const last = ctx.lastPhotos;
   if (uuid === undefined || last.length === 0 || last.includes(uuid)) return {};
+  const read = ctx.lastSelection;
+  if (read?.active === uuid && last.every((u) => read.photos.has(u))) return {};
   const name = typeof filename === "string" ? filename : uuid;
   return {
     active_photo_note:

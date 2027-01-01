@@ -27,6 +27,7 @@
 // On a cropped, angled or turned photo all of this is [unverified] in Lightroom until `npm run masks:crop`
 // (docs\reports\phase9\issue179.md). Key names from params\sdk-keys.lrc15.json (rule 03).
 
+import { drawnFor, shownAt, type LensWarp } from "./lens-warp.js";
 import type { SdkSettings } from "./map.js";
 import { MaskError } from "./mask-table.js";
 
@@ -56,12 +57,15 @@ const TURN: Record<Turn, (u: number, v: number) => [number, number]> = {
 };
 const mirrorWhy = (o: string): string => `the photo is mirrored (orientation "${o}"), and where Lightroom puts mask geometry on a mirrored photo is not yet checked`;
 
-/** `aspect`: getRawMetadata width / height (only a crop angle needs it); `refused`: why no geometry can be mapped on this photo, else null. */
-export type CropFrame = Box & { angle: number; turn: Turn; aspect: number; refused: string | null };
+/**
+ * `aspect`: getRawMetadata width / height (only a crop angle needs it); `refused`: why no geometry can be mapped on this photo,
+ * else null; `lens`: how the photo's lens correction moves masks, once measured (lens-warp.ts), for mask geometry only.
+ */
+export type CropFrame = Box & { angle: number; turn: Turn; aspect: number; refused: string | null; lens?: LensWarp };
 
 export const IDENTITY: CropFrame = { left: 0, top: 0, right: 1, bottom: 1, angle: 0, turn: "AB", aspect: 1, refused: null };
 export const isIdentity = (f: CropFrame): boolean =>
-  f.refused === null && f.turn === "AB" && f.angle === 0 && f.left === 0 && f.top === 0 && f.right === 1 && f.bottom === 1;
+  f.refused === null && !f.lens && f.turn === "AB" && f.angle === 0 && f.left === 0 && f.top === 0 && f.right === 1 && f.bottom === 1;
 
 const num = (sdk: SdkSettings, key: string, fallback: number): number => {
   const v = sdk[key];
@@ -113,19 +117,21 @@ function usable(f: CropFrame): void {
   if (f.refused) throw new MaskError("CROP_FRAME_UNSUPPORTED", `Nothing was written: mask geometry and points cannot be placed on this photo because ${f.refused}. AI masks without a point still work.`, { why: f.refused });
 }
 
-/** A point of the preview -> 0-1 of the uncropped stored photo. */
+/** A point of the preview -> 0-1 of the uncropped stored photo, before its lens correction when the frame knows that. */
 export function toPhoto(f: CropFrame, p: Point): Point {
   usable(f);
   if (isIdentity(f)) return { x: p.x, y: p.y };
   const b = basis(f);
   const [u, v] = UNTURN[f.turn](p.x, p.y);
-  return { x: (b.x0 + u * b.ws * b.c - v * b.hs * b.s) / b.k, y: b.y0 + u * b.ws * b.s + v * b.hs * b.c };
+  const q = { x: (b.x0 + u * b.ws * b.c - v * b.hs * b.s) / b.k, y: b.y0 + u * b.ws * b.s + v * b.hs * b.c };
+  return f.lens ? drawnFor(f.lens, q) : q;
 }
 
 /** A point of the uncropped stored photo -> 0-1 of the preview (outside 0-1 when it lies outside the crop). */
-export function toView(f: CropFrame, p: Point): Point {
+export function toView(f: CropFrame, stored: Point): Point {
   usable(f);
-  if (isIdentity(f)) return { x: p.x, y: p.y };
+  if (isIdentity(f)) return { x: stored.x, y: stored.y };
+  const p = f.lens ? shownAt(f.lens, stored) : stored;
   const b = basis(f);
   const [rx, ry] = [p.x * b.k - b.x0, p.y - b.y0];
   const [x, y] = TURN[f.turn]((rx * b.c + ry * b.s) / b.ws, (-rx * b.s + ry * b.c) / b.hs);
@@ -133,11 +139,14 @@ export function toView(f: CropFrame, p: Point): Point {
 }
 
 const EPS = 1e-9;
+/** What a lens correction may push past the photo's edge: such a point is put on the edge. */
+const LENS_EPS = 0.03;
 /** toPhoto, refused when it lands outside the photo (a crop reaching past it), clamped within EPS. */
 export function photoPoint(f: CropFrame, p: Point, what: string): Point {
   const q = toPhoto(f, p);
+  const eps = f.lens ? LENS_EPS : EPS;
   for (const v of [q.x, q.y]) {
-    if (!(v >= -EPS && v <= 1 + EPS)) throw new MaskError("INVALID_ARGUMENTS", `${what} (${p.x}, ${p.y}) lies outside the uncropped photo once mapped through the photo's crop.`, { what, point: p });
+    if (!(v >= -eps && v <= 1 + eps)) throw new MaskError("INVALID_ARGUMENTS", `${what} (${p.x}, ${p.y}) lies outside the uncropped photo once mapped through the photo's crop.`, { what, point: p });
   }
   const clamp = (v: number): number => Math.min(1, Math.max(0, v));
   return { x: clamp(q.x), y: clamp(q.y) };
@@ -161,15 +170,19 @@ export function boxToRadial(f: CropFrame, box: Box): Ellipse {
     return { x: q.x * k, y: q.y };
   };
   const cv = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
-  const c = at(cv);
-  const [ax, bx] = [sub(at({ x: box.right, y: cv.y }), c), sub(at({ x: cv.x, y: box.bottom }), c)];
+  const [l, r, tp, bt] = [at({ x: box.left, y: cv.y }), at({ x: box.right, y: cv.y }), at({ x: cv.x, y: box.top }), at({ x: cv.x, y: box.bottom })];
+  const half = (a: Point, b: Point): Point => ({ x: (a.x - b.x) / 2, y: (a.y - b.y) / 2 });
+  const [ax, bx] = [half(r, l), half(bt, tp)];
+  // Through a lens correction the sides' middles say where the box lies; without one this is the centre's own place.
+  const c = f.lens ? { x: (l.x + r.x) / 2, y: (tp.y + bt.y) / 2 } : at(cv);
   const th = (f.angle * Math.PI) / 180;
   const [ex, ey] = [{ x: Math.cos(th), y: Math.sin(th) }, { x: -Math.sin(th), y: Math.cos(th) }];
   const a = Math.abs(dot(ax, ex)) + Math.abs(dot(bx, ex));
   const b = Math.abs(dot(ax, ey)) + Math.abs(dot(bx, ey));
   const d = { x: a * ex.x + b * ey.x, y: a * ex.y + b * ey.y };
-  const p0 = photoPoint(IDENTITY, { x: (c.x - d.x) / k, y: c.y - d.y }, "the radial's box");
-  const p1 = photoPoint(IDENTITY, { x: (c.x + d.x) / k, y: c.y + d.y }, "the radial's box");
+  const edge: CropFrame = f.lens ? { ...IDENTITY, lens: { a: 0, b: 0, c: 0, aspect: k } } : IDENTITY; // the lens' tolerance, no move
+  const p0 = photoPoint(edge, { x: (c.x - d.x) / k, y: c.y - d.y }, "the radial's box");
+  const p1 = photoPoint(edge, { x: (c.x + d.x) / k, y: c.y + d.y }, "the radial's box");
   return { left: p0.x, top: p0.y, right: p1.x, bottom: p1.y, angle: f.angle };
 }
 
@@ -186,10 +199,11 @@ export function radialToBox(f: CropFrame, e: Ellipse): Box {
   const [X, Y] = [((e.right - e.left) / 2) * k, (e.bottom - e.top) / 2];
   const [a, b] = [X * c + Y * s, -X * s + Y * c];
   const centre = { x: (e.left + e.right) / 2, y: (e.top + e.bottom) / 2 };
-  const cv = toView(f, centre);
-  const u = sub(toView(f, { x: centre.x + (a * c) / k, y: centre.y + a * s }), cv);
-  const v = sub(toView(f, { x: centre.x - (b * s) / k, y: centre.y + b * c }), cv);
-  const [hx, hy] = [Math.hypot(u.x, v.x), Math.hypot(u.y, v.y)];
+  const ends = (dx: number, dy: number): [Point, Point] => [toView(f, { x: centre.x + dx, y: centre.y + dy }), toView(f, { x: centre.x - dx, y: centre.y - dy })];
+  const [u1, u2] = ends((a * c) / k, a * s);
+  const [v1, v2] = ends((-b * s) / k, b * c);
+  const cv = f.lens ? { x: (u1.x + u2.x) / 2, y: (v1.y + v2.y) / 2 } : toView(f, centre); // as boxToRadial
+  const [hx, hy] = [Math.hypot(u1.x - u2.x, v1.x - v2.x) / 2, Math.hypot(u1.y - u2.y, v1.y - v2.y) / 2];
   return { left: cv.x - hx, top: cv.y - hy, right: cv.x + hx, bottom: cv.y + hy };
 }
 

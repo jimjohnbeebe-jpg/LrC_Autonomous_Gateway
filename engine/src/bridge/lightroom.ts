@@ -16,9 +16,10 @@ export const TESTED_LRC = "16.1";
 const MASKS_LRC = "15.6";
 /**
  * [handle: docs\reports\phase11\, each on 16.1: MASK-GRADE-349.md run 4 (linear); DEVELOP-309\run4\check-f9e6061.json
- * (radial); SYNC-MASKS-274.md run 1 (sky, subject, linear, luminance)]. No 16.1 run of ours made another kind.
+ * (radial); SYNC-MASKS-274.md run 1 (sky, subject, linear, luminance);
+ * RESET-BRUSH.md "Observed" (brush, each dab within 1 px of its place)]. No 16.1 run of ours made another kind.
  */
-const NEWER_MASKS = { lrc: "16.1", kinds: ["linear", "radial", "luminance", "sky", "subject"] };
+const NEWER_MASKS = { lrc: "16.1", kinds: ["linear", "radial", "luminance", "sky", "subject", "brush"] };
 
 /**
  * Major and minor of a version string ("15.5.1" -> [15, 5]), or null. A patch release counts as its

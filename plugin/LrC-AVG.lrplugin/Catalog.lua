@@ -137,6 +137,12 @@ local LOCK_LOST = "another command took over the selection lock (the bridge rest
     Catalog.LOCK_MAX_HOLD_SECONDS .. " s)"
 
 -- One copy of the master named `name`. Returns the copy's description, or nil plus a failure.
+-- With nothing selected before, Lightroom 16.1's own call failed 7 of 7 times right after the photo was selected ("attempt to
+-- index a boolean value", 12-20 ms after the command came), and worked once it had been selected for some seconds [handle:
+-- docs\reports\phase11\RESET-BRUSH.md "A virtual copy with nothing selected"]. So that failure alone is tried again, after these waits.
+local COPY_WAITS = { 1, 3 }
+local NOT_READY = "attempt to index"
+
 -- `owns()` tells whether this command still holds the selection lock. `name` nil (copy_photo, Copies.lua):
 -- Lightroom names the copy itself [upstream claim: HandlerVirtualCopies.lua passes an optional copy_name], and any
 -- name is taken.
@@ -145,7 +151,18 @@ local function copyOnce(catalog, master, masterInfo, name, owns)
     local selected, selectErr = selectOnly(catalog, master)
     if not selected then return nil, { code = "select_failed", message = selectErr } end
     if not owns() then return nil, { code = "lock_lost", message = LOCK_LOST .. "; stopped before copying" } end
-    local ok, returned = LrTasks.pcall(function() return catalog:createVirtualCopies(name) end)
+    local function make() return LrTasks.pcall(function() return catalog:createVirtualCopies(name) end) end
+    local ok, returned = make()
+    for _, seconds in ipairs(COPY_WAITS) do
+        if ok or not tostring(returned):find(NOT_READY, 1, true) then break end
+        Log.info(string.format("copy: Lightroom was not ready (%s); again in %d s", tostring(returned), seconds))
+        LrTasks.sleep(seconds)
+        if not owns() then return nil, { code = "lock_lost", message = LOCK_LOST .. "; stopped before copying" } end
+        selected, selectErr = selectOnly(catalog, master)
+        if not selected then return nil, { code = "select_failed", message = selectErr } end
+        if not owns() then return nil, { code = "lock_lost", message = LOCK_LOST .. "; stopped before copying" } end -- selectOnly yields
+        ok, returned = make()
+    end
     if not ok then return nil, { code = "copy_failed", message = "createVirtualCopies: " .. tostring(returned) } end
     if type(returned) ~= "table" or #returned ~= 1 or returned[1] == nil then
         return nil, { code = "copy_failed", message = "createVirtualCopies returned " .. type(returned) ..

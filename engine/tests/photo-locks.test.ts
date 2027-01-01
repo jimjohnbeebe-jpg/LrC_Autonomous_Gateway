@@ -10,6 +10,7 @@ import { TOOL_DEFS, toToolError } from "../src/mcp/index.js";
 import { CHECKED, EXEMPT, installLocks, locksLua } from "./helpers/locks-sim.js";
 import { avgPlugin, codeOnly } from "./helpers/lua-code.js";
 import { addCopy, clean, lr, plugin, sent, sync, tools, useSyncHarness } from "./helpers/sync-harness.js";
+import { setDevelopSettings } from "../src/mcp/tools-develop.js";
 
 useSyncHarness();
 
@@ -73,6 +74,14 @@ describe("a locked photo", () => {
     expect(out["message"]).toContain(UNLOCK_STEPS);
     expect(sent("create_snapshot")).toEqual([]);
     expect(sent("apply_settings")).toEqual([]);
+  });
+
+  it("lr_set_develop_settings on it alone logs a failed call and offers nothing to undo", async () => {
+    clean();
+    installLocks(plugin, lr).add(MASTER);
+    const out = await tools.call(setDevelopSettings, { uuids: [MASTER], settings: { Exposure2012: 0.5 } });
+    expect(out.json).toMatchObject({ photos: [], failed: [expect.objectContaining({ code: "EDIT_PROTECTED" })], undo: expect.stringMatching(/nothing to undo/) });
+    expect(out.log).toMatchObject({ ok: false, counts: { failed: 1, edit_protected: 1 } });
   });
 
   it("lr_get_active_photo_context says edit_protected", async () => {

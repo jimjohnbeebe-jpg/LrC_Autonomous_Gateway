@@ -28,9 +28,10 @@ When an edit starts, the AI can name its own model; Lightroom's HUD and the Deck
 |---|---|
 | Claude Desktop | The setup writes its entry |
 | Claude Code | Tested 2026-10-16 ([`reports/phase8.5/clients.md`](reports/phase8.5/clients.md)) |
-| OpenCode | Tested 2026-10-16 (same report) |
+| OpenCode | Tested 2026-10-16 (same report); 2.7.0 with a full round of jobs 2027-01-01 (`docs/reports/phase11/QA-1.11.0.md`) |
 | Hermes Agent | Tested 2026-10-16 (same report) |
 | Antigravity CLI | Tested 2026-10-16 (same report) |
+| Antigravity desktop app | In use by Jim on 2027-01-01 with the 1.11.0 test build [stated: Jim, "It is working"] |
 | Codex CLI | Inferred, not tested (the probe of 2026-10-29 did not get past Codex's sign-in, which it could not refresh) |
 | Cursor | Inferred, not tested |
 | VS Code (GitHub Copilot) | Inferred, not tested |
@@ -70,6 +71,11 @@ Or, for one project, a `.mcp.json` in its folder:
 
 ## OpenCode
 
+**OpenCode's background server stays after you close OpenCode.** By default one shared server runs for your user account, and it keeps its LrC-AVG engine: an edit left open there keeps Lightroom busy for every other AI app, and the engine holds files of LrC-AVG during an update [handle: on Jim's PC the server and its engine still ran after the window was closed, 2027-01-01; reported by the PC session]. Two ways out:
+
+- `opencode service stop` ends it for now.
+- `opencode service set disabled true` ends it and makes private servers the default; `opencode service unset disabled` goes back [handle: https://opencode.ai/docs/cli/, read 2027-01-01]. Jim runs it this way since 2027-01-01 [stated: Jim, passed on by another thread]. Whether a private server ends when its window closes is [unverified].
+
 OpenCode 2.x, in `%USERPROFILE%\.config\opencode\opencode.jsonc` [handle: `opencode debug config` lists that file, OpenCode 2.0.30, 2026-10-16]. OpenCode allows most tools without asking by default [handle: https://opencode.ai/docs/permissions/, read 2026-10-16], so the entry below also makes it ask before anything except LrC-AVG's own tools:
 
 ```json
@@ -81,7 +87,7 @@ OpenCode 2.x, in `%USERPROFILE%\.config\opencode\opencode.jsonc` [handle: `openc
 
 `opencode mcp list` should then show `✓ lrc-avg  connected` [handle: run from `%USERPROFILE%\Documents`, 2026-10-16]. Whether `lrc-avg_*` matches the names OpenCode gives LrC-AVG's tools is [unverified]: if OpenCode asks before every `lr_` call, it does not. OpenCode 1.x took `mcp.lrc-avg` without `servers`; 2.x still reads that form but marks it deprecated [handle: https://opencode.ai/config.json, read 2026-10-16].
 
-OpenCode 2 runs its sessions in a background service, so an edit can go on after you close the OpenCode window [stated: Jim, 2026-10-16]. To stop it, run `opencode service stop`. `opencode --standalone` runs a private server instead of the background service [handle: `opencode --help`, 2.0.30]; whether that ends the edit when the window closes is [unverified].
+An edit can go on in the background server after you close the OpenCode window [stated: Jim, 2026-10-16]. `opencode --standalone` runs a private server instead of the background service [handle: `opencode --help`, 2.0.30]; whether that ends the edit when the window closes is [unverified].
 
 ## Hermes Agent
 
@@ -94,13 +100,17 @@ mcp_servers:
     args: ['<main.js>']
 ```
 
-## Antigravity CLI
+## Antigravity CLI and desktop app
 
 In `%USERPROFILE%\.gemini\config\mcp_config.json` [handle: https://antigravity.google/docs/mcp?tab=cli, read 2026-10-15]:
 
 ```json
 { "mcpServers": { "lrc-avg": { "command": "<node>", "args": ["<main.js>"] } } }
 ```
+
+**Approve LrC-AVG once.** Antigravity asks for permission for each LrC-AVG function by default. To approve the whole server, open **Settings > Permissions > Tool permissions > MCP tools**, click **Add**, choose **Allow** and enter `lrc-avg/*`. In the command-line version, type `/permissions` and add `mcp(lrc-avg/*)` as an Allow rule. The name must match the server's name in Antigravity, and an Ask rule wins over an Allow rule [handle: https://antigravity.google/docs/permissions/?tab=cli and https://antigravity.google/docs/mcp?tab=cli, read 2027-01-01]. With the rule in place, Antigravity no longer asks before edits or exports. Jim ran the 1.11.0 test build in the current Antigravity desktop app on 2027-01-01, with the model Jim calls Gemini Neon at high effort, and confirmed that the approval works there [stated: Jim, "That works"]. The command-line rule is from the documentation only [unverified].
+
+Antigravity keeps tool descriptions, long answers and preview pictures in files of its own and reads them from there, so do not tell it to open no files at all: name the folders it must leave alone [reported by Gemini in Jim's session of 2027-01-01; not checked by us].
 
 ## Codex CLI
 

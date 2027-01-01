@@ -74,7 +74,7 @@ end
 local function folderPhotos(catalog, path, includeChildren)
     local ok, folder = LrTasks.pcall(function() return catalog:getFolderByPath(path) end)
     if not ok then return fail("lookup_failed", "getFolderByPath: " .. tostring(folder), true) end
-    if not folder then return fail("unknown_folder", "no folder in the catalog has the path " .. path) end
+    if not folder then return fail("unknown_folder", "no folder in the catalog has the path " .. path .. " (lr_list_folders lists them; after an import by date the photos are in its day folders)") end
     local okPhotos, photos = LrTasks.pcall(function() return folder:getPhotos(includeChildren) end)
     if not okPhotos then return fail("read_failed", "getPhotos: " .. tostring(photos), true) end
     return photos or {}

@@ -339,9 +339,9 @@ export class SessionManager {
    * plan, decision 6; handle: tests\sync.test.ts "refuses while a session is open, and a session
    * begun during a sync waits for it"].
    */
-  whenIdle<T>(tool: string, fn: () => Promise<T>): Promise<T> {
+  whenIdle<T>(tool: string, fn: () => Promise<T>, instead = ""): Promise<T> {
     return this.exclusive(async () => {
-      if (this.session) throw activeError(this.session, `${tool} runs only between sessions. End it with lr_end_session first.`);
+      if (this.session) throw activeError(this.session, `${tool} runs only between sessions. End it with lr_end_session first.${instead}`);
       return fn();
     });
   }

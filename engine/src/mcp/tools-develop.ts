@@ -10,7 +10,7 @@ import { isDeepStrictEqual } from "node:util";
 import { BridgeError } from "../bridge/index.js";
 import { CALL_BUDGET_MS } from "../library/index.js";
 import { updateAiOnPhoto } from "../session/index.js";
-import { AS_SHOT_WHITE_BALANCE, CUSTOM_WHITE_BALANCE_PARAMS, ParamError, RESET_UNNAMED_KEYS, aiCorrectionIds, differingSettings, greyNotTakenHint, resetKept, sdkPassthrough, tableInfo, WHITE_BALANCE_KEY, withProfileFor, writeContext, type ParamMap, type SdkSettings } from "../params/index.js";
+import { AS_SHOT_WHITE_BALANCE, CUSTOM_WHITE_BALANCE_PARAMS, ParamError, RESET_UNNAMED_KEYS, aiCorrectionIds, differingSettings, greyNotTakenHint, resetKept, resetPlain, sdkPassthrough, tableInfo, WHITE_BALANCE_KEY, withProfileFor, writeContext, type ParamMap, type SdkSettings } from "../params/index.js";
 import { WRITE_TIMEOUT_MS } from "../sync/target.js";
 import { aiStatusOf, judgeByStatus, pairEdits } from "./ai-status.js";
 import { ToolError, requireSettings, splitLocked, type LightroomVersions } from "./errors.js";
@@ -104,8 +104,14 @@ async function eachPhoto(ctx: ToolContext, uuids: string[], budget: Budget, send
   };
 }
 
+/** What `undo` says when no photo got a snapshot, e.g. a locked one (Gemini's library run, docs\reports\phase11\QA-1.11.0.md). */
+export const NOTHING_TO_UNDO = "No photo was changed, so there is nothing to undo.";
 const undoHint = (name: string): string =>
   `Each photo changed has the snapshot "${name}" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step.`;
+
+/** Every photo of the call failed (`edit_protected` ones are in `failed` too): its log line then says ok false, though the call itself answered. */
+const allFailed = (out: { counts: Record<string, number>; not_yet?: string[] }): boolean =>
+  (out.counts["failed"] ?? 0) > 0 && Object.entries(out.counts).every(([k, n]) => ["failed", "edit_protected"].includes(k) || n === 0) && !out.not_yet?.length;
 
 export type Send = (uuid: string, before: SdkSettings, snapshotName: string) => Promise<Answer>;
 const DRIVES = { plugin: DEVELOP_PLUGIN, why: "it drives the Develop module photo by photo" };
@@ -119,7 +125,7 @@ export async function developTool(ctx: ToolContext, tool: string, args: unknown,
     const snapshotName = `AVG ${prefix} ${randomUUID().slice(0, 6)}`;
     return sessions.whenIdle(tool, () => withHeldView(ctx, async () => {
       const out = await eachPhoto(ctx, uuids, budget, (uuid, before) => send(uuid, before, snapshotName));
-      return { json: { ...out, undo: undoHint(snapshotName) }, log: { snapshot_name: snapshotName, counts: out.counts, not_yet: out.not_yet?.length ?? 0 } };
+      return { json: { ...out, undo: out.photos.some((p) => p.snapshot !== undefined) ? undoHint(snapshotName) : NOTHING_TO_UNDO }, log: { ...(allFailed(out) ? { ok: false } : {}), snapshot_name: snapshotName, counts: out.counts, not_yet: out.not_yet?.length ?? 0 } };
     }));
   });
 }
@@ -150,8 +156,13 @@ function resetOutcome(before: SdkSettings, after: SdkSettings): { status: string
 
 export function resetDevelop(ctx: ToolContext, args: ResetArgs, budget: Budget = realBudget()): Promise<ToolOutput> {
   return developTool(ctx, "lr_reset", args, args.uuids, "pre-reset", budget, async (uuid, before, name) => {
-    const r = await ctx.deps.client.request("reset_develop", { photo_uuid: uuid, confirm: true, snapshot_name: name }, timeout);
-    return r.status === "reset" || r.status === "unchanged" ? { ...r, ...resetOutcome(before, r.read_back), compare: [...RESET_UNNAMED_KEYS] } : r;
+    const r = await ctx.deps.client.request("reset_develop", { photo_uuid: uuid, confirm: true, snapshot_name: name, plain: resetPlain(before) }, timeout);
+    if (r.status !== "reset" && r.status !== "unchanged") return r;
+    const out = { ...r, ...resetOutcome(before, r.read_back), compare: [...RESET_UNNAMED_KEYS] };
+    if (r.status !== "unchanged" || !r.snapshot || differingSettings(before, r.read_back).length > 0) return out;
+    // Nothing changed, so the snapshot holds nothing to go back to; one that cannot be deleted stays and is named.
+    const gone = await ctx.deps.client.request("delete_snapshot", { photo_uuid: uuid, snapshot_id: r.snapshot.id, put_back: true }, timeout).then(() => true, () => false);
+    return gone ? { ...out, snapshot: undefined } : out;
   });
 }
 
@@ -164,8 +175,7 @@ export function setProcessVersion(ctx: ToolContext, args: ProcessVersionArgs, bu
 
 /**
  * sdkPassthrough for a photo with the settings `now`, with the profile a black and white switch needs (issue #332), and with
- * an unknown key's hint pointing at the SDK keys, not at the canonical names toToolError names.
- */
+ * an unknown key's hint pointing at the SDK keys (a canonical name's own key), not at the names toToolError gives. */
 export function passthrough(map: ParamMap, settings: Readonly<Record<string, unknown>>, now: SdkSettings, lightroom: LightroomVersions): ReturnType<typeof sdkPassthrough> {
   const view = map.fromSdk(now); // a legacy or unknown process version is refused here
   requireSettings(Object.keys(settings), now, lightroom); // issue #348: SDK keys on both sides
@@ -174,7 +184,8 @@ export function passthrough(map: ParamMap, settings: Readonly<Record<string, unk
     return { ...out, sdk: withProfileFor(map.cameraProfiles(), out.sdk, now, view.pipeline) };
   } catch (err) {
     if (!(err instanceof ParamError) || err.code !== "unknown_parameter") throw err;
-    throw new ToolError("UNKNOWN_PARAMETER", `${err.message}; nothing was written to the photo. lr_get_metadata with raw: true lists its keys.`, false, { parameter: err.parameter });
+    const key = err.parameter === null ? undefined : map.sdkKey(err.parameter, view.pipeline);
+    throw new ToolError("UNKNOWN_PARAMETER", `${err.message}${key ? `; its key here is ${key}` : ""}; nothing was written to the photo. lr_get_metadata with raw: true lists its keys.`, false, { parameter: err.parameter });
   }
 }
 
@@ -267,6 +278,9 @@ async function checkUndone(ctx: ToolContext, last: LastWrite): Promise<Record<st
   };
 }
 
+/** The way back inside an open edit, for the refusal of an undo there. */
+const IN_THE_EDIT = " To go back inside the open edit, without ending it: lr_step with from_passes puts sliders back as an earlier pass left them, lr_edit_mask or lr_delete_mask changes a mask back; each is a pass.";
+
 /**
  * Decision D2 of epic #207 (issue #214). Refused while any session is open or left open. After this engine's
  * lr_set_develop_settings write the photo is put back from that write's "AVG pre-set" snapshot and read back
@@ -313,7 +327,7 @@ export function undoLastStep(ctx: ToolContext, args: UndoArgs): Promise<ToolOutp
         : "Lightroom had nothing to undo; nothing changed.";
       const checked = r.undone && last ? await checkUndone(ctx, last) : {};
       return { json: { ...r, note, ...checked }, log: { ...r, ...checked } };
-    }));
+    }), IN_THE_EDIT);
   });
 }
 

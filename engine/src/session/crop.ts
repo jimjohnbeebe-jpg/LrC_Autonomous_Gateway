@@ -37,6 +37,12 @@ const context = (ctx: SessionContext, s: Session, t: Target): Promise<unknown> =
 
 export const frameOf = (ctx: SessionContext, s: Session, t: Target, sdk: SdkSettings): Promise<CropFrame> => frameFor(sdk, () => context(ctx, s, t));
 
+/** The uncropped photo's width / height as stored; null when Lightroom does not say. */
+export async function aspectOf(ctx: SessionContext, s: Session, t: Target): Promise<number | null> {
+  const size = sizeSchema.safeParse(await context(ctx, s, t));
+  return size.success ? size.data.width / size.data.height : null;
+}
+
 /** The photo a crop pass works on, once the pick and the pass cap allow it. */
 function cropTarget(s: Session, args: CropArgs): Target {
   if (s.mode === "variants") {

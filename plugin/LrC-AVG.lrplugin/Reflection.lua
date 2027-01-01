@@ -31,7 +31,9 @@ local Reflection = {}
 
 -- PANEL and HOLD: right after a switch the panel may still describe the photo before; TOOL: the tool switch; CHANGE: one
 -- change, of which "on" took 17.6 s [upstream claim: lightroom-agent, as above: 12, 4, 5 and 40 s]. STORED [inference].
-local PANEL_SECONDS, HOLD_SECONDS, TOOL_SECONDS, CHANGE_SECONDS, STORED_SECONDS = 12, 4, 5, 40, 30
+-- BEST: "best" on a JPEG was not there after 40 s, when "preview" and "standard" on it took calls of 37 and 43 s [handle:
+-- docs\reports\phase11\QA-1.11.0.md, Gemini's problem photos run]; that it only needs longer is [inference], as is the figure.
+local PANEL_SECONDS, HOLD_SECONDS, TOOL_SECONDS, CHANGE_SECONDS, STORED_SECONDS, BEST_SECONDS = 12, 4, 5, 40, 30, 120
 -- What getSelectedTool calls the Remove tool, as in Spots.lua, and the part of it to open [handle: API Reference 16.1,
 -- modules\LrDevelopController.html goToRemove, whichFeature].
 local REMOVE_TOOL, FEATURE = "dust", "reflectionRemoval"
@@ -117,13 +119,22 @@ local function inPanel(guard, body)
     if not ok then error(err, 0) end
 end
 
+-- What was there when a change was given up, for the error.
+local function shows(now)
+    if not now then return "its panel could not be read" end
+    return string.format("its panel shows %s, amount %s, quality %s; the stored settings %s", now.on and "on" or "off", tostring(now.amount), tostring(now.quality),
+        now.stored and "hold it, amount " .. tostring(now.stored_amount) or "do not hold it")
+end
+
 -- One toggle, or the amount and then the quality, each waited for: Lightroom may drop one sent while it still computes.
 local function change(before, ask, guard, read)
     local function make(what, wanted, call)
         guard()
         call()
-        local held = DevelopSession.waitFor(function() guard(); return met(state(read), wanted) end, CHANGE_SECONDS)
-        if not held then error("Lightroom did not take " .. what, 0) end
+        local now
+        local seconds = wanted.quality == "best" and BEST_SECONDS or CHANGE_SECONDS
+        local held = DevelopSession.waitFor(function() guard(); now = state(read); return met(now, wanted) end, seconds)
+        if not held then error("Lightroom did not take " .. what .. " in " .. seconds .. " s (" .. shows(now) .. ")", 0) end
     end
     if before.on ~= ask.active then
         return make("Reflection Removal " .. (ask.active and "on" or "off"), ask, function()

@@ -30,6 +30,15 @@ describe("lr_crop (issue #115)", () => {
     expect(readLog().regions).toEqual([]);
   });
 
+  it("does not make the next lr_step smaller: only slider passes count for the decay", async () => {
+    clean();
+    await begin();
+    await crop({ angle: 3 });
+    const step = async () => (await manager.step({ session_id: ID, settings: { contrast: 90 }, rationale: "test", return_image: "none" })).json;
+    expect(await step()).toMatchObject({ pass: "2/3", clamped: [{ name: "contrast", applied: 40 }] });
+    expect(await step()).toMatchObject({ pass: "3/3", clamped: [{ name: "contrast", applied: 24 }] });
+  });
+
   it("refuses the same crop again (NO_CHANGE), counts the cap, and resets", async () => {
     clean();
     await begin({ max_passes: 2 });

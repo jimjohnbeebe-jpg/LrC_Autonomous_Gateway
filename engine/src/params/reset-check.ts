@@ -31,6 +31,9 @@ export const RESET_UNNAMED_KEYS: readonly string[] = Object.keys(UNNAMED);
 /** The checked keys, for the test against the pinned dumps. */
 export const RESET_CHECKED_KEYS: readonly string[] = CHECKED.map(([, key]) => key);
 
+/** Whether every checked setting of `sdk` is at its default and it has no mask: such a photo gets a shorter wait (DevelopTools.lua reset `plain`). */
+export const resetPlain = (sdk: SdkSettings): boolean => tableInfo(sdk).count === 0 && CHECKED.every(([, key, zero]) => sdk[key] === undefined || sdk[key] === zero);
+
 /**
  * `settings`: each checked setting off its default before and at that same value after, by canonical name or else SDK
  * key. One that moved to another value took the user's raw defaults and counts as reset [upstream claim: 9a658e6]; one

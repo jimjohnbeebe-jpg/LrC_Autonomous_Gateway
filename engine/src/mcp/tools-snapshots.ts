@@ -121,13 +121,16 @@ export function createVirtualCopies(ctx: ToolContext, args: VirtualCopiesArgs, b
         const r = await ctx.deps.client.request("copy_photo", { photo_uuid: uuid, ...(args.copy_name !== undefined ? { copy_name: args.copy_name } : {}) }, { timeoutMs: WRITE_TIMEOUT_MS });
         photos.push({ uuid, status: r.status, copy_uuid: r.copy?.uuid ?? null, copy_name: r.copy?.copy_name ?? null, ...(r.reason ? { reason: r.reason } : {}), ...(r.copy?.edit_protected ? { copy_edit_protected: true, copy_note: `The copy took over its source's lock, and LrC-AVG could not take it off. ${UNLOCK_STEPS}` } : {}), ...(r.copy?.lock_released ? { copy_note: "The photo it was made from is locked and stays so; this new copy is not locked, so it can be edited." } : {}) });
       });
+      // A photo Lightroom answered for without making the copy is a failure too, with its reason.
+      const notMade = [...failed.map((f) => ({ uuid: f.item, code: f.code, message: f.message })), ...photos.filter((p) => p["status"] !== "copied").map((p) => ({ uuid: p["uuid"], code: "COPY_FAILED", message: p["reason"] ?? p["status"] }))];
+      const copied = photos.length - (notMade.length - failed.length);
       const json = {
         photos,
-        failed: failed.map((f) => ({ uuid: f.item, code: f.code, message: f.message })),
+        failed: notMade,
         undo: "lr_remove_photos with a copy_uuid and confirm: true removes that copy from the catalog; the master stays.",
         ...(left.length > 0 ? { not_yet: left, next: `Time is up for this call: call again with uuids = not_yet (${left.length} photos) and the same copy_name.` } : {}),
       };
-      return { json, log: { copied: photos.filter((p) => p["status"] === "copied").length, failed: failed.length, not_yet: left.length } };
+      return { json, log: { ...(copied === 0 && notMade.length > 0 ? { ok: false } : {}), copied, failed: notMade.length, not_yet: left.length } };
     }));
   });
 }

@@ -83,4 +83,30 @@ describe("active_photo_note", () => {
     await tools.setRating({ uuids: [master], rating: 3 });
     expect((await tools.getActivePhotoContext()).json["active_photo_note"]).toContain(master);
   });
+
+  const selection = (...uuids: string[]) => {
+    lr.selected = uuids[0] as string;
+    plugin.handlers.set("get_selection", () => ok({ count: uuids.length, photos: uuids.map((uuid) => ({ uuid, local_id: 1, filename: "a.NEF" })) }));
+  };
+
+  it("says nothing when part of the selection was rated and the active photo is the same, and does when it moved", async () => {
+    opened([trip]);
+    const [a, b, c] = [lr.selected, addCopy(1), addCopy(2)] as [string, string, string];
+    selection(a, b, c);
+    await tools.getSelectedPhotos({});
+    await tools.setRating({ uuids: [b, c], rating: 3 });
+    expect((await tools.getSelectedPhotos({})).json["active_photo_note"]).toBeUndefined();
+    await tools.setRating({ uuids: [b], rating: 3 });
+    selection(c, a, b);
+    expect((await tools.getSelectedPhotos({})).json["active_photo_note"]).toContain(b);
+  });
+
+  it("names each photo of the last call once", async () => {
+    opened([trip]);
+    const [a, b] = [lr.selected, addCopy(1)] as [string, string];
+    await tools.getPreview({ uuid: a });
+    selection(b);
+    const note = String((await tools.getSelectedPhotos({})).json["active_photo_note"]);
+    expect(note.split(a)).toHaveLength(2);
+  });
 });

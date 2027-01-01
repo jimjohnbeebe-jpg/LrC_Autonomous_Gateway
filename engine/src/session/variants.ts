@@ -11,7 +11,7 @@ import { composite, type Composite } from "../preview/index.js";
 import { sessionHeader, type Opened } from "./begin.js";
 import { DEFAULT_VARIANT_COUNT, makeCopies } from "./copies.js";
 import { brief, describe, failed, ms, read, recordPass, render, saveLog } from "./io.js";
-import { pass0, pass0Entry, type Pass0 } from "./pass0.js";
+import { baselineNote, pass0, pass0Entry, type Pass0 } from "./pass0.js";
 import { gapJson } from "./references.js";
 import { focus } from "./targets.js";
 import type { BeginArgs, Rendered, ReturnImage, Session, SessionContext, SessionOutput, Target } from "./types.js";
@@ -98,6 +98,7 @@ function variantJson(s: Session, t: Target, p: Pass0): Record<string, unknown> {
     pass0_applied: p.applied,
     ...(p.left_out ? { look_left_out: p.left_out } : {}),
     guardrail_actions: p.actions,
+    ...baselineNote(p.actions),
     settings: p.view.settings,
     metrics: summarize(p.rendered.metrics),
     delta_metrics: p.delta,

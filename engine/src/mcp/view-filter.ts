@@ -19,15 +19,24 @@ export type StarsMatch = keyof typeof STAR_OPS;
 export const STARS_MATCH = Object.keys(STAR_OPS) as StarsMatch[];
 const STAR_WORDS: Readonly<Record<string, string>> = { ">=": "or more", "<=": "or fewer", "==": "exactly" };
 
+/**
+ * Lightroom's words for the flag condition. `flagged` is what it gave when Jim clicked the pick flag in the filter bar [handle:
+ * docs\reports\phase11\FILTER-375-370.md "Observed", Jim's session]; `rejected` and `unflagged`
+ * showed the right photos in `npm run filter:check`, 2027-01-01 [handle: the same report, "By flag"].
+ */
+const FLAG_VALUES = { pick: "flagged", reject: "rejected", none: "unflagged" } as const;
+export type FilterFlag = keyof typeof FLAG_VALUES;
+export const FILTER_FLAGS = Object.keys(FLAG_VALUES) as FilterFlag[];
+
 /** Named by the words below, or no condition of their own. */
 const KNOWN: ReadonlySet<string> = new Set([
-  "filtersActive", "searchStringActive", "columnBrowserActive", "minRating", "ratingOp", "labelOp", "searchString", "searchOp", "searchTarget", ...Object.values(LABEL_FIELDS),
+  "filtersActive", "searchStringActive", "columnBrowserActive", "minRating", "ratingOp", "labelOp", "searchString", "searchOp", "searchTarget", "pick", ...Object.values(LABEL_FIELDS),
 ]);
 
 /** How Lightroom answers a field that holds no value (p13-filmstrip.json). */
 const NO_VALUE = "<nil>";
 /**
- * The conditions whose values no probe has seen (flag, edits, copies, stacks): a new filter sends each as Lightroom answers it when
+ * The conditions a new filter does not set (the flag when none is asked for; edits, copies and stacks, whose values no probe has seen): a new filter sends each as Lightroom answers it when
  * it is not set, so that one the user made does not go on hiding photos (Greptile, PR #464). A filter set back with these words read
  * the same [handle: p13-filmstrip.json "filter put back"], and they take out a flag condition the user set [handle:
  * docs\reports\phase11\FILTER-375-370.md "Observed", Jim's session]. For the other conditions that is [unverified], so one
@@ -40,12 +49,15 @@ function attributeWords(f: FilterData): string[] {
   const stars = Number(f["minRating"] ?? 0);
   const op = String(f["ratingOp"] ?? ">=");
   const labels = FILTER_LABELS.filter((l) => f[LABEL_FIELDS[l]] === true);
+  const flag = f["pick"];
+  const flagName = FILTER_FLAGS.find((n) => FLAG_VALUES[n] === flag);
   // Three stars or fewer hides photos, and so does exactly none; "0 or more" does not.
   const rated = stars > 0 || op !== ">=";
   const others = Object.entries(f).filter(([k, v]) => !KNOWN.has(k) && !k.startsWith("columnBrowser") && v !== false && v !== "" && v !== NO_VALUE && !(Array.isArray(v) && v.length === 0));
   return [
     ...(rated ? [`${stars} stars ${STAR_WORDS[op] ?? op}`] : []),
     ...(labels.length > 0 ? [`color label ${labels.join(" or ")}`] : []),
+    ...(flagName !== undefined ? [`flag ${flagName}`] : flag === undefined || flag === NO_VALUE || flag === "" || flag === false ? [] : [`flag ${JSON.stringify(flag)}`]),
     ...others.map(([k, v]) => `${k} ${JSON.stringify(v)}`),
   ];
 }
@@ -75,6 +87,7 @@ export type SetFilterArgs = {
   stars?: number | undefined;
   stars_match?: StarsMatch | undefined;
   labels?: FilterLabel[] | undefined;
+  flag?: FilterFlag | undefined;
   text?: string | undefined;
   clear?: boolean | undefined;
   restore?: FilterData | undefined;
@@ -89,16 +102,17 @@ function filterOf(args: SetFilterArgs): FilterData | undefined {
   if (args.clear === true) return { ...OFF };
   const byStars = args.stars !== undefined;
   const labels = args.labels ?? [];
-  if (!byStars && labels.length === 0 && args.text === undefined) return undefined;
+  if (!byStars && labels.length === 0 && args.flag === undefined && args.text === undefined) return undefined;
   return {
     ...OFF,
-    filtersActive: byStars || labels.length > 0,
+    filtersActive: byStars || labels.length > 0 || args.flag !== undefined,
     minRating: args.stars ?? 0,
     ratingOp: STAR_OPS[args.stars_match ?? "at_least"],
     labelOp: "any",
     ...Object.fromEntries(FILTER_LABELS.map((l) => [LABEL_FIELDS[l], labels.includes(l)])),
     gpsLocation: false,
     ...Object.fromEntries(UNSET.map((k) => [k, NO_VALUE])),
+    ...(args.flag !== undefined ? { pick: FLAG_VALUES[args.flag] } : {}),
     ...(args.text !== undefined ? { searchStringActive: true, searchString: args.text, searchOp: "all", searchTarget: "all" } : {}),
   };
 }
@@ -128,7 +142,7 @@ export async function setLibraryFilter(ctx: ToolContext, args: SetFilterArgs): P
       if (kept.length > 0) throw new ToolError("FILTER_NOT_SET", `Lightroom did not take ${kept.join(", ")}: \`after\` is the filter now. ${undo}`, false, { before: r.before, after: r.after });
       const before = filterWords(r.before);
       const note = r.list === undefined ? undefined : LIST_NOTES[r.list];
-      const old = filter === undefined || args.restore !== undefined || args.clear === true ? [] : UNSET.filter((k) => (r.after?.[k] ?? NO_VALUE) !== NO_VALUE);
+      const old = filter === undefined || args.restore !== undefined || args.clear === true ? [] : UNSET.filter((k) => !(k === "pick" && args.flag !== undefined) && (r.after?.[k] ?? NO_VALUE) !== NO_VALUE);
       const json = { ...filterFields({ filter: r.after }), before: { on: before.length > 0, shows_only: before }, ...(r.on_show !== undefined ? { on_show: r.on_show } : {}), ...(note !== undefined ? { on_show_note: note } : {}), ...(old.length > 0 ? { still_on: old, still_on_note: "These conditions of the earlier filter are still on and hide photos too: Lightroom did not take them out. Tell the user, who can click them off in the filter bar." } : {}), undo };
       return { json, log: { before: r.before, after: r.after, list: r.list, on_show: r.on_show } };
     });

@@ -147,8 +147,8 @@ export const DEVELOP_DEFS: ToolDef[] = [
     description:
       "Lightroom's own clean-up of empty masks (masks left with no part, such as after every part was removed) on photos named by uuid " +
       "(Lightroom Classic 14 or later, else FEATURE_UNAVAILABLE). Lightroom decides what is empty; masks with a part stay. Each photo's `status`: " +
-      "deleted (with `masks` before and after and the `snapshot` taken just before) or unchanged (nothing was empty, no snapshot kept). The photos are " +
-      `not opened in Develop. Not while a session is open, and a photo a stopped session left open is refused; \`undo\` says how to put a photo back. ${TIMED}`,
+      "deleted (with `masks` before and after and the `snapshot` taken just before) or unchanged (nothing was empty, no snapshot kept). Masks are cleaned " +
+      `without opening the photo; an unchanged one is opened in Develop for a moment to delete the snapshot, and the view is put back. Not while a session is open, and a photo a stopped session left open is refused; \`undo\` says how to put a photo back. ${TIMED}`,
     schema: emptyMasksArgs,
     annotations: DESTRUCTIVE,
     run: (tools, args) => tools.call(deleteEmptyMasks, args as z.infer<typeof emptyMasksArgs>),
@@ -218,7 +218,7 @@ export const DEVELOP_DEFS: ToolDef[] = [
     description:
       "Make one virtual copy of each photo named by uuid (up to 25), named copy_name or by Lightroom. Each photo's `copy_uuid` is the new copy, " +
       "for the other tools; `status` copied or failed (`reason`). The photo is selected for the copy, then Lightroom's folder or collection and " +
-      `selection are put back. The masters do not change. Not while a session is open. ${TIMED}`,
+      `selection are put back. With a collection open, Lightroom may put the copies in it too: tell the user when that matters. The masters do not change. Not while a session is open. ${TIMED}`,
     schema: copiesArgs,
     annotations: WRITE,
     run: (tools, args) => tools.createVirtualCopies(args as z.infer<typeof copiesArgs>),

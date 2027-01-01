@@ -41,7 +41,7 @@ export function guardedBridge(client: BridgeClient, ensureBridge: (waitMs?: numb
 
 /** What lr_help and lr_get_catalog_info say about the list. */
 export function describeGuard(g: CatalogGuardState | null | undefined): Record<string, unknown> {
-  if (!g) return { known: false, note: "Not known: Lightroom is not connected, did not answer in time, or its plugin is older and has no list.", switch: GUARD_HOW };
+  if (!g) return { known: false, note: "Not read: lr_help does not connect to Lightroom, so before the first other call it cannot know. lr_get_catalog_info connects and says it; when it too says this, the plugin is older and has no list, or gave no answer. No fault by itself.", switch: GUARD_HOW };
   return {
     known: true,
     limited: g.limited,

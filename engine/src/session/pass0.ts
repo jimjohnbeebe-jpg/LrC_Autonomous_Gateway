@@ -72,6 +72,12 @@ export async function pass0(ctx: SessionContext, s: Session, t: Target, view: Fr
   return { passStarted, original: before, requested, applied, historyNames, view: corrected.view, rendered: corrected.rendered, actions: corrected.actions, delta, auto: tuned?.auto ?? null, left_out: leftOut(dropped, t.grey) };
 }
 
+/** The clipping baseline's own changes, said in the begin result: a model read pass0_applied alone and called them unexplained [reported by the certification run with OpenCode, 2027-01-01]. */
+export function baselineNote(actions: readonly GuardrailAction[]): { baseline_note?: string } {
+  const moved = new Set(actions.flatMap((a) => (a.kind === "corrected" ? Object.keys(a.changes) : [])));
+  return moved.size === 0 ? {} : { baseline_note: `Besides pass0_applied, the clipping guard (clip_baseline) changed ${[...moved].join(", ")} at the start: see guardrail_actions, and say so to the user.` };
+}
+
 /** Said in the begin result (`look_left_out`) and in pass 0's log entry. */
 function leftOut(names: readonly string[], grey: boolean): string | null {
   if (names.length === 0) return null;

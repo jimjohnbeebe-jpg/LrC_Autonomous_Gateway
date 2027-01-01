@@ -38,7 +38,7 @@ function choose(all: readonly MetadataPreset[], args: ApplyMetadataPresetArgs): 
   const found = near.find((p) => p.name === args.preset_name) ?? (near.length === 1 ? near[0] : undefined);
   if (found) return found;
   if (near.length > 1) throw new ToolError("AMBIGUOUS_PRESET", "Several metadata presets have that name: call again with preset_id.", false, { candidates: near });
-  throw new ToolError("PRESET_NOT_FOUND", `No metadata preset fits ${JSON.stringify(args.preset_id ?? args.preset_name)}. lr_list_presets with kind "metadata" lists them.`, false);
+  throw new ToolError("PRESET_NOT_FOUND", `No metadata preset fits ${JSON.stringify(args.preset_id ?? args.preset_name)}. lr_list_presets with kind "metadata" lists them. A preset made just now with lr_create_metadata_preset shows up only after the user restarts Lightroom; lr_set_iptc writes the same fields without a preset or a restart.`, false);
 }
 
 /** What the preset would do to each photo; only reads. */

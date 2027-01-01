@@ -211,7 +211,8 @@ export type CommandPayloads = {
   apply_denoise: { photo_uuid: string; amount: number; snapshot_name: string };
   /** Issue #214 (DevelopTools.lua): on the photo with that uuid, made active in Develop, then the view put back; snapshot_name "AVG …" taken before a change. */
   apply_auto: { photo_uuid: string; tone: boolean; white_balance: boolean; snapshot_name: string };
-  reset_develop: { photo_uuid: string; confirm: true; snapshot_name: string };
+  /** `plain`: the photo is at its defaults as far as the engine checks them, so a Reset that changes nothing is tried twice, not three times. */
+  reset_develop: { photo_uuid: string; confirm: true; snapshot_name: string; plain?: boolean };
   /** version "Version 1" .. "Version 6"; masked: the engine read masks on the photo, so a downgrade is skipped. */
   set_process_version: { photo_uuid: string; version: string; masked: boolean; confirm: true; snapshot_name: string };
   /** Issue #217 row 1 (plugin 1.6.0, MaskClean.lua): catalog:deleteAllEmptyMasks on the photo with that uuid, after a snapshot named snapshot_name ("AVG …"). */

@@ -1,4 +1,4 @@
-// The steps of `npm run filter:check` (GitHub issues #375, #370): lr_set_library_filter by stars, colors and text on three
+// The steps of `npm run filter:check` (GitHub issues #375, #370): lr_set_library_filter by stars, colors, flag and text on three
 // photos the check draws and imports, each time asking the filmstrip which of them are on show; then the filter there was
 // before is put back. It fails when what is on show is not what the filter says. Report: docs\reports\phase11\FILTER-375-370.md.
 
@@ -98,6 +98,15 @@ async function steps(c: PhotoCheck): Promise<void> {
     }
     const none = await shows(c, { labels: ["none"] }, [0, 1]);
     return { checks: { ...checks, "label none": none.ok }, detail: { ...seen, none } };
+  });
+  await step(c, "by flag: picks, rejects, without a flag, and picks with stars", async () => {
+    await call(c.tools, "lr_set_flag", { uuids: [one], flag: "pick" });
+    await call(c.tools, "lr_set_flag", { uuids: [two], flag: "reject" });
+    const pick = await shows(c, { flag: "pick" }, [0]);
+    const reject = await shows(c, { flag: "reject" }, [1]);
+    const none = await shows(c, { flag: "none" }, [2]);
+    const both = await shows(c, { flag: "pick", stars: 3 }, [0]);
+    return { checks: { picks: pick.ok, rejects: reject.ok, "without a flag": none.ok, "picks with stars": both.ok }, detail: { pick, reject, none, both } };
   });
   await step(c, "by text, with stars, and a filter that replaces another", async () => {
     const text = await shows(c, { text: `${c.prefix}-1` }, [0]);

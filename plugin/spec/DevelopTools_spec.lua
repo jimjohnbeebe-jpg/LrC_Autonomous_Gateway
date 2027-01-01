@@ -109,7 +109,23 @@ describe("DevelopTools", function()
         LDC.resetAllDevelopAdjustments = function() end
         local r = reset()
         assert.are.equal("unchanged", r.status)
-        assert.is_true(lr.now < 6)
+        assert.is_true(lr.now < 12)
+        lr.now = 0
+        assert.are.equal("unchanged", DevelopTools.reset({ photo_uuid = "U1", snapshot_name = "AVG pre-reset 1", confirm = true, plain = true }).status)
+        assert.is_true(lr.now < 7)
+    end)
+
+    it("reset is called again when Lightroom dropped it while Develop still loaded the photo", function()
+        local calls = 0
+        LDC.resetAllDevelopAdjustments = function()
+            calls = calls + 1
+            if lr.now >= 3 then lr.after, lr.due = { Exposure2012 = 0 }, lr.now + 0.5 end
+        end
+        local r = reset()
+        assert.are.equal("reset", r.status)
+        assert.are.equal(0, r.read_back.Exposure2012)
+        assert.are.equal(2, calls)
+        assert.are.equal(1, lr.snapshots)
     end)
 
     it("apply_auto waits past 8 s for a change that is still landing, and not for a photo with nothing to change", function()

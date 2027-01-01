@@ -210,7 +210,7 @@ function refusedWhy(r: PassEntry["refused"][number], clamped: PassEntry["clamped
 
 /** Why a change was held, from the reasons session\plan.ts planStep and applyProjectedGuardrail write. */
 function clampedWhy(c: PassEntry["clamped"][number]): string {
-  if (c.reason.startsWith("pass ")) return `change held to ±${Math.abs(c.applied)} this pass`;
+  if (/^(slider )?pass /.test(c.reason)) return `change held to ±${Math.abs(c.applied)} this pass`;
   if (c.reason.startsWith("the slider's range")) return "held at the end of its range";
   return "change held back to keep clipping within limits";
 }

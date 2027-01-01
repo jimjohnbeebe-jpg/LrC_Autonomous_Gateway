@@ -42,14 +42,14 @@ function dropFromReadBack(key: string): void {
 describe("maskVersionWarnings (upstream's mask version check, a warning here)", () => {
   it("says nothing on 15.6 and its patch releases, for any kind; warns on another version or an unreadable one", () => {
     for (const v of ["15.6", "15.6.2", "15.6 [ 1234 ]"]) for (const kind of ["sky", "brush", "depth_range"]) expect(maskVersionWarnings(v, kind), v).toEqual([]);
-    expect(maskVersionWarnings("15.5.1", "brush")).toEqual(["Masks of this kind were checked in Lightroom Classic 15.6 only, and this is 15.5: look at the mask in Lightroom."]);
+    expect(maskVersionWarnings("15.5.1", "water")).toEqual(["Masks of this kind were checked in Lightroom Classic 15.6 only, and this is 15.5: look at the mask in Lightroom."]);
     expect(maskVersionWarnings("16.0", "sky")).toEqual(["Masks of this kind were checked in Lightroom Classic 15.6 and 16.1 only, and this is 16.0: look at the mask in Lightroom."]);
     expect(maskVersionWarnings(undefined, "sky")[0]).toMatch(/this is a version that could not be read:/);
   });
 
   it("on 16.1 says nothing for the kinds made there, and where the others were checked", () => {
-    for (const kind of ["linear", "radial", "luminance", "sky", "subject"]) expect(maskVersionWarnings("16.1", kind), kind).toEqual([]);
-    for (const kind of ["color_range", "brush", "background", "person_face", "water", "mixed"]) expect(maskVersionWarnings("16.1", kind)[0], kind).toMatch(/^Masks of this kind were checked in Lightroom Classic 15\.6 only, and this is 16\.1:/);
+    for (const kind of ["linear", "radial", "luminance", "sky", "subject", "brush"]) expect(maskVersionWarnings("16.1", kind), kind).toEqual([]);
+    for (const kind of ["color_range", "background", "person_face", "water", "mixed"]) expect(maskVersionWarnings("16.1", kind)[0], kind).toMatch(/^Masks of this kind were checked in Lightroom Classic 15\.6 only, and this is 16\.1:/);
   });
 
   it("warns of a depth range as of any kind not checked on 16 (issue #361: the picture tells whether there is depth)", () => {

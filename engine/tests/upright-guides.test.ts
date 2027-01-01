@@ -109,7 +109,7 @@ describe("lr_set_upright_guides", () => {
   it("sends the converted guides once, snapshot named first, and says unchanged the second time", async () => {
     Object.assign(lr.settings, { CropLeft: 0.2, CropTop: 0.1, CropRight: 0.7, CropBottom: 0.6 });
     const p = await go();
-    expect(p).toMatchObject({ status: "set", changed: { PerspectiveUpright: { after: 5 } }, snapshot: { name: expect.stringMatching(/^AVG pre-upright /) } });
+    expect(p).toMatchObject({ edges_note: expect.stringContaining("CropConstrainToWarp"), status: "set", changed: { PerspectiveUpright: { after: 5 } }, snapshot: { name: expect.stringMatching(/^AVG pre-upright /) } });
     expect(p).not.toHaveProperty("warnings");
     expect(sent("set_upright_guides")[0]).toMatchObject({ settings: { UprightFourSegments_0: "0.250000000,0.200000000,0.250000000,0.500000000" }, history_name: expect.stringMatching(/^AVG upright guides /) });
     expect(sent("get_context")).toEqual([]); // no crop angle: the photo's size is not needed

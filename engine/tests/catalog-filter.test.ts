@@ -18,15 +18,17 @@ const ok = (payload: unknown) => ({ ok: true as const, payload });
 const NONE = { pick: "<nil>", edit: "<nil>", whichCopies: "<nil>", stack: "<nil>", export: "<nil>", likes: "<nil>", comments: "<nil>", ratingOp: ">=", label1: false, label2: false, label3: false, label4: false, label5: false, noLabel: false, customLabel: false, searchStringActive: false, minRating: 0, columnBrowserActive: false, filtersActive: false, labelOp: "any", searchTarget: "all", searchString: "", searchOp: "all", gpsLocation: false };
 let filter: Record<string, unknown>;
 let selectedCount: number;
-let marks: Record<string, { stars: number; label?: string; name: string }>;
+type Mark = { stars: number; label?: string; flag?: string; name: string };
+let marks: Record<string, Mark>;
 const COLORS = ["red", "yellow", "green", "blue", "purple"];
 
-function passes(m: { stars: number; label?: string; name: string }): boolean {
+function passes(m: Mark): boolean {
   const labels = COLORS.filter((_, i) => filter[`label${i + 1}`] === true);
   const min = Number(filter["minRating"]);
   const stars = filter["ratingOp"] === "==" ? m.stars === min : filter["ratingOp"] === "<=" ? m.stars <= min : m.stars >= min;
   const labelled = (labels.length === 0 && filter["noLabel"] !== true) || (m.label !== undefined ? labels.includes(m.label) : filter["noLabel"] === true);
-  if (filter["filtersActive"] === true && !(stars && labelled)) return false;
+  const flagged = filter["pick"] === "<nil>" || filter["pick"] === ({ pick: "flagged", reject: "rejected" }[m.flag ?? ""] ?? "unflagged");
+  if (filter["filtersActive"] === true && !(stars && labelled && flagged)) return false;
   return filter["searchStringActive"] !== true || m.name.includes(String(filter["searchString"]));
 }
 
@@ -71,7 +73,7 @@ describe("library_filter", () => {
   it("names every condition, a field it does not know included, and none for a filter that hides nothing", () => {
     expect(filterWords({ ...NONE, filtersActive: true })).toEqual([]);
     expect(filterWords({ ...NONE, minRating: 5, searchString: "heron" })).toEqual([]);
-    expect(filterWords({ ...NONE, filtersActive: true, ratingOp: "==", pick: 1, searchStringActive: true, searchString: "heron", columnBrowserActive: true })).toEqual(['text "heron"', "0 stars exactly", "pick 1", expect.stringContaining("Metadata columns")]);
+    expect(filterWords({ ...NONE, filtersActive: true, ratingOp: "==", pick: 1, searchStringActive: true, searchString: "heron", columnBrowserActive: true })).toEqual(['text "heron"', "0 stars exactly", "flag 1", expect.stringContaining("Metadata columns")]);
   });
 
   it("says when it could not be read, and nothing for an older plugin", async () => {
@@ -99,10 +101,20 @@ describe("lr_set_library_filter", () => {
     await set({ show_filter_bar: true });
     expect(filter["pick"]).toBe(1);
     const j = await set({ stars: 3 });
-    expect(j).toMatchObject({ library_filter: { shows_only: ["3 stars or more"] }, before: { shows_only: ["pick 1"] } });
+    expect(j).toMatchObject({ library_filter: { shows_only: ["3 stars or more"] }, before: { shows_only: ["flag 1"] } });
     expect(j).not.toHaveProperty("still_on");
     plugin.handlers.set("set_view_filter", (p) => ok({ before: filter, after: { ...NONE, ...(p["filter"] as object), pick: 1 } }));
     expect(await set({ stars: 4 })).toMatchObject({ still_on: ["pick"], still_on_note: expect.stringContaining("filter bar") });
+  });
+
+  it("filters by flag, alone or with stars, and a later filter takes the flag out", async () => {
+    const j = await set({ flag: "pick" });
+    expect(j).toMatchObject({ library_filter: { on: true, shows_only: ["flag pick"], data: { pick: "flagged" } } });
+    expect(j).not.toHaveProperty("still_on");
+    expect(await set({ flag: "reject", stars: 2 })).toMatchObject({ library_filter: { shows_only: ["2 stars or more", "flag reject"] }, before: { shows_only: ["flag pick"] } });
+    expect(await set({ stars: 2 })).toMatchObject({ library_filter: { shows_only: ["2 stars or more"] } });
+    plugin.handlers.set("set_view_filter", () => ok({ before: filter, after: { ...NONE, filtersActive: true } }));
+    expect((await fails(set({ flag: "none" }))).message).toContain("did not take pick");
   });
 
   it("keeps a text that reads as Lightroom's word for no value", async () => {
@@ -178,6 +190,10 @@ describe("npm run filter:check", () => {
     plugin.handlers.set("set_color_label", (p) => {
       marks[String(p["photo_uuid"])]!.label = String(p["label"]);
       return ok({ uuid: p["photo_uuid"], local_id: 1, before: "none", after: p["label"], changed: true });
+    });
+    plugin.handlers.set("set_flag", (p) => {
+      marks[String(p["photo_uuid"])]!.flag = p["flag"] === 1 ? "pick" : p["flag"] === -1 ? "reject" : "none";
+      return ok({ uuid: p["photo_uuid"], local_id: 1, before: 0, after: p["flag"], changed: true });
     });
     const c = { tools, client, say: () => undefined, steps, photos: ["SIM-UUID", "SIM-LIB-2", "SIM-LIB-3"], prefix: "AVGfilter", outDir: tmp };
     try {

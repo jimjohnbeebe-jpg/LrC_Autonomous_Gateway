@@ -6,7 +6,7 @@
 import { isDeepStrictEqual } from "node:util";
 import type { BridgeClient, PresetEntry as LrPreset, PresetScope } from "../bridge/index.js";
 import { ToolError } from "../mcp/errors.js";
-import { hasAiMask, readPreset, withoutVolatileIds, type ParamMap, type SdkSettings } from "../params/index.js";
+import { CAMERA_PROFILE_KEY, hasAiMask, readPreset, withoutVolatileIds, type ParamMap, type SdkSettings } from "../params/index.js";
 
 export type { LrPreset };
 /** Which preset a call means: its uuid (getUuid(), from lr_list_presets), or its name, narrowed by folder and scope. */
@@ -47,6 +47,9 @@ export async function presetSettings(client: BridgeClient, p: LrPreset): Promise
   return (await client.request("get_preset", { uuid: p.uuid, scope: p.scope })).settings;
 }
 
+/** Adobe's "Color / Natural" holds CameraProfile "Default Profile", a name no canonical profile has (docs\reports\phase11\QA-1.11.0.md, Gemini's presets run). */
+const PROFILE_NOTE = "This preset also sets the camera profile, by a name that is none of the profiles lr_step takes. Tell the user before applying it; `after` of lr_apply_preset says which profile the photo got.";
+
 /** A preset in canonical names; `raw` adds its SDK table as getSetting() gave it. */
 export function describePreset(map: ParamMap, p: LrPreset, sdk: SdkSettings, raw: boolean): Record<string, unknown> {
   const r = readPreset(map, sdk);
@@ -57,6 +60,7 @@ export function describePreset(map: ParamMap, p: LrPreset, sdk: SdkSettings, raw
     settings: r.settings,
     ...(r.relative.length ? { relative: r.relative, relative_note: "temperature and tint are relative values (-100..100), as on JPEGs and other rendered files" } : {}),
     other_keys: r.other_keys,
+    ...(r.other_keys.includes(CAMERA_PROFILE_KEY) ? { sets_camera_profile: sdk[CAMERA_PROFILE_KEY], camera_profile_note: PROFILE_NOTE } : {}),
     masks: r.masks,
     ai_masks: hasAiMask(sdk),
     ...(raw ? { raw_settings: sdk } : {}),

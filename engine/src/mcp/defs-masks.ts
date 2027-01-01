@@ -53,7 +53,7 @@ const geometry = z
   .describe(
     `In ${FRAME}, as lr_get_preview \`region\` and lr_set_regions are; the engine maps it through the photo's crop (its angle included). ` +
       "linear: zero and full points; radial: the ellipse's box left, top, right, bottom (the ellipse is square to the preview); luminance: lum_range (tones, not a place); " +
-        "depth_range: depth_range; color_range: sample and color_amount; brush: strokes. AI kinds take none.",
+        "depth_range: depth_range; color_range: sample and color_amount; brush: strokes. AI kinds take none. With a lens correction on, a photo's first drawn mask measures it with test dabs for about 2 s (\"lens check\" in History), so that masks land where asked.",
   );
 const sliders = z
   .record(z.string(), z.number())

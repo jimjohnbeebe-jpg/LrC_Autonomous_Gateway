@@ -98,6 +98,19 @@ Jim on the finished picture: "The photo looked fine to me." [stated: Jim, 2027-0
 
 Kept for a later version: Point Color and the mask check inside an open edit; a true 1:1 look at large photos; an export that reads its file back (size, color profile, location). Gemini also reports that Antigravity keeps tool descriptions, long answers and pictures in files of its own and reads them from there, so a rule such as "do not open files" can get in its way.
 
+**Gemini's keywords, place and collection run, 2027-01-01.** Gemini's own report again, pasted by Jim; the log check follows the table.
+
+| Task | Gemini's report |
+|---|---|
+| Keywords, at most 7 | Worked: an existing one reused, 6 made, on both photos; the note about the active photo told it that two were selected |
+| GPS | Worked: position and altitude on both photos, no address question from Lightroom |
+| IPTC place | Worked: five fields on both photos |
+| Collection in a new set | Worked: set and collection made in one call, 54 photos (19 masters, 35 copies) added in one call, 54 read back; a contact sheet of 8 in about 2.5 s |
+
+Log check: the engine's and the plugin's logs agree [reported by the PC session from the logs of 2027-01-01, 8:22 to 8:32 AM]: 7 keywords on 2 photos, GPS and IPTC on 2 each, 54 of 54 photos added, the contact sheets in 2.5 s (8 photos) and 0.5 s (4), no failed tool call, no warning and no stall. The write journal was not read.
+
+Wish for a later version: `lr_list_folders` without the empty folders (259 listed, most of them empty test folders), beside Jim's wish to find and remove empty folders.
+
 ## Verdict
 
 Jim's, after the evening.

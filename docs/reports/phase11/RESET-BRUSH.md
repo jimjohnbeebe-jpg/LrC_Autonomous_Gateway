@@ -66,6 +66,8 @@ The second photo, Jim's own Tamron shot, gave the same: 0.2 to 0.4 px off withou
 
 Each with and without a crop. The gradient reads alike with the profile off, so its 5 px are the check's way of measuring it [inference]; its limit is 0.8 % for that reason. The first drawn mask took 3.0 to 4.1 s and the next ones 1.4 to 1.9 s, so the measurement costs about 2 s, once per photo and crop.
 
+Two ovals each on two more photos, drawn by hand-written calls: 0.7 and about 2 px off on a very dark sunset (mean 18 of 255), 0.3 px on a dark, busy upright photo; the first mask took 6.1 and 4.3 s, the second 2.9 and 2.0 s. No warning, and no lens-check dab left in the mask list [reported by the PC session]. On the sunset `lr_inspect_mask` showed the oval and also a ragged patch over nearly black trees beside it that is not in the mask, with the profile off too: such places are filled in from around them (`metrics/mask-matte.ts`). Its answer now warns of that (`unsure_note`).
+
 **Reset fault, same build as the brush fault.** The check's 9 cases all reset in about 2 s. On copies of the photo of 2026-12-31 (10 masks and a crop) [reported by the PC session]:
 
 | Copy | Reset | Time from the switch to Develop to the answer |
@@ -78,6 +80,10 @@ Each with and without a crop. The gradient reads alike with the profile off, so 
 So Lightroom drops a Reset called before Develop has loaded a heavy photo [inference]. The plugin now calls it again when nothing changed within 2.5 s, three times at most (`DevelopTools.lua` `RESET_TRIES`; `plugin\spec\DevelopTools_spec.lua`).
 
 **Reset fixed, build 13cb275, 2027-01-01** [reported by the PC session]: 3 of 3 new copies of the same photo with its 10 masks and crop were reset from the Library, in 4.6 to 4.8 s; each time the log shows that try 1 changed nothing and try 2 worked. A photo at its defaults was answered `unchanged` after 11.7 s; it now gets two tries, not three, which has not run in Lightroom [unverified]. Auto Tone on such a copy was not dropped (one try).
+
+## A virtual copy with nothing selected
+
+Found on the way, build 13cb275 [reported by the PC session from the plugin's log, 2027-01-01]: with nothing selected in Lightroom, `copy_photo` failed 7 of 7 times over 67 s, each 12 to 20 ms after the command, with `createVirtualCopies: ?:0: attempt to index a boolean value`. The photo had been selected and read back just before, so the error comes from Lightroom's own call [inference]. Once `lr_show_photos` had selected the photo, and some 4 s had passed, the copy worked. The plugin now tries that one failure again after 1 and 3 s (`Catalog.lua` `COPY_WAITS`; `plugin\spec\Catalog_spec.lua`), and `lr_create_virtual_copies` lists a copy that was not made under `failed`. [unverified] in Lightroom.
 
 ## Verdict
 

@@ -118,6 +118,13 @@ describe("lr_create_virtual_copies", () => {
     expect(out.json["failed"]).toEqual([{ uuid: "GONE", code: "UNKNOWN_PHOTO", message: "no photo has that uuid" }]);
   });
 
+  it("lists a copy Lightroom did not make under failed, with its reason", async () => {
+    plugin.handlers.set("copy_photo", (p) => ({ ok: true, payload: { uuid: p["photo_uuid"], status: "failed", code: "copy_failed", reason: "createVirtualCopies: no" } }));
+    const out = await tools.createVirtualCopies({ uuids: [lr.uuid] });
+    expect(out.json["failed"]).toEqual([{ uuid: lr.uuid, code: "COPY_FAILED", message: "createVirtualCopies: no" }]);
+    expect(out.log).toMatchObject({ ok: false, copied: 0, failed: 1 });
+  });
+
   it("takes 1-25 photos", () => {
     const s = DEVELOP_DEFS.find((d) => d.name === "lr_create_virtual_copies")?.schema;
     expect(s?.safeParse({ uuids: ["A"] }).success).toBe(true);

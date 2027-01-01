@@ -192,7 +192,7 @@ Wish for a later version: Variants mode from a virtual copy.
 - Every write named one of the 3 imported photos or the 8 copies.
 - **Reflection Removal on the window photo took nothing visible away** in Gemini's judgement. Jim tried it by hand in Lightroom with the same result [stated: Jim, 2027-01-01], so it is Lightroom's own result on this picture.
 
-**"Best" gave up too early [inference].** The plugin waited 40 s for Lightroom, then put the photo back; "preview" and "standard" took calls of 37 and 43 s on the same photo. It now waits up to 120 s for "best", and a failure says what Lightroom showed at the end (`Reflection.lua`). Whether "best" then works on this photo is [unverified].
+**"Best" gave up too early [inference].** The plugin waited 40 s for Lightroom, then put the photo back; "preview" and "standard" took calls of 37 and 43 s on the same photo. It now waits up to 120 s for "best", and a failure says what Lightroom showed at the end (`Reflection.lua`). On build c6c0e47 "best" worked on a copy of this photo, in 51 s from "standard" and 48 s from off, both past the old limit; how the picture looks was not judged [reported by the PC session, 2027-01-01].
 
 Changed after this run, not seen in Lightroom yet [unverified]: `lr_set_upright_guides` says that white edges may be left and which setting crops them away (`edges_note`); `lr_update_ai_settings` gives "Masking" instead of `$$$/CRaw/Filter/Title/Masking=Masking`; `lr_delete_empty_masks` says that it opens an unchanged photo in Develop for a moment. The refusal logged as `ok: true` is the fault fixed after the library run. `lr_browse_files` is gone from the build to come; `lr_import_photos` takes named photos with `files`.
 

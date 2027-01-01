@@ -94,6 +94,8 @@ LrC-AVG works in Antigravity with this build [stated: Jim, 2027-01-01, "It is wo
 | 7 Crop, 8 Finish | Worked; a print check of 194 ppi at 24 × 36 in | A detail crop comes from an export of at most 4096 px, so about half size on this 8256 px photo (`EXPORT_MAX_LONG_EDGE`) |
 | 9 Export | Worked; `lr_browse_files` read the file back, without color profile or location | That tool is gone from the release (PR #499), and no other tool checks one finished file; `lr_audit_exports` needs a shoot's scenes |
 
+Jim on the finished picture: "The photo looked fine to me." [stated: Jim, 2027-01-01]. The exported JPEG, looked at and measured on Jim's PC [reported by the PC session, 2027-01-01; the picture stays there]: 2400 × 1350, sRGB, no GPS field in EXIF or XMP; the camera's and the lens's serial numbers, the artist and the copyright are in it. No seam between the masks, no banding, nothing blown or crushed to speak of (all channels at 253 or above 0.0031 %, at 2 or below 0.0010 %), the lone tree clean. Along parts of the ridge the sky gets 11 to 17 levels brighter in the last pixels (3 on the dark hill): hard to see at 100 percent, and rather sharpening than a mask's halo [inference]. The copy itself in Lightroom was not looked at.
+
 Kept for a later version: Point Color and the mask check inside an open edit; a true 1:1 look at large photos; an export that reads its file back (size, color profile, location). Gemini also reports that Antigravity keeps tool descriptions, long answers and pictures in files of its own and reads them from there, so a rule such as "do not open files" can get in its way.
 
 ## Verdict

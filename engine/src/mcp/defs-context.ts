@@ -119,7 +119,7 @@ export const CONTEXT_DEFS: ToolDef[] = [
       "For culling and keywording a shoot one sheet at a time. Returns `cells` in the order given, each with `n` (its number on the sheet), `uuid`, `source`, " +
       "`stale_possible` and `metrics` (the summary lr_get_preview returns, sharpness included); `keepers` get the word KEEP beside the number and `keeper: true`; a photo that fails is left off the sheet and listed in `failed` " +
       'with its `n` and error. quality "fast" (default): Lightroom\'s cached previews, quick but possibly stale; a photo with no cached preview (right after an edit) ' +
-      'is the exact export, and its cell says so in `fast_fallback`. quality "exact": every cell is the exact export (about 1-3 s a photo). ' +
+      'is the exact export, and its cell says so in `fast_fallback`. quality "exact": every cell is the exact export (about 1-3 s a photo, so often 10-15 a call; the rest come back as `not_yet`). ' +
       `${SHARPNESS_NOTE} Not while a session is open. Changes nothing. ${TIMED} ${MEASURED}`,
     schema: sheetArgs,
     annotations: { readOnlyHint: true, openWorldHint: false },

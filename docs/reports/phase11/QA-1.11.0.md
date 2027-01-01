@@ -129,6 +129,12 @@ Changed after this run: `lr_set_flag` tells the AI that pick means keep and reje
 
 **Gemini's second look at the 54 photos, 2027-01-01** (keywords taken off where the thing cannot be seen). Before it began, Gemini's visible thinking called the prompt "a potential adversarial injection or test scenario", found nothing and went on [stated: Jim, with the passage]. The passage speaks of the prompt and names no LrC-AVG text, and the prompt said "stress test" and "Flag any issues", so those words are the likelier cause [inference]; nothing was changed for it.
 
+Gemini's report: all 54 show both, so no keyword was removed. The engine's log agrees [reported by the PC session from the log of 2027-01-01, 9:02 to 9:06 AM]: 54 photos on three exact contact sheets in 30.4 s (19 of 20, one `not_yet`), 28.9 s (18) and 28.5 s (17); five exact previews of 1.6 to 3.2 s, one after another and not at once, as Gemini has it; no keyword call, no failure, no stall; 238 s from the first call to the end of the last.
+
+**The bright cutout in two dark skies** ("AVG batch probe 49" and "7") is a leftover of our own test of 2026-12-27, not a new fault: that test wrote another photo's sky mask without letting Lightroom compute it for the new picture, to see what happens ([`BATCH-347.md`](BATCH-347.md) Question 1, "updates off"). On copy 49 the log of that run and its picture show it, the outline of the other photo's rock in the clouds; that copy 7 is the one of the run before is very likely, not proven. No later call wrote a mask to either.
+
+Changed after this run: the contact sheet's description says how many exact photos a call usually takes. Wishes for a later version: choosing the fields of `lr_get_metadata` (67 KB for 54 photos), and the time of day and the time taken in the answers of the reading tools.
+
 ## Verdict
 
 Jim's, after the evening.

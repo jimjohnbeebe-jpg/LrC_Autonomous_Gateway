@@ -145,8 +145,11 @@ describe("lr_reset", () => {
     expect(photos(out)[0]?.["snapshot"]).toBeUndefined();
     expect(sent("delete_snapshot").at(-1)).toMatchObject({ photo_uuid: lr.uuid, snapshot_id: "SNAP-R" });
     expect(out.log).toMatchObject({ ok: false, counts: { failed: 1 } });
+    expect(out.json["undo"]).toMatch(/nothing to undo/);
     gone = false;
-    expect(await reset()).toMatchObject({ status: "failed", snapshot });
+    const kept = await tools.resetDevelop({ uuids: [lr.uuid], confirm: true });
+    expect(photos(kept)[0]).toMatchObject({ status: "failed", snapshot });
+    expect(kept.json["undo"]).toContain("AVG pre-reset");
   });
 
   it("says what is as before when only part changed, fails when masks are left, and passes the plugin's own failure on", async () => {

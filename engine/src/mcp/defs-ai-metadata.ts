@@ -24,7 +24,7 @@ export const AI_METADATA_DEFS: ToolDef[] = [
     title: "Keep an AI score and reason on photos",
     description:
       "Keep an AI's score (0-100) and reason on photos named by uuid, in LrC-AVG's private plug-in metadata (not IPTC, not shown in " +
-      `Lightroom's panels). \`before\` and \`after\` give each photo's {score, reason}. ${WRITE_RULES}`,
+      `Lightroom's panels). Look at each photo first (lr_get_contact_sheet, lr_get_preview) and score it by itself, one call for each score and reason. \`before\` and \`after\` give each photo's {score, reason}. ${WRITE_RULES}`,
     schema: setArgs,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     run: (tools, args) => tools.call(setAiMetadata, args as z.infer<typeof setArgs>),

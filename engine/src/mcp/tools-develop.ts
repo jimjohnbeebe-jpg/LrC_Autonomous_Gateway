@@ -104,12 +104,14 @@ async function eachPhoto(ctx: ToolContext, uuids: string[], budget: Budget, send
   };
 }
 
+/** What `undo` says when no photo got a snapshot, e.g. a locked one (Gemini's library run, docs\reports\phase11\QA-1.11.0.md). */
+export const NOTHING_TO_UNDO = "No photo was changed, so there is nothing to undo.";
 const undoHint = (name: string): string =>
   `Each photo changed has the snapshot "${name}" from just before (Develop, Snapshots panel; or lr_apply_snapshot with its id), which puts it back. Lightroom's History panel also has the step.`;
 
-/** Every photo of the call failed: its log line then says ok false, though the call itself answered. */
+/** Every photo of the call failed (`edit_protected` ones are in `failed` too): its log line then says ok false, though the call itself answered. */
 const allFailed = (out: { counts: Record<string, number>; not_yet?: string[] }): boolean =>
-  (out.counts["failed"] ?? 0) > 0 && Object.entries(out.counts).every(([k, n]) => k === "failed" || n === 0) && !out.not_yet?.length;
+  (out.counts["failed"] ?? 0) > 0 && Object.entries(out.counts).every(([k, n]) => ["failed", "edit_protected"].includes(k) || n === 0) && !out.not_yet?.length;
 
 export type Send = (uuid: string, before: SdkSettings, snapshotName: string) => Promise<Answer>;
 const DRIVES = { plugin: DEVELOP_PLUGIN, why: "it drives the Develop module photo by photo" };
@@ -123,7 +125,7 @@ export async function developTool(ctx: ToolContext, tool: string, args: unknown,
     const snapshotName = `AVG ${prefix} ${randomUUID().slice(0, 6)}`;
     return sessions.whenIdle(tool, () => withHeldView(ctx, async () => {
       const out = await eachPhoto(ctx, uuids, budget, (uuid, before) => send(uuid, before, snapshotName));
-      return { json: { ...out, undo: undoHint(snapshotName) }, log: { ...(allFailed(out) ? { ok: false } : {}), snapshot_name: snapshotName, counts: out.counts, not_yet: out.not_yet?.length ?? 0 } };
+      return { json: { ...out, undo: out.photos.some((p) => p.snapshot !== undefined) ? undoHint(snapshotName) : NOTHING_TO_UNDO }, log: { ...(allFailed(out) ? { ok: false } : {}), snapshot_name: snapshotName, counts: out.counts, not_yet: out.not_yet?.length ?? 0 } };
     }));
   });
 }

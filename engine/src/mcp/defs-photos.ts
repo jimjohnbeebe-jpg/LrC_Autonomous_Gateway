@@ -8,7 +8,7 @@ import { collectionName, uuids } from "./defs-catalog.js";
 import { TIMED, noArgs, type ToolDef } from "./defs-shared.js";
 import { SHOW_SOURCES, SHOW_VIEWS, SHOW_ZOOMS, showPhotos } from "./tools-show.js";
 import { getCatalogInfo, rotatePhotos, smartPreviews } from "./tools-photos.js";
-import { FILTER_LABELS, STARS_MATCH, setLibraryFilter } from "./view-filter.js";
+import { FILTER_FLAGS, FILTER_LABELS, STARS_MATCH, setLibraryFilter } from "./view-filter.js";
 
 const rotateArgs = z.object({ uuids, direction: z.enum(["left", "right"]).describe("a quarter turn left (counterclockwise) or right (clockwise), from how the photo stands now") });
 const smartPreviewArgs = z.object({
@@ -21,12 +21,13 @@ const filterArgs = z
     stars: z.number().int().min(0).max(5).optional().describe("only photos with this rating"),
     stars_match: z.enum(STARS_MATCH).optional().describe("how stars is meant; default at_least"),
     labels: z.array(z.enum(FILTER_LABELS)).min(1).optional().describe("only photos with one of these color labels; none: without a label"),
+    flag: z.enum(FILTER_FLAGS).optional().describe("only picks, only rejects, or (none) only photos without a flag"),
     text: z.string().min(1).optional().describe("only photos with this text in any searchable field"),
     clear: z.boolean().optional().describe("true turns the filter off; its values stay in the filter bar"),
     restore: z.record(z.string(), z.unknown()).optional().describe("puts an earlier filter back: the object an earlier call's `undo` names"),
     show_filter_bar: z.boolean().optional().describe("shows or hides the bar itself, alone or with the rest"),
   })
-  .refine((a) => [a.clear === true, a.restore !== undefined, a.stars !== undefined || a.labels !== undefined || a.text !== undefined].filter(Boolean).length <= 1, "give conditions, clear or restore, one of them")
+  .refine((a) => [a.clear === true, a.restore !== undefined, a.stars !== undefined || a.labels !== undefined || a.flag !== undefined || a.text !== undefined].filter(Boolean).length <= 1, "give conditions, clear or restore, one of them")
   .refine((a) => a.clear === true || Object.entries(a).some(([k, v]) => k !== "clear" && k !== "stars_match" && v !== undefined), "say what to filter by, or clear, restore or show_filter_bar")
   .refine((a) => a.stars_match === undefined || a.stars !== undefined, "stars_match goes with stars");
 
@@ -55,7 +56,7 @@ export const PHOTO_DEFS: ToolDef[] = [
     description:
       "Show the user something in Lightroom: open a collection, a folder, All Photographs, the Quick Collection or the previous import; select photos by uuid; switch the view; zoom; " +
       "open the Develop panel of a slider (\"show me what you did\": the photo, view before_after, or panel with a slider you changed). It moves what is on their screen, so call it only when the user " +
-      "asks to see something, never to help another tool. Without a source the photos are selected where the user is, else in All Photographs. `hidden` names photos that could not be " +
+      "asks to see something, or to make the photo they asked you to edit the active one before lr_begin_session; never to help another tool. Without a source the photos are selected where the user is, else in All Photographs. `hidden` names photos that could not be " +
       "shown and why, with `library_filter` when one may hide them: tell the user. When none can be shown, their view is put back. `before` says what was open, and `undo` how to go back: make every call it names, as opening another source turns the user's Library filter off. No photo changes. Not while a session is open.",
     schema: showArgs,
     // Not a read: a client that asks before a change should ask before it moves the user's screen.
@@ -67,7 +68,7 @@ export const PHOTO_DEFS: ToolDef[] = [
     groups: ["library", "culling"],
     title: "Set or clear the Library filter",
     description:
-      "Set the filter bar over what is open in Lightroom, so the user sees only photos with these stars, color labels or text; clear it; or put an earlier one back. The conditions replace the filter there was. " +
+      "Set the filter bar over what is open in Lightroom, so the user sees only photos with these stars, color labels, flag or text; clear it; or put an earlier one back. The conditions replace the filter there was. " +
       "It changes what is on the user's screen, so call it only when they ask to see a part of their photos, or to see all of them again; to find photos for yourself use lr_search_photos. " +
       "`on_show` counts the photos the user now sees, when at most one is selected. `library_filter` is the filter as read back, `before` what the earlier one let through, `undo` how to put it back: tell the user what they now see. Whether a selected photo it hides stays selected is [unverified]. No photo changes. Not while a session is open.",
     schema: filterArgs,

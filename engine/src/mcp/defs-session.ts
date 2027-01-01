@@ -197,7 +197,7 @@ export const SESSION_DEFS: ToolDef[] = [
     groups: ["develop", "masks"],
     title: "Begin an editing session",
     description:
-      "Start an editing session on the photo selected in Lightroom. THE USER'S REQUEST COMES FIRST: put it in `notes` in their " +
+      "Start an editing session on the active photo in Lightroom (for another one, lr_show_photos first). THE USER'S REQUEST COMES FIRST: put it in `notes` in their " +
       "own words. An intent (lr_list_intents) is an optional starting point: leave intent_id out when none fits; pass `profile` " +
       "or `guardrails` when the request needs them (e.g. high key or crushed blacks). The engine makes a Develop snapshot " +
       "\"AVG pre-session …\" (lr_end_session revert returns to it), renders the photo, and runs pass 0 as one History step " +

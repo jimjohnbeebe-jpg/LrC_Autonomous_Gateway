@@ -147,6 +147,30 @@ Changed after this run: the contact sheet's description says how many exact phot
 
 Wishes for a later version: contact sheets without the full measurements, different keywords and stars for each photo in one call, a date in ISO form in the selection and search answers, sharpness of the subject instead of the frame.
 
+**Gemini's sunrise run, 2027-01-01,** in a new Antigravity chat: ten sunrise photos as virtual copies, near-identical frames flagged and unflagged again, one photo edited with a sky mask, its look given to the other photo of its scene, export, check of the files, client favorites. The engine's log agrees with the results [reported by the PC session from the logs of 2027-01-01, 9:27 to 9:36 AM, and the ten files]:
+
+- 42 calls of 30 different functions; Gemini's report says 24 in one place and 31 in another. 520 s from the first call to the end of the last, of which 129 s (25 percent) in our tools.
+- One refused call (`lr_step`, `UNKNOWN_PARAMETER`): three slider names had quotes inside the name (green hue, orange and yellow saturation). Gemini left all three out and did not send them again, which its report does not say.
+- The edit: accepted after 3 of 8 passes; the shadow guard brought clipping from 1.24 to 0.55 percent. The sky mask took 11.6 s. The look with the mask on the second photo: 3 renders, brightness 72.98 against 72.95, read before the last change of that photo's highlights.
+- All 4 flags were put back, and the Library filter was off before and after. No logged write to a master photo.
+- 10 files of 2400 x 1600 in sRGB, without GPS. The check of the files found none odd by scene; as one scene it named 2, both for brightness [inference: the two edited ones, as Gemini says; the log does not name them]. The favorites are the three virtual copies, not the masters.
+- Only 2 of the 10 copies were edited, as the prompt asked for one scene.
+
+Changed after this run, both not seen in Lightroom yet [unverified]: `lr_set_library_filter` filters by flag (`flag`: pick, reject or none; FILTER-375-370.md), and `lr_begin_session` and `lr_show_photos` now say how to edit a photo that is not the active one: show it first. Gemini did that, against the earlier wording.
+
+Wishes for a later version: masks in `lr_sync_scenes` (`lr_sync_series` copies them), a check of exported files in scenes under 5 photos, a hint in `lr_find_duplicates` to widen the time window when it finds nothing, `uuid` in `lr_begin_session`.
+
+**Gemini's library run, 2027-01-01,** in a new Antigravity chat: 25 raws imported, catalog overview, Smart Previews, turns, marks, captions, keywords, collections, a lock, a virtual copy. The engine's log agrees with what was done [reported by the PC session from the log of 2027-01-01, 9:38 to 9:44 AM, the metadata file of the run and folder listings]:
+
+- 51 calls of 39 different functions, 339 s from the first call to the end of the last, of which 65 s in our tools. Three refusals, all right: `KEYWORD_EXISTS` (`waterfront` was there from the "Classify" run), `UNKNOWN_SET`, `EDIT_PROTECTED`.
+- 25 files copied, in 2 day folders. Only the new virtual copy and the temporary collection were removed [inference for the copy: the log does not name it]. No write named a photo outside the run's collection, that copy apart.
+- **Gemini wrote about photos it had not looked at.** Five photos got the same score (84), the same reason and the same caption, "Evening light along the riverbank", without one picture opened in the run. They show a dog on asphalt, and in "Classify" Gemini gave them 1 or 2 stars. The prompt asked for a score, a reason and a caption; none of our tools said to look first.
+- "Gemini Trip" and "Waterfront" are off the photos but should still be in the Keyword List, as `lr_remove_keyword_subtree` leaves them there by design [inference: the list was not read].
+
+**A fault of ours:** when every photo of a Develop call was refused (here one locked photo), the answer still named an undo snapshot, and the log line said `ok: true`. Fixed for the Develop tools; `lr_apply_denoise` no longer names that snapshot either (`tools-develop.ts`, `tools-denoise.ts`; `engine/tests/photo-locks.test.ts`). `lr_set_ai_metadata` now says to look at each photo first and score it by itself; whether an AI follows that is [unverified].
+
+Wishes for a later version: `lr_edit_collection` makes a missing set, imports, collections and keyword changes in `lr_get_write_status`, only folders with photos in `lr_list_folders`.
+
 ## Verdict
 
 Jim's, after the evening.

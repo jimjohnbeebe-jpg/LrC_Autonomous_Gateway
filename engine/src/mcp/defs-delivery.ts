@@ -19,7 +19,7 @@ const publishArgs = z
     limit: z.number().int().min(1).max(200).optional().describe("how many to return, 1-200 (default 100)"),
     offset: z.number().int().min(0).optional().describe("how many to skip, for the next page (default 0)"),
   })
-  .refine((a) => a.collection_id === undefined || a.service_id !== undefined, "collection_id needs service_id");
+  .refine((a) => a.collection_id === undefined || a.service_id !== undefined, "collection_id needs service_id: without either, lr_get_publish_status lists the services with their ids");
 const favoritesArgs = z
   .object({
     list: z.string().trim().min(1).max(MAX_LIST_LENGTH).optional().describe(`the client's list as they sent it, unchanged: a message, names one a line or separated by commas, or a gallery's CSV text; at most ${MAX_FAVORITES} names`),

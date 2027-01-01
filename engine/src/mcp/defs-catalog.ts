@@ -98,7 +98,7 @@ const searchArgs = z
   .refine(datesInOrder, "start_date must be on or before end_date")
   .refine((a) => a.file_names === undefined || (a.filename === undefined && a.offset === undefined), "file_names cannot be combined with filename or offset")
   .refine((a) => a.ignore_extension === undefined || a.file_names !== undefined, "ignore_extension needs file_names")
-  .refine((a) => a.include_virtual_copies === undefined || a.file_names !== undefined, "include_virtual_copies needs file_names")
+  .refine((a) => a.include_virtual_copies === undefined || a.file_names !== undefined, "include_virtual_copies needs file_names: leave it out; each photo in the answer says virtual_copy true or false")
   .refine((a) => a.include_subfolders === undefined || a.folder !== undefined, "include_subfolders needs a folder")
   .refine((a) => a.collection === undefined || a.collection_id === undefined, "give collection or collection_id, not both");
 

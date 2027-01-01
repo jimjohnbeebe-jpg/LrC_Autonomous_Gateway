@@ -29,6 +29,7 @@ describe.each(PIPELINES)("clip_baseline (%s pipeline)", (pipeline) => {
     expect(actionsOf(out.json).map((a) => [a.kind, a.limit])).toEqual([["unmet", "clip_high"], ["unmet", "clip_low"]]);
     expect((actionsOf(out.json)[0] as Action & { reason: string }).reason).toMatch(/; left alone \(clip_baseline off\): pass 0 corrects no clipping$/);
     expect(out.json["clip_baseline"]).toBe(false);
+    expect(out.json).not.toHaveProperty("baseline_note");
   });
 
   it("pass 0 corrects as before when lr_begin_session asks for clip_baseline", async () => {
@@ -38,6 +39,7 @@ describe.each(PIPELINES)("clip_baseline (%s pipeline)", (pipeline) => {
     expect([lr.settings["Whites2012"], lr.settings["Blacks2012"]]).toEqual([-20, 0]);
     expect(actionsOf(out.json).map((a) => [a.kind, a.limit])).toEqual([["corrected", "clip_high"], ["corrected", "clip_low"]]);
     expect(out.json["clip_baseline"]).toBe(true);
+    expect(out.json["baseline_note"]).toMatch(/clip_baseline\) changed .*(whites|blacks).*see guardrail_actions/);
   });
 
   it("pass 0 corrects when the intent sets clip_baseline", async () => {

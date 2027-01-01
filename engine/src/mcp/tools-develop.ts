@@ -175,8 +175,7 @@ export function setProcessVersion(ctx: ToolContext, args: ProcessVersionArgs, bu
 
 /**
  * sdkPassthrough for a photo with the settings `now`, with the profile a black and white switch needs (issue #332), and with
- * an unknown key's hint pointing at the SDK keys, not at the canonical names toToolError names.
- */
+ * an unknown key's hint pointing at the SDK keys (a canonical name's own key), not at the names toToolError gives. */
 export function passthrough(map: ParamMap, settings: Readonly<Record<string, unknown>>, now: SdkSettings, lightroom: LightroomVersions): ReturnType<typeof sdkPassthrough> {
   const view = map.fromSdk(now); // a legacy or unknown process version is refused here
   requireSettings(Object.keys(settings), now, lightroom); // issue #348: SDK keys on both sides
@@ -185,7 +184,8 @@ export function passthrough(map: ParamMap, settings: Readonly<Record<string, unk
     return { ...out, sdk: withProfileFor(map.cameraProfiles(), out.sdk, now, view.pipeline) };
   } catch (err) {
     if (!(err instanceof ParamError) || err.code !== "unknown_parameter") throw err;
-    throw new ToolError("UNKNOWN_PARAMETER", `${err.message}; nothing was written to the photo. lr_get_metadata with raw: true lists its keys.`, false, { parameter: err.parameter });
+    const key = err.parameter === null ? undefined : map.sdkKey(err.parameter, view.pipeline);
+    throw new ToolError("UNKNOWN_PARAMETER", `${err.message}${key ? `; its key here is ${key}` : ""}; nothing was written to the photo. lr_get_metadata with raw: true lists its keys.`, false, { parameter: err.parameter });
   }
 }
 

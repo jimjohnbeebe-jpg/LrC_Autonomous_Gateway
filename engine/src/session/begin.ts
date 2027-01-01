@@ -25,7 +25,7 @@ import { brief, describe, failed, image, ms, recordPass, saveLog, text } from ".
 import { refuseLeftOpen } from "./left-open.js";
 import { learnedFor, learnedJson } from "./learned.js";
 import { lookBrief } from "./look-brief.js";
-import { pass0, pass0Entry, type Pass0 } from "./pass0.js";
+import { baselineNote, pass0, pass0Entry, type Pass0 } from "./pass0.js";
 import { gapJson, loadReferences, referencesJson } from "./references.js";
 import { RenderStore } from "./renders.js";
 import { WRITE_TIMEOUT_MS, folderOf, newTarget, type BeginArgs, type Session, type SessionContext, type SessionOutput } from "./types.js";
@@ -294,6 +294,7 @@ function beginJson(opened: Opened, p: Pass0): Record<string, unknown> {
     pass0_applied: p.applied,
     ...(p.left_out ? { look_left_out: p.left_out } : {}),
     guardrail_actions: p.actions,
+    ...baselineNote(p.actions),
     settings: p.view.settings,
     metrics: summarize(p.rendered.metrics),
     delta_metrics: p.delta,

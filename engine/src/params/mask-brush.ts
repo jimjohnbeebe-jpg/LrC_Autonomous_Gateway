@@ -115,7 +115,7 @@ export function brushFields(strokes: readonly Stroke[] | undefined, frame: CropF
     return { [BRUSH.masks]: painted };
   }
   const had = old[BRUSH.masks];
-  if (!Array.isArray(had)) invalid("This brush is stored compressed by Lightroom (no strokes the tools can read), so strokes cannot be added to it.");
+  if (!Array.isArray(had)) invalid("This brush is stored compressed by Lightroom (no strokes the tools can read), so strokes cannot be added to it. Make the mask again with all its strokes (lr_create_mask, then lr_delete_mask for this one), or make a second brush mask for the new strokes.");
   return { [BRUSH.masks]: [...(had as Component[]), ...painted] };
 }
 

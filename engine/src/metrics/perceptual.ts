@@ -32,7 +32,7 @@ const WHEELS: Record<ToneRange, Wheel> = { sh: "shadows", mid: "midtones", hi: "
 const WHITE = { x: 0.95047, z: 1.08883 } as const;
 
 /** sRGB 8-bit -> linear 0-1. */
-const LINEAR = Float64Array.from({ length: 256 }, (_, v) => {
+export const LINEAR = Float64Array.from({ length: 256 }, (_, v) => {
   const c = v / 255;
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 });

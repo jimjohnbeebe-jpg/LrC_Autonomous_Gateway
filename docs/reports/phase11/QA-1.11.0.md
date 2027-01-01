@@ -90,7 +90,7 @@ LrC-AVG works in Antigravity with this build [stated: Jim, 2027-01-01, "It is wo
 | 1 Look, 2 Base edit | Worked | - |
 | 3 Hill colors | Partly: `lr_edit_point_colors` refused while the edit was open, worked once it was ended | By design: it runs between edits only |
 | 4 Sky, 5 Second mask | Worked; `lr_inspect_mask`: edge "clean", no halo or spill | `lr_inspect_mask` runs between edits only too |
-| 6 Undo | Partly: after accepting, the undo took back the edit's stamp and left the picture as it was; the redo worked | **A fault of ours:** the stamp was written as a step of Lightroom's undo. Now written past it (`PluginMetadata.lua`), not yet seen in Lightroom [unverified]; the refusal inside an edit now names the way back there |
+| 6 Undo | Partly: after accepting, the undo took back the edit's stamp and left the picture as it was; the redo worked | **A fault of ours:** the stamp was written as a step of Lightroom's undo. Now written past it (`PluginMetadata.lua`); seen in Lightroom twice on build c6c0e47: contrast 37 to 49, accepted, one undo, 37 again [reported by the PC session, 2027-01-01]. Where a guardrail corrected a pass, one undo goes back to the value before that correction only; the refusal inside an edit now names the way back there |
 | 7 Crop, 8 Finish | Worked; a print check of 194 ppi at 24 × 36 in | A detail crop comes from an export of at most 4096 px, so about half size on this 8256 px photo (`EXPORT_MAX_LONG_EDGE`) |
 | 9 Export | Worked; `lr_browse_files` read the file back, without color profile or location | That tool is gone from the release (PR #499), and no other tool checks one finished file; `lr_audit_exports` needs a shoot's scenes |
 
@@ -156,7 +156,7 @@ Wishes for a later version: contact sheets without the full measurements, differ
 - 10 files of 2400 x 1600 in sRGB, without GPS. The check of the files found none odd by scene; as one scene it named 2, both for brightness [inference: the two edited ones, as Gemini says; the log does not name them]. The favorites are the three virtual copies, not the masters.
 - Only 2 of the 10 copies were edited, as the prompt asked for one scene.
 
-Changed after this run, both not seen in Lightroom yet [unverified]: `lr_set_library_filter` filters by flag (`flag`: pick, reject or none; FILTER-375-370.md), and `lr_begin_session` and `lr_show_photos` now say how to edit a photo that is not the active one: show it first. Gemini did that, against the earlier wording.
+Changed after this run: `lr_set_library_filter` filters by flag (`flag`: pick, reject or none), which worked in Lightroom (FILTER-375-370.md), and `lr_begin_session` and `lr_show_photos` now say how to edit a photo that is not the active one: show it first. Gemini did that, against the earlier wording.
 
 Wishes for a later version: masks in `lr_sync_scenes` (`lr_sync_series` copies them), a check of exported files in scenes under 5 photos, a hint in `lr_find_duplicates` to widen the time window when it finds nothing, `uuid` in `lr_begin_session`.
 
@@ -178,7 +178,7 @@ Wishes for a later version: `lr_edit_collection` makes a missing set, imports, c
 - **Variants were not tried:** they start from the original only, and the prompt allowed changes to copies only.
 - Left behind: the preset file `Gemini Sunrise.xmp`, the checkpoints "Gemini A" and "Gemini B". The look and the preference are gone; `history.jsonl` keeps the forgotten preference's text by design.
 
-**The preset "Color / Natural".** `lr_get_preset` listed `CameraProfile` without its value; Adobe's file holds "Default Profile" there. Fixed: the answer now gives the value and says that the preset sets the profile (`presets/lightroom.ts`). Gemini also saw the white balance go from As Shot to 5400 K, tint 13, but the file holds no white balance [reported by the PC session]. Lightroom may only have filled in the numbers of As Shot when it first changed the photo [inference]; to be looked at in Lightroom.
+**The preset "Color / Natural".** `lr_get_preset` listed `CameraProfile` without its value; Adobe's file holds "Default Profile" there. Fixed: the answer now gives the value and says that the preset sets the profile (`presets/lightroom.ts`). Gemini also saw the white balance go from As Shot to 5400 K, tint 13, but the file holds no white balance [reported by the PC session]. Looked at on a fresh copy: the preset left it alone (As Shot, 4600 K, tint 12 before and after). Lightroom gives As Shot as numbers too, which can be taken for a change [reported by the PC session, 2027-01-01].
 
 **Copies land in the open collection.** "Evening" has 35 photos instead of 25: the 10 more are the copies of the sunrise run, and no logged call put them there, so Lightroom did, as "Evening" was open [inference]. `lr_create_virtual_copies` now says this can happen.
 

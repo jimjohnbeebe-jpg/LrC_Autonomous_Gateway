@@ -62,6 +62,7 @@ import { awaitApproval } from "./approval.js";
 import { maskImage } from "./change-view.js";
 import { frameFor, frameOf } from "./crop.js";
 import { checkDepth, noDepthMap } from "./depth-mask.js";
+import { lensFrame, placeByLens } from "./lens-check.js";
 import { clipBreach, regionDrift, type Breach } from "./guardrail.js";
 import { brief, failed, fresh, historyName, ms, readSdk, recordPass, render, writeTable } from "./io.js";
 import { aiLog, passJson, type Done } from "./mask-result.js";
@@ -90,7 +91,7 @@ export async function listMasks(ctx: SessionContext, s: Session, args: ListMasks
   s.work = { target: t, pass: null };
   await focus(ctx, s, t);
   const { sdk } = await readSdk(ctx, s, t);
-  const masks = summaries(sdk, await frameOf(ctx, s, t, sdk));
+  const masks = summaries(sdk, lensFrame(t, sdk, await frameOf(ctx, s, t, sdk)));
   const live = args.live_mask_id === undefined ? null : await readLive(ctx, s, t, args.live_mask_id);
   return {
     json: { ok: true, session_id: s.id, target: t.id, pass: `${t.passes}/${s.maxPasses}`, count: masks.length, masks, ...(live ? { live } : {}), local_sliders: sliderRanges() },
@@ -173,7 +174,7 @@ async function renameMask(ctx: SessionContext, s: Session, a: EditMaskArgs & { n
   const first = await readSdk(ctx, s, t);
   const before = readTable(first.sdk);
   refuseUncaptured(s, before, op);
-  const frame = await frameOf(ctx, s, t, first.sdk);
+  const frame = lensFrame(t, first.sdk, await frameOf(ctx, s, t, first.sdk));
   const plan = applyOp(before, op, frame); // MaskError: nothing written
   if (sameTable(before, plan.entries)) throw new ToolError("NO_CHANGE", "Nothing was written: the mask already has this name. A rename uses no pass.", false, { session_id: s.id });
   const name = historyName(s, t, t.passes, "mask rename");
@@ -206,9 +207,9 @@ async function maskPass(ctx: SessionContext, s: Session, args: PassArgs, op: Mas
   const first = await readSdk(ctx, s, t);
   const before = readTable(first.sdk);
   refuseUncaptured(s, before, op);
-  const frame = await frameOf(ctx, s, t, first.sdk);
+  let frame = lensFrame(t, first.sdk, await frameOf(ctx, s, t, first.sdk));
   if (op.op === "create" && op.copy_sample_from) op = await copySample(ctx, s, t, op, { entries: before, frame });
-  const plan = applyOp(before, op, frame); // MaskError: nothing written
+  let plan = applyOp(before, op, frame); // MaskError: nothing written
   if (plan.ai) checkAiPartPlugin(ctx); // issue #131: before the write
   if (op.op !== "delete" && op.grading) await checkGradeReady(ctx); // issue #349: likewise
   if (!controllerEdit(op) && sameTable(before, plan.entries)) throw new ToolError("NO_CHANGE", "Nothing was written: the mask already is as asked. The pass is not used.", false, { session_id: s.id });
@@ -217,6 +218,12 @@ async function maskPass(ctx: SessionContext, s: Session, args: PassArgs, op: Mas
     baseline = (await fresh(ctx, s, t, first.view)).last;
   } catch (err) {
     throw failed(ctx, s, `mask pass ${n} (render before the change)`, err);
+  }
+  // Drawn geometry on a photo with a lens correction: where it lands is measured once (lens-check.ts).
+  const lens = await placeByLens(ctx, s, t, { op, sdk: first.sdk, before, frame, baseline });
+  if (lens.frame !== frame) {
+    frame = lens.frame;
+    plan = applyOp(before, op, frame);
   }
   if ((await readSdk(ctx, s, t)).view.masks.fingerprint !== first.view.masks.fingerprint) throw masksChanged(s);
   try {
@@ -227,11 +234,12 @@ async function maskPass(ctx: SessionContext, s: Session, args: PassArgs, op: Mas
     const converged = !done.undone && convergedByRegions(delta); // a signal only (issue #130 item 4)
     const masks = summaries(done.sdk, frame);
     const after = masks.find((m) => m.id === done.id) ?? null;
+    done.historyNames.unshift(...lens.historyNames);
     const mask: MaskPassEntry = { op: op.op, id: done.id, name: (after ?? plan.before ?? plan.after)?.name ?? "", kind: plan.kind, before: plan.before, after, ...(done.ai ? { ai: aiLog(done.ai) } : {}) };
     // issue #179 (outside the preview); the Lightroom version upstream refuses on, as a warning (bridge\lightroom.ts)
     // The kind this change adds: the part's, when a part is combined into a mask.
     const kind = (op.op === "edit" && op.combine?.kind) || plan.kind;
-    const warnings = done.undone ? [] : [...maskVersionWarnings(ctx.deps.client.hello()?.lrc_version, kind), ...(op.op === "delete" ? [] : outsideWarnings(frame, after))];
+    const warnings = done.undone ? [] : [...lens.warnings, ...maskVersionWarnings(ctx.deps.client.hello()?.lrc_version, kind), ...(op.op === "delete" ? [] : outsideWarnings(frame, after))];
     recordPass(s, {
       n, kind: "mask", target: t.id, started: passStarted, duration_ms: ms(started), history_names: done.historyNames, rationale: args.rationale,
       requested: { ...op }, changes: [], clamped: [], refused: [], unchanged: [], settings_before: first.view.settings, settings_after: done.view.settings,

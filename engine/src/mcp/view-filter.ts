@@ -21,8 +21,8 @@ const STAR_WORDS: Readonly<Record<string, string>> = { ">=": "or more", "<=": "o
 
 /**
  * Lightroom's words for the flag condition. `flagged` is what it gave when Jim clicked the pick flag in the filter bar [handle:
- * docs\reports\phase11\FILTER-375-370.md "Observed", Jim's session]; `rejected` and `unflagged` are guesses after it, [unverified] until
- * `npm run filter:check` has shown the right photos with them.
+ * docs\reports\phase11\FILTER-375-370.md "Observed", Jim's session]; `rejected` and `unflagged`
+ * showed the right photos in `npm run filter:check`, 2027-01-01 [handle: the same report, "By flag"].
  */
 const FLAG_VALUES = { pick: "flagged", reject: "rejected", none: "unflagged" } as const;
 export type FilterFlag = keyof typeof FLAG_VALUES;

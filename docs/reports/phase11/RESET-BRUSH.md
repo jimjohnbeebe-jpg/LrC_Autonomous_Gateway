@@ -45,9 +45,26 @@ Without Lightroom: `engine\tests\edit-check-reset.test.ts` (the steps on the pho
 
 None of these has run in Lightroom yet [unverified].
 
+## The brush fix
+
+A mask that is drawn (brush, oval, gradient) on a photo whose lens correction is on is now placed with that correction in mind. Its size is not to be had from Lightroom, so the first such mask on a photo measures it: 24 small dabs in one History step "AVG <id> lens check", one render, and "… lens check removed". A lens model is fitted to the shifts (`params\lens-warp.ts`) and used for that photo until its lens, Transform or crop settings change or the engine stops (`session\lens-check.ts`). Dabs that cannot be read, or an Upright or Transform change, leave the mask uncorrected with a warning. Tests against the simulator: `engine\tests\session-lens-check.test.ts`, `params-lens-warp.test.ts`. [unverified] in Lightroom.
+
 ## Observed
 
-(blank)
+**Brush fault, build c6c0e47, Lightroom 16.1, 2027-01-01, 20260906-_OZ80005 at 1469 x 979** [reported by the PC session from `edit_check.json`]: with the lens profile off every dab was 0.0 to 0.3 px from its place. With it on, the brush, the oval and the gradient were all 15 to 21 px off, outward from the middle of the picture: 1.36 % of the width at the left and right, 1.88 % of the height at the top and bottom, 0.9 % in the corners, with a crop too.
+
+The second photo, Jim's own Tamron shot, gave the same: 0.2 to 0.4 px off without the profile, 15 to 22 px with it, outward from the middle. Both photos use the profile built into the raw file; one from Adobe's list is not tested.
+
+**Reset fault, same build.** The check's 9 cases all reset in about 2 s. On copies of the photo of 2026-12-31 (10 masks and a crop) [reported by the PC session]:
+
+| Copy | Reset | Time from the switch to Develop to the answer |
+|---|---|---|
+| new, reset 6 s later from the Library (3 of 3 tries) | never happened: all 10 masks still there 10 s later | 5.7 s |
+| new, open in Develop for about 7 s first | worked | no switch |
+| new, with 2 of the masks, from the Library | worked | 3.3 s |
+| shown in Develop for about 3 s, then reset from the Library | worked | 2.5 s |
+
+So Lightroom drops a Reset called before Develop has loaded a heavy photo [inference]. The plugin now calls it again when nothing changed within 2.5 s, three times at most (`DevelopTools.lua` `RESET_TRIES`; `plugin\spec\DevelopTools_spec.lua`). [unverified] in Lightroom.
 
 ## Verdict
 

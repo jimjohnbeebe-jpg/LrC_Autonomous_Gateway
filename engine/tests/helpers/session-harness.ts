@@ -70,6 +70,7 @@ export const newManager = (extra: Partial<SessionDeps> = {}): SessionManager => 
     logDir,
     engineVersion: "test",
     newId: () => ID,
+    lensCheck: false, // the sim draws no mask; tests\session-lens-check.test.ts turns it on
     ...extra,
   });
 };

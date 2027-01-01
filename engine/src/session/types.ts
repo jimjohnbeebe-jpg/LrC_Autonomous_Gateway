@@ -130,6 +130,8 @@ export type SessionDeps = {
   rendersLimitBytes?: number;
   now?: () => Date;
   newId?: () => string;
+  /** false: masks are never measured against the lens correction (lens-check.ts); tests whose sim draws no mask set it. */
+  lensCheck?: boolean;
   /** How long create_virtual_copies may take (tests shorten it); COPIES_TIMEOUT_MS by default. */
   copiesTimeoutMs?: number;
   /** How long lr_step waits for an approval (tests shorten it); approval.ts APPROVAL_WAIT_MS by default. */

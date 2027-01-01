@@ -37,6 +37,10 @@ local SETTLE_SECONDS = 0.5
 local AUTO_MIN_SECONDS, AUTO_STABLE_SECONDS, AUTO_SETTLE_SECONDS, VERSION_SECONDS = 2, 1, 8, 5
 -- Reset: settled the same way with no minimum, within 5 s [inference: the figure; upstream polls 3 s, 9a658e6].
 local RESET_SETTLE_SECONDS = 5
+-- Lightroom drops a Reset called while Develop still loads the photo: a new copy with 10 masks, called 0.5 s after the switch
+-- from the Library, was never reset, and always was once Develop had shown it for 3 s [handle: docs\reports\phase11\RESET-BRUSH.md
+-- "Observed"]. Nothing tells a plugin that Develop is ready, so a Reset that changed nothing within these waits is called again.
+local RESET_TRIES = { 2.5, 2.5, RESET_SETTLE_SECONDS }
 -- Several controller calls: the last ones may be stored a little after the first [inference: the figure].
 local CONTROLLER_MIN_SECONDS = 2
 -- Settings that did change get this long to hold still: on LrC 16.1 an Auto Tone had changed eight of them and was
@@ -197,7 +201,15 @@ function DevelopTools.reset(payload)
     return run("reset_develop", payload, function(catalog, photo, uuid, snapshotName)
         local snap, failed = snapshot(uuid, snapshotName)
         if not snap then return failed end
-        local status, reason, late = callAndSettle(catalog, photo, "Reset", LrDevelopController.resetAllDevelopAdjustments, 0, RESET_SETTLE_SECONDS)
+        local start = Develop.readSettings(catalog, photo)
+        local status, reason, late
+        for try, seconds in ipairs(RESET_TRIES) do
+            status, reason, late = callAndSettle(catalog, photo, "Reset", LrDevelopController.resetAllDevelopAdjustments, 0, seconds)
+            -- A change that landed between two tries is no "unchanged".
+            if status == "unchanged" and not same(start, Develop.readSettings(catalog, photo)) then status = "applied" end
+            if status ~= "unchanged" then break end
+            Log.info(string.format("reset_develop: %s try %d changed nothing in %.1f s", uuid, try, seconds))
+        end
         if late then status, reason = "applied", nil end -- it changed the photo; the engine judges the read-back
         return { status = status == "applied" and "reset" or status, reason = reason, snapshot = snap }
     end)

@@ -55,7 +55,9 @@ async function matteOf(image: Buffer, json: Json): Promise<Matte> {
 }
 
 const shift = (asked: Point, got: Point | null) => ({ asked, got: got && { x: r4(got.x), y: r4(got.y) }, dx: got && r4(got.x - asked.x), dy: got && r4(got.y - asked.y) });
-const isNear = (s: { dx: number | null; dy: number | null }): boolean => s.dx !== null && s.dy !== null && Math.abs(s.dx) <= NEAR && Math.abs(s.dy) <= NEAR;
+const isNear = (s: { dx: number | null; dy: number | null }, near = NEAR): boolean => s.dx !== null && s.dy !== null && Math.abs(s.dx) <= near && Math.abs(s.dy) <= near;
+/** A ramp has no middle to measure, only its half strength, which read 0.0047 to 0.0057 off with the profile off too. */
+const RAMP_NEAR = 0.008;
 
 export async function run(c: EditCheck): Promise<void> {
   const [raw] = c.uuids as [string];
@@ -97,7 +99,7 @@ export async function run(c: EditCheck): Promise<void> {
       const ramp = ALONG.map((x) => { const y = halfway(drawn, x); return shift({ x, y: (RAMP.zero.y + RAMP.full.y) / 2 }, y === null ? null : { x, y }); });
       const now = await settingsOf(c, raw);
       const lens = Object.fromEntries(Object.entries(now).filter(([k]) => /^(Lens|EnableLens|Crop)/.test(k)));
-      return { checks: { "every dab in its place": dabs.every(isNear), "the oval in its place": isNear(oval), "the ramp in its place": ramp.every(isNear) }, detail: { dabs, oval, ramp, lens, picture: [painted.width, painted.height] } };
+      return { checks: { "every dab in its place": dabs.every((d) => isNear(d)), "the oval in its place": isNear(oval), "the ramp in its place": ramp.every((x) => isNear(x, RAMP_NEAR)) }, detail: { dabs, oval, ramp, lens, picture: [painted.width, painted.height] } };
     });
   }
   await step(c, "the photo is put back", async () => {

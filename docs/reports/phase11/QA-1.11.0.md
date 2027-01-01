@@ -111,6 +111,22 @@ Log check: the engine's and the plugin's logs agree [reported by the PC session 
 
 Wish for a later version: `lr_list_folders` without the empty folders (259 listed, most of them empty test folders), beside Jim's wish to find and remove empty folders.
 
+**Gemini's timed review of a collection of 55, 2027-01-01.** One odd photo found on a contact sheet, flagged and later taken out of the collection; keywords, GPS and IPTC place written to the other 54 where they were missing. Also keywords and GPS removed from a master only, its copy unchanged; Jim: "The GPS remove worked perfectly." [stated: Jim, 2027-01-01]. What may be quoted comes from the engine's log [reported by the PC session from the log of 2027-01-01]:
+
+| | Engine's log | Gemini's own report |
+|---|---|---|
+| First call to the end of the last write | 140.7 s | 152.7 s, from before the first call to Lightroom's last edit time |
+| First call to the end of the last read | 160.6 s, of which LrC-AVG's tools took 13.8 s | - |
+| Three contact sheets, 55 photos | 6.4 s | 6.4 s |
+| Keywords on 53 photos | 3.0 s | - |
+| GPS on 53 photos | 1.2 s | - |
+| IPTC place on 52 photos | 1.7 s | 1.6 s, from Lightroom's edit times |
+| Failed | 0 | 0 |
+
+One run, on one PC. The plugin's log has three stalls of 1.4 to 5.4 s in the half minute before the run, with no AI app connected; cause unknown.
+
+Changed after this run: `lr_set_flag` tells the AI that pick means keep and reject means throw out, and to ask when told only to "flag" an odd photo (Gemini took pick). Wishes for a later version: a short answer for large batches (Antigravity moves answers of 50 KB and more into files and reads them back), the time taken in the answers of the metadata tools, and again the folder list without empty folders.
+
 ## Verdict
 
 Jim's, after the evening.

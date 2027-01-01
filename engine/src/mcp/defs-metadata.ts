@@ -142,7 +142,7 @@ export const METADATA_DEFS: ToolDef[] = [
     name: "lr_set_flag",
     groups: ["library", "culling"],
     title: "Set pick flags",
-    description: `Set the pick flag of photos named by uuid: pick, reject or none. \`before\` and \`after\` give each photo's flag. ${WRITE_RULES}`,
+    description: `Set the pick flag of photos named by uuid: pick, reject or none. To a photographer pick means keep and reject means throw out: asked only to "flag" a photo as odd or wrong, ask which, or offer a colour label. \`before\` and \`after\` give each photo's flag. ${WRITE_RULES}`,
     schema: flagArgs,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     run: (tools, args) => tools.setFlag(args as z.infer<typeof flagArgs>),

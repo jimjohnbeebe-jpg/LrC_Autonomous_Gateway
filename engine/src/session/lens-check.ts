@@ -9,9 +9,9 @@
 // An Abort while the dabs are in the photo refuses their removal too, and then reverts the whole edit (io.ts checkAbort).
 
 import { dabPlaces, greyAt } from "../metrics/index.js";
-import { applyOp, cropKeys, fitWarp, lensBends, lensState, toPhoto, transformOn, type Correction, type CropFrame, type LensWarp, type MaskOp, type Pair, type SdkSettings } from "../params/index.js";
+import { applyOp, cropKeys, readTable, summarize, tableInfo, fitWarp, lensBends, lensState, toPhoto, transformOn, type Correction, type CropFrame, type LensWarp, type MaskOp, type Pair, type SdkSettings } from "../params/index.js";
 import { aspectOf } from "./crop.js";
-import { failed, render, writeTable } from "./io.js";
+import { failed, readSdk, render, writeTable } from "./io.js";
 import type { Rendered, Session, SessionContext, Target } from "./types.js";
 
 type Point = { x: number; y: number };
@@ -69,20 +69,26 @@ export async function placeByLens(ctx: SessionContext, s: Session, t: Target, jo
   if (aspect === null) return as(", because Lightroom did not give its size");
   const name = `AVG ${s.short} lens check`;
   const historyNames = [name, `${name} removed`];
-  let pairs: Pair[];
+  let pairs: Pair[] | null;
   try {
     pairs = await measure(ctx, s, t, job, name);
   } catch (err) {
     throw failed(ctx, s, "lens check before a mask", err);
   }
+  if (!pairs) return as(null); // the masks changed in Lightroom: masks.ts maskPass reads them again and stops the pass
   const fit = pairs.length >= LEAST_DABS ? fitWarp(pairs, aspect) : null;
   const warp = fit && fit.kept >= LEAST_DABS && fit.worst <= WORST ? fit.warp : null;
   known.set(t.uuid, { state: stateOf(job.sdk), warp });
   return warp ? { frame: { ...job.frame, lens: warp }, warnings: [], historyNames } : as(` (${pairs.length} of ${DABS.length} test dabs could be read)`, historyNames);
 }
 
-/** Where each dab that could be read was drawn and shows, both in 0-1 of the uncropped photo; the photo's masks are put back whatever happens. */
-async function measure(ctx: SessionContext, s: Session, t: Target, { before, frame, baseline }: Job, name: string): Promise<Pair[]> {
+/**
+ * Where each dab that could be read was drawn and shows, both in 0-1 of the uncropped photo; null, with nothing
+ * written, when the masks are no longer `before`. Afterwards only the dabs are taken out of the table as it is then, so a
+ * mask the user changes meanwhile stays (Greptile, PR #502).
+ */
+async function measure(ctx: SessionContext, s: Session, t: Target, { sdk, before, frame, baseline }: Job, name: string): Promise<Pair[] | null> {
+  if (tableInfo((await readSdk(ctx, s, t)).sdk).fingerprint !== tableInfo(sdk).fingerprint) return null;
   const places = DABS.filter((p) => inside(toPhoto(frame, p)));
   const grey = await greyAt(baseline.jpeg, places, RADIUS);
   let entries = before;
@@ -93,10 +99,12 @@ async function measure(ctx: SessionContext, s: Session, t: Target, { before, fra
   }
   let shown: Rendered;
   try {
-    const sdk = await writeTable(ctx, s, t, entries, name, false);
-    shown = await render(ctx, s, t, ctx.deps.map.fromSdk(sdk), { keep: false });
+    const written = await writeTable(ctx, s, t, entries, name, false);
+    shown = await render(ctx, s, t, ctx.deps.map.fromSdk(written), { keep: false });
   } finally {
-    await writeTable(ctx, s, t, before, `${name} removed`, true, true);
+    const now = readTable((await readSdk(ctx, s, t)).sdk);
+    const rest = now.filter((e) => summarize(e).name !== name);
+    if (rest.length < now.length) await writeTable(ctx, s, t, rest, `${name} removed`, true, true);
   }
   const got = await dabPlaces(baseline.jpeg, shown.jpeg, places, WINDOW);
   return places.flatMap((p, i) => {

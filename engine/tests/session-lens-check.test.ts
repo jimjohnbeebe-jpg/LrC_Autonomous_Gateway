@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 import { MASK_TABLE_KEY, type Correction } from "../src/params/index.js";
 import { drawnFor, shownAt, type LensWarp } from "../src/params/lens-warp.js";
 import type { FakeHandler } from "./helpers/fake-plugin.js";
-import { ID, clean, lr, newManager, plugin, useSessionHarness } from "./helpers/session-harness.js";
+import { captureTable } from "./helpers/lightroom-sim-masks.js";
+import { ID, clean, fails, lr, newManager, plugin, useSessionHarness } from "./helpers/session-harness.js";
 
 useSessionHarness();
 
@@ -56,6 +57,22 @@ describe("masks on a photo with a lens correction", () => {
     expect(lr.history.length).toBe(before + 1);
     const g = (second.json["mask"] as { geometry: { left: number; top: number } }).geometry;
     expect(Math.abs(g.left - 0.1) + Math.abs(g.top - 0.1)).toBeLessThan(0.003);
+  });
+
+  it("keeps a mask the user makes while the dabs are measured, and stops the pass", async () => {
+    drawMasks();
+    lr.settings["LensManualDistortionAmount"] = 7; // not measured yet
+    const m = await begin();
+    const own = structuredClone(captureTable[0]!) as Correction;
+    const real = plugin.handlers.get("export_preview") as FakeHandler;
+    plugin.handlers.set("export_preview", async (p, id) => {
+      const reply = await real(p, id);
+      if (JSON.stringify(masks()).includes("lens check")) (lr.settings[MASK_TABLE_KEY] as Correction[]).push(own);
+      return reply;
+    });
+    expect((await fails(m.createMask(brush))).code).toBe("MASKS_CHANGED");
+    expect(masks()).toHaveLength(1);
+    expect(JSON.stringify(masks())).not.toContain("lens check");
   });
 
   it("corrects nothing and says so when the dabs do not show", async () => {

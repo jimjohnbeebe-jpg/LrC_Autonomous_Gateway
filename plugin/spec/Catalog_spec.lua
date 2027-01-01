@@ -34,6 +34,15 @@ describe("Catalog.copyOnce", function()
         assert.are.equal(3, lr.calls)
     end)
 
+    it("makes no copy when the lock is lost while the photo is selected again", function()
+        lr.ready, lr.message = 1, "?:0: attempt to index a boolean value"
+        local lost = false
+        catalog.setSelectedPhotos = function() if lr.slept > 0 then lost = true end end
+        local _, why = Catalog.copyOnce(catalog, photo, { local_id = 1 }, "AVG A", function() return not lost end)
+        assert.are.equal("lock_lost", why.code)
+        assert.are.equal(1, lr.calls)
+    end)
+
     it("gives Lightroom's reason when it stays so, and does not repeat another failure", function()
         lr.ready, lr.message = 99, "?:0: attempt to index a boolean value"
         local _, why = copy()

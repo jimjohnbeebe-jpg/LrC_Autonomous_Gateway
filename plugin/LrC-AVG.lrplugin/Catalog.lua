@@ -160,6 +160,7 @@ local function copyOnce(catalog, master, masterInfo, name, owns)
         if not owns() then return nil, { code = "lock_lost", message = LOCK_LOST .. "; stopped before copying" } end
         selected, selectErr = selectOnly(catalog, master)
         if not selected then return nil, { code = "select_failed", message = selectErr } end
+        if not owns() then return nil, { code = "lock_lost", message = LOCK_LOST .. "; stopped before copying" } end -- selectOnly yields
         ok, returned = make()
     end
     if not ok then return nil, { code = "copy_failed", message = "createVirtualCopies: " .. tostring(returned) } end

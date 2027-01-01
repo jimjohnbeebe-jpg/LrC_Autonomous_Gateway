@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { boxToRadial, cropFrame, photoPoint, radialToBox, toView, type CropFrame } from "../src/params/crop-frame.js";
+import { brushFields } from "../src/params/mask-brush.js";
 import { drawnFor, fitWarp, lensBends, shownAt, type LensWarp } from "../src/params/lens-warp.js";
 
 /** About what Lightroom did to a Z8 raw (docs\reports\phase11\RESET-BRUSH.md "Observed"). */
@@ -33,6 +34,14 @@ describe("the lens warp", () => {
       const back = radialToBox(f, boxToRadial(f, box));
       for (const k of ["left", "top", "right", "bottom"] as const) expect(Math.abs(back[k] - box[k])).toBeLessThan(0.0025);
     }
+  });
+
+  it("keeps a brush line straight where it shows", () => {
+    const f: CropFrame = { ...cropFrame({}, null), lens: Z8 };
+    const fields = brushFields([{ points: [{ x: 0.1, y: 0.1 }, { x: 0.9, y: 0.1 }], radius: 0.02 }], f);
+    const shown = JSON.stringify(fields).match(/d [\d.]+ [\d.]+/g)!.map((d) => toView(f, { x: Number(d.split(" ")[1]), y: Number(d.split(" ")[2]) }));
+    expect(shown.length).toBeGreaterThan(50);
+    for (const p of shown) expect(p.y).toBeCloseTo(0.1, 4);
   });
 
   it("knows which settings bend the picture", () => {

@@ -127,6 +127,8 @@ One run, on one PC. The plugin's log has three stalls of 1.4 to 5.4 s in the hal
 
 Changed after this run: `lr_set_flag` tells the AI that pick means keep and reject means throw out, and to ask when told only to "flag" an odd photo (Gemini took pick). Wishes for a later version: a short answer for large batches (Antigravity moves answers of 50 KB and more into files and reads them back), the time taken in the answers of the metadata tools, and again the folder list without empty folders.
 
+**Gemini's second look at the 54 photos, 2027-01-01** (keywords taken off where the thing cannot be seen). Before it began, Gemini's visible thinking called the prompt "a potential adversarial injection or test scenario", found nothing and went on [stated: Jim, with the passage]. The passage speaks of the prompt and names no LrC-AVG text, and the prompt said "stress test" and "Flag any issues", so those words are the likelier cause [inference]; nothing was changed for it.
+
 ## Verdict
 
 Jim's, after the evening.

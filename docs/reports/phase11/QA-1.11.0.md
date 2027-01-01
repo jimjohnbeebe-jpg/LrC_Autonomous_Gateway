@@ -198,6 +198,16 @@ Changed after this run, not seen in Lightroom yet [unverified]: `lr_set_upright_
 
 "Evening Gemini" had 29 photos at 11:40, 25 before the looks run: its 4 copies also landed in the open collection [inference, as above].
 
+**The OpenCode round, 2027-01-01:** the same jobs in OpenCode 2.7.0 with GPT Astra Latest through OpenRouter, unattended, on build f454249 [reported by the certification thread from OpenCode's output, the engine's log and the pictures; outputs in `D:\LrC-AVG-Checks-16\certification\OpenCode\runs`]:
+
+- All seven prompts ran to the end: 350 calls of 106 different functions, 31 minutes, $7.73 by OpenCode's own count. 14 calls failed or were refused; none stopped a job.
+- The fixes of the free play held: the reset left no crop, mask or Point Color; undo and redo after the accepted edit were right; a brush landed on the lone tree with the lens profile on. The Library filter by flag was set and put back.
+- **A fault of ours:** `lr_edit_point_colors` took shifts with three decimals, Lightroom kept two, and the read-back check then deleted the swatch again (twice). Fixed: the shifts and the amount are sent with two decimals, on masks too (`params/develop-panels.ts` `roundedSwatch`; `engine/tests/develop-panels.test.ts`); it worked in Lightroom on build 0263e1f (RESET-BRUSH.md).
+- **The starting settings said too little:** the clipping guard had brightened a dark photo at the start (exposure +0.3, shadows +30, blacks +40), and the model, reading `pass0_applied` alone, called it unexplained. `lr_begin_session` now adds `baseline_note`.
+- Answers that left the model guessing now name the next step: an unknown folder, `include_virtual_copies` without names, a published collection without its service, strokes for a brush Lightroom stored compressed, a slider's name where its key is needed, a continued import, a mask too small to measure. A brush no longer warns on 16.1.
+
+Wishes for a later version: only the originals of a collection in `lr_search_photos`; undo and redo naming the step; Point Color changes between edits in the edit's log; no "2 accepted sessions" advice before a mask or crop; more than 20 writes in `lr_get_write_status`; color match for gray fabric. Not tried: the `.xmp` comparison of Develop settings (the model picked an unedited photo).
+
 ## Verdict
 
 Jim's, after the evening.

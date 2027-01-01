@@ -85,6 +85,17 @@ So Lightroom drops a Reset called before Develop has loaded a heavy photo [infer
 
 Found on the way, build 13cb275 [reported by the PC session from the plugin's log, 2027-01-01]: with nothing selected in Lightroom, `copy_photo` failed 7 of 7 times over 67 s, each 12 to 20 ms after the command, with `createVirtualCopies: ?:0: attempt to index a boolean value`. The photo had been selected and read back just before, so the error comes from Lightroom's own call [inference]. Once `lr_show_photos` had selected the photo, and some 4 s had passed, the copy worked. The plugin now tries that one failure again after 1 and 3 s (`Catalog.lua` `COPY_WAITS`; `plugin\spec\Catalog_spec.lua`), and `lr_create_virtual_copies` lists a copy that was not made under `failed`. On build f454249 it worked 2 of 2 times from the same start, the second try each time, in 2.2 and 2.4 s [reported by the PC session, 2027-01-01].
 
+## The last tries, build 0263e1f, 2027-01-01
+
+[reported by the PC session from `%TEMP%\LrC-AVG\edit-check\mask-lens-2027-01-01T22-31-22-494Z`, `mask-lens-2027-01-01T22-37-35-961Z`, `reset-2027-01-01T22-29-27-396Z` and `D:\LrC-AVG-Checks-16\qa\r2\pr502.out`]
+
+- `mask-lens` WORKED on both photos: with the profile on, dabs at most 1.0 px off on a picture 1469 px wide, the oval 1.2, the gradient 6.6.
+- A straight brush line over 80 % of the picture with the profile on, given with 2 or with 4 points, lay at most 0.2 px beside its place at five points.
+- A radial mask made before the first lens check of its photo was stored the same after it. A mask made while the check runs was not tried in Lightroom [unverified there].
+- Copies with nothing selected: 2 of 2, each on the second try after 1 s.
+- `reset` WORKED, 9 of 9 cases.
+- Point Color with hue and luminance -0.025 and saturation 0.124 was stored as -0.02, -0.02 and 0.12, on a photo; hue -0.025 in a mask as -0.02.
+
 ## Verdict
 
 Both faults are fixed in Lightroom 16.1 by the checks above. Jim's own look at it: (blank)

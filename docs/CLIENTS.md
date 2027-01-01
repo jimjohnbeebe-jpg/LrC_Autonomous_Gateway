@@ -28,7 +28,7 @@ When an edit starts, the AI can name its own model; Lightroom's HUD and the Deck
 |---|---|
 | Claude Desktop | The setup writes its entry |
 | Claude Code | Tested 2026-10-16 ([`reports/phase8.5/clients.md`](reports/phase8.5/clients.md)) |
-| OpenCode | Tested 2026-10-16 (same report) |
+| OpenCode | Tested 2026-10-16 (same report); 2.7.0 with a full round of jobs 2027-01-01 (`docs/reports/phase11/QA-1.11.0.md`) |
 | Hermes Agent | Tested 2026-10-16 (same report) |
 | Antigravity CLI | Tested 2026-10-16 (same report) |
 | Antigravity desktop app | In use by Jim on 2027-01-01 with the 1.11.0 test build [stated: Jim, "It is working"] |

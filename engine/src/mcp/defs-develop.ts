@@ -218,7 +218,7 @@ export const DEVELOP_DEFS: ToolDef[] = [
     description:
       "Make one virtual copy of each photo named by uuid (up to 25), named copy_name or by Lightroom. Each photo's `copy_uuid` is the new copy, " +
       "for the other tools; `status` copied or failed (`reason`). The photo is selected for the copy, then Lightroom's folder or collection and " +
-      `selection are put back. The masters do not change. Not while a session is open. ${TIMED}`,
+      `selection are put back. With a collection open, Lightroom may put the copies in it too: tell the user when that matters. The masters do not change. Not while a session is open. ${TIMED}`,
     schema: copiesArgs,
     annotations: WRITE,
     run: (tools, args) => tools.createVirtualCopies(args as z.infer<typeof copiesArgs>),

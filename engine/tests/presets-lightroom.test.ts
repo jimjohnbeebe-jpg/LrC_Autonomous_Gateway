@@ -7,7 +7,7 @@ import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Tools } from "../src/mcp/index.js";
 import { readPreset, withoutVolatileIds } from "../src/params/index.js";
-import { underAppData } from "../src/presets/index.js";
+import { describePreset, underAppData } from "../src/presets/index.js";
 import { installPresets, newTools } from "./helpers/presets-sim.js";
 import { fails, map, plugin, tmp, useSessionHarness } from "./helpers/session-harness.js";
 
@@ -46,6 +46,12 @@ describe("lr_get_preset", () => {
     expect(out["raw_settings"]).toBeUndefined();
     const raw = (await tools.getPreset({ preset_uuid: "U-WARM", raw: true })).json;
     expect(raw["raw_settings"]).toMatchObject({ Exposure2012: 0.5 });
+  });
+
+  it("says that a preset sets the camera profile when its name is none we know", () => {
+    const entry = { name: "Natural", folder: "Color", scope: "lightroom" as const, uuid: "U-NAT" };
+    expect(describePreset(map, entry, { CameraProfile: "Default Profile", Contrast2012: 10 }, false)).toMatchObject({ settings: { contrast: 10 }, other_keys: ["CameraProfile"], sets_camera_profile: "Default Profile", camera_profile_note: expect.stringContaining("Tell the user") });
+    expect(describePreset(map, entry, { Contrast2012: 10 }, false)).not.toHaveProperty("sets_camera_profile");
   });
 
   it("reads a rendered-pipeline white balance as relative, and an AI mask preset as such", async () => {

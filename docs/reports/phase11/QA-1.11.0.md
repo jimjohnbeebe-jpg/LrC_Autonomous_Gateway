@@ -171,6 +171,21 @@ Wishes for a later version: masks in `lr_sync_scenes` (`lr_sync_series` copies t
 
 Wishes for a later version: `lr_edit_collection` makes a missing set, imports, collections and keyword changes in `lr_get_write_status`, only folders with photos in `lr_list_folders`.
 
+**Gemini's presets and looks run, 2027-01-01,** in a new Antigravity chat, on four new virtual copies: presets, Auto, snapshots, process version, checkpoints, a preset file, export presets, looks, one edit given to three copies, memory. The engine's log agrees [reported by the PC session from the logs of 2027-01-01, 9:45 to 9:52 AM, and the files]:
+
+- 44 logged calls of 34 different functions (`lr_help` is not logged), 331 s, of which 56 s in our tools. Two refusals, both right: `VIRTUAL_COPY_SELECTED` and `INVALID_INTENT` (quotes inside the names again).
+- The edit: accepted after one pass; shadow clipping from 13.90 to 0.22 percent before it, by the engine's own corrections. Given to the three other copies, none skipped. Apart from making the copies, no write named another photo.
+- **Variants were not tried:** they start from the original only, and the prompt allowed changes to copies only.
+- Left behind: the preset file `Gemini Sunrise.xmp`, the checkpoints "Gemini A" and "Gemini B". The look and the preference are gone; `history.jsonl` keeps the forgotten preference's text by design.
+
+**The preset "Color / Natural".** `lr_get_preset` listed `CameraProfile` without its value; Adobe's file holds "Default Profile" there. Fixed: the answer now gives the value and says that the preset sets the profile (`presets/lightroom.ts`). Gemini also saw the white balance go from As Shot to 5400 K, tint 13, but the file holds no white balance [reported by the PC session]. Lightroom may only have filled in the numbers of As Shot when it first changed the photo [inference]; to be looked at in Lightroom.
+
+**Copies land in the open collection.** "Evening" has 35 photos instead of 25: the 10 more are the copies of the sunrise run, and no logged call put them there, so Lightroom did, as "Evening" was open [inference]. `lr_create_virtual_copies` now says this can happen.
+
+**`lr_help` and the approved catalogs.** Our link to Lightroom was down from 9:44:39 to 9:45:49 AM, and `lr_help` does not open it. Its note now says so and points to `lr_get_catalog_info`.
+
+Wish for a later version: Variants mode from a virtual copy.
+
 ## Verdict
 
 Jim's, after the evening.

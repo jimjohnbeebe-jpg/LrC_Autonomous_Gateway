@@ -21,6 +21,9 @@ const timeout = { timeoutMs: WRITE_TIMEOUT_MS };
 const compare = [...UPRIGHT_KEYS];
 const NONE = "Lightroom's correction for these guides is none (its Upright matrix is the identity), so the photo is not straightened: look at a new preview. Unless the guides were already level or plumb, they are too alike or Lightroom did not use them all; read them again.";
 
+/** Straightening can leave white wedges at the edges, as on Gemini's building, until Constrain Crop is on [handle: docs\reports\phase11\QA-1.11.0.md, Gemini's problem photos run]. */
+const EDGES = 'The straightened picture may now have white edges: look at a new preview. lr_set_develop_settings with {"CropConstrainToWarp": 1} (Constrain Crop in the Transform panel) crops them away, which also takes a little of the picture: tell the user.';
+
 /** The photo put back from `snapshot`: what it reads then, and how the sentence about it ends. */
 async function putBack(client: BridgeClient, uuid: string, snapshot: { id: string; name: string }, now: SdkSettings): Promise<{ read_back: SdkSettings; said: string }> {
   try {
@@ -47,7 +50,7 @@ export function setUprightGuides(ctx: ToolContext, args: UprightGuidesArgs, budg
     const extra = warned(warnings);
     if (!wrote) return { ...r, ...extra };
     const not_taken = [...new Set([...uprightNotTaken(write, r.read_back), ...(computed ? [] : [write.transform])])];
-    if (r.status === "set" && not_taken.length === 0) return { ...r, ...(uprightIsNone(r.read_back) ? warned([...warnings, NONE]) : extra) };
+    if (r.status === "set" && not_taken.length === 0) return { ...r, ...(uprightIsNone(r.read_back) ? warned([...warnings, NONE]) : { ...extra, ...(r.read_back["CropConstrainToWarp"] === 1 ? {} : { edges_note: EDGES }) }) };
     const why = r.status === "failed" ? (r.reason ?? "Lightroom failed") : `Lightroom did not take ${not_taken.join(", ")}`;
     const hint = r.status === "set" && !computed ? ` (${write.transform} is the correction Lightroom computes: bring Lightroom to the front and try again)` : "";
     if (!r.snapshot) return { ...r, ...extra, status: "not_taken", not_taken, reason: `${why}${hint}; there is no snapshot to put the photo back from` };

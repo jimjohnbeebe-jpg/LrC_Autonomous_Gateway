@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { BridgeError, type BridgeClient } from "../src/bridge/index.js";
 import { runCheck } from "../src/devtools/aistatus-check.js";
 import { IntentLibrary } from "../src/intents/index.js";
-import { judgeByStatus, pairEdits, type AiStatus } from "../src/mcp/ai-status.js";
+import { judgeByStatus, pairEdits, plainName, type AiStatus } from "../src/mcp/ai-status.js";
 import { applyDenoise } from "../src/mcp/tools-denoise.js";
 import { updateAiSettings } from "../src/mcp/tools-develop.js";
 import { Tools, toToolError } from "../src/mcp/index.js";
@@ -51,6 +51,10 @@ describe("judgeByStatus", () => {
     expect(judgeByStatus(seen(true), seen(false))).toBeNull(); // before 16.0
     expect(judgeByStatus(seen(true, []), seen(true, []))).toBeNull(); // cached status only
     expect(judgeByStatus(null, seen(false, fresh))).toBeNull();
+  });
+
+  it("reads the words out of Lightroom's text key", () => {
+    expect(["$$$/CRaw/Filter/Title/Masking=Masking", "Entrauschen", "$$$/no words="].map(plainName)).toEqual(["Masking", "Entrauschen", "$$$/no words="]);
   });
 
   it("pairs each edit before and after, keeping one listed on one side only", () => {

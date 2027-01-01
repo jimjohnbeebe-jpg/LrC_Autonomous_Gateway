@@ -186,6 +186,18 @@ Wishes for a later version: `lr_edit_collection` makes a missing set, imports, c
 
 Wish for a later version: Variants mode from a virtual copy.
 
+**Gemini's problem photos run, 2027-01-01,** in a new Antigravity chat, on 3 imported photos and 8 new virtual copies: a leaning building, portrait crops and Lens Blur, color match, Denoise, print size and Super Resolution, Reflection Removal, HDR, sky masks, spots. The engine's log agrees where it holds the facts [reported by the PC session from the logs of 2027-01-01, 11:39 to 11:55 AM]; color differences and states before and after are only in Gemini's report:
+
+- 54 calls of 27 different functions, 949 s, of which 383 s in our tools. One call was really a failure: Reflection Removal with "best". Lightroom stood still four times for 5 to 6 s, during Super Resolution, Reflection Removal and HDR.
+- Every write named one of the 3 imported photos or the 8 copies.
+- **Reflection Removal on the window photo took nothing visible away** in Gemini's judgement. Jim tried it by hand in Lightroom with the same result [stated: Jim, 2027-01-01], so it is Lightroom's own result on this picture.
+
+**"Best" gave up too early [inference].** The plugin waited 40 s for Lightroom, then put the photo back; "preview" and "standard" took calls of 37 and 43 s on the same photo. It now waits up to 120 s for "best", and a failure says what Lightroom showed at the end (`Reflection.lua`). Whether "best" then works on this photo is [unverified].
+
+Changed after this run, not seen in Lightroom yet [unverified]: `lr_set_upright_guides` says that white edges may be left and which setting crops them away (`edges_note`); `lr_update_ai_settings` gives "Masking" instead of `$$$/CRaw/Filter/Title/Masking=Masking`; `lr_delete_empty_masks` says that it opens an unchanged photo in Develop for a moment. The refusal logged as `ok: true` is the fault fixed after the library run. `lr_browse_files` is gone from the build to come; `lr_import_photos` takes named photos with `files`.
+
+"Evening Gemini" had 29 photos at 11:40, 25 before the looks run: its 4 copies also landed in the open collection [inference, as above].
+
 ## Verdict
 
 Jim's, after the evening.

@@ -10,10 +10,14 @@ export type AiStatus = CommandResult<"ai_status">["photos"][number];
 export type AiEdit = { name: string; ok_before?: boolean; ok_after?: boolean };
 type Edits = AiStatus["edits"];
 
+/** Lightroom 16.1 names some edits by its text key, "$$$/CRaw/Filter/Title/Masking=Masking": only the words after the "=" [handle: docs\reports\phase11\QA-1.11.0.md, Gemini's problem photos run]. */
+export const plainName = (name: string): string => /^\$\$\$[^=]*=([\s\S]+)$/.exec(name)?.[1] ?? name;
+
 /** null when it cannot be had (an older plugin answers unknown_command): the update then answers as before. A read never fails the call. */
 export async function aiStatusOf(client: BridgeClient, uuid: string): Promise<AiStatus | null> {
   try {
-    return (await client.request("ai_status", { photo_uuids: [uuid] })).photos[0] ?? null;
+    const s = (await client.request("ai_status", { photo_uuids: [uuid] })).photos[0];
+    return s === undefined ? null : s.edits ? { ...s, edits: s.edits.map((e) => ({ ...e, name: plainName(e.name) })) } : s;
   } catch {
     return null;
   }

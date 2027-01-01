@@ -143,6 +143,8 @@ export type ToolContext = {
   lastUndo: LastUndo | null;
   /** The photos the last call that named any was about (active-source.ts movedPhoto). */
   lastPhotos: readonly string[];
+  /** The selection as last read: its active photo and the photos listed (active-source.ts movedPhoto). */
+  lastSelection: { active: string; photos: ReadonlySet<string> } | null;
   /** The tool calls the call deadline keeps now (deadline.ts); server.ts sets it. */
   calls: () => RunningCall[];
 };
@@ -165,7 +167,7 @@ export const ms = (since: number): number => Math.round((performance.now() - sin
 export function createContext(deps: ToolsDeps): ToolContext {
   const historyPrefix = deps.historyPrefix ?? `AVG ${randomUUID().slice(0, 4)}`;
   if (!historyPrefix.startsWith("AVG ")) throw new Error(`history prefix must start with "AVG ": ${historyPrefix}`);
-  const ctx: ToolContext = { deps: { ...deps, ensureBridge: guardedBridge(deps.client, deps.ensureBridge) }, connect: deps.ensureBridge, historyPrefix, now: deps.now ?? (() => new Date()), sessions: null, writes: 0, last: null, hud: null, deck: null, lastWrite: null, lastUndo: null, lastPhotos: [], calls: () => [] };
+  const ctx: ToolContext = { deps: { ...deps, ensureBridge: guardedBridge(deps.client, deps.ensureBridge) }, connect: deps.ensureBridge, historyPrefix, now: deps.now ?? (() => new Date()), sessions: null, writes: 0, last: null, hud: null, deck: null, lastWrite: null, lastUndo: null, lastPhotos: [], lastSelection: null, calls: () => [] };
   if (deps.journal) deps.client.observe = observeCommand;
   const settings = deps.settings;
   const withSessions = deps.intents !== undefined && deps.sessionLogDir !== undefined;
@@ -362,7 +364,8 @@ export async function run(
     const out = await recordWrites(ctx.deps.journal, tool, args, ctx.now, fn, () => ctx.deps.client.hello()?.catalog_path);
     ctx.deps.log?.append({ ts, tool, ok: true, duration_ms: ms(started), args, ...callLogFields(), ...out.log });
     const photos = [...photosOf(args), ...photosOf(out.json), ...photosOf({ items: out.json["photos"] }), ...(ctx.sessions?.current()?.photos.map((p) => p.uuid) ?? [])];
-    if (photos.length > 0) ctx.lastPhotos = photos;
+    if (ctx.sessions?.current()) ctx.lastSelection = null;
+    if (photos.length > 0) ctx.lastPhotos = [...new Set(photos)];
     return out;
   } catch (err) {
     const error = toToolError(err, ctx.deps.client.hello());

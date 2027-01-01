@@ -135,6 +135,18 @@ Gemini's report: all 54 show both, so no keyword was removed. The engine's log a
 
 Changed after this run: the contact sheet's description says how many exact photos a call usually takes. Wishes for a later version: choosing the fields of `lr_get_metadata` (67 KB for 54 photos), and the time of day and the time taken in the answers of the reading tools.
 
+**Gemini's run "Classify", 2027-01-01,** in a new Antigravity chat, 25 selected photos: a collection for each capture date in a new set, up to seven keywords, GPS where the place could be known, stars. Gemini's own report: all done; 10 photos got a position, taken from a photo of the same shoot and checked against the view; 15 did not, as nothing told the place; on average 2.92 stars. The engine's log agrees [reported by the PC session from the log of 2027-01-01, 9:15 to 9:19 AM]:
+
+- No failed call, no stall. 200 s from the first call to the end of the last write, 209 s to the end of the last call, of which LrC-AVG's tools took 11 s.
+- 20 write calls (2 collections, 2 fills, 10 keywords, 1 GPS, 5 stars), one after another; Gemini counts 16, at once.
+- None of the 25 had stars or keywords before, and none of the 10 a position, so nothing was replaced.
+
+**A fault of ours: the note about the active photo** (`active_photo_note`). It named one photo twice, and after the last rating it said the active photo was another than before although the selection had not moved. Fixed: each photo once, and no note while the active photo and the selection are as last read (`active-source.ts`, `engine/tests/active-source.test.ts`); not seen in Lightroom yet [unverified].
+
+**Sharpness and busy backgrounds.** Gemini found a photo with a blurred dog on wet gravel scored sharper than the best frame. `lr_find_duplicates` ranks near-identical photos by the sharpness of the whole frame, so it can be misled the same way [inference: `tools-duplicates.ts`]; scenes compare the sharpest parts of each picture (`tools-scenes.ts` `sharpestParts`), which gravel can win too [inference]. Both only suggest: a person or the AI must look at the photos.
+
+Wishes for a later version: contact sheets without the full measurements, different keywords and stars for each photo in one call, a date in ISO form in the selection and search answers, sharpness of the subject instead of the frame.
+
 ## Verdict
 
 Jim's, after the evening.

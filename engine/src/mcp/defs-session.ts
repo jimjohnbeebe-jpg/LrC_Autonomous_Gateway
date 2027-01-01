@@ -225,10 +225,10 @@ export const SESSION_DEFS: ToolDef[] = [
       "Apply one pass to the session's photo. `settings` maps canonical names to a CHANGE for numeric sliders " +
       "(e.g. {\"exposure\": 0.3, \"highlights\": -20} adds 0.3 EV and lowers highlights by 20) and to the value to set for " +
       "camera_profile, switches, booleans and curves. Each change is capped at the slider's per-pass maximum × the pass's decay " +
-      "(by default 1.0, 0.6, 0.4, 0.25 for passes 1-4, and a later pass takes the last value again; begin's " +
+      "(default 1, 0.6, 0.4, 0.25 for slider passes 1-4 (not mask or crop), and a later pass takes the last value again; begin's " +
       "session_settings.decay has the session's. Per-pass maxima: exposure 1 EV, contrast/texture/clarity/dehaze 40, highlights/shadows/whites/blacks 60, " +
       "vibrance/saturation 30, temperature 1500 K on raw photos and 30 on rendered ones, whose temperature is relative, tint 30, " +
-      "HSL 40, grading 30; a grading hue is an angle: it takes the shorter way round, wraps at 360 and is not capped) " +
+      "HSL 40, grading 30; a grading hue takes the shorter way round, wraps at 360 and is not capped) " +
       "and at the slider's range (`clamped`). " +
       "The clipping guard covers only an end within its limit before the pass (every end when the session's `clip_baseline` " +
       "is on; an end already over is left alone and reported `unmet`). A change that would push further into a guarded " +

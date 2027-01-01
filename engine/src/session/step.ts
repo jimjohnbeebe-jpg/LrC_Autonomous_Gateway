@@ -134,9 +134,16 @@ function checkCanStep(s: Session, t: Target, args: StepArgs): void {
   if (args.settings && Object.keys(args.settings).length === 0) throw new ToolError("INVALID_ARGUMENTS", "settings must name at least one parameter.", false);
 }
 
+/**
+ * Which lr_step of this photo or copy the next one is, for the decay: a mask or crop pass uses a pass but does not
+ * make the next step smaller. Jim's pass 16 was the third lr_step and was held to 0.25 [handle: the session log af0e78,
+ * "pass 16 allows at most ±7.5 (30 x decay 0.25)"].
+ */
+export const stepNumber = (s: Session, t: Target): number => s.log.passes.filter((p) => p.target === t.id && p.kind === "step").length + 1;
+
 /** What the pass writes: the requested changes (plan.ts), or the values of earlier passes (mix.ts). */
 function planOf(ctx: SessionContext, s: Session, t: Target, n: number, args: StepArgs, current: CanonicalSettings): { plan: StepPlan; mixed?: MixedFrom[] } {
-  if (!args.from_passes) return { plan: planStep(args.settings ?? {}, current, n, ctx.deps.map, s.decay, t.pipeline, t.grey) };
+  if (!args.from_passes) return { plan: planStep(args.settings ?? {}, current, stepNumber(s, t), ctx.deps.map, s.decay, t.pipeline, t.grey) };
   const { plan, from } = planMix(args.from_passes, s.log.passes, t.id, current, s.startSettings);
   return { plan, mixed: from };
 }

@@ -134,6 +134,21 @@ describe("lr_reset", () => {
     }
   });
 
+  it("removes the snapshot of a Reset that changed nothing, and logs the call as failed (Jim's free test, 2026-12-31)", async () => {
+    Object.assign(lr.settings, { ...RESET_TONE, MaskGroupBasedCorrections: [{ What: "Correction", CorrectionMasks: [] }] });
+    const snapshot = { id: "SNAP-R", name: "AVG pre-reset 1" };
+    let gone = true;
+    plugin.handlers.set("reset_develop", (p) => ({ ok: true, payload: { uuid: p["photo_uuid"], status: "unchanged", snapshot, read_back: { ...lr.settings }, ms: 5 } }));
+    plugin.handlers.set("delete_snapshot", (p) => (gone ? { ok: true, payload: { uuid: p["photo_uuid"], snapshot_id: p["snapshot_id"] } } : { ok: false, error: { code: "unknown_snapshot", message: "no", recoverable: false } }));
+    const out = await tools.resetDevelop({ uuids: [lr.uuid], confirm: true });
+    expect(photos(out)[0]).toMatchObject({ status: "failed", kept: ["masks"] });
+    expect(photos(out)[0]?.["snapshot"]).toBeUndefined();
+    expect(sent("delete_snapshot").at(-1)).toMatchObject({ photo_uuid: lr.uuid, snapshot_id: "SNAP-R" });
+    expect(out.log).toMatchObject({ ok: false, counts: { failed: 1 } });
+    gone = false;
+    expect(await reset()).toMatchObject({ status: "failed", snapshot });
+  });
+
   it("says what is as before when only part changed, fails when masks are left, and passes the plugin's own failure on", async () => {
     Object.assign(lr.settings, { ...RESET_TONE, Exposure2012: 1, Contrast2012: 15, MaskGroupBasedCorrections: [] });
     resetTo("reset", { Exposure2012: 0 });

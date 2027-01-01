@@ -92,7 +92,7 @@ export function planStep(requested: Readonly<Record<string, unknown>>, current: 
     let applied = value;
     if (Math.abs(applied) > cap + EPSILON) {
       applied = sign(applied) * cap;
-      plan.clamped.push({ name, requested: value, applied: roundForSlider(name, applied), reason: `pass ${pass} allows at most ±${fmt(cap)} (${fmt(base)} x decay ${fmt(factor)})` });
+      plan.clamped.push({ name, requested: value, applied: roundForSlider(name, applied), reason: `slider pass ${pass} allows at most ±${fmt(cap)} (${fmt(base)} x decay ${fmt(factor)})` });
     }
     let after = roundForSlider(name, before + applied);
     if (after > spec.max || after < spec.min) {

@@ -31,6 +31,7 @@ When an edit starts, the AI can name its own model; Lightroom's HUD and the Deck
 | OpenCode | Tested 2026-10-16 (same report) |
 | Hermes Agent | Tested 2026-10-16 (same report) |
 | Antigravity CLI | Tested 2026-10-16 (same report) |
+| Antigravity desktop app | In use by Jim on 2027-01-01 with the 1.11.0 test build [stated: Jim, "It is working"] |
 | Codex CLI | Inferred, not tested (the probe of 2026-10-29 did not get past Codex's sign-in, which it could not refresh) |
 | Cursor | Inferred, not tested |
 | VS Code (GitHub Copilot) | Inferred, not tested |
@@ -94,13 +95,15 @@ mcp_servers:
     args: ['<main.js>']
 ```
 
-## Antigravity CLI
+## Antigravity CLI and desktop app
 
 In `%USERPROFILE%\.gemini\config\mcp_config.json` [handle: https://antigravity.google/docs/mcp?tab=cli, read 2026-10-15]:
 
 ```json
 { "mcpServers": { "lrc-avg": { "command": "<node>", "args": ["<main.js>"] } } }
 ```
+
+**Approve LrC-AVG once.** Antigravity asks for permission for each LrC-AVG function by default. To approve the whole server, open **Settings > Permissions > Tool permissions > MCP tools**, click **Add**, choose **Allow** and enter `lrc-avg/*`. In the command-line version, type `/permissions` and add `mcp(lrc-avg/*)` as an Allow rule. The name must match the server's name in Antigravity, and an Ask rule wins over an Allow rule [handle: https://antigravity.google/docs/permissions/?tab=cli and https://antigravity.google/docs/mcp?tab=cli, read 2027-01-01]. With the rule in place, Antigravity no longer asks before edits or exports. Jim ran the 1.11.0 test build in the current Antigravity desktop app on 2027-01-01, with the model Jim calls Gemini Neon at high effort, and confirmed that the approval works there [stated: Jim, "That works"]. The command-line rule is from the documentation only [unverified].
 
 ## Codex CLI
 

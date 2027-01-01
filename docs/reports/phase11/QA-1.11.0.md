@@ -68,8 +68,20 @@ Wishes, not built: the size of a Smart Preview; short numbers in `lr_client_favo
 
 Steps 1.1 to 2.1 passed: learning from the slider moved by hand, the question after the fifth edit, +5 in a new chat, and the two preferences remembered as meant. Jim stopped at 2.3.
 
-1. **The imported photos could not be found in Lightroom** [stated: Jim, 2026-12-31]. All 17 were in the catalog [reported from the import log and a copy of the catalog on the PC]: Lightroom lists the folder a photo is in by itself, here `2024-11-29` and `2026-09-23`, not the `tonight` above them, and the tool's answer named only that one. Fixed: `lr_import_photos` returns `in_lightroom` with the folder names, and tells the AI to name them and to offer the photos in a collection (`engine/src/mcp/import-where.ts`). The rehearsal had opened the photos by their path and never looked at the Folders panel. In Lightroom [unverified].
-2. **The pictures of the card are too small to choose from** (step 2.2) [stated: Jim, 2026-12-30: "if we can't display imnages inline, in a useful form and size then we need to abandon this feature completely"]. Open: a new way of showing them is worked out separately, and Jim decides.
+1. **The imported photos could not be found in Lightroom** [stated: Jim, 2026-12-31]. All 17 were in the catalog [reported from the import log and a copy of the catalog on the PC]: Lightroom lists the folder a photo is in by itself, here `2024-11-29` and `2026-09-23`, not the `tonight` above them, and the tool's answer named only that one. Fixed: `lr_import_photos` returns `in_lightroom` with the folder names, and tells the AI to name them and to offer the photos in a collection (`engine/src/mcp/import-where.ts`). The rehearsal had opened the photos by their path and never looked at the Folders panel. Seen in Lightroom on build `9fdde6b`: 25 photos imported, the folder names said and the collection made [reported by the PC session].
+2. **The pictures of the card are too small to choose from** (step 2.2) [stated: Jim, 2026-12-30: "if we can't display imnages inline, in a useful form and size then we need to abandon this feature completely"]. Jim dropped the feature on 2026-12-31 [stated: "Drop the feature"]; PR #499 removed it.
+
+## The evening at the keyboard, second part (from 2026-12-31, Jim, build `9fdde6b`)
+
+All 17 steps were answered: 12 yes, 5 "done" (steps without a question), no "no" [stated: Jim, the results page]. Then Jim's free play, still running on 2027-01-01. Found so far [stated: Jim's notes]:
+
+1. **`lr_reset` did nothing** on a new virtual copy with masks and a crop, twice. Open: [`RESET-BRUSH.md`](RESET-BRUSH.md).
+2. **A brush stroke landed above its place** on a cropped photo with the lens profile on. Open: the same.
+3. Mask and crop passes made the next slider steps smaller; a failed Reset was logged as ok and left a snapshot; PRESET_NOT_FOUND did not name the restart a new metadata preset needs. Changed, not yet seen in Lightroom: the same, "Fixed from the logs alone".
+
+### Antigravity
+
+LrC-AVG works in Antigravity with this build [stated: Jim, 2027-01-01, "It is working"]. Antigravity asks for permission for each LrC-AVG function by default. To approve the whole server: **Settings > Permissions > Tool permissions > MCP tools**, **Add**, **Allow**, `lrc-avg/*`; in the command-line version `/permissions` with `mcp(lrc-avg/*)`. The name must match the server's name in Antigravity, and an Ask rule wins over an Allow rule [handle: https://antigravity.google/docs/permissions/?tab=cli, https://antigravity.google/docs/mcp?tab=cli, read 2027-01-01]. With the rule in place it no longer asks before edits or exports. Jim confirmed that the approval works [stated: Jim, 2027-01-01, "That works"]. Jim used the current desktop app with Gemini Neon at high effort [stated: Jim, 2027-01-01]; the app's version number was not noted, and the command-line rule is from the documentation only [unverified].
 
 ## Verdict
 

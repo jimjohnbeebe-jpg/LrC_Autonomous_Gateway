@@ -71,6 +71,11 @@ Or, for one project, a `.mcp.json` in its folder:
 
 ## OpenCode
 
+**OpenCode's background server stays after you close OpenCode.** By default one shared server runs for your user account, and it keeps its LrC-AVG engine: an edit left open there keeps Lightroom busy for every other AI app, and the engine holds files of LrC-AVG during an update [handle: on Jim's PC the server and its engine still ran after the window was closed, 2027-01-01; reported by the PC session]. Two ways out:
+
+- `opencode service stop` ends it for now.
+- `opencode service set disabled true` ends it and makes private servers the default; `opencode service unset disabled` goes back [handle: https://opencode.ai/docs/cli/, read 2027-01-01]. Jim runs it this way since 2027-01-01 [stated: Jim, passed on by another thread]. Whether a private server ends when its window closes is [unverified].
+
 OpenCode 2.x, in `%USERPROFILE%\.config\opencode\opencode.jsonc` [handle: `opencode debug config` lists that file, OpenCode 2.0.30, 2026-10-16]. OpenCode allows most tools without asking by default [handle: https://opencode.ai/docs/permissions/, read 2026-10-16], so the entry below also makes it ask before anything except LrC-AVG's own tools:
 
 ```json
@@ -82,7 +87,7 @@ OpenCode 2.x, in `%USERPROFILE%\.config\opencode\opencode.jsonc` [handle: `openc
 
 `opencode mcp list` should then show `✓ lrc-avg  connected` [handle: run from `%USERPROFILE%\Documents`, 2026-10-16]. Whether `lrc-avg_*` matches the names OpenCode gives LrC-AVG's tools is [unverified]: if OpenCode asks before every `lr_` call, it does not. OpenCode 1.x took `mcp.lrc-avg` without `servers`; 2.x still reads that form but marks it deprecated [handle: https://opencode.ai/config.json, read 2026-10-16].
 
-OpenCode 2 runs its sessions in a background service, so an edit can go on after you close the OpenCode window [stated: Jim, 2026-10-16]. To stop it, run `opencode service stop`. `opencode --standalone` runs a private server instead of the background service [handle: `opencode --help`, 2.0.30]; whether that ends the edit when the window closes is [unverified].
+An edit can go on in the background server after you close the OpenCode window [stated: Jim, 2026-10-16]. `opencode --standalone` runs a private server instead of the background service [handle: `opencode --help`, 2.0.30]; whether that ends the edit when the window closes is [unverified].
 
 ## Hermes Agent
 

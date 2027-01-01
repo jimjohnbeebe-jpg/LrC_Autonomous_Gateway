@@ -53,7 +53,7 @@ const geometry = z
   .describe(
     `In ${FRAME}, as lr_get_preview \`region\` and lr_set_regions are; the engine maps it through the photo's crop (its angle included). ` +
       "linear: zero and full points; radial: the ellipse's box left, top, right, bottom (the ellipse is square to the preview); luminance: lum_range (tones, not a place); " +
-        "depth_range: depth_range; color_range: sample and color_amount; brush: strokes. AI kinds take none.",
+        "depth_range: depth_range; color_range: sample and color_amount; brush: strokes. AI kinds take none. With a lens correction on, a photo's first drawn mask measures it with test dabs for about 2 s (\"lens check\" in History), so that masks land where asked.",
   );
 const sliders = z
   .record(z.string(), z.number())
@@ -280,7 +280,6 @@ export const MASK_DEFS: ToolDef[] = [
       "the pass is not used. One person's kinds (person_*) take the person whose box holds the point: `ai.people` lists every person's " +
       "box Lightroom found (in geometry's frame) and `ai.instance` the one chosen (lr_list_masks shows both); " +
       "no person at the point: MASK_NOTHING_FOUND with the boxes. person_* and color_range: read point and copy_sample_from ([unverified]). " +
-      "With a lens correction on, a photo's first brush, oval or gradient measures it with test dabs for about 2 s (\"lens check\" in History), so that masks land where you ask. " +
       PASS_NOTE,
     schema: createArgs,
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },

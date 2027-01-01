@@ -280,6 +280,7 @@ export const MASK_DEFS: ToolDef[] = [
       "the pass is not used. One person's kinds (person_*) take the person whose box holds the point: `ai.people` lists every person's " +
       "box Lightroom found (in geometry's frame) and `ai.instance` the one chosen (lr_list_masks shows both); " +
       "no person at the point: MASK_NOTHING_FOUND with the boxes. person_* and color_range: read point and copy_sample_from ([unverified]). " +
+      "With a lens correction on, a photo's first brush, oval or gradient measures it with test dabs for about 2 s (\"lens check\" in History), so that masks land where you ask. " +
       PASS_NOTE,
     schema: createArgs,
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },

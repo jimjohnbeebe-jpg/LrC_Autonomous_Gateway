@@ -47,7 +47,7 @@ None of these has run in Lightroom yet [unverified].
 
 ## The brush fix
 
-A mask that is drawn (brush, oval, gradient) on a photo whose lens correction is on is now placed with that correction in mind. Its size is not to be had from Lightroom, so the first such mask on a photo measures it: 24 small dabs in one History step "AVG <id> lens check", one render, and "… lens check removed". A lens model is fitted to the shifts (`params\lens-warp.ts`) and used for that photo until its lens, Transform or crop settings change or the engine stops (`session\lens-check.ts`). Dabs that cannot be read, or an Upright or Transform change, leave the mask uncorrected with a warning. Tests against the simulator: `engine\tests\session-lens-check.test.ts`, `params-lens-warp.test.ts`. [unverified] in Lightroom.
+A mask that is drawn (brush, oval, gradient) on a photo whose lens correction is on is now placed with that correction in mind. Its size is not to be had from Lightroom, so the first such mask on a photo measures it: 24 small dabs in one History step "AVG <id> lens check", one render, and "… lens check removed". A lens model is fitted to the shifts (`params\lens-warp.ts`) and used for that photo until its lens, Transform or crop settings change or the engine stops (`session\lens-check.ts`). Dabs that cannot be read, or an Upright or Transform change, leave the mask uncorrected with a warning. Tests against the simulator: `engine\tests\session-lens-check.test.ts`, `params-lens-warp.test.ts`; in Lightroom: "Observed".
 
 ## Observed
 
@@ -55,7 +55,18 @@ A mask that is drawn (brush, oval, gradient) on a photo whose lens correction is
 
 The second photo, Jim's own Tamron shot, gave the same: 0.2 to 0.4 px off without the profile, 15 to 22 px with it, outward from the middle. Both photos use the profile built into the raw file; one from Adobe's list is not tested.
 
-**Reset fault, same build.** The check's 9 cases all reset in about 2 s. On copies of the photo of 2026-12-31 (10 masks and a crop) [reported by the PC session]:
+**Brush fixed, build 13cb275, 2027-01-01** [reported by the PC session from `edit_check.json`]: `mask-lens` WORKED on both photos. Largest distance from the place asked for, in px of 1469:
+
+| Photo | Lens profile | Dabs | Oval | Gradient |
+|---|---|---|---|---|
+| 20260906-_OZ80005 | off | 0.3 | 0.1 | 5.6 |
+| 20260906-_OZ80005 | on | 0.7 | 1.2 | 5.6 |
+| Tamron | off | 0.4 | 0.2 | 5.6 |
+| Tamron | on | 1.0 | 0.9 | 6.6 |
+
+Each with and without a crop. The gradient reads alike with the profile off, so its 5 px are the check's way of measuring it [inference]; its limit is 0.8 % for that reason. The first drawn mask took 3.0 to 4.1 s and the next ones 1.4 to 1.9 s, so the measurement costs about 2 s, once per photo and crop.
+
+**Reset fault, same build as the brush fault.** The check's 9 cases all reset in about 2 s. On copies of the photo of 2026-12-31 (10 masks and a crop) [reported by the PC session]:
 
 | Copy | Reset | Time from the switch to Develop to the answer |
 |---|---|---|

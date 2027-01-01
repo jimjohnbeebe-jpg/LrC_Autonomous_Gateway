@@ -41,6 +41,7 @@ local RESET_SETTLE_SECONDS = 5
 -- from the Library, was never reset, and always was once Develop had shown it for 3 s [handle: docs\reports\phase11\RESET-BRUSH.md
 -- "Observed"]. Nothing tells a plugin that Develop is ready, so a Reset that changed nothing within these waits is called again.
 local RESET_TRIES = { 2.5, 2.5, RESET_SETTLE_SECONDS }
+local PLAIN_TRIES = { 2.5, 2.5 } -- a photo the engine finds at its defaults (`plain`): three tries took 11.7 s [handle: the same]
 -- Several controller calls: the last ones may be stored a little after the first [inference: the figure].
 local CONTROLLER_MIN_SECONDS = 2
 -- Settings that did change get this long to hold still: on LrC 16.1 an Auto Tone had changed eight of them and was
@@ -203,7 +204,7 @@ function DevelopTools.reset(payload)
         if not snap then return failed end
         local start = Develop.readSettings(catalog, photo)
         local status, reason, late
-        for try, seconds in ipairs(RESET_TRIES) do
+        for try, seconds in ipairs(payload.plain == true and PLAIN_TRIES or RESET_TRIES) do
             status, reason, late = callAndSettle(catalog, photo, "Reset", LrDevelopController.resetAllDevelopAdjustments, 0, seconds)
             -- A change that landed between two tries is no "unchanged".
             if status == "unchanged" and not same(start, Develop.readSettings(catalog, photo)) then status = "applied" end

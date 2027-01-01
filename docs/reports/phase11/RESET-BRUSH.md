@@ -64,7 +64,9 @@ The second photo, Jim's own Tamron shot, gave the same: 0.2 to 0.4 px off withou
 | new, with 2 of the masks, from the Library | worked | 3.3 s |
 | shown in Develop for about 3 s, then reset from the Library | worked | 2.5 s |
 
-So Lightroom drops a Reset called before Develop has loaded a heavy photo [inference]. The plugin now calls it again when nothing changed within 2.5 s, three times at most (`DevelopTools.lua` `RESET_TRIES`; `plugin\spec\DevelopTools_spec.lua`). [unverified] in Lightroom.
+So Lightroom drops a Reset called before Develop has loaded a heavy photo [inference]. The plugin now calls it again when nothing changed within 2.5 s, three times at most (`DevelopTools.lua` `RESET_TRIES`; `plugin\spec\DevelopTools_spec.lua`).
+
+**Reset fixed, build 13cb275, 2027-01-01** [reported by the PC session]: 3 of 3 new copies of the same photo with its 10 masks and crop were reset from the Library, in 4.6 to 4.8 s; each time the log shows that try 1 changed nothing and try 2 worked. A photo at its defaults was answered `unchanged` after 11.7 s; it now gets two tries, not three, which has not run in Lightroom [unverified]. Auto Tone on such a copy was not dropped (one try).
 
 ## Verdict
 

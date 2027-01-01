@@ -10,7 +10,7 @@ import { isDeepStrictEqual } from "node:util";
 import { BridgeError } from "../bridge/index.js";
 import { CALL_BUDGET_MS } from "../library/index.js";
 import { updateAiOnPhoto } from "../session/index.js";
-import { AS_SHOT_WHITE_BALANCE, CUSTOM_WHITE_BALANCE_PARAMS, ParamError, RESET_UNNAMED_KEYS, aiCorrectionIds, differingSettings, greyNotTakenHint, resetKept, sdkPassthrough, tableInfo, WHITE_BALANCE_KEY, withProfileFor, writeContext, type ParamMap, type SdkSettings } from "../params/index.js";
+import { AS_SHOT_WHITE_BALANCE, CUSTOM_WHITE_BALANCE_PARAMS, ParamError, RESET_UNNAMED_KEYS, aiCorrectionIds, differingSettings, greyNotTakenHint, resetKept, resetPlain, sdkPassthrough, tableInfo, WHITE_BALANCE_KEY, withProfileFor, writeContext, type ParamMap, type SdkSettings } from "../params/index.js";
 import { WRITE_TIMEOUT_MS } from "../sync/target.js";
 import { aiStatusOf, judgeByStatus, pairEdits } from "./ai-status.js";
 import { ToolError, requireSettings, splitLocked, type LightroomVersions } from "./errors.js";
@@ -156,7 +156,7 @@ function resetOutcome(before: SdkSettings, after: SdkSettings): { status: string
 
 export function resetDevelop(ctx: ToolContext, args: ResetArgs, budget: Budget = realBudget()): Promise<ToolOutput> {
   return developTool(ctx, "lr_reset", args, args.uuids, "pre-reset", budget, async (uuid, before, name) => {
-    const r = await ctx.deps.client.request("reset_develop", { photo_uuid: uuid, confirm: true, snapshot_name: name }, timeout);
+    const r = await ctx.deps.client.request("reset_develop", { photo_uuid: uuid, confirm: true, snapshot_name: name, plain: resetPlain(before) }, timeout);
     if (r.status !== "reset" && r.status !== "unchanged") return r;
     const out = { ...r, ...resetOutcome(before, r.read_back), compare: [...RESET_UNNAMED_KEYS] };
     if (r.status !== "unchanged" || !r.snapshot || differingSettings(before, r.read_back).length > 0) return out;

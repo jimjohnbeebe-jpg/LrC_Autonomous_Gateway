@@ -110,6 +110,9 @@ describe("DevelopTools", function()
         local r = reset()
         assert.are.equal("unchanged", r.status)
         assert.is_true(lr.now < 12)
+        lr.now = 0
+        assert.are.equal("unchanged", DevelopTools.reset({ photo_uuid = "U1", snapshot_name = "AVG pre-reset 1", confirm = true, plain = true }).status)
+        assert.is_true(lr.now < 7)
     end)
 
     it("reset is called again when Lightroom dropped it while Develop still loaded the photo", function()

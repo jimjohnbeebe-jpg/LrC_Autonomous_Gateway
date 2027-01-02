@@ -208,6 +208,22 @@ Changed after this run, not seen in Lightroom yet [unverified]: `lr_set_upright_
 
 Wishes for a later version: only the originals of a collection in `lr_search_photos`; undo and redo naming the step; Point Color changes between edits in the edit's log; no "2 accepted sessions" advice before a mask or crop; more than 20 writes in `lr_get_write_status`; color match for gray fabric. Not tried: the `.xmp` comparison of Develop settings (the model picked an unedited photo).
 
+**The Claude Desktop round, 2027-01-02 UTC,** on build 0263e1f, the same code as main at 605ef25 [reported by the certification thread from the finished photos, and by the PC session from `D:\Developer\LrC_Autonomous_Gateway\logs\engine-20270101.jsonl` lines 7-358]:
+
+- 332 logged calls of 100 different functions in 32 minutes, 891 s of it in our tools. Six were refused: one locked photo, as the prompt intended, and five calls with a missing or wrong argument or made during an open edit. Six edits begun, six accepted, none left open. No write to a photo from outside the run.
+- **Mask positions right after a crop** were listed about 2 % of the height too low (0.139 for 0.118); the mask itself was right. The lens measurement is kept per crop, so `lr_list_masks` has none until the next drawn mask (`session/lens-check.ts`). Left as it is for 1.11.0.
+- **A Library filter was off** some calls after it was set; its color was still chosen. The log does not show which call did it. An import lay between, after which Lightroom may switch to another source [inference].
+- The neutral look lifted shadows, blacks and exposure at the start: it asks for the clipping guard (`clip_baseline` in its file), and `baseline_note` is there to say so [inference for that answer: the log does not hold it].
+- `lr_suggest_corrections` took a leaf for dust once. It says itself that its findings are guesses.
+
+Wishes for a later version: a lens measurement or a note in `lr_list_masks` after a crop; the filter kept over an import; a hint at exposure and white balance when `lr_match_color` declines gray; fewer automatic snapshots; focal length and lens in `lr_get_metadata`.
+
+**Gemini's recheck of the fixes, 2027-01-02 UTC,** in Antigravity on build 0263e1f [reported by Gemini, pasted by Jim; log: `%LOCALAPPDATA%\LrC-AVG\logs\engine-20270101.jsonl` lines 432-497, read by the PC session]: 61 logged calls of 34 functions, none failed, three edits accepted, none left open. The reset of a copy with four masks and a crop worked on the first try (3.5 s), a small brush lay on the lone tree with the lens profile on [Gemini's measure from the change map], undo and redo after the accepted edit worked, `lr_sync_scenes` gave its look to four copies, and the flag and the filter were put back.
+
+For a later version, from that run: `lr_begin_session` in variants mode says nothing about the copies landing in the open collection; `preview_hash` is of the file, not of the picture; undo cannot name its step; `lr_get_session_log` repeats every unchanged setting; the sharpening masking limit per pass is not in `lr_step`'s text; quick contact sheets lag right after a sync (marked `stale_possible`). From the comparison of cheaper models: a call with an unknown argument name is not refused [reported; not confirmed in the code].
+
+`lr_compare_edits` was the one function of the plan that no AI called on 0263e1f. Its own files did not change since build 9fdde6b [handle: `git diff 9fdde6b 605ef25 -- engine/src/mcp/tools-compare-edits.ts engine/src/mcp/compare-copies.ts`, empty].
+
 ## Verdict
 
-Jim's, after the evening.
+Jim's, 2027-01-02: the Painted Hills edit by Claude "is OK, would need more work, but it is what I would expect as a solid starting point"; "I agree with the three sofa photos and the stars in the Evening Claude set." Released as v1.11.0 on 2027-01-02 [handle: https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/releases/tag/v1.11.0].

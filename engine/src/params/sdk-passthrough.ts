@@ -6,6 +6,7 @@
 //   * a key the canonical map holds goes through the map itself (map.ts toSdk): its type and range, WhiteBalance
 //     "Custom" with Temperature/Tint, a point curve on a photo in HDR edit mode written to its extended key;
 //   * an HDR key is checked against its measured range (hdr.ts);
+//   * a crop or Transform key in its range is written as given (geometry-ranges.ts); outside it, it is as the next:
 //   * another pinned key takes only a finite number or a boolean of the pinned type. Its range is not pinned (but RANGES), so it
 //     is listed in `unranged` and the read-back decides: the tool then writes on the photo active in Develop, where
 //     Lightroom checks a write [handle: LR_SDK_NOTES "Recorded in Phase 8 — 2026-10-09", docs\reports\phase8\S10.md
@@ -15,6 +16,7 @@
 // Unknown keys and the legacy process versions are refused, never guessed (PRD FR-4.2, ARCHITECTURE section 5).
 
 import { CAMERA_PROFILE_PARAM } from "./canonical.js";
+import { geometryInRange } from "./geometry-ranges.js";
 import { checkHdrKey } from "./hdr.js";
 import type { ParamMap, SdkSettings, WriteContext } from "./map.js";
 import { MASK_TABLE_KEY } from "./mask-table.js";
@@ -83,7 +85,7 @@ export function sdkPassthrough(map: ParamMap, settings: Readonly<Record<string, 
     const ranged = range !== undefined || checkHdrKey(key, value); // its measured range (hdr.ts, issue #360)
     out[key] = value;
     raw.push(key);
-    if (type === "number" && !ranged) unranged.push(key);
+    if (type === "number" && !ranged && !geometryInRange(key, value as number, settings)) unranged.push(key);
   }
   return { sdk: out, unranged, raw };
 }

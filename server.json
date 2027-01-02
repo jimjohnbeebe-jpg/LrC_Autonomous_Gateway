@@ -3,14 +3,14 @@
   "name": "io.github.jimjohnbeebe-jpg/lrc-avg",
   "title": "LrC-AVG",
   "description": "An AI edits the selected photo in Lightroom Classic with native Develop sliders, pass by pass.",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "websiteUrl": "https://foliovector.com/lrc-avg/",
   "repository": { "url": "https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway", "source": "github" },
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/releases/download/v1.10.0/lrc-avg-1.10.0.mcpb",
-      "fileSha256": "10456cf3ff171f9fc90f13eb57be686ab1733135021cb6bd8b391f89fe1a379c",
+      "identifier": "https://github.com/jimjohnbeebe-jpg/LrC_Autonomous_Gateway/releases/download/v1.11.0/lrc-avg-1.11.0.mcpb",
+      "fileSha256": "e8797d3b9b0447d26cf46bb28cfdad689d29925b7008b3570e07cfd33f537cd9",
       "transport": { "type": "stdio" }
     }
   ]

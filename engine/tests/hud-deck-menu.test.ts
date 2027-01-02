@@ -70,7 +70,8 @@ describe("hud_deck: the plugin hears whether a Deck is connected", () => {
     );
     const sim = await SimHudClient.connect(rig.endpoint);
     await sim.welcomed();
-    await waitUntil(() => lr.hud.deck.at(-1) === true);
+    await waitUntil(() => rig.menu.length === 2); // recorded when the answer is back, after the plugin has taken the value
+    expect(lr.hud.deck).toEqual([true]);
     expect(rig.menu.map((r) => r.ok)).toEqual([false, true]);
   });
 
